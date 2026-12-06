@@ -10,6 +10,7 @@ import { getClientColor } from '@/utils/ethereum';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { formatDailyDate } from '@/pages/ethereum/execution/overview/overview.utils';
 import { ratio, type ClientMetrics } from '@/pages/ethereum/clients/utils/client-metrics';
+import { formatWeekRange } from '@/utils/time';
 
 export interface ClientMetricCompareProps<T extends { day_start_date?: string; client?: string }> {
   /** Client the page is about, drawn on top and highlighted in the table */
@@ -57,7 +58,7 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
   const [metricId, setMetricId] = useState(metrics[0].id);
   const metric = metrics.find(item => item.id === metricId) ?? metrics[0];
 
-  const { series, labels, table, weekly } = useMemo(() => {
+  const { series, labels, tooltipLabels, table, weekly } = useMemo(() => {
     const byClient = new Map<string, T[]>();
     const days = new Set<string>();
     for (const row of rows) {
@@ -111,7 +112,13 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
     const ranked = clients
       .filter(entry => entry.value !== null)
       .sort((a, b) => (metric.lowerIsBetter ? a.value! - b.value! : b.value! - a.value!));
-    return { series: chartSeries, labels: sortedDays.map(formatDailyDate), table: ranked, weekly };
+    return {
+      series: chartSeries,
+      labels: sortedDays.map(formatDailyDate),
+      tooltipLabels: weekly ? sortedDays.map(week => formatWeekRange(week, { from: first, to: last })) : undefined,
+      table: ranked,
+      weekly,
+    };
   }, [rows, metric, client, count]);
 
   return (
@@ -140,7 +147,7 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-fill-2-1">
             <MultiLineChart
               series={series}
-              xAxis={{ type: 'category', labels, name: weekly ? 'Week' : 'Date' }}
+              xAxis={{ type: 'category', labels, tooltipLabels, name: weekly ? 'Week' : 'Date' }}
               yAxis={{ name: metric.axis }}
               height={320}
               showLegend

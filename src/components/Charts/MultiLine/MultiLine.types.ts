@@ -162,6 +162,12 @@ interface XAxisConfig {
    */
   labels?: string[];
   /**
+   * Tooltip heading of each category, when a point covers more than its axis label says: a weekly point labelled
+   * with its Monday is headed with the week's days (`formatWeekRange`). Defaults to the label. Not used with a custom
+   * `tooltipFormatter`.
+   */
+  tooltipLabels?: string[];
+  /**
    * Unix timestamps in seconds (required when type is 'time')
    * Used to set axis min/max and for time-based crosshair sync
    */

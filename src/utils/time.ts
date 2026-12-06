@@ -168,6 +168,33 @@ export function currentUtcWeek(nowMs: number = Date.now()): string {
   return toUtcDate(completeBucketEnd('week', nowMs));
 }
 
+const daySeconds = (day: string | number): number =>
+  typeof day === 'number' ? day : Date.parse(`${day}T00:00:00Z`) / 1000;
+
+/**
+ * The days a weekly point covers, for its tooltip heading: "Nov 23 – 29, 2026". Days are UTC dates ("2026-11-23") or
+ * unix seconds. `clip` keeps the days with data in a week a range or the present cuts short.
+ *
+ * @example
+ * ```ts
+ * formatWeekRange('2026-11-23'); // "Nov 23 – 29, 2026"
+ * formatWeekRange('2026-11-30', { to: '2026-12-04' }); // "Nov 30 – Dec 4, 2026"
+ * formatWeekRange('2026-12-28'); // "Dec 28, 2026 – Jan 3, 2027"
+ * ```
+ */
+export function formatWeekRange(
+  monday: string | number,
+  clip: { from?: string | number; to?: string | number } = {}
+): string {
+  const start = daySeconds(monday);
+  const first = Math.max(start, clip.from === undefined ? start : daySeconds(clip.from));
+  const last = Math.min(start + 6 * DAY_SECONDS, clip.to === undefined ? Infinity : daySeconds(clip.to));
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(
+    new Date(first * 1000),
+    new Date(last * 1000)
+  );
+}
+
 /**
  * The whole UTC weeks (Monday to Monday) inside [start, end), whose weekly rollup rows (keyed by the `weeks` dates)
  * cover [from, to). The rest of [start, end), before `from` and from `to` on, is left for a daily rollup. Without a

@@ -7,6 +7,7 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { getDataVizColors } from '@/utils';
+import { formatWeekRange } from '@/utils/time';
 
 import {
   addCounts,
@@ -66,7 +67,7 @@ export function PerformanceTrend({
   const theme = useThemeColors();
   const weekly = days.length > WEEKLY_AFTER_DAYS;
 
-  const { labels, series } = useMemo(() => {
+  const { labels, tooltipLabels, series } = useMemo(() => {
     const bucket = (day: string): string => (weekly ? weekStart(day) : day);
     const buckets = [...new Set(days.map(bucket))];
     const ownBuckets = bucketed(own, bucket);
@@ -78,6 +79,7 @@ export function PerformanceTrend({
       });
     return {
       labels: buckets.map(formatDayLabel),
+      tooltipLabels: weekly ? buckets.map(b => formatWeekRange(b, { from: days[0], to: days.at(-1) })) : undefined,
       series: [
         {
           name: 'Network',
@@ -124,7 +126,7 @@ export function PerformanceTrend({
       ) : (
         <MultiLineChart
           series={series}
-          xAxis={{ type: 'category', labels, name: weekly ? 'Week' : 'Date' }}
+          xAxis={{ type: 'category', labels, tooltipLabels, name: weekly ? 'Week' : 'Date' }}
           yAxis={{ name: metric.axis, min: 'dataMin' }}
           height={320}
           showLegend

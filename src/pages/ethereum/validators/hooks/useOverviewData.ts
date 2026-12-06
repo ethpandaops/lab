@@ -18,6 +18,7 @@ import type {
   FctValidatorEffectiveBalanceByCredentialTypeDaily,
 } from '@/api/types.gen';
 import { CREDENTIAL_TYPES, type CredentialType, type OverviewWindow } from '@/pages/ethereum/validators/utils/overview';
+import { weekStartOf } from '@/pages/ethereum/validators/utils/week';
 import { completeBucketEnd, completeUtcDays, currentUtcDate, currentUtcWeek, toUtcDate } from '@/utils/time';
 
 const GWEI = 1e9;
@@ -79,6 +80,33 @@ const emptyCredential = (): OverviewPeriod['credential'] =>
     CREDENTIAL_TYPES.map(ct => [ct, { count: 0, effectiveBalanceEth: 0 }])
   ) as OverviewPeriod['credential'];
 
+const emptyPeriod = (day: string): OverviewPeriod => ({
+  day,
+  status: { pending: 0, active: 0, exiting: 0, exited: 0 },
+  credential: emptyCredential(),
+  activationQueueEth: null,
+  exitQueueEth: null,
+  ops: {},
+  rewards: null,
+});
+
+function addCounts(p: OverviewPeriod, r: FctValidatorCountByCredentialTypeDaily): void {
+  const ct = r.credential_type as CredentialType;
+  p.status.pending += r.pending_validator_count ?? 0;
+  p.status.active += r.active_validator_count ?? 0;
+  p.status.exiting += r.exiting_validator_count ?? 0;
+  p.status.exited += r.exited_validator_count ?? 0;
+  if (p.credential[ct]) {
+    p.credential[ct].count += r.active_validator_count ?? 0;
+    p.credential[ct].effectiveBalanceEth += (r.active_effective_balance ?? 0) / GWEI;
+  }
+}
+
+function addQueue(p: OverviewPeriod, q: FctValidatorQueueDaily): void {
+  p.activationQueueEth = ((q.activation_queue_effective_balance ?? 0) + (q.pending_deposit_amount ?? 0)) / GWEI;
+  p.exitQueueEth = (q.exit_queue_effective_balance ?? 0) / GWEI;
+}
+
 /**
  * Network validator series for the overview, one row per day (30d, 90d) or per week (longer windows),
  * plus the latest snapshot. Every value comes from the xatu-cbt validator tables.
@@ -86,6 +114,11 @@ const emptyCredential = (): OverviewPeriod['credential'] =>
 export function useOverviewData(window: OverviewWindow): {
   period: 'day' | 'week';
   periods: OverviewPeriod[];
+  /**
+   * The week in progress, as of the snapshot day, when the weekly periods end before it. Counts and queues only, so
+   * the per-week totals don't show a partial week.
+   */
+  current: OverviewPeriod | null;
   snapshot: OverviewSnapshot | null;
   isLoading: boolean;
   error: Error | null;
@@ -194,33 +227,13 @@ export function useOverviewData(window: OverviewWindow): {
   const byDay = new Map<string, OverviewPeriod>();
   for (const r of countRows) {
     const day = r.day_start_date ?? '';
-    const p =
-      byDay.get(day) ??
-      ({
-        day,
-        status: { pending: 0, active: 0, exiting: 0, exited: 0 },
-        credential: emptyCredential(),
-        activationQueueEth: null,
-        exitQueueEth: null,
-        ops: {},
-        rewards: null,
-      } satisfies OverviewPeriod);
-    const ct = r.credential_type as CredentialType;
-    p.status.pending += r.pending_validator_count ?? 0;
-    p.status.active += r.active_validator_count ?? 0;
-    p.status.exiting += r.exiting_validator_count ?? 0;
-    p.status.exited += r.exited_validator_count ?? 0;
-    if (p.credential[ct]) {
-      p.credential[ct].count += r.active_validator_count ?? 0;
-      p.credential[ct].effectiveBalanceEth += (r.active_effective_balance ?? 0) / GWEI;
-    }
+    const p = byDay.get(day) ?? emptyPeriod(day);
+    addCounts(p, r);
     byDay.set(day, p);
   }
   for (const q of queueRows) {
     const p = byDay.get(q.day_start_date ?? '');
-    if (!p) continue;
-    p.activationQueueEth = ((q.activation_queue_effective_balance ?? 0) + (q.pending_deposit_amount ?? 0)) / GWEI;
-    p.exitQueueEth = (q.exit_queue_effective_balance ?? 0) / GWEI;
+    if (p) addQueue(p, q);
   }
   for (const o of operationRows) {
     const p = byDay.get(o.day_start_date ?? '');
@@ -270,10 +283,19 @@ export function useOverviewData(window: OverviewWindow): {
       }
     : null;
 
+  const latestWeek = latestDay ? weekStartOf(latestDay) : '';
+  let current: OverviewPeriod | null = null;
+  if (period === 'week' && latestRows.length > 0 && latestWeek > (periods.at(-1)?.day ?? '')) {
+    current = emptyPeriod(latestWeek);
+    for (const r of latestRows) addCounts(current, r);
+    if (snapshot?.queue) addQueue(current, snapshot.queue);
+  }
+
   const all = [counts, queues, operations, rewards, latestCounts, latestQueue, histogram];
   return {
     period,
     periods,
+    current,
     snapshot,
     isLoading: all.some(q => q.isLoading),
     error: (all.find(q => q.error)?.error ?? null) as Error | null,

@@ -16,6 +16,7 @@ import { useHourlyData, useSlotData } from '@/pages/ethereum/validators/hooks';
 import type { AttestationSlotDataPoint } from '@/pages/ethereum/validators/hooks';
 import { formatStatusLabel } from '@/pages/ethereum/validators/hooks/useValidatorStatus';
 import { weekSpan } from '@/pages/ethereum/validators/utils/range';
+import { formatWeekRange } from '@/utils/time';
 import { MISSED_OR_ORPHANED, type ProposalStatus } from '@/pages/ethereum/validators/utils/proposal-status';
 
 const DAY = 86_400;
@@ -831,15 +832,7 @@ export function ValidatorHeatmap({
         year: 'numeric',
         timeZone: 'UTC',
       });
-    const [first, last] = weekSpan(timestamp, from, to);
-    const fullDate =
-      stepDays !== 7
-        ? dayText(timestamp)
-        : last - first === 6 * DAY
-          ? `Week of ${dayText(timestamp)}`
-          : first === last
-            ? dayText(first)
-            : `${dayText(first)} – ${dayText(last)}`;
+    const fullDate = stepDays !== 7 ? dayText(timestamp) : formatWeekRange(timestamp, { from, to });
     if (value === NO_DATA) {
       const label = isProposalsMetric ? 'No duty' : 'No data';
       let statusLine = '';
