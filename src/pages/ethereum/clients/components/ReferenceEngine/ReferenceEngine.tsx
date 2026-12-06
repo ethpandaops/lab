@@ -19,6 +19,7 @@ import { getClientColor, normalizeClientName } from '@/utils/ethereum';
 import { formatClientName } from '@/utils/graffiti';
 import { compareVersions } from '@/utils/version';
 import { formatDailyDate } from '@/pages/ethereum/execution/overview/overview.utils';
+import { SLOWEST_ORDER } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 import {
   buildLine,
   buildMatchesRelease,
@@ -318,7 +319,7 @@ export function ReferenceEngine({
         {implementation && (
           <Link
             to="/ethereum/execution/payloads"
-            search={{ elClient: implementation }}
+            search={{ elClient: implementation, orderBy: SLOWEST_ORDER }}
             className="text-primary hover:underline"
           >
             Slow payloads

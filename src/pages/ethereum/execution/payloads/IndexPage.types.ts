@@ -73,10 +73,16 @@ export const ENGINE_STATUS_VALUES = ['VALID', 'INVALID', 'SYNCING', 'ERROR'] as 
  * Default filter values
  */
 export const DEFAULT_DURATION_MIN = 0; // No duration filter by default
-export const DEFAULT_PAGE_SIZE = 25;
+export const DEFAULT_PAGE_SIZE = 50;
 
-/** Order when the URL gives none: slowest observation first */
-export const DEFAULT_ORDER = 'duration_ms desc';
+/** Order when the URL gives none: newest observation first */
+export const DEFAULT_ORDER = 'slot desc';
+
+/** Order of the Slowest view: longest validation first */
+export const SLOWEST_ORDER = 'duration_ms desc';
+
+/** The two views the toolbar switches between */
+export type PayloadsOrder = 'newest' | 'slowest';
 
 /** Most days a ranking other than newest first reads, ending at the URL's range end or now */
 export const RANKED_MAX_DAYS = 7;

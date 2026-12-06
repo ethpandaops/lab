@@ -6,16 +6,28 @@ import { formatTimeRange } from '@/utils/time';
 import { intEngineNewPayloadServiceList } from '@/api/sdk.gen';
 import { useTableBounds } from '@/hooks/useBounds';
 import { encodeTimeCursor, fetchNewestFirst, nowEnd, parseTimeCursor } from '@/utils/widening-window';
-import type { PayloadsSearch, FilterValues } from './IndexPage.types';
-import { DEFAULT_DURATION_MIN, DEFAULT_ORDER, DEFAULT_PAGE_SIZE, RANKED_MAX_DAYS } from './IndexPage.types';
+import type { PayloadsSearch, FilterValues, PayloadsOrder } from './IndexPage.types';
+import {
+  DEFAULT_DURATION_MIN,
+  DEFAULT_ORDER,
+  DEFAULT_PAGE_SIZE,
+  RANKED_MAX_DAYS,
+  SLOWEST_ORDER,
+} from './IndexPage.types';
 import { PayloadsView } from './components/PayloadsView';
 import type { IntEngineNewPayload } from '@/api/types.gen';
 import type { SortingState } from '@tanstack/react-table';
-import { NEWEST_FIRST_ORDER, payloadFilters, payloadTimeBounds, payloadWindowQuery } from './utils/payload-query';
+import {
+  NEWEST_FIRST_ORDER,
+  isNewestFirstSort,
+  payloadFilters,
+  payloadTimeBounds,
+  payloadWindowQuery,
+} from './utils/payload-query';
 
 /**
- * Payloads page showing individual engine_newPayload observations, slowest first. Rankings read at most the last
- * week of the URL's time range; newest first reads widening windows back from now.
+ * Payloads page showing individual engine_newPayload observations, newest first or slowest first. Newest first reads
+ * widening windows back from now; rankings read at most the last week of the URL's time range.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/execution/payloads/' });
@@ -37,7 +49,12 @@ export function IndexPage(): JSX.Element {
   // Newest first reads widening windows back from now or the page cursor (`pageToken` holds a time cursor in this
   // sort), never the whole table at once. A block number has no time to bound a ranking by, so it reads this way too
   // and its few rows are sorted here.
-  const isNewestFirst = orderBy === 'slot desc' || search.blockNumber !== undefined;
+  const order: PayloadsOrder | undefined = isNewestFirstSort(orderBy)
+    ? 'newest'
+    : orderBy === SLOWEST_ORDER
+      ? 'slowest'
+      : undefined;
+  const isNewestFirst = order === 'newest' || search.blockNumber !== undefined;
   const { data: tableBounds, isLoading: boundsLoading } = useTableBounds('int_engine_new_payload');
   const timeBounds = payloadTimeBounds(search, currentNetwork?.genesis_time ?? 0, tableBounds?.min);
   const cursor = parseTimeCursor(search.pageToken);
@@ -99,7 +116,7 @@ export function IndexPage(): JSX.Element {
   });
   const windowLabel =
     !isNewestFirst && rankedCapped
-      ? `Slowest in the last ${RANKED_MAX_DAYS} days`
+      ? `${order === 'slowest' ? 'Slowest in the last' : 'Last'} ${RANKED_MAX_DAYS} days`
       : search.timeStart !== undefined && search.timeEnd !== undefined && search.blockNumber === undefined
         ? formatTimeRange(search.timeStart, search.timeEnd)
         : undefined;
@@ -126,7 +143,7 @@ export function IndexPage(): JSX.Element {
   const data = useMemo(() => {
     if (!isNewestFirst) return sortedQuery.data?.int_engine_new_payload ?? [];
     const rows = newestQuery.data?.rows ?? [];
-    if (orderBy === 'slot desc') return rows;
+    if (order === 'newest') return rows;
     // A block number's rows, sorted by the chosen column
     const [field, direction] = orderBy.split(' ') as [keyof IntEngineNewPayload, string];
     const sign = direction === 'asc' ? 1 : -1;
@@ -138,7 +155,7 @@ export function IndexPage(): JSX.Element {
       if (right === undefined || right === null) return -1;
       return (left > right ? 1 : -1) * sign;
     });
-  }, [isNewestFirst, orderBy, newestQuery.data, sortedQuery.data]);
+  }, [isNewestFirst, order, orderBy, newestQuery.data, sortedQuery.data]);
 
   // Store the next page token for pagination
   const nextPageToken = isNewestFirst
@@ -258,9 +275,24 @@ export function IndexPage(): JSX.Element {
 
   // Build current sorting state from URL
   const currentSorting: SortingState = useMemo(() => {
-    const [id = '', direction] = orderBy.split(' ');
-    return [{ id, desc: direction === 'desc' }];
+    const [field = '', direction] = orderBy.split(' ');
+    return [{ id: field === 'slot' ? 'slot_start_date_time' : field, desc: direction === 'desc' }];
   }, [orderBy]);
+
+  const handleOrderChange = useCallback(
+    (next: PayloadsOrder): void => {
+      navigate({
+        search: prev => ({
+          ...prev,
+          orderBy: next === 'slowest' ? SLOWEST_ORDER : undefined,
+          page: 0,
+          pageToken: undefined,
+        }),
+        resetScroll: false,
+      });
+    },
+    [navigate]
+  );
 
   // Handle filter panel changes
   const handleFiltersChange = useCallback(
@@ -358,6 +390,8 @@ export function IndexPage(): JSX.Element {
       }}
       sorting={currentSorting}
       onSortingChange={handleSortingChange}
+      order={order}
+      onOrderChange={handleOrderChange}
       onFilterClick={handleFilterClick}
       hasNextPage={!!nextPageToken}
       filters={currentFilterValues}

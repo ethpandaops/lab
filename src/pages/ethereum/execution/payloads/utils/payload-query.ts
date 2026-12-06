@@ -8,6 +8,14 @@ export type PayloadQuery = NonNullable<IntEngineNewPayloadServiceListData['query
 /** Order of the newest-first sort, the page default; the node breaks ties within a slot so pages keep their rows */
 export const NEWEST_FIRST_ORDER = 'slot desc, meta_client_name asc';
 
+/** Column sorts that list observations newest first, so they read widening windows instead of a capped ranking */
+const NEWEST_FIRST_SORTS = new Set(['slot desc', 'slot_start_date_time desc', 'block_number desc']);
+
+/** Whether `orderBy` lists observations newest first */
+export function isNewestFirstSort(orderBy: string): boolean {
+  return NEWEST_FIRST_SORTS.has(orderBy);
+}
+
 /**
  * API filters for payload observations from the URL, without time bounds, sort or paging, so every sort and window
  * shares them.

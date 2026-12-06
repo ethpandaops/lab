@@ -207,12 +207,12 @@ export function FilterPanel({ filters, onFiltersChange, onClearAll }: FilterPane
   return (
     <>
       {/* Filter button and active filters bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="soft" size="sm" onClick={handleOpen} className="gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Button variant="soft" size="xs" onClick={handleOpen} className="gap-1.5">
           <FunnelIcon className="size-4" />
           Filters
           {activeFilterCount > 0 && (
-            <span className="flex size-5 items-center justify-center rounded-xs bg-primary text-xs text-on-fill">
+            <span className="flex size-4 items-center justify-center rounded-xs bg-primary text-2xs text-on-fill">
               {activeFilterCount}
             </span>
           )}
@@ -222,7 +222,7 @@ export function FilterPanel({ filters, onFiltersChange, onClearAll }: FilterPane
         {activeFilters.length > 0 && (
           <>
             <div className="h-4 w-px bg-border" />
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1.5">
               {activeFilters.map(([key, value]) => (
                 <FilterChip
                   key={key}
