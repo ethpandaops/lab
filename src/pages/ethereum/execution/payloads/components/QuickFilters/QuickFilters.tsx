@@ -1,8 +1,9 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { ClockIcon, XCircleIcon, BeakerIcon, FireIcon, QueueListIcon } from '@heroicons/react/24/outline';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
-import type { FilterValues } from '@/pages/ethereum/execution/payloads/IndexPage.types';
+import { ButtonGroup } from '@/components/Elements/ButtonGroup';
+import type { FilterValues, PayloadsOrder } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 import { DEFAULT_DURATION_MIN } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 
 /**
@@ -51,8 +52,7 @@ function isPresetActive(preset: QuickFilterPreset, currentFilters: FilterValues)
   return true;
 }
 
-// Core presets shown on all screen sizes
-const CORE_PRESETS: QuickFilterPreset[] = [
+const PRESETS: QuickFilterPreset[] = [
   {
     id: 'slow-500ms',
     label: '500ms+',
@@ -72,10 +72,6 @@ const CORE_PRESETS: QuickFilterPreset[] = [
     icon: <XCircleIcon className="size-4 text-danger" />,
     filters: { status: 'INVALID,ERROR' },
   },
-];
-
-// Additional presets hidden on mobile
-const EXTRA_PRESETS: QuickFilterPreset[] = [
   {
     id: 'high-gas',
     label: '50M+ Gas',
@@ -90,6 +86,24 @@ const EXTRA_PRESETS: QuickFilterPreset[] = [
   },
 ];
 
+const ORDERS: { id: PayloadsOrder; label: string }[] = [
+  { id: 'newest', label: 'Newest' },
+  { id: 'slowest', label: 'Slowest' },
+];
+
+function chipClassName(isActive: boolean): string {
+  return clsx(
+    'inline-flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 text-xs font-medium transition-colors',
+    isActive
+      ? 'border-primary bg-primary-10 text-primary'
+      : 'border-border bg-surface text-foreground hover:border-primary-40'
+  );
+}
+
+function Separator(): JSX.Element {
+  return <div className="h-5 w-px shrink-0 bg-border" />;
+}
+
 const EL_CLIENTS: ClientFilter[] = [
   { id: 'geth', name: 'Geth', value: 'go-ethereum' },
   { id: 'nethermind', name: 'Nethermind', value: 'Nethermind' },
@@ -103,12 +117,25 @@ type QuickFiltersProps = {
   currentFilters: FilterValues;
   onApplyPreset: (filters: Partial<FilterValues>) => void;
   onClearFilters: () => void;
+  /** The active view, or none while a column sort is applied */
+  order?: PayloadsOrder;
+  onOrderChange: (order: PayloadsOrder) => void;
+  /** Rendered at the end of the toolbar, such as the filter panel's button */
+  children?: ReactNode;
 };
 
 /**
- * Unified toolbar with quick filters and reference nodes
+ * One toolbar for the view, quick filters, clients and reference nodes. It wraps on wide screens and scrolls
+ * sideways on phones.
  */
-export function QuickFilters({ currentFilters, onApplyPreset, onClearFilters }: QuickFiltersProps): JSX.Element {
+export function QuickFilters({
+  currentFilters,
+  onApplyPreset,
+  onClearFilters,
+  order,
+  onOrderChange,
+  children,
+}: QuickFiltersProps): JSX.Element {
   const handlePresetClick = (preset: QuickFilterPreset): void => {
     if (isPresetActive(preset, currentFilters)) {
       onClearFilters();
@@ -142,95 +169,66 @@ export function QuickFilters({ currentFilters, onApplyPreset, onClearFilters }: 
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      {/* Core Presets - always visible */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {CORE_PRESETS.map(preset => {
-          const isActive = isPresetActive(preset, currentFilters);
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => handlePresetClick(preset)}
-              title={preset.description}
-              className={clsx(
-                'inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors',
-                isActive
-                  ? 'border-primary bg-primary-10 text-primary'
-                  : 'border-border bg-surface text-foreground hover:border-primary-40'
-              )}
-            >
-              {preset.icon}
-              <span>{preset.label}</span>
-            </button>
-          );
-        })}
-        {/* Extra Presets - hidden on mobile */}
-        {EXTRA_PRESETS.map(preset => {
-          const isActive = isPresetActive(preset, currentFilters);
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => handlePresetClick(preset)}
-              title={preset.description}
-              className={clsx(
-                'hidden items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors sm:inline-flex',
-                isActive
-                  ? 'border-primary bg-primary-10 text-primary'
-                  : 'border-border bg-surface text-foreground hover:border-primary-40'
-              )}
-            >
-              {preset.icon}
-              <span>{preset.label}</span>
-            </button>
-          );
-        })}
-      </div>
+    <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 sm:flex-wrap sm:gap-y-2">
+      <ButtonGroup className="shrink-0">
+        {ORDERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={order === id}
+            onClick={() => onOrderChange(id)}
+            className={clsx(chipClassName(order === id), order === id && 'relative z-10')}
+          >
+            {label}
+          </button>
+        ))}
+      </ButtonGroup>
 
-      {/* EL Clients */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div className="hidden h-5 w-px bg-border sm:block" />
-        {EL_CLIENTS.map(client => {
-          const isActive = isClientSelected(client);
-          return (
-            <button
-              key={client.id}
-              type="button"
-              onClick={() => handleClientClick(client)}
-              title={`Filter by ${client.name}`}
-              className={clsx(
-                'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                isActive
-                  ? 'border-primary bg-primary-10 text-primary'
-                  : 'border-border bg-surface text-foreground hover:border-primary-40'
-              )}
-            >
-              <ClientLogo client={client.id} size={14} noLink />
-              <span>{client.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Reference Nodes toggle */}
-      <div className="flex items-center gap-1.5">
-        <div className="hidden h-5 w-px bg-border sm:block" />
+      <Separator />
+      {PRESETS.map(preset => (
         <button
+          key={preset.id}
           type="button"
-          onClick={handleReferenceNodesToggle}
-          title={isReferenceNodesActive ? 'Showing EIP-7870 reference Xatu nodes only' : 'Showing all Xatu nodes'}
-          className={clsx(
-            'inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors',
-            isReferenceNodesActive
-              ? 'border-primary bg-primary-10 text-primary'
-              : 'border-border bg-surface text-foreground hover:border-primary-40'
-          )}
+          onClick={() => handlePresetClick(preset)}
+          title={preset.description}
+          className={chipClassName(isPresetActive(preset, currentFilters))}
         >
-          <BeakerIcon className="size-4" />
-          <span>Reference</span>
+          {preset.icon}
+          <span>{preset.label}</span>
         </button>
-      </div>
+      ))}
+
+      <Separator />
+      {EL_CLIENTS.map(client => (
+        <button
+          key={client.id}
+          type="button"
+          onClick={() => handleClientClick(client)}
+          title={`Filter by ${client.name}`}
+          className={chipClassName(isClientSelected(client))}
+        >
+          <ClientLogo client={client.id} size={14} noLink />
+          <span>{client.name}</span>
+        </button>
+      ))}
+
+      <Separator />
+      <button
+        type="button"
+        onClick={handleReferenceNodesToggle}
+        title={isReferenceNodesActive ? 'Showing EIP-7870 reference Xatu nodes only' : 'Showing all Xatu nodes'}
+        className={chipClassName(isReferenceNodesActive)}
+      >
+        <BeakerIcon className="size-4" />
+        <span>Reference</span>
+      </button>
+
+      {children && (
+        <>
+          <Separator />
+          {children}
+        </>
+      )}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import type { IntEngineNewPayload } from '@/api/types.gen';
 import { FilterPanel } from '@/pages/ethereum/execution/payloads/components/FilterPanel';
 import { QuickFilters } from '@/pages/ethereum/execution/payloads/components/QuickFilters';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
-import type { FilterValues } from '@/pages/ethereum/execution/payloads/IndexPage.types';
+import type { FilterValues, PayloadsOrder } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 import { DEFAULT_DURATION_MIN } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 import {
   CheckCircleIcon,
@@ -25,6 +25,7 @@ import {
   ServerIcon,
 } from '@heroicons/react/24/outline';
 import { clsx } from 'clsx';
+import { formatGasToMillions } from '@/utils/gas';
 
 type Payload = IntEngineNewPayload;
 
@@ -126,11 +127,12 @@ function StatusBadge({
     <button
       type="button"
       onClick={handleClick}
-      className="inline-flex cursor-pointer items-center gap-1.5 transition-colors hover:opacity-80"
+      className="inline-flex cursor-pointer items-center gap-1.5 align-middle transition-colors hover:opacity-80"
       title={`Filter by ${status}`}
+      aria-label={`Filter by ${status}`}
     >
       {icon}
-      <span className="text-xs">{status}</span>
+      {!isSuccess && <span className="text-xs">{status}</span>}
     </button>
   );
 }
@@ -146,6 +148,8 @@ export type PayloadsViewProps = {
   };
   sorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
+  order?: PayloadsOrder;
+  onOrderChange: (order: PayloadsOrder) => void;
   onFilterClick?: (field: string, value: string | number) => void;
   hasNextPage?: boolean;
   // Filter panel props
@@ -170,6 +174,8 @@ export function PayloadsView({
   pagination,
   sorting,
   onSortingChange,
+  order,
+  onOrderChange,
   onFilterClick,
   hasNextPage,
   filters,
@@ -234,23 +240,40 @@ export function PayloadsView({
           const client = info.row.original.meta_execution_implementation;
           if (!client) return <span className="text-muted">-</span>;
           const clientLower = client.toLowerCase();
-          const version = info.row.original.meta_execution_version;
           return (
-            <FilterableCell field="meta_execution_implementation" value={client} onFilterClick={onFilterClick}>
-              <span className="inline-flex items-center gap-1.5">
+            <FilterableCell
+              field="meta_execution_implementation"
+              value={client}
+              onFilterClick={onFilterClick}
+              className="inline-flex align-middle"
+            >
+              <span className="inline-flex min-w-max items-center gap-1.5 text-xs">
                 <ClientLogo client={clientLower} size={16} />
-                <span className="flex flex-col text-xs">
-                  {clientLower}
-                  {version && <span className="text-muted">{version}</span>}
-                </span>
+                {clientLower}
               </span>
             </FilterableCell>
           );
         },
       },
       {
+        accessorKey: 'meta_execution_version',
+        header: 'Version',
+        enableSorting: false,
+        meta: { columnClassName: 'hidden lg:table-cell' },
+        cell: info => {
+          const version = info.row.original.meta_execution_version;
+          if (!version) return <span className="text-muted">-</span>;
+          return (
+            <span className="block max-w-32 truncate text-xs text-muted 2xl:max-w-56" title={version}>
+              {version}
+            </span>
+          );
+        },
+      },
+      {
         accessorKey: 'meta_client_name',
         header: 'Xatu node',
+        meta: { columnClassName: 'hidden sm:table-cell' },
         cell: info => {
           const nodeName = info.row.original.meta_client_name;
           if (!nodeName) return <span className="text-muted">-</span>;
@@ -279,8 +302,7 @@ export function PayloadsView({
                   <ServerIcon className={`size-3.5 shrink-0 ${clusterColor}`} />
                 </button>
               )}
-              {/* Long names wrap at their hyphens so the table fits its card */}
-              <span className="max-w-40 whitespace-normal">{shortName}</span>
+              <span>{shortName}</span>
             </span>
           );
         },
@@ -292,10 +314,15 @@ export function PayloadsView({
       },
       {
         accessorKey: 'gas_used',
-        header: 'Gas Used',
+        header: 'Gas',
         cell: info => {
           const gas = info.row.original.gas_used;
-          return <span className="font-mono text-xs">{gas !== undefined ? gas.toLocaleString() : '-'}</span>;
+          if (gas === undefined) return <span className="text-muted">-</span>;
+          return (
+            <span className="font-mono text-xs" title={gas.toLocaleString()}>
+              {formatGasToMillions(gas, 2)}
+            </span>
+          );
         },
       },
       {
@@ -309,6 +336,7 @@ export function PayloadsView({
       {
         accessorKey: 'block_hash',
         header: 'Block Hash',
+        meta: { columnClassName: 'hidden 2xl:table-cell' },
         cell: info => {
           const hash = info.row.original.block_hash;
           return <span className="font-mono text-xs text-muted">{truncateHash(hash)}</span>;
@@ -366,7 +394,7 @@ export function PayloadsView({
   return (
     <Container>
       {/* Header with Learn more button */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="mb-4 flex items-start justify-between gap-4">
         <Header title="Payloads" description="Individual engine_newPayload observations" className="mb-0" />
         <button
           type="button"
@@ -378,17 +406,16 @@ export function PayloadsView({
         </button>
       </div>
 
-      {/* Hardware specs banner */}
-      <EIP7870SpecsBanner className="mb-4" />
-
-      {/* Unified toolbar: Quick filters + Reference */}
-      <div className="mb-4">
-        <QuickFilters currentFilters={filters} onApplyPreset={handleApplyPreset} onClearFilters={onClearFilters} />
-      </div>
-
-      {/* Filter panel */}
-      <div className="mb-4">
-        <FilterPanel filters={filters} onFiltersChange={onFiltersChange} onClearAll={onClearFilters} />
+      <div className="mb-3">
+        <QuickFilters
+          currentFilters={filters}
+          onApplyPreset={handleApplyPreset}
+          onClearFilters={onClearFilters}
+          order={order}
+          onOrderChange={onOrderChange}
+        >
+          <FilterPanel filters={filters} onFiltersChange={onFiltersChange} onClearAll={onClearFilters} />
+        </QuickFilters>
       </div>
 
       {/* Error state */}
@@ -425,6 +452,8 @@ export function PayloadsView({
         hideColumnVisibility
         paginationPosition="bottom"
       />
+
+      <EIP7870SpecsBanner className="mt-4" />
 
       {/* Reference Nodes Info Dialog */}
       <ReferenceNodesInfoDialog open={learnMoreOpen} onClose={() => setLearnMoreOpen(false)} />

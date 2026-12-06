@@ -13,14 +13,14 @@ export const Route = createFileRoute('/ethereum/execution/payloads')({
       { title: `Payloads | ${import.meta.env.VITE_BASE_TITLE}` },
       {
         name: 'description',
-        content: 'Analyze engine_newPayload API calls to identify blocks that took abnormally long to validate',
+        content: 'Every engine_newPayload observation from Xatu nodes, newest or slowest first',
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/execution/payloads` },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: `Payloads | ${import.meta.env.VITE_BASE_TITLE}` },
       {
         property: 'og:description',
-        content: 'Analyze engine_newPayload API calls to identify blocks that took abnormally long to validate',
+        content: 'Every engine_newPayload observation from Xatu nodes, newest or slowest first',
       },
       {
         property: 'og:image',
@@ -30,7 +30,7 @@ export const Route = createFileRoute('/ethereum/execution/payloads')({
       { name: 'twitter:title', content: `Payloads | ${import.meta.env.VITE_BASE_TITLE}` },
       {
         name: 'twitter:description',
-        content: 'Analyze engine_newPayload API calls to identify blocks that took abnormally long to validate',
+        content: 'Every engine_newPayload observation from Xatu nodes, newest or slowest first',
       },
       {
         name: 'twitter:image',
