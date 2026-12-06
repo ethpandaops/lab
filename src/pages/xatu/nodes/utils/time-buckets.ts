@@ -1,5 +1,5 @@
 import type { TimezoneMode } from '@/contexts/TimezoneContext';
-import { completeBucketEnd, type RollupGrain } from '@/utils/time';
+import { completeBucketEnd, formatWeekRange, type RollupGrain } from '@/utils/time';
 import { NODE_RANGE_CONFIG, type Granularity, type NodeRange } from '@/pages/xatu/nodes/constants';
 
 const HOUR = 3600;
@@ -122,13 +122,13 @@ export function bucketAxisLabel(
 }
 
 /**
- * Tooltip heading of a bucket, e.g. "Oct 29, 14:00", "Oct 29, 2026" or "Week of Oct 26, 2026".
+ * Tooltip heading of a bucket, e.g. "Oct 29, 14:00", "Oct 29, 2026" or "Oct 26 – Nov 1, 2026".
  */
 export function bucketHeading(start: number, granularity: Granularity, timezone: TimezoneMode): string {
   const date = new Date(start * 1000);
   const timeZone = zoneFor(granularity, timezone);
   if (granularity === 'daily') return date.toLocaleDateString('en-US', { dateStyle: 'medium', timeZone });
-  if (granularity === 'weekly') return `Week of ${date.toLocaleDateString('en-US', { dateStyle: 'medium', timeZone })}`;
+  if (granularity === 'weekly') return formatWeekRange(start);
   const day = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
   const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
   return `${day}, ${time}${timeZone ? ' UTC' : ''}`;

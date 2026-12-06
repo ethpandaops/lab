@@ -31,7 +31,7 @@ import {
   type OverviewWindow,
 } from './utils/overview';
 import { weekStartOf } from './utils/week';
-import { currentUtcDate } from '@/utils/time';
+import { currentUtcDate, formatWeekRange } from '@/utils/time';
 
 const CREDENTIAL_LABELS: Record<CredentialType, string> = {
   '0x00': '0x00 BLS',
@@ -99,6 +99,7 @@ export function IndexPage(): JSX.Element {
   const { period, periods: days, snapshot, isLoading, error } = useOverviewData(window);
   const weekly = period === 'week';
   const labels = days.map(d => formatDayLabel(d.day));
+  const tooltipLabels = weekly ? days.map(d => formatWeekRange(d.day)) : undefined;
   const perPeriod = weekly ? 'per week' : 'per day';
   // Some tables start inside long windows; say where, rather than leave the early periods blank
   const dataStart = (has: (d: OverviewPeriod) => boolean): string | undefined => {
@@ -370,7 +371,7 @@ export function IndexPage(): JSX.Element {
                       showSymbol: false,
                     },
                   ]}
-                  xAxis={{ type: 'category', labels }}
+                  xAxis={{ type: 'category', labels, tooltipLabels }}
                   yAxis={{ name: 'Staked ETH', min: 0 }}
                   secondaryYAxis={{ name: 'Active validators', min: 0 }}
                   height={inModal ? 600 : 380}
@@ -416,7 +417,7 @@ export function IndexPage(): JSX.Element {
                         lineStyle: 'dashed',
                       },
                     ]}
-                    xAxis={{ type: 'category', labels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels }}
                     yAxis={{ name: 'Validators', min: 0 }}
                     height={inModal ? 600 : 300}
                     showLegend
@@ -454,7 +455,7 @@ export function IndexPage(): JSX.Element {
                         showSymbol: false,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels }}
                     yAxis={{ name: 'Queued ETH', formatter: v => formatCompact(Math.abs(v)) }}
                     height={inModal ? 600 : 300}
                     showLegend
@@ -492,7 +493,7 @@ export function IndexPage(): JSX.Element {
                       color,
                       ...bar('ops'),
                     }))}
-                    xAxis={{ type: 'category', labels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels }}
                     yAxis={{ name: 'Operations', min: 0 }}
                     height={inModal ? 600 : 300}
                     showLegend
@@ -532,7 +533,7 @@ export function IndexPage(): JSX.Element {
                         showSymbol: false,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels }}
                     yAxis={{ name: 'ETH' }}
                     height={inModal ? 600 : 300}
                     showLegend
@@ -595,7 +596,7 @@ export function IndexPage(): JSX.Element {
                         showSymbol: false,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels }}
                     yAxis={{ name: 'ETH' }}
                     secondaryYAxis={{ name: 'APR', formatter: v => `${v}%` }}
                     height={inModal ? 600 : 300}

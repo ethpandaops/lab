@@ -1012,16 +1012,19 @@ export function MultiLineChart({
             // For numeric x-axis, format as integer to avoid decimals like "9876543.5"
             // When relativeSlots is enabled, show both absolute and relative values
             if (dataPoints.length > 0 && dataPoints[0]) {
-              const firstPoint = dataPoints[0] as { axisValue?: string | number };
+              const firstPoint = dataPoints[0] as { axisValue?: string | number; dataIndex?: number };
               if (firstPoint.axisValue !== undefined) {
+                const tooltipLabel =
+                  firstPoint.dataIndex === undefined ? undefined : xAxis.tooltipLabels?.[firstPoint.dataIndex];
                 const axisLabel =
-                  typeof firstPoint.axisValue === 'number'
+                  tooltipLabel ??
+                  (typeof firstPoint.axisValue === 'number'
                     ? isTimeAxis
                       ? formatUtcTime(firstPoint.axisValue)
                       : relativeSlots
                         ? formatSlotTooltip(firstPoint.axisValue)
                         : formatSmartDecimal(firstPoint.axisValue, 0) // 0 decimals = integers only
-                    : firstPoint.axisValue;
+                    : firstPoint.axisValue);
                 html += `<div style="margin-bottom: 4px; font-weight: 600;">${axisLabel}</div>`;
               }
             }

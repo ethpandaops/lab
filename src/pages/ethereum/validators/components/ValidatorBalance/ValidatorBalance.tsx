@@ -8,6 +8,7 @@ import { getDataVizColors } from '@/utils';
 import type { FctValidatorBalanceDaily } from '@/api/types.gen';
 import { useValidatorRewards } from '@/pages/ethereum/validators/hooks/useValidatorRewards';
 import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+import { formatWeekRange } from '@/utils/time';
 
 interface ValidatorBalanceProps {
   balances: FctValidatorBalanceDaily[];
@@ -130,6 +131,8 @@ export function ValidatorBalance({
   const withdrawalsStart = startsAfter(eventBounds.data?.min);
   const apr = stakeEthDays ? (totalReward * 365) / stakeEthDays : 0;
   const rewardLabels = rewardRows.map(d => formatDayLabel(d.day));
+  const weekRanges = (days: string[]): string[] | undefined =>
+    period === 'week' ? days.map(day => formatWeekRange(day, { from, to })) : undefined;
 
   const title = view === 'rewards' ? `Rewards per ${period}` : single ? 'Balance' : 'Balance change';
 
@@ -156,7 +159,7 @@ export function ValidatorBalance({
         view === 'balance' ? (
           <MultiLineChart
             series={balanceSeries}
-            xAxis={{ type: 'category', labels: balanceLabels }}
+            xAxis={{ type: 'category', labels: balanceLabels, tooltipLabels: weekRanges(balanceDays) }}
             yAxis={{ name: 'ETH', min: single ? 'dataMin' : undefined, valueDecimals: 3 }}
             height={inModal ? 600 : 220}
             showLegend={!single}
@@ -207,7 +210,7 @@ export function ValidatorBalance({
                   seriesType: 'bar',
                 },
               ]}
-              xAxis={{ type: 'category', labels: rewardLabels }}
+              xAxis={{ type: 'category', labels: rewardLabels, tooltipLabels: weekRanges(rewardRows.map(d => d.day)) }}
               yAxis={{ name: 'ETH', valueDecimals: 4 }}
               height={inModal ? 600 : 160}
               showLegend

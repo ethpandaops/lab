@@ -8,6 +8,7 @@ import {
   completeUtcDays,
   currentUtcDate,
   currentUtcWeek,
+  formatWeekRange,
   wholeUtcWeeks,
 } from './time';
 
@@ -354,5 +355,26 @@ describe('wholeUtcWeeks', () => {
 
   it('gives the whole window to days when no week fits', () => {
     expect(wholeUtcWeeks(utc(9, 6), utc(9, 15))).toEqual({ from: utc(9, 15), to: utc(9, 15), weeks: [] });
+  });
+});
+
+describe('formatWeekRange', () => {
+  const plain = (text: string): string => text.replace(/\s/g, ' ');
+
+  it('spans Monday to Sunday', () => {
+    expect(plain(formatWeekRange('2026-11-23'))).toBe('Nov 23 – 29, 2026');
+  });
+
+  it('names both months and years when the week crosses them', () => {
+    expect(plain(formatWeekRange('2026-11-30'))).toBe('Nov 30 – Dec 6, 2026');
+    expect(plain(formatWeekRange('2026-12-28'))).toBe('Dec 28, 2026 – Jan 3, 2027');
+  });
+
+  it('keeps only the days inside the clip', () => {
+    expect(plain(formatWeekRange('2026-11-30', { to: '2026-12-04' }))).toBe('Nov 30 – Dec 4, 2026');
+    expect(plain(formatWeekRange(Date.UTC(2026, 10, 30) / 1000, { from: Date.UTC(2026, 11, 3) / 1000 }))).toBe(
+      'Dec 3 – 6, 2026'
+    );
+    expect(plain(formatWeekRange('2026-11-30', { from: '2026-12-02', to: '2026-12-02' }))).toBe('Dec 2, 2026');
   });
 });

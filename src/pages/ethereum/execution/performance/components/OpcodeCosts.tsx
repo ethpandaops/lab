@@ -9,6 +9,7 @@ import { clientLogoHtml } from '@/components/Charts/chartChrome';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { getExecutionClientColor } from '@/utils';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { formatWeekRange } from '@/utils/time';
 import {
   MIN_GAS_SHARE,
   isMispriced,
@@ -214,7 +215,7 @@ const fmtDate = (t: number): string =>
 
 /** Date of a daily fit, or the week of a weekly one */
 const fmtFit = (t: number, grain: OpcodeCostModel['grain']): string =>
-  grain === 'week' ? `Week of ${fmtDate(t)}` : fmtDate(t);
+  grain === 'week' ? formatWeekRange(t) : fmtDate(t);
 
 const VIEW_OPTIONS = [
   { value: 'combined', label: 'Combined' },
