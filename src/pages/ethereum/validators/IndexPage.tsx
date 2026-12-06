@@ -96,10 +96,13 @@ export function IndexPage(): JSX.Element {
     '0x02': palette[1],
   };
 
-  const { period, periods: days, snapshot, isLoading, error } = useOverviewData(window);
+  const { period, periods: days, current, snapshot, isLoading, error } = useOverviewData(window);
   const weekly = period === 'week';
   const labels = days.map(d => formatDayLabel(d.day));
-  const tooltipLabels = weekly ? days.map(d => formatWeekRange(d.day)) : undefined;
+  const snapshotDays = current ? [...days, current] : days;
+  const snapshotLabels = snapshotDays.map(d => formatDayLabel(d.day));
+  const tooltipLabels = (list: OverviewPeriod[]): string[] | undefined =>
+    weekly ? list.map(d => formatWeekRange(d.day, { to: snapshot?.day })) : undefined;
   const perPeriod = weekly ? 'per week' : 'per day';
   // Some tables start inside long windows; say where, rather than leave the early periods blank
   const dataStart = (has: (d: OverviewPeriod) => boolean): string | undefined => {
@@ -142,6 +145,10 @@ export function IndexPage(): JSX.Element {
   const periodForkMarks = forkMarks(
     days.map(d => d.day),
     labels
+  );
+  const snapshotForkMarks = forkMarks(
+    snapshotDays.map(d => d.day),
+    snapshotLabels
   );
 
   // --- Latest snapshot ---
@@ -359,26 +366,26 @@ export function IndexPage(): JSX.Element {
                   series={[
                     ...CREDENTIAL_TYPES.map(ct => ({
                       name: CREDENTIAL_LABELS[ct],
-                      data: days.map(d => Math.round(d.credential[ct].effectiveBalanceEth)),
+                      data: snapshotDays.map(d => Math.round(d.credential[ct].effectiveBalanceEth)),
                       color: credentialColors[ct],
                       ...area('stake'),
                     })),
                     {
                       name: 'Active validators',
-                      data: days.map(d => Math.round(d.status.active)),
+                      data: snapshotDays.map(d => Math.round(d.status.active)),
                       color: themeColors.foreground,
                       yAxisIndex: 1,
                       showSymbol: false,
                     },
                   ]}
-                  xAxis={{ type: 'category', labels, tooltipLabels }}
+                  xAxis={{ type: 'category', labels: snapshotLabels, tooltipLabels: tooltipLabels(snapshotDays) }}
                   yAxis={{ name: 'Staked ETH', min: 0 }}
                   secondaryYAxis={{ name: 'Active validators', min: 0 }}
                   height={inModal ? 600 : 380}
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={periodForkMarks}
+                  markLines={snapshotForkMarks}
                   syncGroup={inModal ? undefined : 'validators-overview'}
                 />
               )}
@@ -392,38 +399,38 @@ export function IndexPage(): JSX.Element {
                       {
                         // `active` already counts validators that are exiting; they stack on top
                         name: 'Active (not exiting)',
-                        data: days.map(d => Math.round(d.status.active - d.status.exiting)),
+                        data: snapshotDays.map(d => Math.round(d.status.active - d.status.exiting)),
                         color: themeColors.success,
                         ...area('status'),
                       },
                       {
                         name: 'Exiting',
-                        data: days.map(d => Math.round(d.status.exiting)),
+                        data: snapshotDays.map(d => Math.round(d.status.exiting)),
                         color: themeColors.warning,
                         ...area('status'),
                       },
                       {
                         name: 'Pending',
-                        data: days.map(d => Math.round(d.status.pending)),
+                        data: snapshotDays.map(d => Math.round(d.status.pending)),
                         color: palette[0],
                         ...area('status'),
                       },
                       {
                         name: 'Exited',
                         initiallyVisible: false,
-                        data: days.map(d => Math.round(d.status.exited)),
+                        data: snapshotDays.map(d => Math.round(d.status.exited)),
                         color: themeColors.muted,
                         showSymbol: false,
                         lineStyle: 'dashed',
                       },
                     ]}
-                    xAxis={{ type: 'category', labels, tooltipLabels }}
+                    xAxis={{ type: 'category', labels: snapshotLabels, tooltipLabels: tooltipLabels(snapshotDays) }}
                     yAxis={{ name: 'Validators', min: 0 }}
                     height={inModal ? 600 : 300}
                     showLegend
                     legendPosition="top"
                     enableDataZoom
-                    markLines={periodForkMarks}
+                    markLines={snapshotForkMarks}
                     syncGroup={inModal ? undefined : 'validators-overview'}
                   />
                 )}
@@ -440,7 +447,9 @@ export function IndexPage(): JSX.Element {
                     series={[
                       {
                         name: 'Entry',
-                        data: days.map(d => (d.activationQueueEth === null ? null : Math.round(d.activationQueueEth))),
+                        data: snapshotDays.map(d =>
+                          d.activationQueueEth === null ? null : Math.round(d.activationQueueEth)
+                        ),
                         color: themeColors.success,
                         showArea: true,
                         areaOpacity: 0.3,
@@ -448,20 +457,20 @@ export function IndexPage(): JSX.Element {
                       },
                       {
                         name: 'Exit',
-                        data: days.map(d => (d.exitQueueEth === null ? null : -Math.round(d.exitQueueEth))),
+                        data: snapshotDays.map(d => (d.exitQueueEth === null ? null : -Math.round(d.exitQueueEth))),
                         color: themeColors.danger,
                         showArea: true,
                         areaOpacity: 0.3,
                         showSymbol: false,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels, tooltipLabels }}
+                    xAxis={{ type: 'category', labels: snapshotLabels, tooltipLabels: tooltipLabels(snapshotDays) }}
                     yAxis={{ name: 'Queued ETH', formatter: v => formatCompact(Math.abs(v)) }}
                     height={inModal ? 600 : 300}
                     showLegend
                     legendPosition="top"
                     enableDataZoom
-                    markLines={periodForkMarks}
+                    markLines={snapshotForkMarks}
                     syncGroup={inModal ? undefined : 'validators-overview'}
                   />
                 )}
@@ -493,7 +502,7 @@ export function IndexPage(): JSX.Element {
                       color,
                       ...bar('ops'),
                     }))}
-                    xAxis={{ type: 'category', labels, tooltipLabels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels: tooltipLabels(days) }}
                     yAxis={{ name: 'Operations', min: 0 }}
                     height={inModal ? 600 : 300}
                     showLegend
@@ -533,7 +542,7 @@ export function IndexPage(): JSX.Element {
                         showSymbol: false,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels, tooltipLabels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels: tooltipLabels(days) }}
                     yAxis={{ name: 'ETH' }}
                     height={inModal ? 600 : 300}
                     showLegend
@@ -596,7 +605,7 @@ export function IndexPage(): JSX.Element {
                         showSymbol: false,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels, tooltipLabels }}
+                    xAxis={{ type: 'category', labels, tooltipLabels: tooltipLabels(days) }}
                     yAxis={{ name: 'ETH' }}
                     secondaryYAxis={{ name: 'APR', formatter: v => `${v}%` }}
                     height={inModal ? 600 : 300}
