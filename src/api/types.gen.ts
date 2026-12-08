@@ -15380,6 +15380,48 @@ export type FctValidatorBalanceWeekly = {
 };
 
 /**
+ * Stake each entity moved onto 0x02 credentials each day, by the entity of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches
+ */
+export type FctValidatorConsolidationByEntityDaily = {
+  /**
+   * Consolidations the queue processed during the day whose source had 0x01 credentials
+   */
+  consolidated_count?: number;
+  /**
+   * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources
+   */
+  consolidated_effective_balance?: number;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Entity of the validator the stake left, from dim_node as it is today, or unknown
+   */
+  entity?: string;
+  /**
+   * Consolidations the queue processed during the day whose source already had 0x02 credentials
+   */
+  merged_count?: number;
+  /**
+   * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources
+   */
+  merged_effective_balance?: number;
+  /**
+   * Validators that switched to 0x02 credentials in a block of the day
+   */
+  switched_count?: number;
+  /**
+   * Effective balance of those validators in the epoch they switched, in Gwei
+   */
+  switched_effective_balance?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Daily EIP-7251 consolidations: what joined and left the pending consolidation queue, and how long the consolidation churn made them wait
  */
 export type FctValidatorConsolidationDaily = {
@@ -18114,6 +18156,13 @@ export type GetFctValidatorBalanceResponse = {
  */
 export type GetFctValidatorBalanceWeeklyResponse = {
   item?: FctValidatorBalanceWeekly;
+};
+
+/**
+ * Response for getting a single fct_validator_consolidation_by_entity_daily record
+ */
+export type GetFctValidatorConsolidationByEntityDailyResponse = {
+  item?: FctValidatorConsolidationByEntityDaily;
 };
 
 /**
@@ -27362,6 +27411,20 @@ export type ListFctValidatorBalanceWeeklyResponse = {
    * The list of fct_validator_balance_weekly.
    */
   fct_validator_balance_weekly?: Array<FctValidatorBalanceWeekly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_validator_consolidation_by_entity_daily records
+ */
+export type ListFctValidatorConsolidationByEntityDailyResponse = {
+  /**
+   * The list of fct_validator_consolidation_by_entity_daily.
+   */
+  fct_validator_consolidation_by_entity_daily?: Array<FctValidatorConsolidationByEntityDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -168303,6 +168366,430 @@ export type FctValidatorBalanceWeeklyServiceGetResponses = {
 
 export type FctValidatorBalanceWeeklyServiceGetResponse =
   FctValidatorBalanceWeeklyServiceGetResponses[keyof FctValidatorBalanceWeeklyServiceGetResponses];
+
+export type FctValidatorConsolidationByEntityDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: eq)
+     */
+    consolidated_count_eq?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: ne)
+     */
+    consolidated_count_ne?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: lt)
+     */
+    consolidated_count_lt?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: lte)
+     */
+    consolidated_count_lte?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: gt)
+     */
+    consolidated_count_gt?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: gte)
+     */
+    consolidated_count_gte?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: between_min)
+     */
+    consolidated_count_between_min?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: between_max_value)
+     */
+    consolidated_count_between_max_value?: number;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: in_values) (comma-separated list)
+     */
+    consolidated_count_in_values?: string;
+    /**
+     * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: not_in_values) (comma-separated list)
+     */
+    consolidated_count_not_in_values?: string;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: eq)
+     */
+    consolidated_effective_balance_eq?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: ne)
+     */
+    consolidated_effective_balance_ne?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: lt)
+     */
+    consolidated_effective_balance_lt?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: lte)
+     */
+    consolidated_effective_balance_lte?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: gt)
+     */
+    consolidated_effective_balance_gt?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: gte)
+     */
+    consolidated_effective_balance_gte?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: between_min)
+     */
+    consolidated_effective_balance_between_min?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: between_max_value)
+     */
+    consolidated_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: in_values) (comma-separated list)
+     */
+    consolidated_effective_balance_in_values?: string;
+    /**
+     * Effective balance those sources moved onto 0x02 targets, in Gwei, excluding slashed sources (filter: not_in_values) (comma-separated list)
+     */
+    consolidated_effective_balance_not_in_values?: string;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: eq)
+     */
+    merged_count_eq?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: ne)
+     */
+    merged_count_ne?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: lt)
+     */
+    merged_count_lt?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: lte)
+     */
+    merged_count_lte?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: gt)
+     */
+    merged_count_gt?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: gte)
+     */
+    merged_count_gte?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: between_min)
+     */
+    merged_count_between_min?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: between_max_value)
+     */
+    merged_count_between_max_value?: number;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: in_values) (comma-separated list)
+     */
+    merged_count_in_values?: string;
+    /**
+     * Consolidations the queue processed during the day whose source already had 0x02 credentials (filter: not_in_values) (comma-separated list)
+     */
+    merged_count_not_in_values?: string;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: eq)
+     */
+    merged_effective_balance_eq?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: ne)
+     */
+    merged_effective_balance_ne?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: lt)
+     */
+    merged_effective_balance_lt?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: lte)
+     */
+    merged_effective_balance_lte?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: gt)
+     */
+    merged_effective_balance_gt?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: gte)
+     */
+    merged_effective_balance_gte?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: between_min)
+     */
+    merged_effective_balance_between_min?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: between_max_value)
+     */
+    merged_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: in_values) (comma-separated list)
+     */
+    merged_effective_balance_in_values?: string;
+    /**
+     * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources (filter: not_in_values) (comma-separated list)
+     */
+    merged_effective_balance_not_in_values?: string;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: eq)
+     */
+    switched_count_eq?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: ne)
+     */
+    switched_count_ne?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: lt)
+     */
+    switched_count_lt?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: lte)
+     */
+    switched_count_lte?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: gt)
+     */
+    switched_count_gt?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: gte)
+     */
+    switched_count_gte?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: between_min)
+     */
+    switched_count_between_min?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: between_max_value)
+     */
+    switched_count_between_max_value?: number;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: in_values) (comma-separated list)
+     */
+    switched_count_in_values?: string;
+    /**
+     * Validators that switched to 0x02 credentials in a block of the day (filter: not_in_values) (comma-separated list)
+     */
+    switched_count_not_in_values?: string;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: eq)
+     */
+    switched_effective_balance_eq?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: ne)
+     */
+    switched_effective_balance_ne?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: lt)
+     */
+    switched_effective_balance_lt?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: lte)
+     */
+    switched_effective_balance_lte?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: gt)
+     */
+    switched_effective_balance_gt?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: gte)
+     */
+    switched_effective_balance_gte?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: between_min)
+     */
+    switched_effective_balance_between_min?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: between_max_value)
+     */
+    switched_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: in_values) (comma-separated list)
+     */
+    switched_effective_balance_in_values?: string;
+    /**
+     * Effective balance of those validators in the epoch they switched, in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    switched_effective_balance_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_consolidation_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorConsolidationByEntityDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_consolidation_by_entity_daily';
+};
+
+export type FctValidatorConsolidationByEntityDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorConsolidationByEntityDailyServiceListError =
+  FctValidatorConsolidationByEntityDailyServiceListErrors[keyof FctValidatorConsolidationByEntityDailyServiceListErrors];
+
+export type FctValidatorConsolidationByEntityDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorConsolidationByEntityDailyResponse;
+};
+
+export type FctValidatorConsolidationByEntityDailyServiceListResponse =
+  FctValidatorConsolidationByEntityDailyServiceListResponses[keyof FctValidatorConsolidationByEntityDailyServiceListResponses];
+
+export type FctValidatorConsolidationByEntityDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_consolidation_by_entity_daily/{day_start_date}';
+};
+
+export type FctValidatorConsolidationByEntityDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorConsolidationByEntityDailyServiceGetError =
+  FctValidatorConsolidationByEntityDailyServiceGetErrors[keyof FctValidatorConsolidationByEntityDailyServiceGetErrors];
+
+export type FctValidatorConsolidationByEntityDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorConsolidationByEntityDailyResponse;
+};
+
+export type FctValidatorConsolidationByEntityDailyServiceGetResponse =
+  FctValidatorConsolidationByEntityDailyServiceGetResponses[keyof FctValidatorConsolidationByEntityDailyServiceGetResponses];
 
 export type FctValidatorConsolidationDailyServiceListData = {
   body?: never;

@@ -1689,6 +1689,12 @@ import type {
   FctValidatorBalanceWeeklyServiceListData,
   FctValidatorBalanceWeeklyServiceListErrors,
   FctValidatorBalanceWeeklyServiceListResponses,
+  FctValidatorConsolidationByEntityDailyServiceGetData,
+  FctValidatorConsolidationByEntityDailyServiceGetErrors,
+  FctValidatorConsolidationByEntityDailyServiceGetResponses,
+  FctValidatorConsolidationByEntityDailyServiceListData,
+  FctValidatorConsolidationByEntityDailyServiceListErrors,
+  FctValidatorConsolidationByEntityDailyServiceListResponses,
   FctValidatorConsolidationDailyServiceGetData,
   FctValidatorConsolidationDailyServiceGetErrors,
   FctValidatorConsolidationDailyServiceGetResponses,
@@ -3445,6 +3451,10 @@ import {
   zFctValidatorBalanceWeeklyServiceGetResponse,
   zFctValidatorBalanceWeeklyServiceListData,
   zFctValidatorBalanceWeeklyServiceListResponse,
+  zFctValidatorConsolidationByEntityDailyServiceGetData,
+  zFctValidatorConsolidationByEntityDailyServiceGetResponse,
+  zFctValidatorConsolidationByEntityDailyServiceListData,
+  zFctValidatorConsolidationByEntityDailyServiceListResponse,
   zFctValidatorConsolidationDailyServiceGetData,
   zFctValidatorConsolidationDailyServiceGetResponse,
   zFctValidatorConsolidationDailyServiceListData,
@@ -14530,6 +14540,44 @@ export const fctValidatorBalanceWeeklyServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zFctValidatorBalanceWeeklyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctValidatorBalanceWeeklyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_balance_weekly/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Stake each entity moved onto 0x02 credentials each day, by the entity of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches
+ */
+export const fctValidatorConsolidationByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorConsolidationByEntityDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorConsolidationByEntityDailyServiceListResponses,
+    FctValidatorConsolidationByEntityDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorConsolidationByEntityDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorConsolidationByEntityDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_consolidation_by_entity_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorConsolidationByEntityDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorConsolidationByEntityDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorConsolidationByEntityDailyServiceGetResponses,
+    FctValidatorConsolidationByEntityDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorConsolidationByEntityDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorConsolidationByEntityDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_consolidation_by_entity_daily/{day_start_date}',
     ...options,
   });
 

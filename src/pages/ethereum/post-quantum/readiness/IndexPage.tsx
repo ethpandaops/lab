@@ -12,6 +12,7 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
@@ -34,7 +35,7 @@ import {
 import { useReadinessData } from './hooks/useReadinessData';
 import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
-import { entitiesToReach, fullyCompounding, remainingStake } from './utils/remaining';
+import { entitiesToReach, fullyCompounding, movedByEntity, remainingStake } from './utils/remaining';
 import { checkSchedule, formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
@@ -155,23 +156,23 @@ export function IndexPage(): JSX.Element {
   }, [first, last, gloas, genesisTime, estimates]);
 
   const capacity = useMemo(
-    () => churnCapacity(data.consolidations, history, gloas?.epoch ?? null),
-    [data.consolidations, history, gloas]
+    () => churnCapacity(data.consolidations, history, data.moves, gloas?.epoch ?? null),
+    [data.consolidations, history, data.moves, gloas]
   );
   const remaining = useMemo(
     () =>
-      model
+      model && first && last
         ? remainingStake(
             data.entities,
+            movedByEntity(data.moves, first.day, last.day, entity => entityGroupOf(entity) ?? entity),
             model.compoundingEth,
             model.totalEth,
             AGGREGATE_ENTITIES,
             model.fromSeconds,
-            model.toSeconds,
-            data.rewardRate ?? 0
+            model.toSeconds
           )
         : { rows: [], aggregateEth: 0 },
-    [data.entities, data.rewardRate, model]
+    [data.entities, data.moves, model, first, last]
   );
 
   const fully = useMemo(() => fullyCompounding(data.sinceElectra, AGGREGATE_ENTITIES), [data.sinceElectra]);
@@ -284,7 +285,10 @@ export function IndexPage(): JSX.Element {
                     allowed
                     {latestWait?.waitDays != null &&
                       `, and those joining the queue on ${formatDayLabel(latestWait.day)} waited ${formatWaitEpochs(latestWait.waitDays * EPOCHS_PER_DAY)} for it`}
-                    . {atCapacity ? 'Going faster needs more churn.' : 'The pace is up to stakers, not the protocol.'}
+                    .{' '}
+                    {atCapacity
+                      ? "Consolidations can't go faster without more churn."
+                      : 'The pace is up to stakers, not the protocol.'}
                   </>
                 ),
               },
@@ -486,15 +490,19 @@ export function IndexPage(): JSX.Element {
 
           <InspectSection title="Churn capacity" meta={windowLabel}>
             <Stats
-              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
+              gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
               stats={[
                 {
-                  id: 'moved',
-                  name: `Moved by consolidations, ${RANGE_SHORT[range]}`,
-                  value: `${formatCompact(capacity.movedEth)} ETH`,
-                  subtitle: capacity.limitEth
-                    ? `${percent(capacity.movedEth / capacity.limitEth, 0)} of the ${formatCompact(capacity.limitEth)} ETH the churn allowed`
-                    : undefined,
+                  id: 'used',
+                  name: `Churn used, ${RANGE_SHORT[range]}`,
+                  value: capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : '-',
+                  subtitle: `${formatCompact(capacity.movedEth)} of ${formatCompact(capacity.limitEth)} ETH allowed`,
+                },
+                {
+                  id: 'onto',
+                  name: `Reached 0x02, ${RANGE_SHORT[range]}`,
+                  value: `${formatCompact(capacity.ontoEth)} ETH`,
+                  subtitle: `${formatCompact(capacity.mergedEth)} ETH more merged 0x02 validators`,
                 },
                 {
                   id: 'unused',
@@ -514,7 +522,7 @@ export function IndexPage(): JSX.Element {
             <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
               <PopoutCard
                 title="Consolidation churn per day"
-                subtitle="Booked by consolidations joining the queue, and moved by the queue, against the day's limit"
+                subtitle="What the queue moved, by whether it reached 0x02, and what joined it, against the day's limit"
                 anchorId="churn-booked"
                 modalSize="full"
               >
@@ -522,14 +530,22 @@ export function IndexPage(): JSX.Element {
                   <MultiLineChart
                     series={[
                       {
-                        name: 'Booked',
-                        data: capacity.days.map(d => Number((d.booked * 100).toFixed(1))),
+                        name: 'Moved onto 0x02',
+                        data: capacity.days.map(d => (d.onto === null ? null : Number((d.onto * 100).toFixed(1)))),
                         color: palette[1],
                         seriesType: 'bar',
+                        stack: 'moved',
                       },
                       {
-                        name: 'Moved',
-                        data: capacity.days.map(d => Number((d.moved * 100).toFixed(1))),
+                        name: 'Merged 0x02 validators',
+                        data: capacity.days.map(d => (d.merged === null ? null : Number((d.merged * 100).toFixed(1)))),
+                        color: palette[3],
+                        seriesType: 'bar',
+                        stack: 'moved',
+                      },
+                      {
+                        name: 'Booked',
+                        data: capacity.days.map(d => Number((d.booked * 100).toFixed(1))),
                         color: themeColors.foreground,
                         showSymbol: false,
                       },

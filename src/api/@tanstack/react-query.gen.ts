@@ -566,6 +566,8 @@ import {
   fctValidatorBalanceServiceList,
   fctValidatorBalanceWeeklyServiceGet,
   fctValidatorBalanceWeeklyServiceList,
+  fctValidatorConsolidationByEntityDailyServiceGet,
+  fctValidatorConsolidationByEntityDailyServiceList,
   fctValidatorConsolidationDailyServiceGet,
   fctValidatorConsolidationDailyServiceList,
   fctValidatorCountByCredentialTypeDailyServiceGet,
@@ -2465,6 +2467,12 @@ import type {
   FctValidatorBalanceWeeklyServiceListData,
   FctValidatorBalanceWeeklyServiceListError,
   FctValidatorBalanceWeeklyServiceListResponse,
+  FctValidatorConsolidationByEntityDailyServiceGetData,
+  FctValidatorConsolidationByEntityDailyServiceGetError,
+  FctValidatorConsolidationByEntityDailyServiceGetResponse,
+  FctValidatorConsolidationByEntityDailyServiceListData,
+  FctValidatorConsolidationByEntityDailyServiceListError,
+  FctValidatorConsolidationByEntityDailyServiceListResponse,
   FctValidatorConsolidationDailyServiceGetData,
   FctValidatorConsolidationDailyServiceGetError,
   FctValidatorConsolidationDailyServiceGetResponse,
@@ -19597,6 +19605,66 @@ export const fctValidatorBalanceWeeklyServiceGetOptions = (options: Options<FctV
       return data;
     },
     queryKey: fctValidatorBalanceWeeklyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorConsolidationByEntityDailyServiceListQueryKey = (
+  options?: Options<FctValidatorConsolidationByEntityDailyServiceListData>
+) => createQueryKey('fctValidatorConsolidationByEntityDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Stake each entity moved onto 0x02 credentials each day, by the entity of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches
+ */
+export const fctValidatorConsolidationByEntityDailyServiceListOptions = (
+  options?: Options<FctValidatorConsolidationByEntityDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorConsolidationByEntityDailyServiceListResponse,
+    FctValidatorConsolidationByEntityDailyServiceListError,
+    FctValidatorConsolidationByEntityDailyServiceListResponse,
+    ReturnType<typeof fctValidatorConsolidationByEntityDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorConsolidationByEntityDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorConsolidationByEntityDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorConsolidationByEntityDailyServiceGetQueryKey = (
+  options: Options<FctValidatorConsolidationByEntityDailyServiceGetData>
+) => createQueryKey('fctValidatorConsolidationByEntityDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorConsolidationByEntityDailyServiceGetOptions = (
+  options: Options<FctValidatorConsolidationByEntityDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorConsolidationByEntityDailyServiceGetResponse,
+    FctValidatorConsolidationByEntityDailyServiceGetError,
+    FctValidatorConsolidationByEntityDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorConsolidationByEntityDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorConsolidationByEntityDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorConsolidationByEntityDailyServiceGetQueryKey(options),
   });
 
 export const fctValidatorConsolidationDailyServiceListQueryKey = (

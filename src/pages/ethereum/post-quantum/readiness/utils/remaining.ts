@@ -1,3 +1,4 @@
+import type { EntityMoveDay } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import type { EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 
 const DAY = 86_400;
@@ -15,10 +16,7 @@ export interface EntityProgress {
   /** Stake not on compounding credentials */
   remainingEth: number;
   compoundingShare: number;
-  /**
-   * Stake that moved onto 0x02 over the range: the smaller of how far the stake off 0x02 fell and how far the stake on
-   * it rose beyond its rewards, so exits, new 0x02 deposits and compounding don't count
-   */
+  /** Stake its validators moved onto 0x02 over the range, by consolidating or switching credentials */
   movedEth: number;
   /** When the stake not on 0x02 would all be on it at the range's pace, in Unix seconds; null unless moving */
   doneBy: number | null;
@@ -26,25 +24,38 @@ export interface EntityProgress {
 }
 
 /**
- * How far an entity got onto 0x02 over the range from `fromSeconds` to `toSeconds`, when stake grew by `rewardRate`
- * from rewards alone, and when the rest would follow at that pace.
+ * Each entity's stake moved onto 0x02 on the days after `fromDay` through `toDay`, the span between those days'
+ * snapshots, keyed by `keyOf` the entity so callers can sum a group's members under the group.
+ */
+export function movedByEntity(
+  moves: EntityMoveDay[],
+  fromDay: string,
+  toDay: string,
+  keyOf: (entity: string) => string = entity => entity
+): Map<string, number> {
+  const moved = new Map<string, number>();
+  for (const m of moves) {
+    if (m.day <= fromDay || m.day > toDay) continue;
+    const key = keyOf(m.entity);
+    moved.set(key, (moved.get(key) ?? 0) + m.consolidatedEth + m.switchedEth);
+  }
+  return moved;
+}
+
+/**
+ * How far an entity got onto 0x02 over the range from `fromSeconds` to `toSeconds`, having moved `movedEth` onto it,
+ * and when the rest would follow at that pace.
  */
 export function entityProgress(
-  e: Pick<EntityCredentials, 'byType' | 'stakeEth' | 'start'>,
+  e: Pick<EntityCredentials, 'byType' | 'stakeEth'>,
+  movedEth: number,
   fromSeconds: number,
-  toSeconds: number,
-  rewardRate: number
+  toSeconds: number
 ): EntityProgress {
   const rangeDays = (toSeconds - fromSeconds) / DAY;
   const compoundingEth = e.byType['0x02'].stakeEth;
   const remainingEth = e.stakeEth - compoundingEth;
   const compoundingShare = e.stakeEth ? compoundingEth / e.stakeEth : 0;
-  const startRemainingEth = e.start ? e.start.stakeEth - e.start.compoundingEth : 0;
-  const startCompoundingEth = e.start?.compoundingEth ?? 0;
-  const movedEth = Math.min(
-    Math.max(0, startRemainingEth - remainingEth),
-    Math.max(0, compoundingEth - startCompoundingEth * (1 + rewardRate))
-  );
   const daysLeft = movedEth >= MOVING_ETH && rangeDays > 0 ? remainingEth / (movedEth / rangeDays) : Infinity;
   const status: EntityStatus =
     compoundingShare >= DONE_SHARE ? 'done' : daysLeft <= MOVING_HORIZON_DAYS ? 'moving' : 'stalled';
@@ -66,16 +77,17 @@ export interface RemainingRow extends EntityProgress {
 
 /**
  * Named entities by the stake they hold off compounding credentials, most first, each with its progress onto 0x02
- * (`entityProgress`). Entities in `aggregates` bucket unrelated validators, so they are summed apart instead of listed.
+ * (`entityProgress`) given what it `moved`. Entities in `aggregates` bucket unrelated validators, so they are summed
+ * apart instead of listed.
  */
 export function remainingStake(
   entities: EntityCredentials[],
+  moved: ReadonlyMap<string, number>,
   compoundingEth: number,
   totalEth: number,
   aggregates: ReadonlySet<string>,
   fromSeconds: number,
-  toSeconds: number,
-  rewardRate: number
+  toSeconds: number
 ): { rows: RemainingRow[]; aggregateEth: number } {
   let aggregateEth = 0;
   const named: Omit<RemainingRow, 'shareIfMoved'>[] = [];
@@ -84,13 +96,13 @@ export function remainingStake(
       aggregateEth += e.stakeEth - e.byType['0x02'].stakeEth;
       continue;
     }
-    named.push({ entity: e.entity, ...entityProgress(e, fromSeconds, toSeconds, rewardRate) });
+    named.push({ entity: e.entity, ...entityProgress(e, moved.get(e.entity) ?? 0, fromSeconds, toSeconds) });
   }
   named.sort((a, b) => b.remainingEth - a.remainingEth);
-  let moved = compoundingEth;
+  let compoundingIfMoved = compoundingEth;
   const rows = named.map(row => {
-    moved += Math.max(0, row.remainingEth);
-    return { ...row, shareIfMoved: totalEth ? moved / totalEth : 0 };
+    compoundingIfMoved += Math.max(0, row.remainingEth);
+    return { ...row, shareIfMoved: totalEth ? compoundingIfMoved / totalEth : 0 };
   });
   return { rows, aggregateEth };
 }

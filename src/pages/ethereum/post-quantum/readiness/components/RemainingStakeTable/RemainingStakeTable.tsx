@@ -26,6 +26,8 @@ export interface RemainingStakeTableProps {
   range: string;
   /** The range's pace as column headers name it, e.g. "30d pace" or "pace since Electra" */
   pace: string;
+  /** A group's name, such as "Lido", when the rows are its operators rather than the network's entities */
+  operatorsOf?: string;
 }
 
 const DASH = <span className="text-muted">-</span>;
@@ -34,16 +36,18 @@ const formatDate = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /**
- * Named entities by the stake they still hold off compounding credentials, filterable by whether they are moving it,
- * with how far it fell over the range, when it runs out at that pace, and the network's share once they and every
- * entity ranked above them had moved.
+ * Named entities, or a group's operators, by the stake they still hold off compounding credentials, filterable by
+ * whether they are moving it, with what they moved over the range, when the rest follows at that pace, and the
+ * network's or group's share once they and every row ranked above them had moved.
  */
-export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTableProps): JSX.Element {
+export function RemainingStakeTable({ rows, range, pace, operatorsOf }: RemainingStakeTableProps): JSX.Element {
   const navigate = useNavigate();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const query = search.trim().toLowerCase();
+  const noun = operatorsOf ? 'operator' : 'entity';
+  const whole = operatorsOf ?? 'Network';
 
   const ranked = useMemo(() => rows.map((row, i) => ({ ...row, rank: i + 1 })), [rows]);
   const counts = useMemo(() => {
@@ -68,7 +72,7 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
     },
     {
       id: 'entity',
-      header: 'Entity',
+      header: operatorsOf ? 'Operator' : 'Entity',
       accessorKey: 'entity',
       cell: ({ row }) => (
         <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} tab="compounding" />
@@ -125,7 +129,7 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
     },
     {
       id: 'if-moved',
-      header: 'Network if moved',
+      header: `${whole} if moved`,
       accessorKey: 'shareIfMoved',
       cell: ({ row }) => (row.original.remainingEth < 1 ? DASH : percent(row.original.shareIfMoved)),
       meta: { cellClassName: 'text-foreground tabular-nums' },
@@ -134,10 +138,14 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
 
   return (
     <TableCard
-      title="Entities with stake not on 0x02"
+      title={`${operatorsOf ? 'Operators' : 'Entities'} with stake not on 0x02`}
       filters={
         <>
-          <TableSearch value={search} onChange={setSearch} placeholder="Search entities" />
+          <TableSearch
+            value={search}
+            onChange={setSearch}
+            placeholder={operatorsOf ? 'Search operators' : 'Search entities'}
+          />
           <SegmentedControl
             options={(['all', 'stalled', 'moving', 'done'] as const).map(value => ({
               value,
@@ -152,10 +160,12 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
       }
       footer={
         <p className="text-xs/5 text-muted">
-          Moved to 0x02 is stake that left 0x00 and 0x01 and arrived on 0x02 beyond what rewards added, the smaller of
-          the two, so exits, new deposits and compounding don&apos;t count. Done by carries that pace on; stalled
-          entities wouldn&apos;t finish within ten years at it. Network if moved is the network&apos;s share on 0x02
-          once the entity and every one ranked above it had moved everything.
+          Moved to 0x02 is stake the {noun}&apos;s validators consolidated into 0x02 validators or switched to 0x02 in
+          place, wherever it landed; exiting and depositing again doesn&apos;t count. On 0x02 counts only validators
+          labelled as the {noun}, so stake it consolidated into validators labelled otherwise shows as moved, not as on
+          0x02. Done by carries the moved pace on; stalled {noun === 'entity' ? 'entities' : 'operators'} wouldn&apos;t
+          finish within ten years at it. {whole} if moved is {operatorsOf ?? 'the network'}&apos;s share on 0x02 once
+          the {noun} and every one ranked above it had moved everything.
         </p>
       }
     >
@@ -173,7 +183,7 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
             search: { tab: 'compounding' },
           })
         }
-        emptyMessage="No entities match"
+        emptyMessage={operatorsOf ? 'No operators match' : 'No entities match'}
       />
     </TableCard>
   );
