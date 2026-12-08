@@ -10,6 +10,7 @@ import { intEngineNewPayloadServiceListOptions } from '@/api/@tanstack/react-que
 import type { IntEngineNewPayload } from '@/api/types.gen';
 import { extractClusterFromNodeName, CLUSTER_COLORS } from '@/constants/eip7870';
 import { normalizeClientName } from '@/utils';
+import { completeBucketEnd } from '@/utils/time';
 
 /**
  * Get color class for duration value relative to max (green = fast, red = slow)
@@ -137,13 +138,15 @@ function formatAge(timestamp: number): string {
 
 /**
  * Format an active window as a relative range, e.g. "6d ago – now" or "6d – 2d ago".
- * A version counts as current if it was seen in the latest complete bucket.
+ * Timestamps are bucket starts. A version counts as current if it was seen in the latest complete bucket,
+ * and the end of the range is measured from the end of its last bucket.
  */
 function formatActiveWindow(firstSeen: number, lastSeen: number, bucketSeconds: number): string {
-  const isCurrent = Date.now() / 1000 - lastSeen < bucketSeconds + 3600;
+  const lastEnd = lastSeen + bucketSeconds;
+  const isCurrent = lastEnd >= completeBucketEnd(bucketSeconds >= 86400 ? 'day' : 'hour');
   if (isCurrent) return `${formatAge(firstSeen)} ago – now`;
   if (firstSeen === lastSeen) return `${formatAge(lastSeen)} ago`;
-  return `${formatAge(firstSeen)} – ${formatAge(lastSeen)} ago`;
+  return `${formatAge(firstSeen)} – ${formatAge(lastEnd)} ago`;
 }
 
 /**

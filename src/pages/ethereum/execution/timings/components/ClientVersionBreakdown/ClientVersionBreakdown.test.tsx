@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
+import type { FctEngineNewPayloadByElClientDaily } from '@/api/types.gen';
 import { fireEvent, render, screen, server } from '@/test-utils';
 import { ClientVersionBreakdown } from './ClientVersionBreakdown';
 
@@ -57,5 +58,37 @@ describe('ClientVersionBreakdown', () => {
 
     expect(await screen.findByText('sigma/prysm-besu-tysm-7870-001')).toBeInTheDocument();
     expect(screen.queryByText('utility/prysm-besu-tysm-7870-001')).not.toBeInTheDocument();
+  });
+
+  it('counts a version seen yesterday as current in daily rows', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-08T03:46:00Z') });
+    const day = (implementation: string, date: string): FctEngineNewPayloadByElClientDaily => ({
+      meta_execution_implementation: implementation,
+      meta_execution_version: '1.0.0',
+      day_start_date: date,
+      observation_count: 10,
+      avg_duration_ms: 30,
+    });
+
+    try {
+      render(
+        <ClientVersionBreakdown
+          data={[]}
+          hourlyData={[
+            day('Besu', '2026-12-01'),
+            day('Besu', '2026-12-07'),
+            day('Nethermind', '2026-12-03'),
+            day('Nethermind', '2026-12-05'),
+          ]}
+          noCard
+          hideRange
+        />
+      );
+
+      expect(screen.getByText('7d ago – now')).toBeInTheDocument();
+      expect(screen.getByText('5d – 2d ago')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
