@@ -1,0 +1,1 @@
+export { EntityCredentialsTable } from './EntityCredentialsTable';

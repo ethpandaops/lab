@@ -1611,6 +1611,12 @@ import type {
   FctTokenContractStorageStateByBlockDailyServiceListData,
   FctTokenContractStorageStateByBlockDailyServiceListErrors,
   FctTokenContractStorageStateByBlockDailyServiceListResponses,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceGetData,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceGetErrors,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponses,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceListData,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceListErrors,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceListResponses,
   FctTransactionInclusionDailyServiceGetData,
   FctTransactionInclusionDailyServiceGetErrors,
   FctTransactionInclusionDailyServiceGetResponses,
@@ -1647,6 +1653,12 @@ import type {
   FctTransactionMempoolOutcomeHourlyServiceListData,
   FctTransactionMempoolOutcomeHourlyServiceListErrors,
   FctTransactionMempoolOutcomeHourlyServiceListResponses,
+  FctTransactionMempoolRemovalHourlyServiceGetData,
+  FctTransactionMempoolRemovalHourlyServiceGetErrors,
+  FctTransactionMempoolRemovalHourlyServiceGetResponses,
+  FctTransactionMempoolRemovalHourlyServiceListData,
+  FctTransactionMempoolRemovalHourlyServiceListErrors,
+  FctTransactionMempoolRemovalHourlyServiceListResponses,
   FctTransactionReplacementServiceGetData,
   FctTransactionReplacementServiceGetErrors,
   FctTransactionReplacementServiceGetResponses,
@@ -1677,6 +1689,12 @@ import type {
   FctValidatorBalanceWeeklyServiceListData,
   FctValidatorBalanceWeeklyServiceListErrors,
   FctValidatorBalanceWeeklyServiceListResponses,
+  FctValidatorConsolidationDailyServiceGetData,
+  FctValidatorConsolidationDailyServiceGetErrors,
+  FctValidatorConsolidationDailyServiceGetResponses,
+  FctValidatorConsolidationDailyServiceListData,
+  FctValidatorConsolidationDailyServiceListErrors,
+  FctValidatorConsolidationDailyServiceListResponses,
   FctValidatorCountByCredentialTypeDailyServiceGetData,
   FctValidatorCountByCredentialTypeDailyServiceGetErrors,
   FctValidatorCountByCredentialTypeDailyServiceGetResponses,
@@ -2241,6 +2259,12 @@ import type {
   IntTokenContractStorageStateByBlockServiceListData,
   IntTokenContractStorageStateByBlockServiceListErrors,
   IntTokenContractStorageStateByBlockServiceListResponses,
+  IntTransactionBlobAnnouncementHourlyServiceGetData,
+  IntTransactionBlobAnnouncementHourlyServiceGetErrors,
+  IntTransactionBlobAnnouncementHourlyServiceGetResponses,
+  IntTransactionBlobAnnouncementHourlyServiceListData,
+  IntTransactionBlobAnnouncementHourlyServiceListErrors,
+  IntTransactionBlobAnnouncementHourlyServiceListResponses,
   IntTransactionCallFrameOpcodeGasServiceGetData,
   IntTransactionCallFrameOpcodeGasServiceGetErrors,
   IntTransactionCallFrameOpcodeGasServiceGetResponses,
@@ -2265,6 +2289,12 @@ import type {
   IntTransactionMempoolObservationHourlyServiceListData,
   IntTransactionMempoolObservationHourlyServiceListErrors,
   IntTransactionMempoolObservationHourlyServiceListResponses,
+  IntTransactionMempoolRemovalHourlyServiceGetData,
+  IntTransactionMempoolRemovalHourlyServiceGetErrors,
+  IntTransactionMempoolRemovalHourlyServiceGetResponses,
+  IntTransactionMempoolRemovalHourlyServiceListData,
+  IntTransactionMempoolRemovalHourlyServiceListErrors,
+  IntTransactionMempoolRemovalHourlyServiceListResponses,
   IntTransactionOpcodeGasServiceGetData,
   IntTransactionOpcodeGasServiceGetErrors,
   IntTransactionOpcodeGasServiceGetResponses,
@@ -2283,6 +2313,12 @@ import type {
   IntTransactionResourceGasServiceListData,
   IntTransactionResourceGasServiceListErrors,
   IntTransactionResourceGasServiceListResponses,
+  IntWatchlistEthOutflowServiceGetData,
+  IntWatchlistEthOutflowServiceGetErrors,
+  IntWatchlistEthOutflowServiceGetResponses,
+  IntWatchlistEthOutflowServiceListData,
+  IntWatchlistEthOutflowServiceListErrors,
+  IntWatchlistEthOutflowServiceListResponses,
 } from './types.gen';
 import {
   zAdminCbtIncrementalServiceGetData,
@@ -3357,6 +3393,10 @@ import {
   zFctTokenContractStorageStateByBlockDailyServiceGetResponse,
   zFctTokenContractStorageStateByBlockDailyServiceListData,
   zFctTokenContractStorageStateByBlockDailyServiceListResponse,
+  zFctTransactionBlobAnnouncementByElClientHourlyServiceGetData,
+  zFctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse,
+  zFctTransactionBlobAnnouncementByElClientHourlyServiceListData,
+  zFctTransactionBlobAnnouncementByElClientHourlyServiceListResponse,
   zFctTransactionInclusionDailyServiceGetData,
   zFctTransactionInclusionDailyServiceGetResponse,
   zFctTransactionInclusionDailyServiceListData,
@@ -3381,6 +3421,10 @@ import {
   zFctTransactionMempoolOutcomeHourlyServiceGetResponse,
   zFctTransactionMempoolOutcomeHourlyServiceListData,
   zFctTransactionMempoolOutcomeHourlyServiceListResponse,
+  zFctTransactionMempoolRemovalHourlyServiceGetData,
+  zFctTransactionMempoolRemovalHourlyServiceGetResponse,
+  zFctTransactionMempoolRemovalHourlyServiceListData,
+  zFctTransactionMempoolRemovalHourlyServiceListResponse,
   zFctTransactionReplacementServiceGetData,
   zFctTransactionReplacementServiceGetResponse,
   zFctTransactionReplacementServiceListData,
@@ -3401,6 +3445,10 @@ import {
   zFctValidatorBalanceWeeklyServiceGetResponse,
   zFctValidatorBalanceWeeklyServiceListData,
   zFctValidatorBalanceWeeklyServiceListResponse,
+  zFctValidatorConsolidationDailyServiceGetData,
+  zFctValidatorConsolidationDailyServiceGetResponse,
+  zFctValidatorConsolidationDailyServiceListData,
+  zFctValidatorConsolidationDailyServiceListResponse,
   zFctValidatorCountByCredentialTypeDailyServiceGetData,
   zFctValidatorCountByCredentialTypeDailyServiceGetResponse,
   zFctValidatorCountByCredentialTypeDailyServiceListData,
@@ -3777,6 +3825,10 @@ import {
   zIntTokenContractStorageStateByBlockServiceGetResponse,
   zIntTokenContractStorageStateByBlockServiceListData,
   zIntTokenContractStorageStateByBlockServiceListResponse,
+  zIntTransactionBlobAnnouncementHourlyServiceGetData,
+  zIntTransactionBlobAnnouncementHourlyServiceGetResponse,
+  zIntTransactionBlobAnnouncementHourlyServiceListData,
+  zIntTransactionBlobAnnouncementHourlyServiceListResponse,
   zIntTransactionCallFrameOpcodeGasServiceGetData,
   zIntTransactionCallFrameOpcodeGasServiceGetResponse,
   zIntTransactionCallFrameOpcodeGasServiceListData,
@@ -3793,6 +3845,10 @@ import {
   zIntTransactionMempoolObservationHourlyServiceGetResponse,
   zIntTransactionMempoolObservationHourlyServiceListData,
   zIntTransactionMempoolObservationHourlyServiceListResponse,
+  zIntTransactionMempoolRemovalHourlyServiceGetData,
+  zIntTransactionMempoolRemovalHourlyServiceGetResponse,
+  zIntTransactionMempoolRemovalHourlyServiceListData,
+  zIntTransactionMempoolRemovalHourlyServiceListResponse,
   zIntTransactionOpcodeGasServiceGetData,
   zIntTransactionOpcodeGasServiceGetResponse,
   zIntTransactionOpcodeGasServiceListData,
@@ -3805,6 +3861,10 @@ import {
   zIntTransactionResourceGasServiceGetResponse,
   zIntTransactionResourceGasServiceListData,
   zIntTransactionResourceGasServiceListResponse,
+  zIntWatchlistEthOutflowServiceGetData,
+  zIntWatchlistEthOutflowServiceGetResponse,
+  zIntWatchlistEthOutflowServiceListData,
+  zIntWatchlistEthOutflowServiceListResponse,
 } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<
@@ -13978,6 +14038,48 @@ export const fctTokenContractStorageStateByBlockDailyServiceGet = <ThrowOnError 
 /**
  * List records
  *
+ * Hourly blob transaction announcements received by mimicry clients, per announcing peer execution client
+ */
+export const fctTransactionBlobAnnouncementByElClientHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctTransactionBlobAnnouncementByElClientHourlyServiceListResponses,
+    FctTransactionBlobAnnouncementByElClientHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data =>
+      await zFctTransactionBlobAnnouncementByElClientHourlyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctTransactionBlobAnnouncementByElClientHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_blob_announcement_by_el_client_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionBlobAnnouncementByElClientHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponses,
+    FctTransactionBlobAnnouncementByElClientHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data =>
+      await zFctTransactionBlobAnnouncementByElClientHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_blob_announcement_by_el_client_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per transaction included in a canonical beacon block execution payload. Carries no mempool or relay context so it can cover the full post-Merge history
  */
 export const fctTransactionInclusionServiceList = <ThrowOnError extends boolean = false>(
@@ -14206,6 +14308,44 @@ export const fctTransactionMempoolOutcomeHourlyServiceGet = <ThrowOnError extend
 /**
  * List records
  *
+ * Hourly counts of transactions that left Xatu sentry txpools without being included, by removal reason. replaced and nonce_consumed are reliable, while dropped is churn-heavy
+ */
+export const fctTransactionMempoolRemovalHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctTransactionMempoolRemovalHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctTransactionMempoolRemovalHourlyServiceListResponses,
+    FctTransactionMempoolRemovalHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionMempoolRemovalHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionMempoolRemovalHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_mempool_removal_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionMempoolRemovalHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctTransactionMempoolRemovalHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctTransactionMempoolRemovalHourlyServiceGetResponses,
+    FctTransactionMempoolRemovalHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionMempoolRemovalHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionMempoolRemovalHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_mempool_removal_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per publicly observed attempt in nonce groups with at least two attempts, emitted when the group resolves. A nonce group is all transactions sharing a from address and nonce whose first sightings fall within 7 days of the group anchor
  */
 export const fctTransactionReplacementServiceList = <ThrowOnError extends boolean = false>(
@@ -14390,6 +14530,44 @@ export const fctValidatorBalanceWeeklyServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zFctValidatorBalanceWeeklyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctValidatorBalanceWeeklyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_balance_weekly/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Daily EIP-7251 consolidations: what joined and left the pending consolidation queue, and how long the consolidation churn made them wait
+ */
+export const fctValidatorConsolidationDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorConsolidationDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorConsolidationDailyServiceListResponses,
+    FctValidatorConsolidationDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorConsolidationDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorConsolidationDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_consolidation_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorConsolidationDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorConsolidationDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorConsolidationDailyServiceGetResponses,
+    FctValidatorConsolidationDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorConsolidationDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorConsolidationDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_consolidation_daily/{day_start_date}',
     ...options,
   });
 
@@ -17955,6 +18133,44 @@ export const intTokenContractStorageStateByBlockServiceGet = <ThrowOnError exten
 /**
  * List records
  *
+ * One row per blob transaction hash per hour in which mimicry clients received an announcement of it from an execution layer peer
+ */
+export const intTransactionBlobAnnouncementHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntTransactionBlobAnnouncementHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntTransactionBlobAnnouncementHourlyServiceListResponses,
+    IntTransactionBlobAnnouncementHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntTransactionBlobAnnouncementHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntTransactionBlobAnnouncementHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_transaction_blob_announcement_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const intTransactionBlobAnnouncementHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntTransactionBlobAnnouncementHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntTransactionBlobAnnouncementHourlyServiceGetResponses,
+    IntTransactionBlobAnnouncementHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntTransactionBlobAnnouncementHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntTransactionBlobAnnouncementHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_transaction_blob_announcement_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Aggregated call frame activity per transaction for call tree analysis
  */
 export const intTransactionCallFrameServiceList = <ThrowOnError extends boolean = false>(
@@ -18108,6 +18324,44 @@ export const intTransactionMempoolObservationHourlyServiceGet = <ThrowOnError ex
 /**
  * List records
  *
+ * One row per transaction hash, removal reason and hour in which Xatu sentries saw it leave their txpool without being included. Repeat detections by one sentry collapse into one row. A dropped row means the hash left at least one sentry pool, which is usually churn rather than eviction
+ */
+export const intTransactionMempoolRemovalHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntTransactionMempoolRemovalHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntTransactionMempoolRemovalHourlyServiceListResponses,
+    IntTransactionMempoolRemovalHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntTransactionMempoolRemovalHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntTransactionMempoolRemovalHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_transaction_mempool_removal_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const intTransactionMempoolRemovalHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntTransactionMempoolRemovalHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntTransactionMempoolRemovalHourlyServiceGetResponses,
+    IntTransactionMempoolRemovalHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntTransactionMempoolRemovalHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntTransactionMempoolRemovalHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_transaction_mempool_removal_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Aggregated opcode-level gas usage per transaction. Source: canonical_execution_transaction_structlog
  */
 export const intTransactionOpcodeGasServiceList = <ThrowOnError extends boolean = false>(
@@ -18216,5 +18470,43 @@ export const intTransactionResourceGasServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zIntTransactionResourceGasServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntTransactionResourceGasServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_transaction_resource_gas/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH sent out of a fixed list of addresses, ordered by recipient
+ */
+export const intWatchlistEthOutflowServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntWatchlistEthOutflowServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntWatchlistEthOutflowServiceListResponses,
+    IntWatchlistEthOutflowServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntWatchlistEthOutflowServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntWatchlistEthOutflowServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_watchlist_eth_outflow',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by to_address
+ */
+export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntWatchlistEthOutflowServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntWatchlistEthOutflowServiceGetResponses,
+    IntWatchlistEthOutflowServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
     ...options,
   });

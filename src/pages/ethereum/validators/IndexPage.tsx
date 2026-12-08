@@ -22,6 +22,7 @@ import { InspectSection, ValidatorsSkeleton } from './components';
 import { useOverviewData } from './hooks/useOverviewData';
 import type { OverviewPeriod } from './hooks/useOverviewData';
 import {
+  CREDENTIAL_LABELS,
   CREDENTIAL_TYPES,
   formatCompact,
   formatDayLabel,
@@ -32,12 +33,6 @@ import {
 } from './utils/overview';
 import { weekStartOf } from './utils/week';
 import { currentUtcDate, formatWeekRange } from '@/utils/time';
-
-const CREDENTIAL_LABELS: Record<CredentialType, string> = {
-  '0x00': '0x00 BLS',
-  '0x01': '0x01 Execution',
-  '0x02': '0x02 Compounding',
-};
 
 const EB_BUCKETS: { label: string; min: number; max: number }[] = [
   { label: '<32', min: 0, max: 31 },
