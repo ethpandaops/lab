@@ -1,0 +1,132 @@
+import { useMemo, useState, type JSX } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+
+import { DataTable, type DataTableColumn } from '@/components/DataTable';
+import { Entity } from '@/components/Ethereum/Entity';
+import { entityLabel } from '@/pages/ethereum/clients/utils/client-share';
+import type { EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
+import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
+import { CREDENTIAL_TYPES, formatCompact } from '@/pages/ethereum/validators/utils/overview';
+
+interface EntityRow extends EntityCredentials {
+  compoundingShare: number;
+  /** Change in compounding share since the range's first day; null when the entity had no stake then */
+  change: number | null;
+}
+
+export interface EntityCredentialsTableProps {
+  entities: EntityCredentials[];
+  /** The range, e.g. "Nov 8 '26 to Dec 7 '26" */
+  window: string;
+}
+
+const DASH = <span className="text-muted">-</span>;
+
+const formatPoints = (change: number): string => {
+  const points = change * 100;
+  return `${points > 0 ? '+' : ''}${points.toFixed(1)} pp`;
+};
+
+/**
+ * Every entity's active validators by withdrawal credential type, its compounding share of stake and how that share
+ * moved over the range. Searchable; rows open the entity.
+ */
+export function EntityCredentialsTable({ entities, window }: EntityCredentialsTableProps): JSX.Element {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+
+  const rows = useMemo<EntityRow[]>(
+    () =>
+      entities
+        .filter(e => entityLabel(e.entity).toLowerCase().includes(query))
+        .map(e => {
+          const compoundingShare = e.stakeEth ? e.byType['0x02'].stakeEth / e.stakeEth : 0;
+          return {
+            ...e,
+            compoundingShare,
+            change: e.startCompoundingShare === null ? null : compoundingShare - e.startCompoundingShare,
+          };
+        }),
+    [entities, query]
+  );
+
+  const columns: DataTableColumn<EntityRow>[] = [
+    {
+      id: 'entity',
+      header: 'Entity',
+      accessorKey: 'entity',
+      cell: ({ row }) => <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} />,
+      meta: { cellClassName: 'text-foreground' },
+    },
+    {
+      id: 'validators',
+      header: 'Validators',
+      accessorKey: 'validators',
+      cell: ({ row }) => row.original.validators.toLocaleString(),
+      meta: { cellClassName: 'text-foreground tabular-nums' },
+    },
+    ...CREDENTIAL_TYPES.map(
+      (ct): DataTableColumn<EntityRow> => ({
+        id: ct,
+        header: ct,
+        accessorFn: row => row.byType[ct].count,
+        cell: ({ getValue }) => ((getValue() as number) === 0 ? DASH : (getValue() as number).toLocaleString()),
+        sortDescFirst: true,
+        meta: { cellClassName: 'tabular-nums', columnClassName: ct === '0x00' ? 'hidden md:table-cell' : undefined },
+      })
+    ),
+    {
+      id: 'stake',
+      header: 'Stake',
+      accessorKey: 'stakeEth',
+      cell: ({ row }) => `${formatCompact(row.original.stakeEth)} ETH`,
+      meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
+    },
+    {
+      id: 'compounding',
+      header: 'Compounding',
+      accessorKey: 'compoundingShare',
+      cell: ({ row }) => `${(row.original.compoundingShare * 100).toFixed(1)}%`,
+      sortDescFirst: true,
+      meta: { cellClassName: 'tabular-nums' },
+    },
+    {
+      id: 'change',
+      header: 'Change',
+      accessorFn: row => row.change ?? undefined,
+      sortUndefined: 'last',
+      sortDescFirst: true,
+      cell: ({ row }) => {
+        const { change } = row.original;
+        if (change === null || Math.abs(change) < 0.0005) return DASH;
+        return <span className={change > 0 ? 'text-success' : 'text-danger'}>{formatPoints(change)}</span>;
+      },
+      meta: { cellClassName: 'tabular-nums whitespace-nowrap' },
+    },
+  ];
+
+  return (
+    <TableCard
+      title="Entities by credential type"
+      filters={<TableSearch value={search} onChange={setSearch} placeholder="Search entities" />}
+      footer={
+        <p className="text-xs/5 text-muted">
+          Active validators on the latest day. Compounding is the share of the entity&apos;s stake on 0x02; change
+          covers {window}.
+        </p>
+      }
+    >
+      <DataTable
+        data={rows}
+        columns={columns}
+        pageSize={10}
+        hideGlobalFilter
+        hideColumnVisibility
+        getRowId={e => e.entity}
+        onRowClick={e => navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })}
+        emptyMessage="No entities match this search"
+      />
+    </TableCard>
+  );
+}

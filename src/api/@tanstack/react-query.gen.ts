@@ -540,6 +540,8 @@ import {
   fctSyncCommitteeRewardByValidatorWeeklyServiceList,
   fctTokenContractStorageStateByBlockDailyServiceGet,
   fctTokenContractStorageStateByBlockDailyServiceList,
+  fctTransactionBlobAnnouncementByElClientHourlyServiceGet,
+  fctTransactionBlobAnnouncementByElClientHourlyServiceList,
   fctTransactionInclusionDailyServiceGet,
   fctTransactionInclusionDailyServiceList,
   fctTransactionInclusionHourlyServiceGet,
@@ -552,6 +554,8 @@ import {
   fctTransactionMempoolOutcomeDailyServiceList,
   fctTransactionMempoolOutcomeHourlyServiceGet,
   fctTransactionMempoolOutcomeHourlyServiceList,
+  fctTransactionMempoolRemovalHourlyServiceGet,
+  fctTransactionMempoolRemovalHourlyServiceList,
   fctTransactionReplacementServiceGet,
   fctTransactionReplacementServiceList,
   fctValidatorBalanceDailyServiceGet,
@@ -562,6 +566,8 @@ import {
   fctValidatorBalanceServiceList,
   fctValidatorBalanceWeeklyServiceGet,
   fctValidatorBalanceWeeklyServiceList,
+  fctValidatorConsolidationDailyServiceGet,
+  fctValidatorConsolidationDailyServiceList,
   fctValidatorCountByCredentialTypeDailyServiceGet,
   fctValidatorCountByCredentialTypeDailyServiceList,
   fctValidatorCountByCredentialTypeWeeklyServiceGet,
@@ -750,6 +756,8 @@ import {
   intStorageSlotStateWithExpiryServiceList,
   intTokenContractStorageStateByBlockServiceGet,
   intTokenContractStorageStateByBlockServiceList,
+  intTransactionBlobAnnouncementHourlyServiceGet,
+  intTransactionBlobAnnouncementHourlyServiceList,
   intTransactionCallFrameOpcodeGasServiceGet,
   intTransactionCallFrameOpcodeGasServiceList,
   intTransactionCallFrameOpcodeResourceGasServiceGet,
@@ -758,12 +766,16 @@ import {
   intTransactionCallFrameServiceList,
   intTransactionMempoolObservationHourlyServiceGet,
   intTransactionMempoolObservationHourlyServiceList,
+  intTransactionMempoolRemovalHourlyServiceGet,
+  intTransactionMempoolRemovalHourlyServiceList,
   intTransactionOpcodeGasServiceGet,
   intTransactionOpcodeGasServiceList,
   intTransactionReceiptSizeServiceGet,
   intTransactionReceiptSizeServiceList,
   intTransactionResourceGasServiceGet,
   intTransactionResourceGasServiceList,
+  intWatchlistEthOutflowServiceGet,
+  intWatchlistEthOutflowServiceList,
   type Options,
 } from '../sdk.gen';
 import type {
@@ -2375,6 +2387,12 @@ import type {
   FctTokenContractStorageStateByBlockDailyServiceListData,
   FctTokenContractStorageStateByBlockDailyServiceListError,
   FctTokenContractStorageStateByBlockDailyServiceListResponse,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceGetData,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceGetError,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceListData,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceListError,
+  FctTransactionBlobAnnouncementByElClientHourlyServiceListResponse,
   FctTransactionInclusionDailyServiceGetData,
   FctTransactionInclusionDailyServiceGetError,
   FctTransactionInclusionDailyServiceGetResponse,
@@ -2411,6 +2429,12 @@ import type {
   FctTransactionMempoolOutcomeHourlyServiceListData,
   FctTransactionMempoolOutcomeHourlyServiceListError,
   FctTransactionMempoolOutcomeHourlyServiceListResponse,
+  FctTransactionMempoolRemovalHourlyServiceGetData,
+  FctTransactionMempoolRemovalHourlyServiceGetError,
+  FctTransactionMempoolRemovalHourlyServiceGetResponse,
+  FctTransactionMempoolRemovalHourlyServiceListData,
+  FctTransactionMempoolRemovalHourlyServiceListError,
+  FctTransactionMempoolRemovalHourlyServiceListResponse,
   FctTransactionReplacementServiceGetData,
   FctTransactionReplacementServiceGetError,
   FctTransactionReplacementServiceGetResponse,
@@ -2441,6 +2465,12 @@ import type {
   FctValidatorBalanceWeeklyServiceListData,
   FctValidatorBalanceWeeklyServiceListError,
   FctValidatorBalanceWeeklyServiceListResponse,
+  FctValidatorConsolidationDailyServiceGetData,
+  FctValidatorConsolidationDailyServiceGetError,
+  FctValidatorConsolidationDailyServiceGetResponse,
+  FctValidatorConsolidationDailyServiceListData,
+  FctValidatorConsolidationDailyServiceListError,
+  FctValidatorConsolidationDailyServiceListResponse,
   FctValidatorCountByCredentialTypeDailyServiceGetData,
   FctValidatorCountByCredentialTypeDailyServiceGetError,
   FctValidatorCountByCredentialTypeDailyServiceGetResponse,
@@ -3005,6 +3035,12 @@ import type {
   IntTokenContractStorageStateByBlockServiceListData,
   IntTokenContractStorageStateByBlockServiceListError,
   IntTokenContractStorageStateByBlockServiceListResponse,
+  IntTransactionBlobAnnouncementHourlyServiceGetData,
+  IntTransactionBlobAnnouncementHourlyServiceGetError,
+  IntTransactionBlobAnnouncementHourlyServiceGetResponse,
+  IntTransactionBlobAnnouncementHourlyServiceListData,
+  IntTransactionBlobAnnouncementHourlyServiceListError,
+  IntTransactionBlobAnnouncementHourlyServiceListResponse,
   IntTransactionCallFrameOpcodeGasServiceGetData,
   IntTransactionCallFrameOpcodeGasServiceGetError,
   IntTransactionCallFrameOpcodeGasServiceGetResponse,
@@ -3029,6 +3065,12 @@ import type {
   IntTransactionMempoolObservationHourlyServiceListData,
   IntTransactionMempoolObservationHourlyServiceListError,
   IntTransactionMempoolObservationHourlyServiceListResponse,
+  IntTransactionMempoolRemovalHourlyServiceGetData,
+  IntTransactionMempoolRemovalHourlyServiceGetError,
+  IntTransactionMempoolRemovalHourlyServiceGetResponse,
+  IntTransactionMempoolRemovalHourlyServiceListData,
+  IntTransactionMempoolRemovalHourlyServiceListError,
+  IntTransactionMempoolRemovalHourlyServiceListResponse,
   IntTransactionOpcodeGasServiceGetData,
   IntTransactionOpcodeGasServiceGetError,
   IntTransactionOpcodeGasServiceGetResponse,
@@ -3047,6 +3089,12 @@ import type {
   IntTransactionResourceGasServiceListData,
   IntTransactionResourceGasServiceListError,
   IntTransactionResourceGasServiceListResponse,
+  IntWatchlistEthOutflowServiceGetData,
+  IntWatchlistEthOutflowServiceGetError,
+  IntWatchlistEthOutflowServiceGetResponse,
+  IntWatchlistEthOutflowServiceListData,
+  IntWatchlistEthOutflowServiceListError,
+  IntWatchlistEthOutflowServiceListResponse,
 } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
@@ -18792,6 +18840,66 @@ export const fctTokenContractStorageStateByBlockDailyServiceGetOptions = (
     queryKey: fctTokenContractStorageStateByBlockDailyServiceGetQueryKey(options),
   });
 
+export const fctTransactionBlobAnnouncementByElClientHourlyServiceListQueryKey = (
+  options?: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceListData>
+) => createQueryKey('fctTransactionBlobAnnouncementByElClientHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly blob transaction announcements received by mimicry clients, per announcing peer execution client
+ */
+export const fctTransactionBlobAnnouncementByElClientHourlyServiceListOptions = (
+  options?: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionBlobAnnouncementByElClientHourlyServiceListResponse,
+    FctTransactionBlobAnnouncementByElClientHourlyServiceListError,
+    FctTransactionBlobAnnouncementByElClientHourlyServiceListResponse,
+    ReturnType<typeof fctTransactionBlobAnnouncementByElClientHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionBlobAnnouncementByElClientHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionBlobAnnouncementByElClientHourlyServiceListQueryKey(options),
+  });
+
+export const fctTransactionBlobAnnouncementByElClientHourlyServiceGetQueryKey = (
+  options: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceGetData>
+) => createQueryKey('fctTransactionBlobAnnouncementByElClientHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionBlobAnnouncementByElClientHourlyServiceGetOptions = (
+  options: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse,
+    FctTransactionBlobAnnouncementByElClientHourlyServiceGetError,
+    FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse,
+    ReturnType<typeof fctTransactionBlobAnnouncementByElClientHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionBlobAnnouncementByElClientHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionBlobAnnouncementByElClientHourlyServiceGetQueryKey(options),
+  });
+
 export const fctTransactionInclusionServiceListQueryKey = (options?: Options<FctTransactionInclusionServiceListData>) =>
   createQueryKey('fctTransactionInclusionServiceList', options);
 
@@ -19146,6 +19254,66 @@ export const fctTransactionMempoolOutcomeHourlyServiceGetOptions = (
     queryKey: fctTransactionMempoolOutcomeHourlyServiceGetQueryKey(options),
   });
 
+export const fctTransactionMempoolRemovalHourlyServiceListQueryKey = (
+  options?: Options<FctTransactionMempoolRemovalHourlyServiceListData>
+) => createQueryKey('fctTransactionMempoolRemovalHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly counts of transactions that left Xatu sentry txpools without being included, by removal reason. replaced and nonce_consumed are reliable, while dropped is churn-heavy
+ */
+export const fctTransactionMempoolRemovalHourlyServiceListOptions = (
+  options?: Options<FctTransactionMempoolRemovalHourlyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionMempoolRemovalHourlyServiceListResponse,
+    FctTransactionMempoolRemovalHourlyServiceListError,
+    FctTransactionMempoolRemovalHourlyServiceListResponse,
+    ReturnType<typeof fctTransactionMempoolRemovalHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionMempoolRemovalHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionMempoolRemovalHourlyServiceListQueryKey(options),
+  });
+
+export const fctTransactionMempoolRemovalHourlyServiceGetQueryKey = (
+  options: Options<FctTransactionMempoolRemovalHourlyServiceGetData>
+) => createQueryKey('fctTransactionMempoolRemovalHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionMempoolRemovalHourlyServiceGetOptions = (
+  options: Options<FctTransactionMempoolRemovalHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionMempoolRemovalHourlyServiceGetResponse,
+    FctTransactionMempoolRemovalHourlyServiceGetError,
+    FctTransactionMempoolRemovalHourlyServiceGetResponse,
+    ReturnType<typeof fctTransactionMempoolRemovalHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionMempoolRemovalHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionMempoolRemovalHourlyServiceGetQueryKey(options),
+  });
+
 export const fctTransactionReplacementServiceListQueryKey = (
   options?: Options<FctTransactionReplacementServiceListData>
 ) => createQueryKey('fctTransactionReplacementServiceList', options);
@@ -19429,6 +19597,66 @@ export const fctValidatorBalanceWeeklyServiceGetOptions = (options: Options<FctV
       return data;
     },
     queryKey: fctValidatorBalanceWeeklyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorConsolidationDailyServiceListQueryKey = (
+  options?: Options<FctValidatorConsolidationDailyServiceListData>
+) => createQueryKey('fctValidatorConsolidationDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily EIP-7251 consolidations: what joined and left the pending consolidation queue, and how long the consolidation churn made them wait
+ */
+export const fctValidatorConsolidationDailyServiceListOptions = (
+  options?: Options<FctValidatorConsolidationDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorConsolidationDailyServiceListResponse,
+    FctValidatorConsolidationDailyServiceListError,
+    FctValidatorConsolidationDailyServiceListResponse,
+    ReturnType<typeof fctValidatorConsolidationDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorConsolidationDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorConsolidationDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorConsolidationDailyServiceGetQueryKey = (
+  options: Options<FctValidatorConsolidationDailyServiceGetData>
+) => createQueryKey('fctValidatorConsolidationDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorConsolidationDailyServiceGetOptions = (
+  options: Options<FctValidatorConsolidationDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorConsolidationDailyServiceGetResponse,
+    FctValidatorConsolidationDailyServiceGetError,
+    FctValidatorConsolidationDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorConsolidationDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorConsolidationDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorConsolidationDailyServiceGetQueryKey(options),
   });
 
 export const fctValidatorCountByCredentialTypeDailyServiceListQueryKey = (
@@ -24839,6 +25067,66 @@ export const intTokenContractStorageStateByBlockServiceGetOptions = (
     queryKey: intTokenContractStorageStateByBlockServiceGetQueryKey(options),
   });
 
+export const intTransactionBlobAnnouncementHourlyServiceListQueryKey = (
+  options?: Options<IntTransactionBlobAnnouncementHourlyServiceListData>
+) => createQueryKey('intTransactionBlobAnnouncementHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per blob transaction hash per hour in which mimicry clients received an announcement of it from an execution layer peer
+ */
+export const intTransactionBlobAnnouncementHourlyServiceListOptions = (
+  options?: Options<IntTransactionBlobAnnouncementHourlyServiceListData>
+) =>
+  queryOptions<
+    IntTransactionBlobAnnouncementHourlyServiceListResponse,
+    IntTransactionBlobAnnouncementHourlyServiceListError,
+    IntTransactionBlobAnnouncementHourlyServiceListResponse,
+    ReturnType<typeof intTransactionBlobAnnouncementHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionBlobAnnouncementHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionBlobAnnouncementHourlyServiceListQueryKey(options),
+  });
+
+export const intTransactionBlobAnnouncementHourlyServiceGetQueryKey = (
+  options: Options<IntTransactionBlobAnnouncementHourlyServiceGetData>
+) => createQueryKey('intTransactionBlobAnnouncementHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const intTransactionBlobAnnouncementHourlyServiceGetOptions = (
+  options: Options<IntTransactionBlobAnnouncementHourlyServiceGetData>
+) =>
+  queryOptions<
+    IntTransactionBlobAnnouncementHourlyServiceGetResponse,
+    IntTransactionBlobAnnouncementHourlyServiceGetError,
+    IntTransactionBlobAnnouncementHourlyServiceGetResponse,
+    ReturnType<typeof intTransactionBlobAnnouncementHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionBlobAnnouncementHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionBlobAnnouncementHourlyServiceGetQueryKey(options),
+  });
+
 export const intTransactionCallFrameServiceListQueryKey = (options?: Options<IntTransactionCallFrameServiceListData>) =>
   createQueryKey('intTransactionCallFrameServiceList', options);
 
@@ -25073,6 +25361,66 @@ export const intTransactionMempoolObservationHourlyServiceGetOptions = (
     queryKey: intTransactionMempoolObservationHourlyServiceGetQueryKey(options),
   });
 
+export const intTransactionMempoolRemovalHourlyServiceListQueryKey = (
+  options?: Options<IntTransactionMempoolRemovalHourlyServiceListData>
+) => createQueryKey('intTransactionMempoolRemovalHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per transaction hash, removal reason and hour in which Xatu sentries saw it leave their txpool without being included. Repeat detections by one sentry collapse into one row. A dropped row means the hash left at least one sentry pool, which is usually churn rather than eviction
+ */
+export const intTransactionMempoolRemovalHourlyServiceListOptions = (
+  options?: Options<IntTransactionMempoolRemovalHourlyServiceListData>
+) =>
+  queryOptions<
+    IntTransactionMempoolRemovalHourlyServiceListResponse,
+    IntTransactionMempoolRemovalHourlyServiceListError,
+    IntTransactionMempoolRemovalHourlyServiceListResponse,
+    ReturnType<typeof intTransactionMempoolRemovalHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionMempoolRemovalHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionMempoolRemovalHourlyServiceListQueryKey(options),
+  });
+
+export const intTransactionMempoolRemovalHourlyServiceGetQueryKey = (
+  options: Options<IntTransactionMempoolRemovalHourlyServiceGetData>
+) => createQueryKey('intTransactionMempoolRemovalHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const intTransactionMempoolRemovalHourlyServiceGetOptions = (
+  options: Options<IntTransactionMempoolRemovalHourlyServiceGetData>
+) =>
+  queryOptions<
+    IntTransactionMempoolRemovalHourlyServiceGetResponse,
+    IntTransactionMempoolRemovalHourlyServiceGetError,
+    IntTransactionMempoolRemovalHourlyServiceGetResponse,
+    ReturnType<typeof intTransactionMempoolRemovalHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionMempoolRemovalHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionMempoolRemovalHourlyServiceGetQueryKey(options),
+  });
+
 export const intTransactionOpcodeGasServiceListQueryKey = (options?: Options<IntTransactionOpcodeGasServiceListData>) =>
   createQueryKey('intTransactionOpcodeGasServiceList', options);
 
@@ -25241,4 +25589,58 @@ export const intTransactionResourceGasServiceGetOptions = (options: Options<IntT
       return data;
     },
     queryKey: intTransactionResourceGasServiceGetQueryKey(options),
+  });
+
+export const intWatchlistEthOutflowServiceListQueryKey = (options?: Options<IntWatchlistEthOutflowServiceListData>) =>
+  createQueryKey('intWatchlistEthOutflowServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH sent out of a fixed list of addresses, ordered by recipient
+ */
+export const intWatchlistEthOutflowServiceListOptions = (options?: Options<IntWatchlistEthOutflowServiceListData>) =>
+  queryOptions<
+    IntWatchlistEthOutflowServiceListResponse,
+    IntWatchlistEthOutflowServiceListError,
+    IntWatchlistEthOutflowServiceListResponse,
+    ReturnType<typeof intWatchlistEthOutflowServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intWatchlistEthOutflowServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intWatchlistEthOutflowServiceListQueryKey(options),
+  });
+
+export const intWatchlistEthOutflowServiceGetQueryKey = (options: Options<IntWatchlistEthOutflowServiceGetData>) =>
+  createQueryKey('intWatchlistEthOutflowServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by to_address
+ */
+export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatchlistEthOutflowServiceGetData>) =>
+  queryOptions<
+    IntWatchlistEthOutflowServiceGetResponse,
+    IntWatchlistEthOutflowServiceGetError,
+    IntWatchlistEthOutflowServiceGetResponse,
+    ReturnType<typeof intWatchlistEthOutflowServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intWatchlistEthOutflowServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
   });

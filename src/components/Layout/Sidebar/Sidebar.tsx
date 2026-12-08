@@ -5,6 +5,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import {
   ArchiveBoxXMarkIcon,
+  ArrowsPointingInIcon,
   ChartBarIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -26,6 +27,7 @@ import {
   MagnifyingGlassIcon,
   PuzzlePieceIcon,
   ServerIcon,
+  KeyIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
@@ -213,7 +215,22 @@ const ethereumConsensusPages: NavItem[] = [
   { name: 'Live', to: '/ethereum/live', icon: PlayCircleIcon },
   { name: 'Epochs', to: '/ethereum/epochs', icon: ClockIcon },
   { name: 'Slots', to: '/ethereum/slots', icon: Square3Stack3DIcon },
-  { name: 'Validators', to: '/ethereum/validators', icon: ShieldCheckIcon },
+  {
+    name: 'Validators',
+    to: '/ethereum/validators',
+    icon: ShieldCheckIcon,
+    children: [
+      {
+        items: [
+          {
+            name: 'Consolidations',
+            to: '/ethereum/validators/consolidations',
+            icon: <ArrowsPointingInIcon className="size-4" />,
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 const ethereumDataAvailabilityPages: NavItem[] = [
@@ -231,6 +248,10 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'Gas Profiler', to: '/ethereum/execution/gas-profiler', icon: FireIcon },
   { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: ServerStackIcon },
   { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
+];
+
+const ethereumPostQuantumPages: NavItem[] = [
+  { name: 'Readiness', to: '/ethereum/post-quantum/readiness', icon: KeyIcon },
 ];
 
 const xatuPages: NavItem[] = [{ name: 'Xatu nodes', to: '/xatu/nodes', icon: ServerIcon }];
@@ -452,6 +473,11 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
     [config?.features, currentNetwork?.name]
   );
 
+  const filteredEthereumPostQuantumPages = useMemo(
+    () => ethereumPostQuantumPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
+    [config?.features, currentNetwork?.name]
+  );
+
   const filteredXatuPages = useMemo(
     () => xatuPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
@@ -516,6 +542,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                           <SubsectionHeader title="Execution" collapsed={false} />
                           <div className="space-y-0.5">
                             {filteredEthereumExecutionPages.map(page => (
+                              <NavLink key={page.to} page={page} collapsed={false} inDrawer />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {filteredEthereumPostQuantumPages.length > 0 && (
+                        <div>
+                          <SubsectionHeader title="Post-quantum" collapsed={false} />
+                          <div className="space-y-0.5">
+                            {filteredEthereumPostQuantumPages.map(page => (
                               <NavLink key={page.to} page={page} collapsed={false} inDrawer />
                             ))}
                           </div>
@@ -647,6 +683,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                     <SubsectionHeader title="Execution" collapsed={collapsed} />
                     <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
                       {filteredEthereumExecutionPages.map(page => (
+                        <NavLink key={page.to} page={page} collapsed={collapsed} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {filteredEthereumPostQuantumPages.length > 0 && (
+                  <div>
+                    <SubsectionHeader title="Post-quantum" collapsed={collapsed} />
+                    <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
+                      {filteredEthereumPostQuantumPages.map(page => (
                         <NavLink key={page.to} page={page} collapsed={collapsed} />
                       ))}
                     </div>

@@ -1,6 +1,12 @@
 export type CredentialType = '0x00' | '0x01' | '0x02';
 export const CREDENTIAL_TYPES: CredentialType[] = ['0x00', '0x01', '0x02'];
 
+export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
+  '0x00': '0x00 BLS',
+  '0x01': '0x01 Execution',
+  '0x02': '0x02 Compounding',
+};
+
 /** "Jan 15 '24", the date label format the core charts tick on */
 export function formatDayLabel(day: string): string {
   const d = new Date(`${day}T00:00:00Z`);
