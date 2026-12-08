@@ -197,6 +197,10 @@ function clientGroup(label: string, clients: readonly string[]): NavGroup {
   };
 }
 
+const ethereumPostQuantumPages: NavItem[] = [
+  { name: 'Readiness', to: '/ethereum/post-quantum/readiness', icon: KeyIcon },
+];
+
 /** Who runs Ethereum: its nodes, the entities staking, the clients they run and the forks those clients ship */
 const ethereumNetworkPages: NavItem[] = [
   { name: 'Overview', to: '/ethereum/network', icon: PresentationChartLineIcon },
@@ -248,10 +252,6 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'Gas Profiler', to: '/ethereum/execution/gas-profiler', icon: FireIcon },
   { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: ServerStackIcon },
   { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
-];
-
-const ethereumPostQuantumPages: NavItem[] = [
-  { name: 'Readiness', to: '/ethereum/post-quantum/readiness', icon: KeyIcon },
 ];
 
 const xatuPages: NavItem[] = [{ name: 'Xatu nodes', to: '/xatu/nodes', icon: ServerIcon }];
@@ -453,6 +453,11 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
   const { data: config } = useConfig();
   const { currentNetwork } = useNetwork();
 
+  const filteredEthereumPostQuantumPages = useMemo(
+    () => ethereumPostQuantumPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
+    [config?.features, currentNetwork?.name]
+  );
+
   const filteredEthereumNetworkPages = useMemo(
     () => ethereumNetworkPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
@@ -470,11 +475,6 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
 
   const filteredEthereumExecutionPages = useMemo(
     () => ethereumExecutionPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
-
-  const filteredEthereumPostQuantumPages = useMemo(
-    () => ethereumPostQuantumPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
   );
 
@@ -507,6 +507,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                   <div>
                     <SectionHeader title="Ethereum" collapsed={false} type="ethereum" />
                     <div className="mt-2 space-y-3">
+                      {filteredEthereumPostQuantumPages.length > 0 && (
+                        <div>
+                          <SubsectionHeader title="Post-quantum" collapsed={false} />
+                          <div className="space-y-0.5">
+                            {filteredEthereumPostQuantumPages.map(page => (
+                              <NavLink key={page.to} page={page} collapsed={false} inDrawer />
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       {filteredEthereumNetworkPages.length > 0 && (
                         <div>
                           <SubsectionHeader title="Network" collapsed={false} />
@@ -542,16 +552,6 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                           <SubsectionHeader title="Execution" collapsed={false} />
                           <div className="space-y-0.5">
                             {filteredEthereumExecutionPages.map(page => (
-                              <NavLink key={page.to} page={page} collapsed={false} inDrawer />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {filteredEthereumPostQuantumPages.length > 0 && (
-                        <div>
-                          <SubsectionHeader title="Post-quantum" collapsed={false} />
-                          <div className="space-y-0.5">
-                            {filteredEthereumPostQuantumPages.map(page => (
                               <NavLink key={page.to} page={page} collapsed={false} inDrawer />
                             ))}
                           </div>
@@ -648,6 +648,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
             <div>
               <SectionHeader title="Ethereum" collapsed={collapsed} type="ethereum" />
               <div className={clsx('space-y-2', !collapsed && 'mt-1.5')}>
+                {filteredEthereumPostQuantumPages.length > 0 && (
+                  <div>
+                    <SubsectionHeader title="Post-quantum" collapsed={collapsed} />
+                    <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
+                      {filteredEthereumPostQuantumPages.map(page => (
+                        <NavLink key={page.to} page={page} collapsed={collapsed} />
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {filteredEthereumNetworkPages.length > 0 && (
                   <div>
                     <SubsectionHeader title="Network" collapsed={collapsed} />
@@ -683,16 +693,6 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                     <SubsectionHeader title="Execution" collapsed={collapsed} />
                     <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
                       {filteredEthereumExecutionPages.map(page => (
-                        <NavLink key={page.to} page={page} collapsed={collapsed} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {filteredEthereumPostQuantumPages.length > 0 && (
-                  <div>
-                    <SubsectionHeader title="Post-quantum" collapsed={collapsed} />
-                    <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
-                      {filteredEthereumPostQuantumPages.map(page => (
                         <NavLink key={page.to} page={page} collapsed={collapsed} />
                       ))}
                     </div>
