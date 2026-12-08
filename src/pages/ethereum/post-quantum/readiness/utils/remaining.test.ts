@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 
-import { entitiesToReach, remainingStake } from './remaining';
+import { entitiesToReach, fullyCompounding, remainingStake } from './remaining';
 
 const DAY = 86_400;
 const TO = 1_800_000_000;
@@ -117,5 +117,30 @@ describe('entitiesToReach', () => {
 
   it('is null when every listed entity together falls short', () => {
     expect(entitiesToReach(rows, (COMPOUNDING + 100_316) / TOTAL)).toBeNull();
+  });
+});
+
+describe('fullyCompounding', () => {
+  const rows = fullyCompounding(
+    [
+      entity('switched', 0, 640, { stakeEth: 640, compoundingEth: 0 }),
+      entity('born', 0, 2_048),
+      entity('nearly', 32, 4_000, { stakeEth: 4_032, compoundingEth: 0 }),
+      entity('halfway', 320, 320, { stakeEth: 640, compoundingEth: 0 }),
+      entity('solo_stakers', 0, 5_000, { stakeEth: 5_000, compoundingEth: 0 }),
+    ],
+    AGGREGATES
+  );
+
+  it('lists named entities with at least 99% on 0x02, largest first', () => {
+    expect(rows.map(r => r.entity)).toEqual(['nearly', 'born', 'switched']);
+  });
+
+  it('tells entities that cut over from those that started on 0x02', () => {
+    expect(rows.map(r => [r.entity, r.cutOver, r.offAtElectraEth])).toEqual([
+      ['nearly', true, 4_032],
+      ['born', false, 0],
+      ['switched', true, 640],
+    ]);
   });
 });

@@ -56,7 +56,9 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
       id: 'entity',
       header: 'Entity',
       accessorKey: 'entity',
-      cell: ({ row }) => <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} />,
+      cell: ({ row }) => (
+        <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} tab="compounding" />
+      ),
       meta: { cellClassName: 'text-foreground' },
     },
     {
@@ -123,7 +125,9 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
         hideGlobalFilter
         hideColumnVisibility
         getRowId={e => e.entity}
-        onRowClick={e => navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })}
+        onRowClick={e =>
+          navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity }, search: { tab: 'compounding' } })
+        }
         emptyMessage="No entities match this search"
       />
     </TableCard>

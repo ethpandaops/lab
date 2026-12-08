@@ -16,6 +16,12 @@ export interface EntityProps {
   noLink?: boolean;
 
   /**
+   * Tab of the entity page the link opens
+   * @default 'performance'
+   */
+  tab?: 'performance' | 'compounding' | 'stake' | 'blocks' | 'clients';
+
+  /**
    * Additional CSS classes to apply
    */
   className?: string;

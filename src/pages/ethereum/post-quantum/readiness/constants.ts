@@ -29,9 +29,6 @@ export const PENCILED_IN_GLOAS: Record<string, number> = { mainnet: 505_600 };
 /** Attestation committees per slot under EIP-8530, down from 64 */
 export const PQ_COMMITTEES_PER_SLOT = 16;
 
-/** Consolidations waiting longer than this for churn mean the churn, not the stakers, sets the pace */
-export const CHURN_BOUND_WAIT_EPOCHS = 225;
-
 export const ACDT_106_URL = 'https://forkcast.org/calls/acdt/106/';
 
 /**

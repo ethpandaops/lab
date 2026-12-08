@@ -20,49 +20,51 @@ const snapshot = (i: number): CredentialDay => ({
   totalStakeEth: TOTAL,
 });
 
-const consolidation = (i: number, queuedEth: number, waitEpochsMax: number | null = null): ConsolidationDay => ({
+const consolidation = (
+  i: number,
+  queuedEth: number,
+  processedEth: number,
+  waitEpochsP50: number | null
+): ConsolidationDay => ({
   day: day(i),
   queued: 0,
   queuedEth,
   processed: 0,
-  processedEth: 0,
-  waitEpochsP50: waitEpochsMax,
-  waitEpochsMax,
+  processedEth,
+  waitEpochsP50,
+  waitEpochsMax: waitEpochsP50,
   pending: null,
   pendingEth: null,
   switches: null,
 });
 
 describe('churnCapacity', () => {
-  const credentials = Array.from({ length: 14 }, (_, i) => snapshot(i));
-  const queued = [0.5, 0.5, 1.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5].map(share => share * ELECTRA_LIMIT);
+  const credentials = Array.from({ length: 12 }, (_, i) => snapshot(i));
   const consolidations = [
-    ...queued.map((eth, i) => consolidation(i, eth, i === 2 ? 900 : 10)),
-    ...[1, 1, 1, 1].map((share, i) => consolidation(10 + i, share * ELECTRA_LIMIT, 20)),
+    consolidation(0, 0.5 * ELECTRA_LIMIT, 0.5 * ELECTRA_LIMIT, 7),
+    consolidation(1, 3 * ELECTRA_LIMIT, ELECTRA_LIMIT, 300),
+    consolidation(2, 0, ELECTRA_LIMIT, null),
+    consolidation(10, ELECTRA_LIMIT, 0.25 * GLOAS_LIMIT, 225),
   ];
   const capacity = churnCapacity(consolidations, credentials, GLOAS_EPOCH);
 
-  it("measures each day against its own fork's limit", () => {
-    expect(capacity.days[2]?.used).toBeCloseTo(1.5);
-    expect(capacity.days[10]?.used).toBeCloseTo(ELECTRA_LIMIT / GLOAS_LIMIT);
+  it("measures each day's bookings and moves against its own fork's limit", () => {
+    expect(capacity.days.map(d => d.booked)).toEqual([0.5, 3, 0, ELECTRA_LIMIT / GLOAS_LIMIT]);
+    expect(capacity.days[1]?.moved).toBeCloseTo(1);
+    expect(capacity.days[3]?.moved).toBeCloseTo(0.25);
   });
 
-  it('averages the seven days ending each day once there are seven', () => {
-    expect(capacity.days[5]?.usedWeek).toBeNull();
-    expect(capacity.days[6]?.usedWeek).toBeCloseTo((6 * 0.5 + 1.5) / 7);
+  it('adds up what the churn allowed and what moved over the range', () => {
+    expect(capacity.limitEth).toBeCloseTo(3 * ELECTRA_LIMIT + GLOAS_LIMIT);
+    expect(capacity.movedEth).toBeCloseTo(2.5 * ELECTRA_LIMIT + 0.25 * GLOAS_LIMIT);
   });
 
-  it('sums the range before dividing, so heavier days weigh more', () => {
-    const queuedEth = queued.reduce((sum, eth) => sum + eth, 0) + 4 * ELECTRA_LIMIT;
-    expect(capacity.used).toBeCloseTo(queuedEth / (10 * ELECTRA_LIMIT + 4 * GLOAS_LIMIT));
-  });
-
-  it('counts the days over their limit and finds the longest wait', () => {
-    expect(capacity.daysOver).toBe(1);
-    expect(capacity.longestWait).toEqual({ day: day(2), epochs: 900 });
+  it('counts the days whose median wait passed a day, but not a day exactly', () => {
+    expect(capacity.days.map(d => d.waitDays)).toEqual([7 / 225, 300 / 225, null, 1]);
+    expect(capacity.backedUpDays).toBe(1);
   });
 
   it('skips days without a stake snapshot', () => {
-    expect(churnCapacity([consolidation(20, 1)], credentials, GLOAS_EPOCH).days).toEqual([]);
+    expect(churnCapacity([consolidation(20, 1, 1, 7)], credentials, GLOAS_EPOCH).days).toEqual([]);
   });
 });
