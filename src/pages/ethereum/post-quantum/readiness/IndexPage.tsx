@@ -490,7 +490,7 @@ export function IndexPage(): JSX.Element {
               stats={[
                 {
                   id: 'moved',
-                  name: `Moved to 0x02, ${RANGE_SHORT[range]}`,
+                  name: `Moved by consolidations, ${RANGE_SHORT[range]}`,
                   value: `${formatCompact(capacity.movedEth)} ETH`,
                   subtitle: capacity.limitEth
                     ? `${percent(capacity.movedEth / capacity.limitEth, 0)} of the ${formatCompact(capacity.limitEth)} ETH the churn allowed`
