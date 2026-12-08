@@ -2,7 +2,6 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart, type MarkLineConfig, type SeriesData } from '@/components/Charts/MultiLine';
-import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
@@ -18,7 +17,6 @@ import { useEntityCredentials } from '@/pages/ethereum/validators/hooks/useEntit
 import {
   CREDENTIAL_LABELS,
   CREDENTIAL_TYPES,
-  formatCompact,
   formatDayLabel,
   type CredentialType,
 } from '@/pages/ethereum/validators/utils/overview';
@@ -27,11 +25,9 @@ import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { ConsolidationsSkeleton } from './components/ConsolidationsSkeleton';
 import { EntityCredentialsTable } from './components/EntityCredentialsTable';
 import { CONSOLIDATIONS_WINDOW_DAYS, CONSOLIDATIONS_WINDOW_OPTIONS, type ConsolidationsWindow } from './constants';
-import { dailyConsolidationChurnEth, formatWaitEpochs, rangeStartEpoch } from './utils/consolidations';
+import { dailyConsolidationChurnEth, rangeStartEpoch } from './utils/consolidations';
 
 const HOURS_PER_EPOCH = 384 / 3_600;
-
-const percent = (fraction: number): string => `${(fraction * 100).toFixed(1)}%`;
 
 const bar = (stack?: string): Partial<SeriesData> => ({ seriesType: 'bar', stack });
 
@@ -81,16 +77,8 @@ export function IndexPage(): JSX.Element {
     return snapshot ? dailyConsolidationChurnEth(snapshot.totalStakeEth, snapshot.epoch, gloasEpoch) : null;
   };
 
-  const queuedEth = consolidationDays.reduce((sum, d) => sum + d.queuedEth, 0);
-  const queuedCount = consolidationDays.reduce((sum, d) => sum + d.queued, 0);
-  const capacityEth = consolidationDays.reduce((sum, d) => sum + (capacity(d.day) ?? 0), 0);
-  const latestConsolidation = consolidationDays.at(-1);
-
-  const share = (d: { byType: Record<CredentialType, { stakeEth: number }>; totalStakeEth: number }): number =>
-    d.totalStakeEth ? d.byType['0x02'].stakeEth / d.totalStakeEth : 0;
   const average = (d: { totalStakeEth: number; activeCount: number }): number =>
     d.activeCount ? d.totalStakeEth / d.activeCount : 0;
-  const from = (value: string): string | undefined => (first && first.day !== last?.day ? `From ${value}` : undefined);
   const windowLabel = first && last ? `${formatDayLabel(first.day)} to ${formatDayLabel(last.day)}` : '';
 
   const forkMarks = (dayList: string[], labelList: string[]): MarkLineConfig[] =>
@@ -160,47 +148,6 @@ export function IndexPage(): JSX.Element {
       {!error && !isLoading && first && last && (
         <div className="flex flex-col gap-10">
           <InspectSection title="Overview" meta={windowLabel}>
-            <Stats
-              gridClassName="grid grid-cols-2 gap-px md:grid-cols-3 2xl:grid-cols-6"
-              stats={[
-                {
-                  id: 'compounding-share',
-                  name: 'Stake on 0x02',
-                  value: percent(share(last)),
-                  subtitle: from(percent(share(first))),
-                },
-                {
-                  id: 'compounding-validators',
-                  name: '0x02 validators',
-                  value: last.byType['0x02'].count.toLocaleString(),
-                  subtitle: from(first.byType['0x02'].count.toLocaleString()),
-                },
-                {
-                  id: 'active',
-                  name: 'Active validators',
-                  value: last.activeCount.toLocaleString(),
-                  subtitle: from(first.activeCount.toLocaleString()),
-                },
-                {
-                  id: 'average',
-                  name: 'Average balance',
-                  value: `${average(last).toFixed(1)} ETH`,
-                  subtitle: from(`${average(first).toFixed(1)} ETH`),
-                },
-                {
-                  id: 'consolidations',
-                  name: 'Consolidations',
-                  value: queuedCount.toLocaleString(),
-                  subtitle: `${formatCompact(queuedEth)} ETH`,
-                },
-                {
-                  id: 'churn-used',
-                  name: 'Consolidation churn used',
-                  value: capacityEth ? percent(queuedEth / capacityEth) : '-',
-                },
-              ]}
-            />
-
             <PopoutCard title="Stake by credential type" anchorId="credential-share" modalSize="full">
               {({ inModal }) => (
                 <MultiLineChart
@@ -298,16 +245,7 @@ export function IndexPage(): JSX.Element {
             </div>
 
             <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
-              <PopoutCard
-                title="Pending consolidations"
-                subtitle={
-                  latestConsolidation?.waitEpochsP50 != null
-                    ? `Median wait on the latest day: ${formatWaitEpochs(latestConsolidation.waitEpochsP50)}`
-                    : undefined
-                }
-                anchorId="queue"
-                modalSize="full"
-              >
+              <PopoutCard title="Pending consolidations" anchorId="queue" modalSize="full">
                 {({ inModal }) => (
                   <MultiLineChart
                     series={[

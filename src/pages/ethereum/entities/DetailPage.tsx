@@ -91,7 +91,10 @@ export function DetailPage(): JSX.Element {
 
   const { selectedIndex, onChange } = useTabState([
     { id: 'performance' },
-    { id: 'compounding', anchors: ['entity-compounding-stake', 'entity-compounding-validators'] },
+    {
+      id: 'compounding',
+      anchors: ['entity-compounding-moves', 'entity-compounding-stake', 'entity-compounding-validators'],
+    },
     { id: 'stake', anchors: ['entity-stake-chart'] },
     { id: 'blocks', anchors: ['block-proposals'] },
     { id: 'clients' },
@@ -232,6 +235,7 @@ export function DetailPage(): JSX.Element {
 
             <TabPanel>
               <EntityCompounding
+                entity={entity}
                 days={stake.days}
                 windowDays={windowDays}
                 range={window === 'all' ? 'since Electra' : window}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ConsolidationDay } from '@/pages/ethereum/validators/hooks/useConsolidationHistory';
+import type { EntityMoveDay } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import type { CredentialDay } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 
 import { churnCapacity } from './capacity';
@@ -46,17 +47,36 @@ describe('churnCapacity', () => {
     consolidation(2, 0, ELECTRA_LIMIT, null),
     consolidation(10, ELECTRA_LIMIT, 0.25 * GLOAS_LIMIT, 225),
   ];
-  const capacity = churnCapacity(consolidations, credentials, GLOAS_EPOCH);
+  const moves: EntityMoveDay[] = [
+    { day: day(0), entity: 'a', consolidatedEth: 0.3 * ELECTRA_LIMIT, switchedEth: 640, mergedEth: 0 },
+    { day: day(0), entity: 'b', consolidatedEth: 0, switchedEth: 0, mergedEth: 0.2 * ELECTRA_LIMIT },
+    { day: day(1), entity: 'a', consolidatedEth: ELECTRA_LIMIT, switchedEth: 0, mergedEth: 0 },
+    { day: day(5), entity: 'a', consolidatedEth: 999, switchedEth: 0, mergedEth: 0 },
+    { day: day(10), entity: 'a', consolidatedEth: 0.25 * GLOAS_LIMIT, switchedEth: 0, mergedEth: 0 },
+  ];
+  const capacity = churnCapacity(consolidations, credentials, moves, GLOAS_EPOCH);
 
   it("measures each day's bookings and moves against its own fork's limit", () => {
     expect(capacity.days.map(d => d.booked)).toEqual([0.5, 3, 0, ELECTRA_LIMIT / GLOAS_LIMIT]);
-    expect(capacity.days[1]?.moved).toBeCloseTo(1);
-    expect(capacity.days[3]?.moved).toBeCloseTo(0.25);
+    expect(capacity.days[1]?.onto).toBeCloseTo(1);
+    expect(capacity.days[3]?.onto).toBeCloseTo(0.25);
   });
 
   it('adds up what the churn allowed and what moved over the range', () => {
     expect(capacity.limitEth).toBeCloseTo(3 * ELECTRA_LIMIT + GLOAS_LIMIT);
     expect(capacity.movedEth).toBeCloseTo(2.5 * ELECTRA_LIMIT + 0.25 * GLOAS_LIMIT);
+  });
+
+  it('splits what moved into stake reaching 0x02 and merges, leaving out switches, which use no churn', () => {
+    expect(capacity.days.map(d => d.onto)).toEqual([0.3, 1, null, 0.25]);
+    expect(capacity.days.map(d => d.merged)).toEqual([0.2, 0, null, 0]);
+    expect(capacity.ontoEth).toBeCloseTo(1.3 * ELECTRA_LIMIT + 0.25 * GLOAS_LIMIT);
+    expect(capacity.mergedEth).toBeCloseTo(0.2 * ELECTRA_LIMIT);
+  });
+
+  it('splits a day that moved nothing without waiting for its split', () => {
+    const [quiet] = churnCapacity([consolidation(4, 0, 0, null)], credentials, [], GLOAS_EPOCH).days;
+    expect([quiet?.onto, quiet?.merged]).toEqual([0, 0]);
   });
 
   it('counts the days whose median wait passed a day, but not a day exactly', () => {
@@ -65,6 +85,6 @@ describe('churnCapacity', () => {
   });
 
   it('skips days without a stake snapshot', () => {
-    expect(churnCapacity([consolidation(20, 1, 1, 7)], credentials, GLOAS_EPOCH).days).toEqual([]);
+    expect(churnCapacity([consolidation(20, 1, 1, 7)], credentials, [], GLOAS_EPOCH).days).toEqual([]);
   });
 });

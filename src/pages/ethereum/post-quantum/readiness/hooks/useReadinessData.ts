@@ -3,9 +3,12 @@ import {
   useConsolidationHistory,
   type ConsolidationDay,
 } from '@/pages/ethereum/validators/hooks/useConsolidationHistory';
+import {
+  useConsolidationsByEntity,
+  type EntityMoveDay,
+} from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import { useCredentialHistory, type CredentialDay } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 import { useEntityCredentials, type EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
-import { useRewardRate } from '@/pages/ethereum/validators/hooks/useRewardRate';
 import { rangeStartEpoch } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
 import {
   PENCILED_IN_GLOAS,
@@ -20,15 +23,10 @@ export interface ReadinessData {
   history: CredentialDay[];
   /** Consolidations each day of the range */
   consolidations: ConsolidationDay[];
-  /** Entities on the range's last day, with their stake on its first */
-  entities: EntityCredentials[];
   /** Entities on the range's last day, with their stake on Electra's first day */
-  sinceElectra: EntityCredentials[];
-  /**
-   * Consensus rewards paid on the range's days after its first, as a share of the average stake: how much a balance
-   * grew from compounding alone between the range's first and last snapshots. Null until loaded.
-   */
-  rewardRate: number | null;
+  entities: EntityCredentials[];
+  /** Stake each entity moved onto 0x02 each day since Electra, by the entity it left */
+  moves: EntityMoveDay[];
   genesisTime: number;
   /** Glamsterdam's epoch, and whether it is only penciled in rather than scheduled in the network config */
   gloas: { epoch: number; penciledIn: boolean } | null;
@@ -37,8 +35,8 @@ export interface ReadinessData {
 }
 
 /**
- * Stake by credential type, consolidations, entity stake and consensus rewards over the range, never before Electra,
- * and when Glamsterdam raises the consolidation churn.
+ * Stake by credential type, consolidations and entity stake over the range, never before Electra, what each entity
+ * moved onto 0x02, and when Glamsterdam raises the consolidation churn.
  */
 export function useReadinessData(range: ReadinessRange): ReadinessData {
   const { currentNetwork } = useNetwork();
@@ -53,20 +51,18 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
   const credentials = useCredentialHistory(fromEpoch);
   const consolidations = useConsolidationHistory(fromEpoch);
   const history = credentials.days;
-  const entities = useEntityCredentials(history[0]?.day, history.at(-1)?.day);
   const electraDay =
     currentNetwork && electraEpoch !== undefined
       ? toUtcDate(epochToTimestamp(electraEpoch, currentNetwork.genesis_time))
       : undefined;
-  const sinceElectra = useEntityCredentials(electraDay, history.at(-1)?.day);
-  const rewards = useRewardRate(history);
+  const entities = useEntityCredentials(electraDay, history.at(-1)?.day);
+  const moves = useConsolidationsByEntity();
 
   return {
     history,
     consolidations: consolidations.days,
     entities: entities.entities,
-    sinceElectra: sinceElectra.entities,
-    rewardRate: rewards.rewardRate,
+    moves: moves.days,
     genesisTime: currentNetwork?.genesis_time ?? 0,
     gloas:
       scheduledGloas !== undefined
@@ -75,12 +71,7 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
           ? { epoch: penciledGloas, penciledIn: true }
           : null,
     isLoading:
-      !currentNetwork ||
-      credentials.isLoading ||
-      consolidations.isLoading ||
-      entities.isLoading ||
-      sinceElectra.isLoading ||
-      rewards.isLoading,
-    error: credentials.error ?? consolidations.error ?? entities.error ?? sinceElectra.error ?? rewards.error,
+      !currentNetwork || credentials.isLoading || consolidations.isLoading || entities.isLoading || moves.isLoading,
+    error: credentials.error ?? consolidations.error ?? entities.error ?? moves.error,
   };
 }

@@ -1,24 +1,28 @@
+import type { EntityMoveDay } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import type { EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 
 const DAY = 86_400;
-/** Share of an entity's stake on 0x02 at which it counts as done */
+/** Share of an entity's stake on 0x02 at which it counts as fully on 0x02 */
 const DONE_SHARE = 0.99;
-/** Least stake moved that counts as moving: one 32 ETH validator */
-const MOVING_ETH = 32;
+/** Least stake that counts as having moved, or as having had to: one 32 ETH validator */
+const VALIDATOR_ETH = 32;
 /** Furthest finish that still counts as moving, as the projections' horizon */
 const MOVING_HORIZON_DAYS = 10 * 365;
 
-export type EntityStatus = 'done' | 'moving' | 'stalled';
+/**
+ * Fully on 0x02, having held stake off it at Electra (cut over) or not (started); otherwise moving when its pace would
+ * finish within ten years, or stalled
+ */
+export type EntityStatus = 'cut-over' | 'started' | 'moving' | 'stalled';
+
+const isDone = (status: EntityStatus): boolean => status === 'cut-over' || status === 'started';
 
 export interface EntityProgress {
   stakeEth: number;
   /** Stake not on compounding credentials */
   remainingEth: number;
   compoundingShare: number;
-  /**
-   * Stake that moved onto 0x02 over the range: the smaller of how far the stake off 0x02 fell and how far the stake on
-   * it rose beyond its rewards, so exits, new 0x02 deposits and compounding don't count
-   */
+  /** Stake its validators moved onto 0x02 over the range, by consolidating or switching credentials */
   movedEth: number;
   /** When the stake not on 0x02 would all be on it at the range's pace, in Unix seconds; null unless moving */
   doneBy: number | null;
@@ -26,28 +30,48 @@ export interface EntityProgress {
 }
 
 /**
- * How far an entity got onto 0x02 over the range from `fromSeconds` to `toSeconds`, when stake grew by `rewardRate`
- * from rewards alone, and when the rest would follow at that pace.
+ * Each entity's stake moved onto 0x02 on the days after `fromDay` through `toDay`, the span between those days'
+ * snapshots, keyed by `keyOf` the entity so callers can sum a group's members under the group.
+ */
+export function movedByEntity(
+  moves: EntityMoveDay[],
+  fromDay: string,
+  toDay: string,
+  keyOf: (entity: string) => string = entity => entity
+): Map<string, number> {
+  const moved = new Map<string, number>();
+  for (const m of moves) {
+    if (m.day <= fromDay || m.day > toDay) continue;
+    const key = keyOf(m.entity);
+    moved.set(key, (moved.get(key) ?? 0) + m.consolidatedEth + m.switchedEth);
+  }
+  return moved;
+}
+
+/**
+ * How far an entity got onto 0x02, given its stake on the range's last day and, as `start`, on Electra's first day,
+ * having moved `movedEth` onto it from `fromSeconds` to `toSeconds`, and when the rest would follow at that pace.
  */
 export function entityProgress(
   e: Pick<EntityCredentials, 'byType' | 'stakeEth' | 'start'>,
+  movedEth: number,
   fromSeconds: number,
-  toSeconds: number,
-  rewardRate: number
+  toSeconds: number
 ): EntityProgress {
   const rangeDays = (toSeconds - fromSeconds) / DAY;
   const compoundingEth = e.byType['0x02'].stakeEth;
   const remainingEth = e.stakeEth - compoundingEth;
   const compoundingShare = e.stakeEth ? compoundingEth / e.stakeEth : 0;
-  const startRemainingEth = e.start ? e.start.stakeEth - e.start.compoundingEth : 0;
-  const startCompoundingEth = e.start?.compoundingEth ?? 0;
-  const movedEth = Math.min(
-    Math.max(0, startRemainingEth - remainingEth),
-    Math.max(0, compoundingEth - startCompoundingEth * (1 + rewardRate))
-  );
-  const daysLeft = movedEth >= MOVING_ETH && rangeDays > 0 ? remainingEth / (movedEth / rangeDays) : Infinity;
+  const offAtElectraEth = e.start ? e.start.stakeEth - e.start.compoundingEth : 0;
+  const daysLeft = movedEth >= VALIDATOR_ETH && rangeDays > 0 ? remainingEth / (movedEth / rangeDays) : Infinity;
   const status: EntityStatus =
-    compoundingShare >= DONE_SHARE ? 'done' : daysLeft <= MOVING_HORIZON_DAYS ? 'moving' : 'stalled';
+    compoundingShare >= DONE_SHARE
+      ? offAtElectraEth >= VALIDATOR_ETH
+        ? 'cut-over'
+        : 'started'
+      : daysLeft <= MOVING_HORIZON_DAYS
+        ? 'moving'
+        : 'stalled';
   return {
     stakeEth: e.stakeEth,
     remainingEth,
@@ -58,78 +82,35 @@ export function entityProgress(
   };
 }
 
-export interface RemainingRow extends EntityProgress {
+export interface EntityRow extends EntityProgress {
   entity: string;
-  /** The network's compounding share if this entity and every one with more stake to move had moved all of it */
-  shareIfMoved: number;
 }
 
 /**
- * Named entities by the stake they hold off compounding credentials, most first, each with its progress onto 0x02
- * (`entityProgress`). Entities in `aggregates` bucket unrelated validators, so they are summed apart instead of listed.
+ * Named entities with their progress onto 0x02 (`entityProgress`) given what each `moved`: those not yet on it by the
+ * stake they have left, then those fully on it by stake. Entities in `aggregates` bucket unrelated validators, so their
+ * stake off 0x02 is summed apart instead of listed.
  */
-export function remainingStake(
+export function entityRows(
   entities: EntityCredentials[],
-  compoundingEth: number,
-  totalEth: number,
+  moved: ReadonlyMap<string, number>,
   aggregates: ReadonlySet<string>,
   fromSeconds: number,
-  toSeconds: number,
-  rewardRate: number
-): { rows: RemainingRow[]; aggregateEth: number } {
+  toSeconds: number
+): { rows: EntityRow[]; aggregateEth: number } {
   let aggregateEth = 0;
-  const named: Omit<RemainingRow, 'shareIfMoved'>[] = [];
+  const rows: EntityRow[] = [];
   for (const e of entities) {
     if (aggregates.has(e.entity)) {
       aggregateEth += e.stakeEth - e.byType['0x02'].stakeEth;
       continue;
     }
-    named.push({ entity: e.entity, ...entityProgress(e, fromSeconds, toSeconds, rewardRate) });
+    rows.push({ entity: e.entity, ...entityProgress(e, moved.get(e.entity) ?? 0, fromSeconds, toSeconds) });
   }
-  named.sort((a, b) => b.remainingEth - a.remainingEth);
-  let moved = compoundingEth;
-  const rows = named.map(row => {
-    moved += Math.max(0, row.remainingEth);
-    return { ...row, shareIfMoved: totalEth ? moved / totalEth : 0 };
+  rows.sort((a, b) => {
+    const done = Number(isDone(a.status)) - Number(isDone(b.status));
+    if (done !== 0) return done;
+    return isDone(a.status) ? b.stakeEth - a.stakeEth : b.remainingEth - a.remainingEth;
   });
   return { rows, aggregateEth };
-}
-
-/** How many of the rows, in order, lift the compounding share to `share`; null when all of them together fall short */
-export function entitiesToReach(rows: RemainingRow[], share: number): number | null {
-  const at = rows.findIndex(row => row.shareIfMoved >= share);
-  return at === -1 ? null : at + 1;
-}
-
-export interface FullyCompoundingRow {
-  entity: string;
-  stakeEth: number;
-  validators: number;
-  /** Stake not on 0x02 on Electra's first day, which the entity has since moved or exited */
-  offAtElectraEth: number;
-  /** Whether it had stake to move at Electra, rather than starting out on 0x02 */
-  cutOver: boolean;
-}
-
-/**
- * Named entities with at least 99% of their stake on compounding credentials, largest first, given each entity's
- * stake on Electra's first day as its `start`.
- */
-export function fullyCompounding(
-  entities: EntityCredentials[],
-  aggregates: ReadonlySet<string>
-): FullyCompoundingRow[] {
-  return entities
-    .filter(e => !aggregates.has(e.entity) && e.stakeEth > 0 && e.byType['0x02'].stakeEth / e.stakeEth >= DONE_SHARE)
-    .map(e => {
-      const offAtElectraEth = e.start ? e.start.stakeEth - e.start.compoundingEth : 0;
-      return {
-        entity: e.entity,
-        stakeEth: e.stakeEth,
-        validators: e.validators,
-        offAtElectraEth,
-        cutOver: offAtElectraEth >= MOVING_ETH,
-      };
-    })
-    .sort((a, b) => b.stakeEth - a.stakeEth);
 }

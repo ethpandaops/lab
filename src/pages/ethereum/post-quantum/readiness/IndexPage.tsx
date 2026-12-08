@@ -2,7 +2,6 @@ import { useMemo, type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
-import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
@@ -12,38 +11,36 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
-import { consolidationChurnEth, EPOCHS_PER_DAY } from '@/utils/churn';
+import { EPOCHS_PER_DAY } from '@/utils/churn';
 
-import { FullyCompoundingTable } from './components/FullyCompoundingTable';
+import { EntityProgressTable } from './components/EntityProgressTable';
 import { ReadinessSkeleton } from './components/ReadinessSkeleton';
 import { ReadinessVerdict } from './components/ReadinessVerdict';
-import { RemainingStakeTable } from './components/RemainingStakeTable';
 import {
   ACDT_106_ESTIMATES,
   ACDT_106_URL,
   DEFAULT_READINESS_RANGE,
-  PQ_COMMITTEES_PER_SLOT,
   READINESS_RANGE_OPTIONS,
   type ReadinessRange,
 } from './constants';
 import { useReadinessData } from './hooks/useReadinessData';
 import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
-import { entitiesToReach, fullyCompounding, remainingStake } from './utils/remaining';
+import { entityRows, movedByEntity } from './utils/remaining';
 import { checkSchedule, formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
-const SLOTS_PER_EPOCH = 32;
 const HORIZON_DAYS = 3 * 365;
 /** Bookings beyond this run off the chart, so one heavy day doesn't flatten the rest */
 const BOOKED_AXIS_CAP = 2;
 
-/** How column headers and stat labels name each range */
+/** How column headers name each range */
 const RANGE_SHORT: Record<ReadinessRange, string> = {
   '30d': '30d',
   '90d': '90d',
@@ -57,20 +54,6 @@ const RANGE_PACE_SHORT: Record<ReadinessRange, string> = {
   '1y': '1y pace',
   all: 'pace since Electra',
 };
-/** How sentences name each range's pace */
-const RANGE_PACE: Record<ReadinessRange, string> = {
-  '30d': "the last 30 days' pace",
-  '90d': "the last 90 days' pace",
-  '1y': "the last year's pace",
-  all: 'the pace since Electra',
-};
-/** How sentences name each range */
-const RANGE_WORDS: Record<ReadinessRange, string> = {
-  '30d': 'the last 30 days',
-  '90d': 'the last 90 days',
-  '1y': 'the last year',
-  all: 'everything since Electra',
-};
 
 const percent = (fraction: number, digits = 1): string => `${(fraction * 100).toFixed(digits)}%`;
 const points = (fraction: number, digits = 1): string =>
@@ -82,13 +65,12 @@ const formatDate = (seconds: number): string =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 const toChart = ([seconds, share]: SharePoint): [number, number] => [seconds, Number((share * 100).toFixed(2))];
 
 /**
  * Whether the validator set will be ready for post-quantum signatures: why stake has to move onto compounding
  * credentials, whether it is on track for the dates estimated at ACDT #106, whether the consolidation churn or the
- * stakers set the pace, how large committees would be, and who still has stake to move. Everything follows the range.
+ * stakers set the pace, and each entity's progress. Everything follows the range.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
@@ -135,9 +117,7 @@ export function IndexPage(): JSX.Element {
     const paceEnd = topTarget?.atPace ?? end;
     return {
       share: share(last),
-      startShare: share(first),
       compoundingEth,
-      startNotCompoundingEth: first.totalStakeEth - first.byType['0x02'].stakeEth,
       totalEth,
       pace,
       fromSeconds,
@@ -155,37 +135,32 @@ export function IndexPage(): JSX.Element {
   }, [first, last, gloas, genesisTime, estimates]);
 
   const capacity = useMemo(
-    () => churnCapacity(data.consolidations, history, gloas?.epoch ?? null),
-    [data.consolidations, history, gloas]
+    () => churnCapacity(data.consolidations, history, data.moves, gloas?.epoch ?? null),
+    [data.consolidations, history, data.moves, gloas]
   );
-  const remaining = useMemo(
+  const entities = useMemo(
     () =>
-      model
-        ? remainingStake(
+      model && first && last
+        ? entityRows(
             data.entities,
-            model.compoundingEth,
-            model.totalEth,
+            movedByEntity(data.moves, first.day, last.day, entity => entityGroupOf(entity) ?? entity),
             AGGREGATE_ENTITIES,
             model.fromSeconds,
-            model.toSeconds,
-            data.rewardRate ?? 0
+            model.toSeconds
           )
         : { rows: [], aggregateEth: 0 },
-    [data.entities, data.rewardRate, model]
+    [data.entities, data.moves, model, first, last]
   );
-
-  const fully = useMemo(() => fullyCompounding(data.sinceElectra, AGGREGATE_ENTITIES), [data.sinceElectra]);
-  const fullyStakeEth = fully.reduce((sum, r) => sum + r.stakeEth, 0);
 
   const latestWait = [...capacity.days].reverse().find(d => d.waitDays !== null);
   const atCapacity = (latestWait?.waitDays ?? 0) > 1;
-  const unusedEth = Math.max(0, capacity.limitEth - capacity.movedEth);
   const capacityLabels = capacity.days.map(d => formatDayLabel(d.day));
-  const windowLabel = first && last ? `${formatDayLabel(first.day)} to ${formatDayLabel(last.day)}` : '';
   const glamsterdamLabel = gloas?.penciledIn ? 'Glamsterdam (penciled in)' : 'Glamsterdam';
   const firstLate = model?.schedule.find(c => c.daysLate === null || c.daysLate > 0);
   const onTrack = model ? model.schedule.length > 0 && !firstLate : false;
   const headline = firstLate ?? model?.schedule[0];
+  const estimateLabel = headline ? (estimates?.[headline.label]?.label ?? '') : '';
+  const headlineEstimate = estimateLabel.charAt(0).toLowerCase() + estimateLabel.slice(1);
 
   return (
     <Container>
@@ -194,25 +169,19 @@ export function IndexPage(): JSX.Element {
         description="Whether enough stake will be on compounding credentials by the post-quantum fork"
       />
 
-      <div className="mb-6 flex max-w-4xl flex-col gap-2 text-sm/6 text-foreground">
-        <p>
-          The post-quantum consensus proposal (
-          <a href="https://eips.ethereum.org/EIPS/eip-8530" className="text-primary hover:underline">
-            EIP-8530
-          </a>
-          ) swaps BLS signatures for hash-based ones, which can&apos;t be added together. Each committee&apos;s votes
-          are proven into one aggregate instead, and every validator adds work to that proof, so the fewer validators
-          there are, the cheaper and safer the switch.
-        </p>
-        <p>
-          Compounding (0x02) validators hold up to 2,048 ETH, so the same stake on 0x02 needs far fewer of them. Only
-          0x02 validators can register a post-quantum key (
-          <a href="https://eips.ethereum.org/EIPS/eip-8483" className="text-primary hover:underline">
-            EIP-8483
-          </a>
-          ), and validators without one exit at the fork.
-        </p>
-      </div>
+      <p className="mb-6 max-w-4xl text-sm/6 text-foreground">
+        Post-quantum signatures can&apos;t be added together like BLS ones, so{' '}
+        <a href="https://eips.ethereum.org/EIPS/eip-8530" className="text-primary hover:underline">
+          EIP-8530
+        </a>{' '}
+        proves each committee&apos;s votes into one aggregate, and every validator adds work to that proof. Compounding
+        (0x02) validators hold up to 2,048 ETH, so the same stake needs far fewer of them, and only they can register a
+        post-quantum key (
+        <a href="https://eips.ethereum.org/EIPS/eip-8483" className="text-primary hover:underline">
+          EIP-8483
+        </a>
+        ); the rest exit at the fork.
+      </p>
 
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <SegmentedControl
@@ -229,9 +198,9 @@ export function IndexPage(): JSX.Element {
           ariaLabel="Time range"
         />
         {first && last && (
-          <p className="text-xs/5 text-muted">
-            Stake on {formatDayLabel(last.day)}; pace, churn use and moves since {formatDayLabel(first.day)}
-          </p>
+          <span className="text-sm text-muted">
+            {formatDayLabel(first.day)} to {formatDayLabel(last.day)}
+          </span>
         )}
       </div>
 
@@ -252,21 +221,20 @@ export function IndexPage(): JSX.Element {
               ...(headline
                 ? [
                     {
-                      question: 'On track for the ACDT #106 dates?',
+                      question: 'On track for the ACDT #106 estimates?',
                       answer: onTrack ? ('Yes' as const) : ('No' as const),
                       good: onTrack,
                       detail: (
                         <>
-                          At {RANGE_PACE[range]} of {points(model.pace, 2)} a day, {headline.label} of stake reaches
-                          0x02{' '}
+                          At {points(model.pace, 2)} a day, {headline.label} of stake reaches 0x02{' '}
                           {headline.atPace === null
                             ? 'never'
                             : `on ${formatDate(headline.atPace)}, ${formatSpan(headline.daysLate ?? 0)} ${
                                 (headline.daysLate ?? 0) > 0 ? 'after' : 'before'
-                              } ${lowerFirst(estimates?.[headline.label]?.label ?? '')}`}
+                              } the estimate of ${headlineEstimate}`}
                           .
                           {!onTrack && headline.neededPerDay !== null && (
-                            <> Making it takes {points(headline.neededPerDay, 2)} a day.</>
+                            <> It needs {points(headline.neededPerDay, 2)} a day.</>
                           )}
                         </>
                       ),
@@ -279,46 +247,18 @@ export function IndexPage(): JSX.Element {
                 good: !atCapacity,
                 detail: (
                   <>
-                    Over {RANGE_WORDS[range]}, consolidations moved{' '}
-                    {capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : 'none'} of what the churn
-                    allowed
+                    {capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : 'None'} of the churn used
                     {latestWait?.waitDays != null &&
-                      `, and those joining the queue on ${formatDayLabel(latestWait.day)} waited ${formatWaitEpochs(latestWait.waitDays * EPOCHS_PER_DAY)} for it`}
-                    . {atCapacity ? 'Going faster needs more churn.' : 'The pace is up to stakers, not the protocol.'}
+                      `; the latest median wait was ${formatWaitEpochs(latestWait.waitDays * EPOCHS_PER_DAY)}`}
+                    .{atCapacity && " Consolidations can't go faster without more churn."}
                   </>
                 ),
               },
             ]}
           />
 
-          <InspectSection title="Compounding stake" meta={windowLabel}>
-            <Stats
-              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
-              stats={[
-                {
-                  id: 'share',
-                  name: 'Stake on 0x02',
-                  value: percent(model.share),
-                  subtitle: `From ${percent(model.startShare)}`,
-                },
-                {
-                  id: 'pace',
-                  name: `Pace, ${RANGE_SHORT[range]}`,
-                  value: `${points(model.pace, 2)} a day`,
-                  subtitle: `${points(model.share - model.startShare)} in all`,
-                },
-                {
-                  id: 'churn',
-                  name: 'Consolidation churn per epoch',
-                  value: `${consolidationChurnEth(model.totalEth, 'electra').toLocaleString()} ETH`,
-                  subtitle: gloas
-                    ? `${consolidationChurnEth(model.totalEth, 'gloas').toLocaleString()} ETH from Glamsterdam`
-                    : undefined,
-                },
-              ]}
-            />
-
-            <PopoutCard title="Stake on 0x02, observed and projected" anchorId="projection" modalSize="full">
+          <InspectSection title="Stake on 0x02">
+            <PopoutCard title="Observed and projected" anchorId="projection" modalSize="full">
               {({ inModal }) => (
                 <MultiLineChart
                   series={[
@@ -406,11 +346,7 @@ export function IndexPage(): JSX.Element {
               title="When each threshold falls"
               footer={
                 <p className="text-xs/5 text-muted">
-                  Full consolidation churn moves every epoch&apos;s churn onto 0x02 at today&apos;s total stake
-                  {gloas
-                    ? `, with Glamsterdam's higher churn from ${formatDate(epochToTimestamp(gloas.epoch, genesisTime))}${gloas.penciledIn ? ', the date penciled in' : ''}`
-                    : ''}
-                  . The thresholds and estimates come from{' '}
+                  Estimates from{' '}
                   <a
                     href={ACDT_106_URL}
                     target="_blank"
@@ -419,7 +355,7 @@ export function IndexPage(): JSX.Element {
                   >
                     Francesco D&apos;Amato at ACDT #106
                   </a>
-                  , who assumed full churn; none is an agreed target.
+                  , assuming full churn; none is an agreed target.
                 </p>
               }
             >
@@ -484,52 +420,29 @@ export function IndexPage(): JSX.Element {
             </Card>
           </InspectSection>
 
-          <InspectSection title="Churn capacity" meta={windowLabel}>
-            <Stats
-              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
-              stats={[
-                {
-                  id: 'moved',
-                  name: `Moved by consolidations, ${RANGE_SHORT[range]}`,
-                  value: `${formatCompact(capacity.movedEth)} ETH`,
-                  subtitle: capacity.limitEth
-                    ? `${percent(capacity.movedEth / capacity.limitEth, 0)} of the ${formatCompact(capacity.limitEth)} ETH the churn allowed`
-                    : undefined,
-                },
-                {
-                  id: 'unused',
-                  name: `Churn left unused, ${RANGE_SHORT[range]}`,
-                  value: `${formatCompact(unusedEth)} ETH`,
-                  subtitle: `Worth ${((unusedEth / model.totalEth) * 100).toFixed(1)} pp of stake on 0x02`,
-                },
-                {
-                  id: 'backed-up',
-                  name: `Days backed up, ${RANGE_SHORT[range]}`,
-                  value: capacity.backedUpDays.toLocaleString(),
-                  subtitle: `Of ${capacity.days.length.toLocaleString()}, with a median wait over a day`,
-                },
-              ]}
-            />
-
+          <InspectSection title="Churn capacity">
             <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
-              <PopoutCard
-                title="Consolidation churn per day"
-                subtitle="Booked by consolidations joining the queue, and moved by the queue, against the day's limit"
-                anchorId="churn-booked"
-                modalSize="full"
-              >
+              <PopoutCard title="Consolidation churn per day" anchorId="churn-booked" modalSize="full">
                 {({ inModal }) => (
                   <MultiLineChart
                     series={[
                       {
-                        name: 'Booked',
-                        data: capacity.days.map(d => Number((d.booked * 100).toFixed(1))),
+                        name: 'Moved onto 0x02',
+                        data: capacity.days.map(d => (d.onto === null ? null : Number((d.onto * 100).toFixed(1)))),
                         color: palette[1],
                         seriesType: 'bar',
+                        stack: 'moved',
                       },
                       {
-                        name: 'Moved',
-                        data: capacity.days.map(d => Number((d.moved * 100).toFixed(1))),
+                        name: 'Merged 0x02 validators',
+                        data: capacity.days.map(d => (d.merged === null ? null : Number((d.merged * 100).toFixed(1)))),
+                        color: themeColors.muted,
+                        seriesType: 'bar',
+                        stack: 'moved',
+                      },
+                      {
+                        name: 'Joined the queue',
+                        data: capacity.days.map(d => Number((d.booked * 100).toFixed(1))),
                         color: themeColors.foreground,
                         showSymbol: false,
                       },
@@ -558,12 +471,7 @@ export function IndexPage(): JSX.Element {
                 )}
               </PopoutCard>
 
-              <PopoutCard
-                title="Wait for churn"
-                subtitle="Median, from joining the queue to the source's exit epoch"
-                anchorId="churn-wait"
-                modalSize="full"
-              >
+              <PopoutCard title="Wait for churn" anchorId="churn-wait" modalSize="full">
                 {({ inModal }) => (
                   <MultiLineChart
                     series={[
@@ -597,87 +505,12 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <InspectSection title="Validator set" meta={windowLabel}>
-            <Stats
-              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
-              stats={[
-                {
-                  id: 'active',
-                  name: 'Active validators',
-                  value: last.activeCount.toLocaleString(),
-                  subtitle: `From ${first.activeCount.toLocaleString()}`,
-                },
-                {
-                  id: 'average',
-                  name: 'Average balance',
-                  value: `${(last.totalStakeEth / last.activeCount).toFixed(1)} ETH`,
-                  subtitle: `From ${(first.totalStakeEth / first.activeCount).toFixed(1)} ETH`,
-                },
-                {
-                  id: 'committee',
-                  name: 'Validators per aggregate under EIP-8530',
-                  value: Math.round(last.activeCount / SLOTS_PER_EPOCH / PQ_COMMITTEES_PER_SLOT).toLocaleString(),
-                  subtitle: `From ${Math.round(first.activeCount / SLOTS_PER_EPOCH / PQ_COMMITTEES_PER_SLOT).toLocaleString()}, at ${PQ_COMMITTEES_PER_SLOT} committees a slot`,
-                },
-              ]}
-            />
-          </InspectSection>
-
-          {fully.length > 0 && (
-            <InspectSection title="Fully on 0x02" meta={formatDayLabel(last.day)}>
-              <Stats
-                gridClassName="grid grid-cols-1 gap-px sm:grid-cols-2"
-                stats={[
-                  {
-                    id: 'fully-entities',
-                    name: 'Entities',
-                    value: fully.length.toLocaleString(),
-                    subtitle: `${fully.filter(r => r.cutOver).length.toLocaleString()} cut over since Electra`,
-                  },
-                  {
-                    id: 'fully-stake',
-                    name: 'Their stake',
-                    value: `${formatCompact(fullyStakeEth)} ETH`,
-                    subtitle: `${percent(fullyStakeEth / model.totalEth)} of all stake`,
-                  },
-                ]}
-              />
-              <FullyCompoundingTable rows={fully} />
-            </InspectSection>
-          )}
-
-          <InspectSection title="Stake not on 0x02" meta={windowLabel}>
-            <Stats
-              gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
-              stats={[
-                {
-                  id: 'remaining',
-                  name: 'Not on 0x02',
-                  value: `${formatCompact(model.totalEth - model.compoundingEth)} ETH`,
-                  subtitle: `From ${formatCompact(model.startNotCompoundingEth)} ETH`,
-                },
-                ...SHARE_TARGETS.slice(0, 2).map(target => {
-                  const count = entitiesToReach(remaining.rows, target.share);
-                  return {
-                    id: `reach-${target.label}`,
-                    name: `Entities to reach ${target.label}`,
-                    value: count === null ? '-' : count.toLocaleString(),
-                    subtitle: 'Largest holders moving everything',
-                  };
-                }),
-                {
-                  id: 'aggregate',
-                  name: 'Solo and unlabelled',
-                  value: `${formatCompact(remaining.aggregateEth)} ETH`,
-                  subtitle:
-                    model.totalEth > model.compoundingEth
-                      ? `${percent(remaining.aggregateEth / (model.totalEth - model.compoundingEth))} of the stake not on 0x02`
-                      : undefined,
-                },
-              ]}
-            />
-            <RemainingStakeTable rows={remaining.rows} range={RANGE_SHORT[range]} pace={RANGE_PACE_SHORT[range]} />
-          </InspectSection>
+          <EntityProgressTable
+            rows={entities.rows}
+            range={RANGE_SHORT[range]}
+            pace={RANGE_PACE_SHORT[range]}
+            unlistedEth={entities.aggregateEth}
+          />
         </div>
       )}
     </Container>

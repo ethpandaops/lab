@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fctValidatorStakeByEntityDailyServiceList } from '@/api/sdk.gen';
 import type { FctValidatorStakeByEntityDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
-import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
+import { entityGroupOf, isEntityGroup } from '@/pages/ethereum/clients/utils/client-share';
 import { CREDENTIAL_TYPES, type CredentialType } from '@/pages/ethereum/validators/utils/overview';
 import { fetchAllPages } from '@/utils/api-pagination';
 
@@ -26,23 +26,32 @@ const emptyTypes = (): EntityCredentials['byType'] =>
 
 /**
  * Each entity's active validators and stake by credential type on `toDay`, and its stake and compounding stake on
- * `fromDay`, with each group's members merged into one row. Largest stake first.
+ * `fromDay`, with each group's members merged into one row; or, given a `group` value such as "*lido", each of its
+ * members on its own row. Largest stake first.
  */
 export function useEntityCredentials(
   fromDay: string | undefined,
-  toDay: string | undefined
+  toDay: string | undefined,
+  group?: string
 ): { entities: EntityCredentials[]; isLoading: boolean; error: Error | null } {
   const { currentNetwork } = useNetwork();
   const days = fromDay && toDay ? [...new Set([fromDay, toDay])] : [];
+  const members = group !== undefined && isEntityGroup(group);
 
   const query = useQuery({
-    queryKey: ['validators', 'entity-credentials', currentNetwork?.name, days.join(',')],
+    queryKey: ['validators', 'entity-credentials', currentNetwork?.name, days.join(','), members ? group : ''],
     queryFn: async ({ signal }) => ({
       fromDay,
       toDay,
       rows: await fetchAllPages<FctValidatorStakeByEntityDaily>(
         fctValidatorStakeByEntityDailyServiceList,
-        { query: { day_start_date_in_values: days.join(','), page_size: 10_000 } },
+        {
+          query: {
+            day_start_date_in_values: days.join(','),
+            ...(members && { entity_like: `%${group.slice(1)}%` }),
+            page_size: 10_000,
+          },
+        },
         'fct_validator_stake_by_entity_daily',
         signal
       ),
@@ -58,7 +67,7 @@ export function useEntityCredentials(
     const start = new Map<string, { stakeEth: number; compoundingEth: number }>();
     for (const row of data.rows) {
       const name = row.entity || 'unknown';
-      const key = entityGroupOf(name) ?? name;
+      const key = members ? name : (entityGroupOf(name) ?? name);
       const ct = row.credential_type as CredentialType;
       const stakeEth = (row.active_effective_balance ?? 0) / GWEI;
       if (row.day_start_date === data.fromDay) {
@@ -92,7 +101,7 @@ export function useEntityCredentials(
         return { ...e, start: before?.stakeEth ? before : null };
       })
       .sort((a, b) => b.stakeEth - a.stakeEth);
-  }, [query.data]);
+  }, [query.data, members]);
 
   return { entities, isLoading: query.isLoading, error: query.error as Error | null };
 }

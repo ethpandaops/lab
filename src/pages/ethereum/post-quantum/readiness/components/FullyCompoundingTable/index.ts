@@ -1,1 +1,0 @@
-export { FullyCompoundingTable } from './FullyCompoundingTable';

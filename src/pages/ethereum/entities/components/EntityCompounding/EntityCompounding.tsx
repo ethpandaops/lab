@@ -1,17 +1,27 @@
 import { useMemo, type JSX, type ReactNode } from 'react';
+import clsx from 'clsx';
 
 import { MultiLineChart, type SeriesData } from '@/components/Charts/MultiLine';
-import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
+import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import type { EntityStakeDay } from '@/pages/ethereum/entities/hooks';
-import { entityProgress, type EntityStatus } from '@/pages/ethereum/post-quantum/readiness/utils/remaining';
+import { groupName } from '@/pages/ethereum/entities/utils/groups';
+import { EntityProgressTable } from '@/pages/ethereum/post-quantum/readiness/components/EntityProgressTable';
+import {
+  entityProgress,
+  entityRows,
+  movedByEntity,
+  type EntityProgress,
+  type EntityStatus,
+} from '@/pages/ethereum/post-quantum/readiness/utils/remaining';
 import { rangeStartEpoch } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
+import { useConsolidationsByEntity } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import { useCredentialHistory } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
-import { useRewardRate } from '@/pages/ethereum/validators/hooks/useRewardRate';
+import { useEntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 import {
   CREDENTIAL_LABELS,
   CREDENTIAL_TYPES,
@@ -20,16 +30,18 @@ import {
   type CredentialType,
 } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
-
-const DAY = 86_400;
+import { toUtcDate } from '@/utils/time';
 
 const STATUS: Record<EntityStatus, { label: string; className: string }> = {
   stalled: { label: 'Stalled', className: 'text-warning' },
   moving: { label: 'Moving', className: 'text-primary' },
-  done: { label: 'Done', className: 'text-success' },
+  'cut-over': { label: 'Cut over', className: 'text-success' },
+  started: { label: 'Started on 0x02', className: 'text-success' },
 };
 
 export interface EntityCompoundingProps {
+  /** Entity name, or a group value such as "*lido" */
+  entity: string;
   /** The entity's stake on every day, oldest first */
   days: EntityStakeDay[];
   /** Days the window spans; null for everything since Electra */
@@ -40,9 +52,25 @@ export interface EntityCompoundingProps {
   control: ReactNode;
 }
 
-const percent = (fraction: number): string => `${(fraction * 100).toFixed(1)}%`;
 const formatMonth = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** The status in one sentence: what moved over the window, what is left and when it would be done */
+function summary(progress: EntityProgress, span: string, offAtElectraEth: number): string {
+  const left = `${formatCompact(progress.remainingEth)} ETH left`;
+  switch (progress.status) {
+    case 'cut-over':
+      return `Its stake is on 0x02; it held ${formatCompact(offAtElectraEth)} ETH off 0x02 at Electra.`;
+    case 'started':
+      return 'Its stake is on 0x02, with none to move at Electra.';
+    case 'moving':
+      return `${formatCompact(progress.movedEth)} ETH moved onto 0x02 ${span}; ${left}, all on 0x02 by ${formatMonth(progress.doneBy ?? 0)} at this pace.`;
+    case 'stalled':
+      return progress.movedEth < 1
+        ? `Nothing moved onto 0x02 ${span}; ${left}.`
+        : `${formatCompact(progress.movedEth)} ETH moved onto 0x02 ${span}; ${left}, over ten years at this pace.`;
+  }
+}
 
 const area = (stack: string): Partial<SeriesData> => ({
   stack,
@@ -54,10 +82,11 @@ const area = (stack: string): Partial<SeriesData> => ({
 
 /**
  * How far one entity has moved onto compounding (0x02) credentials over the window, never before Electra: its share
- * on 0x02, stake moved and when the rest follows at that pace, by the same rules as the readiness page, and its stake
- * and validators by credential type each day.
+ * on 0x02, stake its validators moved and when the rest follows at that pace, by the same rules as the readiness page,
+ * what it moved and merged each day, its stake and validators by credential type each day, and for a group, each
+ * operator's progress.
  */
-export function EntityCompounding({ days, windowDays, range, control }: EntityCompoundingProps): JSX.Element {
+export function EntityCompounding({ entity, days, windowDays, range, control }: EntityCompoundingProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
@@ -73,7 +102,8 @@ export function EntityCompounding({ days, windowDays, range, control }: EntityCo
       ? rangeStartEpoch(windowDays, electraEpoch, currentNetwork.genesis_time)
       : undefined;
   const network = useCredentialHistory(fromEpoch);
-  const reward = useRewardRate(network.days);
+  const moves = useConsolidationsByEntity(entity);
+  const group = groupName(entity);
 
   const window = useMemo(() => {
     const covered = new Set(network.days.map(d => d.day));
@@ -87,31 +117,40 @@ export function EntityCompounding({ days, windowDays, range, control }: EntityCo
   const genesisTime = currentNetwork?.genesis_time ?? 0;
   const fromSeconds = networkFirst ? epochToTimestamp(networkFirst.epoch, genesisTime) : 0;
   const toSeconds = networkLast ? epochToTimestamp(networkLast.epoch, genesisTime) : 0;
-
-  const progress = useMemo(
-    () =>
-      first && last
-        ? entityProgress(
-            {
-              byType: last.byType,
-              stakeEth: last.stakeEth,
-              start: first.stakeEth
-                ? { stakeEth: first.stakeEth, compoundingEth: first.byType['0x02'].stakeEth }
-                : null,
-            },
-            fromSeconds,
-            toSeconds,
-            reward.rewardRate ?? 0
-          )
-        : null,
-    [first, last, fromSeconds, toSeconds, reward.rewardRate]
+  const electraDay = electraEpoch !== undefined ? toUtcDate(epochToTimestamp(electraEpoch, genesisTime)) : undefined;
+  const atElectra = days.find(d => d.day === electraDay);
+  const operators = useEntityCredentials(
+    group ? electraDay : undefined,
+    group ? last?.day : undefined,
+    group ? entity : undefined
   );
 
-  const error = network.error ?? reward.error;
-  const isLoading = !currentNetwork || network.isLoading || reward.isLoading;
+  const moved = useMemo(
+    () => (first && last ? movedByEntity(moves.days, first.day, last.day) : new Map<string, number>()),
+    [moves.days, first, last]
+  );
+  const movedEth = [...moved.values()].reduce((sum, eth) => sum + eth, 0);
+  const start = atElectra?.stakeEth
+    ? { stakeEth: atElectra.stakeEth, compoundingEth: atElectra.byType['0x02'].stakeEth }
+    : null;
+  const progress = first && last ? entityProgress({ ...last, start }, movedEth, fromSeconds, toSeconds) : null;
+  const operatorRows = group ? entityRows(operators.entities, moved, new Set(), fromSeconds, toSeconds).rows : [];
+  const daily = useMemo(() => {
+    const byDay = new Map(window.map(d => [d.day, { consolidatedEth: 0, switchedEth: 0, mergedEth: 0 }]));
+    for (const m of moves.days) {
+      const day = byDay.get(m.day);
+      if (!day) continue;
+      day.consolidatedEth += m.consolidatedEth;
+      day.switchedEth += m.switchedEth;
+      day.mergedEth += m.mergedEth;
+    }
+    return [...byDay.values()];
+  }, [window, moves.days]);
+
+  const error = network.error ?? moves.error ?? operators.error;
+  const isLoading = !currentNetwork || network.isLoading || moves.isLoading;
   const labels = window.map(d => formatDayLabel(d.day));
-  const startShare = first?.stakeEth ? first.byType['0x02'].stakeEth / first.stakeEth : 0;
-  const rangeDays = (toSeconds - fromSeconds) / DAY;
+  const span = windowDays === null ? 'since Electra' : `in the last ${windowDays} days`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -119,7 +158,7 @@ export function EntityCompounding({ days, windowDays, range, control }: EntityCo
         {control}
         {first && last && (
           <span className="text-sm text-muted">
-            Stake on {formatDayLabel(last.day)}; moves since {formatDayLabel(first.day)}
+            {formatDayLabel(first.day)} to {formatDayLabel(last.day)}
           </span>
         )}
       </div>
@@ -135,46 +174,53 @@ export function EntityCompounding({ days, windowDays, range, control }: EntityCo
         <Alert variant="info" title="No stake since Electra" description="Compounding credentials start at Electra." />
       ) : (
         <>
-          <Stats
-            gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
-            stats={[
-              {
-                id: 'share',
-                name: 'Stake on 0x02',
-                value: percent(progress.compoundingShare),
-                subtitle: `From ${percent(startShare)}`,
-              },
-              {
-                id: 'remaining',
-                name: 'Not on 0x02',
-                value: progress.remainingEth < 1 ? '-' : `${formatCompact(progress.remainingEth)} ETH`,
-                subtitle: `From ${formatCompact(first.stakeEth - first.byType['0x02'].stakeEth)} ETH`,
-              },
-              {
-                id: 'moved',
-                name: `Moved to 0x02, ${range}`,
-                value: progress.movedEth < 1 ? '-' : `${formatCompact(progress.movedEth)} ETH`,
-                subtitle:
-                  progress.movedEth >= 1 && rangeDays > 0
-                    ? `${formatCompact(progress.movedEth / rangeDays)} ETH a day`
-                    : undefined,
-              },
-              {
-                id: 'status',
-                name: 'Status',
-                value: STATUS[progress.status].label,
-                valueClassName: STATUS[progress.status].className,
-                subtitle:
-                  progress.doneBy !== null
-                    ? `All on 0x02 by ${formatMonth(progress.doneBy)} at this pace`
-                    : progress.status === 'done'
-                      ? 'At least 99% on 0x02'
-                      : progress.movedEth >= 1
-                        ? 'Over ten years at this pace'
-                        : 'Nothing moved in this window',
-              },
-            ]}
-          />
+          <Card>
+            <div className="flex flex-col gap-1">
+              <span className={clsx('text-3xl/9 font-semibold tracking-tight', STATUS[progress.status].className)}>
+                {STATUS[progress.status].label}
+              </span>
+              <p className="text-sm/6 text-foreground">
+                {summary(progress, span, start ? start.stakeEth - start.compoundingEth : 0)}
+              </p>
+            </div>
+          </Card>
+
+          <PopoutCard title="Moved per day" anchorId="entity-compounding-moves" modalSize="full">
+            {({ inModal }) => (
+              <MultiLineChart
+                series={[
+                  {
+                    name: 'Consolidated into 0x02',
+                    data: daily.map(d => Math.round(d.consolidatedEth)),
+                    color: palette[1],
+                    seriesType: 'bar',
+                    stack: 'onto',
+                  },
+                  {
+                    name: 'Switched to 0x02',
+                    data: daily.map(d => Math.round(d.switchedEth)),
+                    color: palette[2],
+                    seriesType: 'bar',
+                    stack: 'onto',
+                  },
+                  {
+                    name: 'Merged within 0x02',
+                    data: daily.map(d => Math.round(d.mergedEth)),
+                    color: themeColors.muted,
+                    seriesType: 'bar',
+                    stack: 'merged',
+                  },
+                ]}
+                xAxis={{ type: 'category', labels }}
+                yAxis={{ name: 'ETH', min: 0 }}
+                height={inModal ? 600 : 280}
+                showLegend
+                legendPosition="top"
+                enableDataZoom
+                syncGroup={inModal ? undefined : 'entity-compounding'}
+              />
+            )}
+          </PopoutCard>
 
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard title="Stake by credential type" anchorId="entity-compounding-stake" modalSize="full">
@@ -229,6 +275,15 @@ export function EntityCompounding({ days, windowDays, range, control }: EntityCo
               )}
             </PopoutCard>
           </div>
+
+          {group && operatorRows.length > 0 && (
+            <EntityProgressTable
+              rows={operatorRows}
+              range={range}
+              pace={windowDays === null ? 'pace since Electra' : `${range} pace`}
+              operatorsOf={group}
+            />
+          )}
         </>
       )}
     </div>
