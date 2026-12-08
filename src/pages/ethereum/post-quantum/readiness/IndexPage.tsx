@@ -539,7 +539,7 @@ export function IndexPage(): JSX.Element {
                       {
                         name: 'Merged 0x02 validators',
                         data: capacity.days.map(d => (d.merged === null ? null : Number((d.merged * 100).toFixed(1)))),
-                        color: palette[3],
+                        color: themeColors.muted,
                         seriesType: 'bar',
                         stack: 'moved',
                       },
