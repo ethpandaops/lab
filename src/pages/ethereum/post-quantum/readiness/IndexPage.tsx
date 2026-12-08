@@ -17,15 +17,15 @@ import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
-import { consolidationChurnEth } from '@/utils/churn';
+import { consolidationChurnEth, EPOCHS_PER_DAY } from '@/utils/churn';
 
+import { FullyCompoundingTable } from './components/FullyCompoundingTable';
 import { ReadinessSkeleton } from './components/ReadinessSkeleton';
 import { ReadinessVerdict } from './components/ReadinessVerdict';
 import { RemainingStakeTable } from './components/RemainingStakeTable';
 import {
   ACDT_106_ESTIMATES,
   ACDT_106_URL,
-  CHURN_BOUND_WAIT_EPOCHS,
   DEFAULT_READINESS_RANGE,
   PQ_COMMITTEES_PER_SLOT,
   READINESS_RANGE_OPTIONS,
@@ -34,15 +34,14 @@ import {
 import { useReadinessData } from './hooks/useReadinessData';
 import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
-import { entitiesToReach, remainingStake } from './utils/remaining';
+import { entitiesToReach, fullyCompounding, remainingStake } from './utils/remaining';
 import { checkSchedule, formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
 const SLOTS_PER_EPOCH = 32;
 const HORIZON_DAYS = 3 * 365;
-const HOURS_PER_EPOCH = 384 / 3_600;
-/** Churn used beyond this runs off the chart, so one heavy day doesn't flatten the rest */
-const USED_AXIS_CAP = 2;
+/** Bookings beyond this run off the chart, so one heavy day doesn't flatten the rest */
+const BOOKED_AXIS_CAP = 2;
 
 /** How column headers and stat labels name each range */
 const RANGE_SHORT: Record<ReadinessRange, string> = {
@@ -175,8 +174,12 @@ export function IndexPage(): JSX.Element {
     [data.entities, data.rewardRate, model]
   );
 
-  const latestWait = [...capacity.days].reverse().find(d => d.waitEpochsP50 !== null);
-  const atCapacity = (latestWait?.waitEpochsP50 ?? 0) > CHURN_BOUND_WAIT_EPOCHS;
+  const fully = useMemo(() => fullyCompounding(data.sinceElectra, AGGREGATE_ENTITIES), [data.sinceElectra]);
+  const fullyStakeEth = fully.reduce((sum, r) => sum + r.stakeEth, 0);
+
+  const latestWait = [...capacity.days].reverse().find(d => d.waitDays !== null);
+  const atCapacity = (latestWait?.waitDays ?? 0) > 1;
+  const unusedEth = Math.max(0, capacity.limitEth - capacity.movedEth);
   const capacityLabels = capacity.days.map(d => formatDayLabel(d.day));
   const windowLabel = first && last ? `${formatDayLabel(first.day)} to ${formatDayLabel(last.day)}` : '';
   const glamsterdamLabel = gloas?.penciledIn ? 'Glamsterdam (penciled in)' : 'Glamsterdam';
@@ -276,10 +279,11 @@ export function IndexPage(): JSX.Element {
                 good: !atCapacity,
                 detail: (
                   <>
-                    Consolidations used {capacity.used === null ? 'none' : percent(capacity.used, 0)} of the churn over{' '}
-                    {RANGE_WORDS[range]}
-                    {latestWait?.waitEpochsP50 != null &&
-                      `, and those queued on ${formatDayLabel(latestWait.day)} waited ${formatWaitEpochs(latestWait.waitEpochsP50)} for it`}
+                    Over {RANGE_WORDS[range]}, consolidations moved{' '}
+                    {capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : 'none'} of what the churn
+                    allowed
+                    {latestWait?.waitDays != null &&
+                      `, and those joining the queue on ${formatDayLabel(latestWait.day)} waited ${formatWaitEpochs(latestWait.waitDays * EPOCHS_PER_DAY)} for it`}
                     . {atCapacity ? 'Going faster needs more churn.' : 'The pace is up to stakers, not the protocol.'}
                   </>
                 ),
@@ -482,55 +486,50 @@ export function IndexPage(): JSX.Element {
 
           <InspectSection title="Churn capacity" meta={windowLabel}>
             <Stats
-              gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
+              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
               stats={[
                 {
-                  id: 'used',
-                  name: `Churn used, ${RANGE_SHORT[range]}`,
-                  value: capacity.used === null ? '-' : percent(capacity.used, 0),
+                  id: 'moved',
+                  name: `Moved by consolidations, ${RANGE_SHORT[range]}`,
+                  value: `${formatCompact(capacity.movedEth)} ETH`,
+                  subtitle: capacity.limitEth
+                    ? `${percent(capacity.movedEth / capacity.limitEth, 0)} of the ${formatCompact(capacity.limitEth)} ETH the churn allowed`
+                    : undefined,
                 },
                 {
-                  id: 'over',
-                  name: 'Days over the limit',
-                  value: capacity.daysOver.toLocaleString(),
-                  subtitle: `Of ${capacity.days.length.toLocaleString()}`,
+                  id: 'unused',
+                  name: `Churn left unused, ${RANGE_SHORT[range]}`,
+                  value: `${formatCompact(unusedEth)} ETH`,
+                  subtitle: `Worth ${((unusedEth / model.totalEth) * 100).toFixed(1)} pp of stake on 0x02`,
                 },
                 {
-                  id: 'wait',
-                  name: 'Median wait, latest day',
-                  value: latestWait?.waitEpochsP50 != null ? formatWaitEpochs(latestWait.waitEpochsP50) : '-',
-                  subtitle: latestWait ? formatDayLabel(latestWait.day) : undefined,
-                },
-                {
-                  id: 'longest',
-                  name: `Longest wait, ${RANGE_SHORT[range]}`,
-                  value: capacity.longestWait ? formatWaitEpochs(capacity.longestWait.epochs) : '-',
-                  subtitle: capacity.longestWait ? formatDayLabel(capacity.longestWait.day) : undefined,
+                  id: 'backed-up',
+                  name: `Days backed up, ${RANGE_SHORT[range]}`,
+                  value: capacity.backedUpDays.toLocaleString(),
+                  subtitle: `Of ${capacity.days.length.toLocaleString()}, with a median wait over a day`,
                 },
               ]}
             />
 
             <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
               <PopoutCard
-                title="Consolidation churn used per day"
-                subtitle="Source balance queued against the day's limit"
-                anchorId="churn-used"
+                title="Consolidation churn per day"
+                subtitle="Booked by consolidations joining the queue, and moved by the queue, against the day's limit"
+                anchorId="churn-booked"
                 modalSize="full"
               >
                 {({ inModal }) => (
                   <MultiLineChart
                     series={[
                       {
-                        name: 'Used',
-                        data: capacity.days.map(d => Number((d.used * 100).toFixed(1))),
+                        name: 'Booked',
+                        data: capacity.days.map(d => Number((d.booked * 100).toFixed(1))),
                         color: palette[1],
                         seriesType: 'bar',
                       },
                       {
-                        name: '7-day average',
-                        data: capacity.days.map(d =>
-                          d.usedWeek === null ? null : Number((d.usedWeek * 100).toFixed(1))
-                        ),
+                        name: 'Moved',
+                        data: capacity.days.map(d => Number((d.moved * 100).toFixed(1))),
                         color: themeColors.foreground,
                         showSymbol: false,
                       },
@@ -545,9 +544,9 @@ export function IndexPage(): JSX.Element {
                     ]}
                     xAxis={{ type: 'category', labels: capacityLabels }}
                     yAxis={{
-                      name: 'Churn used',
+                      name: 'Share of the limit',
                       min: 0,
-                      max: capacity.days.some(d => d.used > USED_AXIS_CAP) ? USED_AXIS_CAP * 100 : undefined,
+                      max: capacity.days.some(d => d.booked > BOOKED_AXIS_CAP) ? BOOKED_AXIS_CAP * 100 : undefined,
                       formatter: v => `${v}%`,
                     }}
                     height={inModal ? 600 : 300}
@@ -561,7 +560,7 @@ export function IndexPage(): JSX.Element {
 
               <PopoutCard
                 title="Wait for churn"
-                subtitle="From joining the queue to the source's exit epoch"
+                subtitle="Median, from joining the queue to the source's exit epoch"
                 anchorId="churn-wait"
                 modalSize="full"
               >
@@ -569,20 +568,19 @@ export function IndexPage(): JSX.Element {
                   <MultiLineChart
                     series={[
                       {
-                        name: 'Median',
+                        name: 'Median wait',
                         data: capacity.days.map(d =>
-                          d.waitEpochsP50 === null ? null : Number((d.waitEpochsP50 * HOURS_PER_EPOCH).toFixed(1))
+                          d.waitDays === null ? null : Number((d.waitDays * 24).toFixed(1))
                         ),
                         color: themeColors.foreground,
                         showSymbol: false,
                       },
                       {
-                        name: 'Longest',
-                        data: capacity.days.map(d =>
-                          d.waitEpochsMax === null ? null : Number((d.waitEpochsMax * HOURS_PER_EPOCH).toFixed(1))
-                        ),
-                        color: themeColors.warning,
+                        name: 'One day',
+                        data: capacity.days.map(() => 24),
+                        color: themeColors.danger,
                         lineStyle: 'dashed',
+                        lineWidth: 1,
                         showSymbol: false,
                       },
                     ]}
@@ -624,6 +622,29 @@ export function IndexPage(): JSX.Element {
               ]}
             />
           </InspectSection>
+
+          {fully.length > 0 && (
+            <InspectSection title="Fully on 0x02" meta={formatDayLabel(last.day)}>
+              <Stats
+                gridClassName="grid grid-cols-1 gap-px sm:grid-cols-2"
+                stats={[
+                  {
+                    id: 'fully-entities',
+                    name: 'Entities',
+                    value: fully.length.toLocaleString(),
+                    subtitle: `${fully.filter(r => r.cutOver).length.toLocaleString()} cut over since Electra`,
+                  },
+                  {
+                    id: 'fully-stake',
+                    name: 'Their stake',
+                    value: `${formatCompact(fullyStakeEth)} ETH`,
+                    subtitle: `${percent(fullyStakeEth / model.totalEth)} of all stake`,
+                  },
+                ]}
+              />
+              <FullyCompoundingTable rows={fully} />
+            </InspectSection>
+          )}
 
           <InspectSection title="Stake not on 0x02" meta={windowLabel}>
             <Stats

@@ -51,7 +51,7 @@ export const DETAIL_WINDOW_DAYS: Record<DetailWindow, number | null> = {
 };
 
 export const entityDetailSearchSchema = z.object({
-  tab: z.enum(['performance', 'stake', 'blocks', 'clients']).default('performance').catch('performance'),
+  tab: z.enum(['performance', 'compounding', 'stake', 'blocks', 'clients']).default('performance').catch('performance'),
   t: z.enum(['7d', '30d', '90d', '1y', 'all']).optional().catch(undefined),
   /** Blocks tab filters, sort and page */
   ...blockSearchShape,

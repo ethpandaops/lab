@@ -70,7 +70,9 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
       id: 'entity',
       header: 'Entity',
       accessorKey: 'entity',
-      cell: ({ row }) => <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} />,
+      cell: ({ row }) => (
+        <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} tab="compounding" />
+      ),
       meta: { cellClassName: 'text-foreground whitespace-nowrap' },
     },
     {
@@ -164,7 +166,13 @@ export function RemainingStakeTable({ rows, range, pace }: RemainingStakeTablePr
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.entity}
-        onRowClick={row => navigate({ to: '/ethereum/entities/$entity', params: { entity: row.entity } })}
+        onRowClick={row =>
+          navigate({
+            to: '/ethereum/entities/$entity',
+            params: { entity: row.entity },
+            search: { tab: 'compounding' },
+          })
+        }
         emptyMessage="No entities match"
       />
     </TableCard>

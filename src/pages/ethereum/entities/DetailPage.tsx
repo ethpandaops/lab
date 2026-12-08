@@ -18,6 +18,7 @@ import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils
 import { Route } from '@/routes/ethereum/entities/$entity';
 
 import { EntityClients } from './components/EntityClients';
+import { EntityCompounding } from './components/EntityCompounding';
 import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
 import { EntitiesTable } from './components/EntitiesTable';
@@ -38,8 +39,8 @@ const WINDOW_TEXT: Record<DetailWindow, string> = {
 };
 
 /**
- * One entity: its size up top; then how it performs against the network, its stake over time, the blocks it
- * proposed and the clients it runs.
+ * One entity: its size up top; then how it performs against the network, how far it has moved onto compounding
+ * credentials, its stake over time, the blocks it proposed and the clients it runs.
  */
 export function DetailPage(): JSX.Element {
   const params = useParams({ from: '/ethereum/entities/$entity' });
@@ -90,6 +91,7 @@ export function DetailPage(): JSX.Element {
 
   const { selectedIndex, onChange } = useTabState([
     { id: 'performance' },
+    { id: 'compounding', anchors: ['entity-compounding-stake', 'entity-compounding-validators'] },
     { id: 'stake', anchors: ['entity-stake-chart'] },
     { id: 'blocks', anchors: ['block-proposals'] },
     { id: 'clients' },
@@ -179,6 +181,7 @@ export function DetailPage(): JSX.Element {
         <TabGroup selectedIndex={selectedIndex} onChange={onChange}>
           <ScrollableTabs>
             <Tab>Performance</Tab>
+            <Tab>Compounding</Tab>
             <Tab>Stake</Tab>
             <Tab>Blocks</Tab>
             <Tab>Clients</Tab>
@@ -225,6 +228,15 @@ export function DetailPage(): JSX.Element {
                   performanceWindow={performanceWindow}
                 />
               )}
+            </TabPanel>
+
+            <TabPanel>
+              <EntityCompounding
+                days={stake.days}
+                windowDays={windowDays}
+                range={window === 'all' ? 'since Electra' : window}
+                control={windowControl}
+              />
             </TabPanel>
 
             <TabPanel className="flex flex-col gap-4">

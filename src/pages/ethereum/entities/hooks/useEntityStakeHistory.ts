@@ -5,6 +5,7 @@ import { fctValidatorCountByCredentialTypeDailyServiceListOptions } from '@/api/
 import { fctValidatorStakeByEntityDailyServiceList } from '@/api/sdk.gen';
 import type { FctValidatorStakeByEntityDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
+import { CREDENTIAL_TYPES, type CredentialType } from '@/pages/ethereum/validators/utils/overview';
 import { fetchAllPages } from '@/utils/api-pagination';
 
 import {
@@ -21,6 +22,8 @@ export interface EntityStakeDay {
   /** Active effective balance, in ETH */
   stakeEth: number;
   validators: number;
+  /** Active validators and their effective balance in ETH, per credential type */
+  byType: Record<CredentialType, { count: number; stakeEth: number }>;
 }
 
 export interface UseEntityStakeHistoryResult {
@@ -33,8 +36,8 @@ export interface UseEntityStakeHistoryResult {
 }
 
 /**
- * An entity's or entity group's active stake and validators on every day, and its share of all stake on the newest
- * one. Groups read their own daily table.
+ * An entity's or entity group's active stake and validators on every day, in all and per credential type, and its
+ * share of all stake on the newest one. Groups read their own daily table.
  */
 export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResult {
   const { currentNetwork } = useNetwork();
@@ -63,9 +66,23 @@ export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResu
     const byDay = new Map<string, EntityStakeDay>();
     for (const row of stake.data ?? []) {
       const day = row.day_start_date ?? '';
-      const entry = byDay.get(day) ?? { day, stakeEth: 0, validators: 0 };
-      entry.stakeEth += (row.active_effective_balance ?? 0) / GWEI;
-      entry.validators += row.active_validator_count ?? 0;
+      const entry = byDay.get(day) ?? {
+        day,
+        stakeEth: 0,
+        validators: 0,
+        byType: Object.fromEntries(
+          CREDENTIAL_TYPES.map(ct => [ct, { count: 0, stakeEth: 0 }])
+        ) as EntityStakeDay['byType'],
+      };
+      const stakeEth = (row.active_effective_balance ?? 0) / GWEI;
+      const count = row.active_validator_count ?? 0;
+      entry.stakeEth += stakeEth;
+      entry.validators += count;
+      const ct = row.credential_type as CredentialType;
+      if (CREDENTIAL_TYPES.includes(ct)) {
+        entry.byType[ct].stakeEth += stakeEth;
+        entry.byType[ct].count += count;
+      }
       byDay.set(day, entry);
     }
     return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
