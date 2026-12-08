@@ -63,9 +63,9 @@ describe('useEntityCredentials', () => {
     expect(lido?.validators).toBe(62);
     expect(lido?.byType['0x01']).toEqual({ count: 60, stakeEth: 1_920 });
     expect(lido?.byType['0x02']).toEqual({ count: 2, stakeEth: 4_000 });
-    expect(lido?.startCompoundingShare).toBe(0);
+    expect(lido?.start).toEqual({ stakeEth: 3_200, compoundingEth: 0 });
     expect(figment?.stakeEth).toBe(1_600);
-    expect(figment?.startCompoundingShare).toBe(0);
-    expect(newcomer?.startCompoundingShare).toBeNull();
+    expect(figment?.start).toEqual({ stakeEth: 1_600, compoundingEth: 0 });
+    expect(newcomer?.start).toBeNull();
   });
 });

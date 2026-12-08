@@ -1,9 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { IndexPage } from '@/pages/ethereum/post-quantum/readiness';
+import { readinessSearchSchema } from '@/pages/ethereum/post-quantum/readiness/constants';
 
 export const Route = createFileRoute('/ethereum/post-quantum/readiness')({
   component: IndexPage,
+  validateSearch: readinessSearchSchema,
   beforeLoad: () => ({
     getBreadcrumb: () => ({ label: 'Readiness' }),
   }),
