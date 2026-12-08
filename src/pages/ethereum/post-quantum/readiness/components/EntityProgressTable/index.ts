@@ -1,0 +1,1 @@
+export { EntityProgressTable } from './EntityProgressTable';

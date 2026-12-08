@@ -87,7 +87,7 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
     },
     {
       id: 'compounding',
-      header: 'Compounding',
+      header: 'On 0x02',
       accessorKey: 'compoundingShare',
       cell: ({ row }) => `${(row.original.compoundingShare * 100).toFixed(1)}%`,
       sortDescFirst: true,
@@ -112,11 +112,6 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
     <TableCard
       title="Entities by credential type"
       filters={<TableSearch value={search} onChange={setSearch} placeholder="Search entities" />}
-      footer={
-        <p className="text-xs/5 text-muted">
-          Active validators on the latest day. Compounding is the share of the entity&apos;s stake on 0x02.
-        </p>
-      }
     >
       <DataTable
         data={rows}

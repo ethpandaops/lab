@@ -9,25 +9,30 @@ import { entityLabel } from '@/pages/ethereum/clients/utils/client-share';
 import { ShareBar } from '@/pages/ethereum/clients/components/ShareBar';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
 import { formatCompact } from '@/pages/ethereum/validators/utils/overview';
-import type { EntityStatus, RemainingRow } from '@/pages/ethereum/post-quantum/readiness/utils/remaining';
+import type { EntityRow, EntityStatus } from '@/pages/ethereum/post-quantum/readiness/utils/remaining';
 import { getDataVizColors } from '@/utils';
 
 type StatusFilter = 'all' | EntityStatus;
 
-const STATUS: Record<EntityStatus, { label: string; color: BadgeColor }> = {
-  stalled: { label: 'Stalled', color: 'orange' },
-  moving: { label: 'Moving', color: 'blue' },
-  done: { label: 'Done', color: 'green' },
+/** Each status in the order the filter and a sort by status list them */
+const STATUS: Record<EntityStatus, { label: string; color: BadgeColor; order: number }> = {
+  stalled: { label: 'Stalled', color: 'orange', order: 0 },
+  moving: { label: 'Moving', color: 'blue', order: 1 },
+  'cut-over': { label: 'Cut over', color: 'green', order: 2 },
+  started: { label: 'Started on 0x02', color: 'gray', order: 3 },
 };
+const STATUSES = (Object.keys(STATUS) as EntityStatus[]).sort((a, b) => STATUS[a].order - STATUS[b].order);
 
-export interface RemainingStakeTableProps {
-  rows: RemainingRow[];
+export interface EntityProgressTableProps {
+  rows: EntityRow[];
   /** The range as column headers name it, e.g. "30d" or "since Electra" */
   range: string;
   /** The range's pace as column headers name it, e.g. "30d pace" or "pace since Electra" */
   pace: string;
   /** A group's name, such as "Lido", when the rows are its operators rather than the network's entities */
   operatorsOf?: string;
+  /** Stake off 0x02 held by validators no row covers, such as solo stakers', in ETH */
+  unlistedEth?: number;
 }
 
 const DASH = <span className="text-muted">-</span>;
@@ -36,40 +41,43 @@ const formatDate = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /**
- * Named entities, or a group's operators, by the stake they still hold off compounding credentials, filterable by
- * whether they are moving it, with what they moved over the range, when the rest follows at that pace, and the
- * network's or group's share once they and every row ranked above them had moved.
+ * Named entities, or a group's operators, with how far each has moved onto compounding credentials, filterable by
+ * status: stalled, moving, cut over to 0x02 or started on it.
  */
-export function RemainingStakeTable({ rows, range, pace, operatorsOf }: RemainingStakeTableProps): JSX.Element {
+export function EntityProgressTable({
+  rows,
+  range,
+  pace,
+  operatorsOf,
+  unlistedEth,
+}: EntityProgressTableProps): JSX.Element {
   const navigate = useNavigate();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const query = search.trim().toLowerCase();
   const noun = operatorsOf ? 'operator' : 'entity';
-  const whole = operatorsOf ?? 'Network';
 
-  const ranked = useMemo(() => rows.map((row, i) => ({ ...row, rank: i + 1 })), [rows]);
   const counts = useMemo(() => {
-    const byStatus: Record<StatusFilter, number> = { all: ranked.length, stalled: 0, moving: 0, done: 0 };
-    for (const row of ranked) byStatus[row.status] += 1;
+    const byStatus: Record<StatusFilter, number> = {
+      all: rows.length,
+      stalled: 0,
+      moving: 0,
+      'cut-over': 0,
+      started: 0,
+    };
+    for (const row of rows) byStatus[row.status] += 1;
     return byStatus;
-  }, [ranked]);
+  }, [rows]);
   const shown = useMemo(
     () =>
-      ranked.filter(
+      rows.filter(
         row => (status === 'all' || row.status === status) && entityLabel(row.entity).toLowerCase().includes(query)
       ),
-    [ranked, status, query]
+    [rows, status, query]
   );
 
-  const columns: DataTableColumn<(typeof ranked)[number]>[] = [
-    {
-      id: 'rank',
-      header: '#',
-      accessorKey: 'rank',
-      meta: { cellClassName: 'tabular-nums text-muted', columnClassName: 'hidden sm:table-cell' },
-    },
+  const columns: DataTableColumn<EntityRow>[] = [
     {
       id: 'entity',
       header: operatorsOf ? 'Operator' : 'Entity',
@@ -82,24 +90,24 @@ export function RemainingStakeTable({ rows, range, pace, operatorsOf }: Remainin
     {
       id: 'status',
       header: 'Status',
-      accessorKey: 'status',
+      accessorFn: row => STATUS[row.status].order,
       cell: ({ row }) => (
         <Badge color={STATUS[row.original.status].color} size="small">
           {STATUS[row.original.status].label}
         </Badge>
       ),
     },
-    {
-      id: 'remaining',
-      header: 'Not on 0x02',
-      accessorKey: 'remainingEth',
-      cell: ({ row }) => (row.original.remainingEth < 1 ? DASH : `${formatCompact(row.original.remainingEth)} ETH`),
-      sortDescFirst: true,
-      meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
-    },
     ...(operatorsOf
       ? []
       : [
+          {
+            id: 'stake',
+            header: 'Stake',
+            accessorKey: 'stakeEth',
+            cell: ({ row }) => `${formatCompact(row.original.stakeEth)} ETH`,
+            sortDescFirst: true,
+            meta: { cellClassName: 'tabular-nums whitespace-nowrap' },
+          } satisfies DataTableColumn<EntityRow>,
           {
             id: 'compounding',
             header: 'On 0x02',
@@ -113,11 +121,19 @@ export function RemainingStakeTable({ rows, range, pace, operatorsOf }: Remainin
               </span>
             ),
             sortDescFirst: true,
-          } satisfies DataTableColumn<(typeof ranked)[number]>,
+          } satisfies DataTableColumn<EntityRow>,
         ]),
     {
+      id: 'remaining',
+      header: 'Not on 0x02',
+      accessorKey: 'remainingEth',
+      cell: ({ row }) => (row.original.remainingEth < 1 ? DASH : `${formatCompact(row.original.remainingEth)} ETH`),
+      sortDescFirst: true,
+      meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
+    },
+    {
       id: 'moved',
-      header: `Moved to 0x02, ${range}`,
+      header: `Moved, ${range}`,
       accessorKey: 'movedEth',
       cell: ({ row }) => (row.original.movedEth < 1 ? DASH : `${formatCompact(row.original.movedEth)} ETH`),
       sortDescFirst: true,
@@ -131,46 +147,35 @@ export function RemainingStakeTable({ rows, range, pace, operatorsOf }: Remainin
       cell: ({ row }) => (row.original.doneBy === null ? DASH : formatDate(row.original.doneBy)),
       meta: { cellClassName: 'tabular-nums whitespace-nowrap' },
     },
-    {
-      id: 'if-moved',
-      header: `${whole} if moved`,
-      accessorKey: 'shareIfMoved',
-      cell: ({ row }) => (row.original.remainingEth < 1 ? DASH : percent(row.original.shareIfMoved)),
-      meta: { cellClassName: 'text-foreground tabular-nums' },
-    },
   ];
 
   return (
     <TableCard
-      title={`${operatorsOf ? 'Operators' : 'Entities'} with stake not on 0x02`}
+      title={operatorsOf ? `${operatorsOf} operators` : 'Entities'}
       filters={
         <>
           <TableSearch
             value={search}
             onChange={setSearch}
-            placeholder={operatorsOf ? 'Search operators' : 'Search entities'}
+            placeholder={`Search ${noun === 'entity' ? 'entities' : 'operators'}`}
           />
           <SegmentedControl
-            options={(['all', 'stalled', 'moving', 'done'] as const).map(value => ({
+            options={(['all', ...STATUSES] as const).map(value => ({
               value,
               label: `${value === 'all' ? 'All' : STATUS[value].label} ${counts[value].toLocaleString()}`,
               disabled: value !== 'all' && counts[value] === 0,
             }))}
             value={status}
             onChange={setStatus}
-            ariaLabel="Entity status"
+            ariaLabel="Status"
           />
         </>
       }
       footer={
         <p className="text-xs/5 text-muted">
-          Moved to 0x02 is stake the {noun}&apos;s validators consolidated into 0x02 validators or switched to 0x02 in
-          place, wherever it landed; exiting and depositing again doesn&apos;t count.
-          {!operatorsOf &&
-            ' On 0x02 counts only validators labelled as the entity, so stake it consolidated into validators labelled otherwise shows as moved, not as on 0x02.'}{' '}
-          Done by carries the moved pace on; stalled {operatorsOf ? 'operators' : 'entities'} wouldn&apos;t finish
-          within ten years at it. {whole} if moved is {operatorsOf ?? 'the network'}&apos;s share on 0x02 once the{' '}
-          {noun} and every one ranked above it had moved everything.
+          Moved counts consolidations and credential switches from the {noun}&apos;s validators, not new deposits.
+          {unlistedEth !== undefined &&
+            ` Solo stakers and unlabelled validators, with ${formatCompact(unlistedEth)} ETH off 0x02, aren't listed.`}
         </p>
       }
     >

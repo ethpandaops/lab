@@ -23,10 +23,8 @@ export interface ReadinessData {
   history: CredentialDay[];
   /** Consolidations each day of the range */
   consolidations: ConsolidationDay[];
-  /** Entities on the range's last day, with their stake on its first */
-  entities: EntityCredentials[];
   /** Entities on the range's last day, with their stake on Electra's first day */
-  sinceElectra: EntityCredentials[];
+  entities: EntityCredentials[];
   /** Stake each entity moved onto 0x02 each day since Electra, by the entity it left */
   moves: EntityMoveDay[];
   genesisTime: number;
@@ -53,19 +51,17 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
   const credentials = useCredentialHistory(fromEpoch);
   const consolidations = useConsolidationHistory(fromEpoch);
   const history = credentials.days;
-  const entities = useEntityCredentials(history[0]?.day, history.at(-1)?.day);
   const electraDay =
     currentNetwork && electraEpoch !== undefined
       ? toUtcDate(epochToTimestamp(electraEpoch, currentNetwork.genesis_time))
       : undefined;
-  const sinceElectra = useEntityCredentials(electraDay, history.at(-1)?.day);
+  const entities = useEntityCredentials(electraDay, history.at(-1)?.day);
   const moves = useConsolidationsByEntity();
 
   return {
     history,
     consolidations: consolidations.days,
     entities: entities.entities,
-    sinceElectra: sinceElectra.entities,
     moves: moves.days,
     genesisTime: currentNetwork?.genesis_time ?? 0,
     gloas:
@@ -75,12 +71,7 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
           ? { epoch: penciledGloas, penciledIn: true }
           : null,
     isLoading:
-      !currentNetwork ||
-      credentials.isLoading ||
-      consolidations.isLoading ||
-      entities.isLoading ||
-      sinceElectra.isLoading ||
-      moves.isLoading,
-    error: credentials.error ?? consolidations.error ?? entities.error ?? sinceElectra.error ?? moves.error,
+      !currentNetwork || credentials.isLoading || consolidations.isLoading || entities.isLoading || moves.isLoading,
+    error: credentials.error ?? consolidations.error ?? entities.error ?? moves.error,
   };
 }
