@@ -97,20 +97,24 @@ export function RemainingStakeTable({ rows, range, pace, operatorsOf }: Remainin
       sortDescFirst: true,
       meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
     },
-    {
-      id: 'compounding',
-      header: 'On 0x02',
-      accessorKey: 'compoundingShare',
-      cell: ({ row }) => (
-        <span className="flex items-center gap-2">
-          <span className="w-20">
-            <ShareBar share={row.original.compoundingShare * 100} color={palette[1] ?? 'currentColor'} />
-          </span>
-          <span className="w-12 text-right tabular-nums">{percent(row.original.compoundingShare)}</span>
-        </span>
-      ),
-      sortDescFirst: true,
-    },
+    ...(operatorsOf
+      ? []
+      : [
+          {
+            id: 'compounding',
+            header: 'On 0x02',
+            accessorKey: 'compoundingShare',
+            cell: ({ row }) => (
+              <span className="flex items-center gap-2">
+                <span className="w-20">
+                  <ShareBar share={row.original.compoundingShare * 100} color={palette[1] ?? 'currentColor'} />
+                </span>
+                <span className="w-12 text-right tabular-nums">{percent(row.original.compoundingShare)}</span>
+              </span>
+            ),
+            sortDescFirst: true,
+          } satisfies DataTableColumn<(typeof ranked)[number]>,
+        ]),
     {
       id: 'moved',
       header: `Moved to 0x02, ${range}`,
@@ -161,11 +165,12 @@ export function RemainingStakeTable({ rows, range, pace, operatorsOf }: Remainin
       footer={
         <p className="text-xs/5 text-muted">
           Moved to 0x02 is stake the {noun}&apos;s validators consolidated into 0x02 validators or switched to 0x02 in
-          place, wherever it landed; exiting and depositing again doesn&apos;t count. On 0x02 counts only validators
-          labelled as the {noun}, so stake it consolidated into validators labelled otherwise shows as moved, not as on
-          0x02. Done by carries the moved pace on; stalled {noun === 'entity' ? 'entities' : 'operators'} wouldn&apos;t
-          finish within ten years at it. {whole} if moved is {operatorsOf ?? 'the network'}&apos;s share on 0x02 once
-          the {noun} and every one ranked above it had moved everything.
+          place, wherever it landed; exiting and depositing again doesn&apos;t count.
+          {!operatorsOf &&
+            ' On 0x02 counts only validators labelled as the entity, so stake it consolidated into validators labelled otherwise shows as moved, not as on 0x02.'}{' '}
+          Done by carries the moved pace on; stalled {operatorsOf ? 'operators' : 'entities'} wouldn&apos;t finish
+          within ten years at it. {whole} if moved is {operatorsOf ?? 'the network'}&apos;s share on 0x02 once the{' '}
+          {noun} and every one ranked above it had moved everything.
         </p>
       }
     >
