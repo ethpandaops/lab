@@ -1,8 +1,10 @@
 import { useMemo, type JSX } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
@@ -12,23 +14,64 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
 import { InspectSection } from '@/pages/ethereum/validators/components';
-import { dailyConsolidationChurnEth } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
+import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { consolidationChurnEth } from '@/utils/churn';
 
 import { ReadinessSkeleton } from './components/ReadinessSkeleton';
+import { ReadinessVerdict } from './components/ReadinessVerdict';
 import { RemainingStakeTable } from './components/RemainingStakeTable';
-import { ACDT_106_ESTIMATES, ACDT_106_URL, PACE_DAYS, PQ_COMMITTEES_PER_SLOT } from './constants';
+import {
+  ACDT_106_ESTIMATES,
+  ACDT_106_URL,
+  CHURN_BOUND_WAIT_EPOCHS,
+  DEFAULT_READINESS_RANGE,
+  PQ_COMMITTEES_PER_SLOT,
+  READINESS_RANGE_OPTIONS,
+  type ReadinessRange,
+} from './constants';
 import { useReadinessData } from './hooks/useReadinessData';
+import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
 import { entitiesToReach, remainingStake } from './utils/remaining';
+import { checkSchedule, formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
 const SLOTS_PER_EPOCH = 32;
-/** Committees per slot today: the 64 cap binds once each would otherwise pass 128 validators */
-const COMMITTEES_PER_SLOT = 64;
 const HORIZON_DAYS = 3 * 365;
+const HOURS_PER_EPOCH = 384 / 3_600;
+/** Churn used beyond this runs off the chart, so one heavy day doesn't flatten the rest */
+const USED_AXIS_CAP = 2;
+
+/** How column headers and stat labels name each range */
+const RANGE_SHORT: Record<ReadinessRange, string> = {
+  '30d': '30d',
+  '90d': '90d',
+  '1y': '1y',
+  all: 'since Electra',
+};
+/** How column headers and legends name each range's pace */
+const RANGE_PACE_SHORT: Record<ReadinessRange, string> = {
+  '30d': '30d pace',
+  '90d': '90d pace',
+  '1y': '1y pace',
+  all: 'pace since Electra',
+};
+/** How sentences name each range's pace */
+const RANGE_PACE: Record<ReadinessRange, string> = {
+  '30d': "the last 30 days' pace",
+  '90d': "the last 90 days' pace",
+  '1y': "the last year's pace",
+  all: 'the pace since Electra',
+};
+/** How sentences name each range */
+const RANGE_WORDS: Record<ReadinessRange, string> = {
+  '30d': 'the last 30 days',
+  '90d': 'the last 90 days',
+  '1y': 'the last year',
+  all: 'everything since Electra',
+};
 
 const percent = (fraction: number, digits = 1): string => `${(fraction * 100).toFixed(digits)}%`;
 const points = (fraction: number, digits = 1): string =>
@@ -40,94 +83,154 @@ const formatDate = (seconds: number): string =>
     year: 'numeric',
     timeZone: 'UTC',
   });
+const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 const toChart = ([seconds, share]: SharePoint): [number, number] => [seconds, Number((share * 100).toFixed(2))];
 
 /**
- * Whether the validator set is ready for post-quantum signatures: how much stake sits on compounding credentials,
- * which alone can register a post-quantum key, when the thresholds fall at today's pace and at full consolidation
- * churn, how large committees would be, and who holds the stake still to move.
+ * Whether the validator set will be ready for post-quantum signatures: why stake has to move onto compounding
+ * credentials, whether it is on track for the dates estimated at ACDT #106, whether the consolidation churn or the
+ * stakers set the pace, how large committees would be, and who still has stake to move. Everything follows the range.
  */
 export function IndexPage(): JSX.Element {
+  const navigate = useNavigate();
+  const range: ReadinessRange = useSearch({ from: '/ethereum/post-quantum/readiness' }).t ?? DEFAULT_READINESS_RANGE;
   const { currentNetwork } = useNetwork();
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
-  const data = useReadinessData();
-  const { history, latest, paceStart, gloas, genesisTime } = data;
+  const data = useReadinessData(range);
+  const { history, gloas, genesisTime } = data;
   const estimates = currentNetwork ? ACDT_106_ESTIMATES[currentNetwork.name] : undefined;
+  const first = history[0];
+  const last = history.at(-1);
 
   const model = useMemo(() => {
-    if (!latest || !paceStart) return null;
-    const compoundingEth = latest.byType['0x02'].stakeEth;
-    const totalEth = latest.totalStakeEth;
-    const share = totalEth ? compoundingEth / totalEth : 0;
-    const latestSeconds = epochToTimestamp(latest.epoch, genesisTime);
-    const paceDays = ((latest.epoch - paceStart.epoch) * SLOTS_PER_EPOCH * 12) / DAY;
-    const startShare = paceStart.totalStakeEth ? paceStart.byType['0x02'].stakeEth / paceStart.totalStakeEth : 0;
-    const pace = paceDays > 0 ? (share - startShare) / paceDays : 0;
+    if (!first || !last) return null;
+    const share = (d: typeof first): number => (d.totalStakeEth ? d.byType['0x02'].stakeEth / d.totalStakeEth : 0);
+    const compoundingEth = last.byType['0x02'].stakeEth;
+    const totalEth = last.totalStakeEth;
+    const fromSeconds = epochToTimestamp(first.epoch, genesisTime);
+    const toSeconds = epochToTimestamp(last.epoch, genesisTime);
+    const paceDays = (toSeconds - fromSeconds) / DAY;
+    const pace = paceDays > 0 ? (share(last) - share(first)) / paceDays : 0;
     const gloasSeconds = gloas ? epochToTimestamp(gloas.epoch, genesisTime) : null;
     const top = SHARE_TARGETS.at(-1)?.share ?? 0.9;
-    const churnPath = fullChurnPath({ seconds: latestSeconds, compoundingEth, totalEth }, gloasSeconds, top);
+    const churnPath = fullChurnPath({ seconds: toSeconds, compoundingEth, totalEth }, gloasSeconds, top);
     const targets = SHARE_TARGETS.map(target => ({
       ...target,
       remainingEth: Math.max(0, target.share * totalEth - compoundingEth),
-      atPace: crossingAtPace([latestSeconds, share], pace, target.share),
+      atPace: crossingAtPace([toSeconds, share(last)], pace, target.share),
       atChurn: crossing(churnPath, target.share),
     }));
+    const schedule = estimates
+      ? checkSchedule(targets, Object.fromEntries(Object.entries(estimates).map(([label, e]) => [label, e.day])), {
+          seconds: toSeconds,
+          share: share(last),
+        })
+      : [];
     const topTarget = targets.at(-1);
+    const estimateEnd = Math.max(0, ...schedule.map(c => Date.parse(`${c.due}T00:00:00Z`) / 1000));
     const end = Math.min(
-      latestSeconds + HORIZON_DAYS * DAY,
-      Math.max(topTarget?.atPace ?? Infinity, topTarget?.atChurn ?? 0) + 30 * DAY
+      toSeconds + HORIZON_DAYS * DAY,
+      Math.max(topTarget?.atPace ?? Infinity, topTarget?.atChurn ?? 0, estimateEnd) + 30 * DAY
     );
     const paceEnd = topTarget?.atPace ?? end;
     return {
-      start: epochToTimestamp(history[0]?.epoch ?? latest.epoch, genesisTime),
+      share: share(last),
+      startShare: share(first),
       compoundingEth,
+      startNotCompoundingEth: first.totalStakeEth - first.byType['0x02'].stakeEth,
       totalEth,
-      share,
-      startShare,
       pace,
-      latestSeconds,
+      fromSeconds,
+      toSeconds,
       gloasSeconds,
       churnPath,
       targets,
+      schedule,
       end,
       pacePath: [
-        [latestSeconds, share],
-        [paceEnd, Math.min(1, share + (pace * (paceEnd - latestSeconds)) / DAY)],
+        [toSeconds, share(last)],
+        [paceEnd, Math.min(1, share(last) + (pace * (paceEnd - toSeconds)) / DAY)],
       ] as SharePoint[],
     };
-  }, [history, latest, paceStart, gloas, genesisTime]);
+  }, [first, last, gloas, genesisTime, estimates]);
 
+  const capacity = useMemo(
+    () => churnCapacity(data.consolidations, history, gloas?.epoch ?? null),
+    [data.consolidations, history, gloas]
+  );
   const remaining = useMemo(
     () =>
       model
-        ? remainingStake(data.entities, model.compoundingEth, model.totalEth, AGGREGATE_ENTITIES)
+        ? remainingStake(
+            data.entities,
+            model.compoundingEth,
+            model.totalEth,
+            AGGREGATE_ENTITIES,
+            model.fromSeconds,
+            model.toSeconds,
+            data.rewardRate ?? 0
+          )
         : { rows: [], aggregateEth: 0 },
-    [data.entities, model]
+    [data.entities, data.rewardRate, model]
   );
 
-  const totalByDay = new Map(history.map(d => [d.day, d]));
-  const churnUsed = (() => {
-    let used = 0;
-    let limit = 0;
-    for (const d of data.consolidations) {
-      const snapshot = totalByDay.get(d.day);
-      if (!snapshot) continue;
-      used += d.queuedEth;
-      limit += dailyConsolidationChurnEth(snapshot.totalStakeEth, snapshot.epoch, gloas?.epoch ?? null);
-    }
-    return limit ? used / limit : null;
-  })();
-
-  const paceWindow = paceStart && latest ? `${formatDayLabel(paceStart.day)} to ${formatDayLabel(latest.day)}` : '';
+  const latestWait = [...capacity.days].reverse().find(d => d.waitEpochsP50 !== null);
+  const atCapacity = (latestWait?.waitEpochsP50 ?? 0) > CHURN_BOUND_WAIT_EPOCHS;
+  const capacityLabels = capacity.days.map(d => formatDayLabel(d.day));
+  const windowLabel = first && last ? `${formatDayLabel(first.day)} to ${formatDayLabel(last.day)}` : '';
   const glamsterdamLabel = gloas?.penciledIn ? 'Glamsterdam (penciled in)' : 'Glamsterdam';
+  const firstLate = model?.schedule.find(c => c.daysLate === null || c.daysLate > 0);
+  const onTrack = model ? model.schedule.length > 0 && !firstLate : false;
+  const headline = firstLate ?? model?.schedule[0];
 
   return (
     <Container>
       <Header
         title="Post-quantum readiness"
-        description="How much stake can register a post-quantum key, and when the rest could get there"
+        description="Whether enough stake will be on compounding credentials by the post-quantum fork"
       />
+
+      <div className="mb-6 flex max-w-4xl flex-col gap-2 text-sm/6 text-foreground">
+        <p>
+          The post-quantum consensus proposal (
+          <a href="https://eips.ethereum.org/EIPS/eip-8530" className="text-primary hover:underline">
+            EIP-8530
+          </a>
+          ) swaps BLS signatures for hash-based ones, which can&apos;t be added together. Each committee&apos;s votes
+          are proven into one aggregate instead, and every validator adds work to that proof, so the fewer validators
+          there are, the cheaper and safer the switch.
+        </p>
+        <p>
+          Compounding (0x02) validators hold up to 2,048 ETH, so the same stake on 0x02 needs far fewer of them. Only
+          0x02 validators can register a post-quantum key (
+          <a href="https://eips.ethereum.org/EIPS/eip-8483" className="text-primary hover:underline">
+            EIP-8483
+          </a>
+          ), and validators without one exit at the fork.
+        </p>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <SegmentedControl
+          options={READINESS_RANGE_OPTIONS}
+          value={range}
+          onChange={value =>
+            navigate({
+              to: '/ethereum/post-quantum/readiness',
+              search: { t: value },
+              replace: true,
+              resetScroll: false,
+            })
+          }
+          ariaLabel="Time range"
+        />
+        {first && last && (
+          <p className="text-xs/5 text-muted">
+            Stake on {formatDayLabel(last.day)}; pace, churn use and moves since {formatDayLabel(first.day)}
+          </p>
+        )}
+      </div>
 
       {data.error && <Alert variant="error" title="Could not load validator data" description={data.error.message} />}
       {!data.error && data.isLoading && <ReadinessSkeleton />}
@@ -139,27 +242,66 @@ export function IndexPage(): JSX.Element {
         />
       )}
 
-      {!data.error && !data.isLoading && model && latest && (
+      {!data.error && !data.isLoading && model && first && last && (
         <div className="flex flex-col gap-10">
-          <InspectSection
-            title="Compounding stake"
-            meta={formatDayLabel(latest.day)}
-            note="Only validators on compounding (0x02) credentials can register a post-quantum key (EIP-8483), and validators without one exit at the post-quantum fork (EIP-8530)."
-          >
+          <ReadinessVerdict
+            answers={[
+              ...(headline
+                ? [
+                    {
+                      question: 'On track for the ACDT #106 dates?',
+                      answer: onTrack ? ('Yes' as const) : ('No' as const),
+                      good: onTrack,
+                      detail: (
+                        <>
+                          At {RANGE_PACE[range]} of {points(model.pace, 2)} a day, {headline.label} of stake reaches
+                          0x02{' '}
+                          {headline.atPace === null
+                            ? 'never'
+                            : `on ${formatDate(headline.atPace)}, ${formatSpan(headline.daysLate ?? 0)} ${
+                                (headline.daysLate ?? 0) > 0 ? 'after' : 'before'
+                              } ${lowerFirst(estimates?.[headline.label]?.label ?? '')}`}
+                          .
+                          {!onTrack && headline.neededPerDay !== null && (
+                            <> Making it takes {points(headline.neededPerDay, 2)} a day.</>
+                          )}
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
+              {
+                question: 'Is the consolidation churn at capacity?',
+                answer: atCapacity ? ('Yes' as const) : ('No' as const),
+                good: !atCapacity,
+                detail: (
+                  <>
+                    Consolidations used {capacity.used === null ? 'none' : percent(capacity.used, 0)} of the churn over{' '}
+                    {RANGE_WORDS[range]}
+                    {latestWait?.waitEpochsP50 != null &&
+                      `, and those queued on ${formatDayLabel(latestWait.day)} waited ${formatWaitEpochs(latestWait.waitEpochsP50)} for it`}
+                    . {atCapacity ? 'Going faster needs more churn.' : 'The pace is up to stakers, not the protocol.'}
+                  </>
+                ),
+              },
+            ]}
+          />
+
+          <InspectSection title="Compounding stake" meta={windowLabel}>
             <Stats
-              gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
+              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
               stats={[
                 {
                   id: 'share',
                   name: 'Stake on 0x02',
                   value: percent(model.share),
-                  subtitle: `${formatCompact(model.compoundingEth)} ETH`,
+                  subtitle: `From ${percent(model.startShare)}`,
                 },
                 {
                   id: 'pace',
-                  name: `Last ${PACE_DAYS} days`,
-                  value: points(model.share - model.startShare),
-                  subtitle: `${points(model.pace, 2)} a day`,
+                  name: `Pace, ${RANGE_SHORT[range]}`,
+                  value: `${points(model.pace, 2)} a day`,
+                  subtitle: `${points(model.share - model.startShare)} in all`,
                 },
                 {
                   id: 'churn',
@@ -168,11 +310,6 @@ export function IndexPage(): JSX.Element {
                   subtitle: gloas
                     ? `${consolidationChurnEth(model.totalEth, 'gloas').toLocaleString()} ETH from Glamsterdam`
                     : undefined,
-                },
-                {
-                  id: 'churn-used',
-                  name: `Churn used, last ${PACE_DAYS} days`,
-                  value: churnUsed === null ? '-' : percent(churnUsed, 0),
                 },
               ]}
             />
@@ -194,7 +331,7 @@ export function IndexPage(): JSX.Element {
                       lineWidth: 2,
                     },
                     {
-                      name: `At the last ${PACE_DAYS} days' pace`,
+                      name: `At ${RANGE_PACE_SHORT[range]}`,
                       data: model.pacePath.map(toChart),
                       color: palette[1],
                       lineStyle: 'dashed',
@@ -207,10 +344,28 @@ export function IndexPage(): JSX.Element {
                       lineStyle: 'dashed',
                       showSymbol: false,
                     },
+                    ...(model.schedule.length > 0
+                      ? [
+                          {
+                            name: 'ACDT #106 estimate',
+                            data: model.schedule.map(
+                              c =>
+                                [Date.parse(`${c.due}T00:00:00Z`) / 1000, Number((c.share * 100).toFixed(2))] as [
+                                  number,
+                                  number,
+                                ]
+                            ),
+                            color: themeColors.warning,
+                            lineWidth: 0,
+                            showSymbol: true,
+                            symbolSize: 9,
+                          },
+                        ]
+                      : []),
                     ...SHARE_TARGETS.map(({ label, share }) => ({
                       name: label,
                       data: [
-                        [model.start, share * 100],
+                        [model.fromSeconds, share * 100],
                         [model.end, share * 100],
                       ] as Array<[number, number]>,
                       color: themeColors.muted,
@@ -220,13 +375,13 @@ export function IndexPage(): JSX.Element {
                       group: 'Thresholds',
                     })),
                   ]}
-                  xAxis={{ type: 'time', min: model.start, max: model.end }}
+                  xAxis={{ type: 'time', min: model.fromSeconds, max: model.end }}
                   yAxis={{ name: 'Share of stake', min: 0, max: 100, formatter: v => `${v}%` }}
                   height={inModal ? 600 : 380}
                   showLegend
                   legendPosition="top"
                   markLines={
-                    model.gloasSeconds !== null && model.gloasSeconds > model.latestSeconds
+                    model.gloasSeconds !== null && model.gloasSeconds > model.toSeconds
                       ? [
                           {
                             xValue: model.gloasSeconds,
@@ -251,16 +406,16 @@ export function IndexPage(): JSX.Element {
                   {gloas
                     ? `, with Glamsterdam's higher churn from ${formatDate(epochToTimestamp(gloas.epoch, genesisTime))}${gloas.penciledIn ? ', the date penciled in' : ''}`
                     : ''}
-                  . The thresholds come from{' '}
+                  . The thresholds and estimates come from{' '}
                   <a
                     href={ACDT_106_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
                   >
-                    Francesco D&apos;Amato&apos;s estimate at ACDT #106
+                    Francesco D&apos;Amato at ACDT #106
                   </a>
-                  ; none is an agreed target.
+                  , who assumed full churn; none is an agreed target.
                 </p>
               }
             >
@@ -273,24 +428,50 @@ export function IndexPage(): JSX.Element {
                   {
                     header: 'Still to move',
                     accessor: row => (row.remainingEth ? `${formatCompact(row.remainingEth)} ETH` : 'Reached'),
-                    cellClassName: 'tabular-nums',
+                    cellClassName: 'tabular-nums whitespace-nowrap',
                   },
                   {
-                    header: `At the last ${PACE_DAYS} days' pace`,
+                    header: `At ${RANGE_PACE_SHORT[range]}`,
                     accessor: row => (row.atPace === null ? 'Not at this pace' : formatDate(row.atPace)),
-                    cellClassName: 'tabular-nums',
+                    cellClassName: 'tabular-nums whitespace-nowrap text-foreground',
                   },
+                  ...(estimates
+                    ? [
+                        {
+                          header: 'Against ACDT #106',
+                          accessor: (row: (typeof model.targets)[number]) => {
+                            const check = model.schedule.find(c => c.label === row.label);
+                            if (!check) return '-';
+                            if (check.daysLate === null) return <span className="text-danger">Never</span>;
+                            return (
+                              <span className={check.daysLate > 0 ? 'text-danger' : 'text-success'}>
+                                {formatSpan(check.daysLate)} {check.daysLate > 0 ? 'late' : 'early'}
+                              </span>
+                            );
+                          },
+                          cellClassName: 'tabular-nums whitespace-nowrap',
+                        },
+                        {
+                          header: 'Pace to make it',
+                          accessor: (row: (typeof model.targets)[number]) => {
+                            const check = model.schedule.find(c => c.label === row.label);
+                            return check?.neededPerDay != null ? `${points(check.neededPerDay, 2)} a day` : '-';
+                          },
+                          cellClassName: 'tabular-nums whitespace-nowrap',
+                        },
+                      ]
+                    : []),
                   {
-                    header: 'At full consolidation churn',
+                    header: 'At full churn',
                     accessor: row => (row.atChurn === null ? 'Not within ten years' : formatDate(row.atChurn)),
-                    cellClassName: 'tabular-nums',
+                    cellClassName: 'tabular-nums whitespace-nowrap',
                   },
                   ...(estimates
                     ? [
                         {
                           header: 'ACDT #106 estimate',
-                          accessor: (row: (typeof model.targets)[number]) => estimates[row.label] ?? '-',
-                          cellClassName: 'text-muted',
+                          accessor: (row: (typeof model.targets)[number]) => estimates[row.label]?.label ?? '-',
+                          cellClassName: 'text-muted whitespace-nowrap',
                         },
                       ]
                     : []),
@@ -299,40 +480,152 @@ export function IndexPage(): JSX.Element {
             </Card>
           </InspectSection>
 
-          <InspectSection title="Validator set" meta={formatDayLabel(latest.day)}>
+          <InspectSection title="Churn capacity" meta={windowLabel}>
             <Stats
               gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
               stats={[
                 {
+                  id: 'used',
+                  name: `Churn used, ${RANGE_SHORT[range]}`,
+                  value: capacity.used === null ? '-' : percent(capacity.used, 0),
+                },
+                {
+                  id: 'over',
+                  name: 'Days over the limit',
+                  value: capacity.daysOver.toLocaleString(),
+                  subtitle: `Of ${capacity.days.length.toLocaleString()}`,
+                },
+                {
+                  id: 'wait',
+                  name: 'Median wait, latest day',
+                  value: latestWait?.waitEpochsP50 != null ? formatWaitEpochs(latestWait.waitEpochsP50) : '-',
+                  subtitle: latestWait ? formatDayLabel(latestWait.day) : undefined,
+                },
+                {
+                  id: 'longest',
+                  name: `Longest wait, ${RANGE_SHORT[range]}`,
+                  value: capacity.longestWait ? formatWaitEpochs(capacity.longestWait.epochs) : '-',
+                  subtitle: capacity.longestWait ? formatDayLabel(capacity.longestWait.day) : undefined,
+                },
+              ]}
+            />
+
+            <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
+              <PopoutCard
+                title="Consolidation churn used per day"
+                subtitle="Source balance queued against the day's limit"
+                anchorId="churn-used"
+                modalSize="full"
+              >
+                {({ inModal }) => (
+                  <MultiLineChart
+                    series={[
+                      {
+                        name: 'Used',
+                        data: capacity.days.map(d => Number((d.used * 100).toFixed(1))),
+                        color: palette[1],
+                        seriesType: 'bar',
+                      },
+                      {
+                        name: '7-day average',
+                        data: capacity.days.map(d =>
+                          d.usedWeek === null ? null : Number((d.usedWeek * 100).toFixed(1))
+                        ),
+                        color: themeColors.foreground,
+                        showSymbol: false,
+                      },
+                      {
+                        name: 'Limit',
+                        data: capacity.days.map(() => 100),
+                        color: themeColors.danger,
+                        lineStyle: 'dashed',
+                        lineWidth: 1,
+                        showSymbol: false,
+                      },
+                    ]}
+                    xAxis={{ type: 'category', labels: capacityLabels }}
+                    yAxis={{
+                      name: 'Churn used',
+                      min: 0,
+                      max: capacity.days.some(d => d.used > USED_AXIS_CAP) ? USED_AXIS_CAP * 100 : undefined,
+                      formatter: v => `${v}%`,
+                    }}
+                    height={inModal ? 600 : 300}
+                    showLegend
+                    legendPosition="top"
+                    enableDataZoom
+                    syncGroup={inModal ? undefined : 'readiness-churn'}
+                  />
+                )}
+              </PopoutCard>
+
+              <PopoutCard
+                title="Wait for churn"
+                subtitle="From joining the queue to the source's exit epoch"
+                anchorId="churn-wait"
+                modalSize="full"
+              >
+                {({ inModal }) => (
+                  <MultiLineChart
+                    series={[
+                      {
+                        name: 'Median',
+                        data: capacity.days.map(d =>
+                          d.waitEpochsP50 === null ? null : Number((d.waitEpochsP50 * HOURS_PER_EPOCH).toFixed(1))
+                        ),
+                        color: themeColors.foreground,
+                        showSymbol: false,
+                      },
+                      {
+                        name: 'Longest',
+                        data: capacity.days.map(d =>
+                          d.waitEpochsMax === null ? null : Number((d.waitEpochsMax * HOURS_PER_EPOCH).toFixed(1))
+                        ),
+                        color: themeColors.warning,
+                        lineStyle: 'dashed',
+                        showSymbol: false,
+                      },
+                    ]}
+                    xAxis={{ type: 'category', labels: capacityLabels }}
+                    yAxis={{ name: 'Hours', min: 0 }}
+                    height={inModal ? 600 : 300}
+                    showLegend
+                    legendPosition="top"
+                    enableDataZoom
+                    syncGroup={inModal ? undefined : 'readiness-churn'}
+                  />
+                )}
+              </PopoutCard>
+            </div>
+          </InspectSection>
+
+          <InspectSection title="Validator set" meta={windowLabel}>
+            <Stats
+              gridClassName="grid grid-cols-1 gap-px sm:grid-cols-3"
+              stats={[
+                {
                   id: 'active',
                   name: 'Active validators',
-                  value: latest.activeCount.toLocaleString(),
-                  subtitle: paceStart
-                    ? `${paceStart.activeCount.toLocaleString()} ${PACE_DAYS} days before`
-                    : undefined,
+                  value: last.activeCount.toLocaleString(),
+                  subtitle: `From ${first.activeCount.toLocaleString()}`,
                 },
                 {
                   id: 'average',
                   name: 'Average balance',
-                  value: `${(latest.totalStakeEth / latest.activeCount).toFixed(1)} ETH`,
+                  value: `${(last.totalStakeEth / last.activeCount).toFixed(1)} ETH`,
+                  subtitle: `From ${(first.totalStakeEth / first.activeCount).toFixed(1)} ETH`,
                 },
                 {
-                  id: 'committee-now',
-                  name: 'Validators per committee',
-                  value: Math.round(latest.activeCount / SLOTS_PER_EPOCH / COMMITTEES_PER_SLOT).toLocaleString(),
-                  subtitle: `${COMMITTEES_PER_SLOT} committees a slot`,
-                },
-                {
-                  id: 'committee-pq',
-                  name: 'Per committee under EIP-8530',
-                  value: Math.round(latest.activeCount / SLOTS_PER_EPOCH / PQ_COMMITTEES_PER_SLOT).toLocaleString(),
-                  subtitle: `${PQ_COMMITTEES_PER_SLOT} committees a slot`,
+                  id: 'committee',
+                  name: 'Validators per aggregate under EIP-8530',
+                  value: Math.round(last.activeCount / SLOTS_PER_EPOCH / PQ_COMMITTEES_PER_SLOT).toLocaleString(),
+                  subtitle: `From ${Math.round(first.activeCount / SLOTS_PER_EPOCH / PQ_COMMITTEES_PER_SLOT).toLocaleString()}, at ${PQ_COMMITTEES_PER_SLOT} committees a slot`,
                 },
               ]}
             />
           </InspectSection>
 
-          <InspectSection title="Stake not on 0x02" meta={formatDayLabel(latest.day)}>
+          <InspectSection title="Stake not on 0x02" meta={windowLabel}>
             <Stats
               gridClassName="grid grid-cols-2 gap-px md:grid-cols-4"
               stats={[
@@ -340,6 +633,7 @@ export function IndexPage(): JSX.Element {
                   id: 'remaining',
                   name: 'Not on 0x02',
                   value: `${formatCompact(model.totalEth - model.compoundingEth)} ETH`,
+                  subtitle: `From ${formatCompact(model.startNotCompoundingEth)} ETH`,
                 },
                 ...SHARE_TARGETS.slice(0, 2).map(target => {
                   const count = entitiesToReach(remaining.rows, target.share);
@@ -347,7 +641,7 @@ export function IndexPage(): JSX.Element {
                     id: `reach-${target.label}`,
                     name: `Entities to reach ${target.label}`,
                     value: count === null ? '-' : count.toLocaleString(),
-                    subtitle: 'Largest holders first',
+                    subtitle: 'Largest holders moving everything',
                   };
                 }),
                 {
@@ -361,7 +655,7 @@ export function IndexPage(): JSX.Element {
                 },
               ]}
             />
-            <RemainingStakeTable rows={remaining.rows} window={paceWindow} />
+            <RemainingStakeTable rows={remaining.rows} range={RANGE_SHORT[range]} pace={RANGE_PACE_SHORT[range]} />
           </InspectSection>
         </div>
       )}

@@ -16,8 +16,8 @@ interface EntityRow extends EntityCredentials {
 
 export interface EntityCredentialsTableProps {
   entities: EntityCredentials[];
-  /** The range, e.g. "Nov 8 '26 to Dec 7 '26" */
-  window: string;
+  /** The range as the change column names it, e.g. "30d" or "since Electra" */
+  range: string;
 }
 
 const DASH = <span className="text-muted">-</span>;
@@ -31,7 +31,7 @@ const formatPoints = (change: number): string => {
  * Every entity's active validators by withdrawal credential type, its compounding share of stake and how that share
  * moved over the range. Searchable; rows open the entity.
  */
-export function EntityCredentialsTable({ entities, window }: EntityCredentialsTableProps): JSX.Element {
+export function EntityCredentialsTable({ entities, range }: EntityCredentialsTableProps): JSX.Element {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -45,7 +45,7 @@ export function EntityCredentialsTable({ entities, window }: EntityCredentialsTa
           return {
             ...e,
             compoundingShare,
-            change: e.startCompoundingShare === null ? null : compoundingShare - e.startCompoundingShare,
+            change: e.start === null ? null : compoundingShare - e.start.compoundingEth / e.start.stakeEth,
           };
         }),
     [entities, query]
@@ -93,7 +93,7 @@ export function EntityCredentialsTable({ entities, window }: EntityCredentialsTa
     },
     {
       id: 'change',
-      header: 'Change',
+      header: `Change, ${range}`,
       accessorFn: row => row.change ?? undefined,
       sortUndefined: 'last',
       sortDescFirst: true,
@@ -112,8 +112,7 @@ export function EntityCredentialsTable({ entities, window }: EntityCredentialsTa
       filters={<TableSearch value={search} onChange={setSearch} placeholder="Search entities" />}
       footer={
         <p className="text-xs/5 text-muted">
-          Active validators on the latest day. Compounding is the share of the entity&apos;s stake on 0x02; change
-          covers {window}.
+          Active validators on the latest day. Compounding is the share of the entity&apos;s stake on 0x02.
         </p>
       }
     >

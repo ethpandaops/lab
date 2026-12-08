@@ -17,16 +17,16 @@ export interface EntityCredentials {
   byType: Record<CredentialType, { count: number; stakeEth: number }>;
   validators: number;
   stakeEth: number;
-  /** Compounding share of the entity's stake on the first day; null when it had no stake then */
-  startCompoundingShare: number | null;
+  /** Stake and its compounding part on the first day, in ETH; null when the entity had no stake then */
+  start: { stakeEth: number; compoundingEth: number } | null;
 }
 
 const emptyTypes = (): EntityCredentials['byType'] =>
   Object.fromEntries(CREDENTIAL_TYPES.map(ct => [ct, { count: 0, stakeEth: 0 }])) as EntityCredentials['byType'];
 
 /**
- * Each entity's active validators and stake by credential type on `toDay`, and its compounding share on `fromDay`,
- * with each group's members merged into one row. Largest stake first.
+ * Each entity's active validators and stake by credential type on `toDay`, and its stake and compounding stake on
+ * `fromDay`, with each group's members merged into one row. Largest stake first.
  */
 export function useEntityCredentials(
   fromDay: string | undefined,
@@ -73,7 +73,7 @@ export function useEntityCredentials(
           byType: emptyTypes(),
           validators: 0,
           stakeEth: 0,
-          startCompoundingShare: null,
+          start: null,
         };
         const count = row.active_validator_count ?? 0;
         if (CREDENTIAL_TYPES.includes(ct)) {
@@ -89,7 +89,7 @@ export function useEntityCredentials(
       .filter(e => e.validators > 0)
       .map(e => {
         const before = start.get(e.entity);
-        return { ...e, startCompoundingShare: before?.stakeEth ? before.compoundingEth / before.stakeEth : null };
+        return { ...e, start: before?.stakeEth ? before : null };
       })
       .sort((a, b) => b.stakeEth - a.stakeEth);
   }, [query.data]);

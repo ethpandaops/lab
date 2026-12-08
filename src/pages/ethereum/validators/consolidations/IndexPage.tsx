@@ -384,7 +384,7 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <EntityCredentialsTable entities={entities.entities} window={windowLabel} />
+          <EntityCredentialsTable entities={entities.entities} range={window === 'all' ? 'since Electra' : window} />
         </div>
       )}
     </Container>
