@@ -92,17 +92,17 @@ describe('movedByEntity', () => {
 });
 
 describe('entityRows', () => {
-  it('lists entities still to move by the stake they have left, then those fully on 0x02 by stake', () => {
+  it('ranks every entity by stake, finished or not', () => {
     expect(rows.map(r => r.entity)).toEqual([
       'slow',
-      'mid',
-      'big',
-      'elsewhere',
-      'small',
       'nearly',
       'born',
       'switched',
+      'big',
+      'mid',
       'topped-up',
+      'small',
+      'elsewhere',
     ]);
   });
 
