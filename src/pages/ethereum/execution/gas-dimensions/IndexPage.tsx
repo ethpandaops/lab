@@ -87,7 +87,7 @@ export function IndexPage(): JSX.Element {
         <Alert
           variant="info"
           title="No gas split yet"
-          description={`The split comes from transaction traces, which Xatu doesn't collect on ${network?.display_name} yet.`}
+          description={`Lab has no execution and state gas split for ${network?.display_name} yet.`}
         />
       )}
       {error && <Alert variant="error" title="Could not load gas dimensions" description={error.message} />}

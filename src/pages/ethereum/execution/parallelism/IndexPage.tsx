@@ -79,7 +79,7 @@ export function IndexPage(): JSX.Element {
         <Alert
           variant="info"
           title="No block access lists yet"
-          description={`Xatu doesn't collect execution block access lists on ${network?.display_name} yet.`}
+          description={`Lab has no block access lists for ${network?.display_name} yet.`}
         />
       )}
       {error && <Alert variant="error" title="Could not load block access lists" description={error.message} />}
