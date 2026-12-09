@@ -15,8 +15,6 @@ const MOVING_HORIZON_DAYS = 10 * 365;
  */
 export type EntityStatus = 'cut-over' | 'started' | 'moving' | 'stalled';
 
-const isDone = (status: EntityStatus): boolean => status === 'cut-over' || status === 'started';
-
 export interface EntityProgress {
   stakeEth: number;
   /** Stake not on compounding credentials */
@@ -87,9 +85,9 @@ export interface EntityRow extends EntityProgress {
 }
 
 /**
- * Named entities with their progress onto 0x02 (`entityProgress`) given what each `moved`: those not yet on it by the
- * stake they have left, then those fully on it by stake. Entities in `aggregates` bucket unrelated validators, so their
- * stake off 0x02 is summed apart instead of listed.
+ * Named entities with their progress onto 0x02 (`entityProgress`) given what each `moved`, largest stake first, whether
+ * or not they have finished. Entities in `aggregates` bucket unrelated validators, so their stake off 0x02 is summed
+ * apart instead of listed.
  */
 export function entityRows(
   entities: EntityCredentials[],
@@ -107,10 +105,6 @@ export function entityRows(
     }
     rows.push({ entity: e.entity, ...entityProgress(e, moved.get(e.entity) ?? 0, fromSeconds, toSeconds) });
   }
-  rows.sort((a, b) => {
-    const done = Number(isDone(a.status)) - Number(isDone(b.status));
-    if (done !== 0) return done;
-    return isDone(a.status) ? b.stakeEth - a.stakeEth : b.remainingEth - a.remainingEth;
-  });
+  rows.sort((a, b) => b.stakeEth - a.stakeEth);
   return { rows, aggregateEth };
 }

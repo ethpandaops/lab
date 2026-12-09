@@ -9,7 +9,6 @@ import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
-import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
@@ -22,21 +21,17 @@ import { EPOCHS_PER_DAY } from '@/utils/churn';
 import { EntityProgressTable } from './components/EntityProgressTable';
 import { ReadinessSkeleton } from './components/ReadinessSkeleton';
 import { ReadinessVerdict } from './components/ReadinessVerdict';
-import {
-  ACDT_106_ESTIMATES,
-  ACDT_106_URL,
-  DEFAULT_READINESS_RANGE,
-  READINESS_RANGE_OPTIONS,
-  type ReadinessRange,
-} from './constants';
+import { ACDT_106_URL, DEFAULT_READINESS_RANGE, READINESS_RANGE_OPTIONS, type ReadinessRange } from './constants';
 import { useReadinessData } from './hooks/useReadinessData';
 import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
 import { entityRows, movedByEntity } from './utils/remaining';
-import { checkSchedule, formatSpan } from './utils/verdict';
+import { formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
 const HORIZON_DAYS = 3 * 365;
+/** How far behind full churn the pace may arrive at a threshold and still count as keeping up */
+const BEHIND_TOLERANCE_DAYS = 1;
 /** Bookings beyond this run off the chart, so one heavy day doesn't flatten the rest */
 const BOOKED_AXIS_CAP = 2;
 
@@ -56,8 +51,6 @@ const RANGE_PACE_SHORT: Record<ReadinessRange, string> = {
 };
 
 const percent = (fraction: number, digits = 1): string => `${(fraction * 100).toFixed(digits)}%`;
-const points = (fraction: number, digits = 1): string =>
-  `${fraction > 0 ? '+' : ''}${(fraction * 100).toFixed(digits)} pp`;
 const formatDate = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString('en-US', {
     month: 'short',
@@ -69,18 +62,16 @@ const toChart = ([seconds, share]: SharePoint): [number, number] => [seconds, Nu
 
 /**
  * Whether the validator set will be ready for post-quantum signatures: why stake has to move onto compounding
- * credentials, whether it is on track for the dates estimated at ACDT #106, whether the consolidation churn or the
- * stakers set the pace, and each entity's progress. Everything follows the range.
+ * credentials, whether it is moving as fast as the consolidation churn allows and who sets the pace, and each entity's
+ * progress. Everything follows the range.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const range: ReadinessRange = useSearch({ from: '/ethereum/post-quantum/readiness' }).t ?? DEFAULT_READINESS_RANGE;
-  const { currentNetwork } = useNetwork();
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
   const data = useReadinessData(range);
   const { history, gloas, genesisTime } = data;
-  const estimates = currentNetwork ? ACDT_106_ESTIMATES[currentNetwork.name] : undefined;
   const first = history[0];
   const last = history.at(-1);
 
@@ -96,23 +87,21 @@ export function IndexPage(): JSX.Element {
     const gloasSeconds = gloas ? epochToTimestamp(gloas.epoch, genesisTime) : null;
     const top = SHARE_TARGETS.at(-1)?.share ?? 0.9;
     const churnPath = fullChurnPath({ seconds: toSeconds, compoundingEth, totalEth }, gloasSeconds, top);
-    const targets = SHARE_TARGETS.map(target => ({
-      ...target,
-      remainingEth: Math.max(0, target.share * totalEth - compoundingEth),
-      atPace: crossingAtPace([toSeconds, share(last)], pace, target.share),
-      atChurn: crossing(churnPath, target.share),
-    }));
-    const schedule = estimates
-      ? checkSchedule(targets, Object.fromEntries(Object.entries(estimates).map(([label, e]) => [label, e.day])), {
-          seconds: toSeconds,
-          share: share(last),
-        })
-      : [];
+    const targets = SHARE_TARGETS.map(target => {
+      const atPace = crossingAtPace([toSeconds, share(last)], pace, target.share);
+      const atChurn = crossing(churnPath, target.share);
+      return {
+        ...target,
+        remainingEth: Math.max(0, target.share * totalEth - compoundingEth),
+        atPace,
+        atChurn,
+        daysBehind: atPace === null ? null : atChurn === null ? 0 : Math.max(0, (atPace - atChurn) / DAY),
+      };
+    });
     const topTarget = targets.at(-1);
-    const estimateEnd = Math.max(0, ...schedule.map(c => Date.parse(`${c.due}T00:00:00Z`) / 1000));
     const end = Math.min(
       toSeconds + HORIZON_DAYS * DAY,
-      Math.max(topTarget?.atPace ?? Infinity, topTarget?.atChurn ?? 0, estimateEnd) + 30 * DAY
+      Math.max(topTarget?.atPace ?? Infinity, topTarget?.atChurn ?? 0) + 30 * DAY
     );
     const paceEnd = topTarget?.atPace ?? end;
     return {
@@ -125,14 +114,13 @@ export function IndexPage(): JSX.Element {
       gloasSeconds,
       churnPath,
       targets,
-      schedule,
       end,
       pacePath: [
         [toSeconds, share(last)],
         [paceEnd, Math.min(1, share(last) + (pace * (paceEnd - toSeconds)) / DAY)],
       ] as SharePoint[],
     };
-  }, [first, last, gloas, genesisTime, estimates]);
+  }, [first, last, gloas, genesisTime]);
 
   const capacity = useMemo(
     () => churnCapacity(data.consolidations, history, data.moves, gloas?.epoch ?? null),
@@ -156,11 +144,11 @@ export function IndexPage(): JSX.Element {
   const atCapacity = (latestWait?.waitDays ?? 0) > 1;
   const capacityLabels = capacity.days.map(d => formatDayLabel(d.day));
   const glamsterdamLabel = gloas?.penciledIn ? 'Glamsterdam (penciled in)' : 'Glamsterdam';
-  const firstLate = model?.schedule.find(c => c.daysLate === null || c.daysLate > 0);
-  const onTrack = model ? model.schedule.length > 0 && !firstLate : false;
-  const headline = firstLate ?? model?.schedule[0];
-  const estimateLabel = headline ? (estimates?.[headline.label]?.label ?? '') : '';
-  const headlineEstimate = estimateLabel.charAt(0).toLowerCase() + estimateLabel.slice(1);
+  const isBehind = (t: { daysBehind: number | null }): boolean =>
+    t.daysBehind === null || t.daysBehind >= BEHIND_TOLERANCE_DAYS;
+  const firstBehind = model?.targets.find(isBehind);
+  const keepingUp = !firstBehind;
+  const headline = firstBehind ?? model?.targets.find(t => t.remainingEth > 0) ?? model?.targets.at(-1);
 
   return (
     <Container>
@@ -170,17 +158,16 @@ export function IndexPage(): JSX.Element {
       />
 
       <p className="mb-6 max-w-4xl text-sm/6 text-foreground">
-        Post-quantum signatures can&apos;t be added together like BLS ones, so{' '}
+        Under the post-quantum proposal, a validator without a post-quantum key exits at the fork (
         <a href="https://eips.ethereum.org/EIPS/eip-8530" className="text-primary hover:underline">
           EIP-8530
-        </a>{' '}
-        proves each committee&apos;s votes into one aggregate, and every validator adds work to that proof. Compounding
-        (0x02) validators hold up to 2,048 ETH, so the same stake needs far fewer of them, and only they can register a
-        post-quantum key (
+        </a>
+        ), and only compounding (0x02) validators can register one (
         <a href="https://eips.ethereum.org/EIPS/eip-8483" className="text-primary hover:underline">
           EIP-8483
         </a>
-        ); the rest exit at the fork.
+        ). 0x02 validators also hold up to 2,048 ETH, so the same stake needs far fewer of them, and fewer validators
+        make post-quantum signatures cheaper to aggregate.
       </p>
 
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -216,46 +203,29 @@ export function IndexPage(): JSX.Element {
 
       {!data.error && !data.isLoading && model && first && last && (
         <div className="flex flex-col gap-10">
-          <ReadinessVerdict
-            answers={[
-              ...(headline
-                ? [
-                    {
-                      question: 'On track for the ACDT #106 estimates?',
-                      answer: onTrack ? ('Yes' as const) : ('No' as const),
-                      good: onTrack,
-                      detail: (
-                        <>
-                          At {points(model.pace, 2)} a day, {headline.label} of stake reaches 0x02{' '}
-                          {headline.atPace === null
-                            ? 'never'
-                            : `on ${formatDate(headline.atPace)}, ${formatSpan(headline.daysLate ?? 0)} ${
-                                (headline.daysLate ?? 0) > 0 ? 'after' : 'before'
-                              } the estimate of ${headlineEstimate}`}
-                          .
-                          {!onTrack && headline.neededPerDay !== null && (
-                            <> It needs {points(headline.neededPerDay, 2)} a day.</>
-                          )}
-                        </>
-                      ),
-                    },
-                  ]
-                : []),
-              {
-                question: 'Is the consolidation churn at capacity?',
-                answer: atCapacity ? ('Yes' as const) : ('No' as const),
-                good: !atCapacity,
-                detail: (
-                  <>
-                    {capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : 'None'} of the churn used
-                    {latestWait?.waitDays != null &&
-                      `; the latest median wait was ${formatWaitEpochs(latestWait.waitDays * EPOCHS_PER_DAY)}`}
-                    .{atCapacity && " Consolidations can't go faster without more churn."}
-                  </>
-                ),
-              },
-            ]}
-          />
+          {headline && (
+            <ReadinessVerdict
+              question="Is stake moving onto 0x02 as fast as the protocol allows?"
+              answer={keepingUp ? 'Yes' : 'No'}
+              good={keepingUp}
+              detail={
+                <>
+                  At the {RANGE_PACE_SHORT[range]}, {headline.label} of stake{' '}
+                  {headline.atPace === null ? 'never reaches 0x02' : `is on 0x02 by ${formatDate(headline.atPace)}`}
+                  {keepingUp
+                    ? ', as soon as the daily consolidation limit allows. '
+                    : headline.atChurn !== null
+                      ? `. Using the whole daily consolidation limit would get there by ${formatDate(headline.atChurn)}${
+                          headline.daysBehind !== null ? `, ${formatSpan(headline.daysBehind)} sooner` : ''
+                        }. `
+                      : '. '}
+                  {atCapacity
+                    ? `The limit is full: consolidations joining on ${formatDayLabel(latestWait?.day ?? last.day)} waited ${formatWaitEpochs((latestWait?.waitDays ?? 0) * EPOCHS_PER_DAY)}, so only a higher limit speeds it up.`
+                    : `Stakers used ${capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : 'none'} of that limit, so they set the pace, not the protocol.`}
+                </>
+              }
+            />
+          )}
 
           <InspectSection title="Stake on 0x02">
             <PopoutCard title="Observed and projected" anchorId="projection" modalSize="full">
@@ -288,24 +258,6 @@ export function IndexPage(): JSX.Element {
                       lineStyle: 'dashed',
                       showSymbol: false,
                     },
-                    ...(model.schedule.length > 0
-                      ? [
-                          {
-                            name: 'ACDT #106 estimate',
-                            data: model.schedule.map(
-                              c =>
-                                [Date.parse(`${c.due}T00:00:00Z`) / 1000, Number((c.share * 100).toFixed(2))] as [
-                                  number,
-                                  number,
-                                ]
-                            ),
-                            color: themeColors.warning,
-                            lineWidth: 0,
-                            showSymbol: true,
-                            symbolSize: 9,
-                          },
-                        ]
-                      : []),
                     ...SHARE_TARGETS.map(({ label, share }) => ({
                       name: label,
                       data: [
@@ -346,16 +298,19 @@ export function IndexPage(): JSX.Element {
               title="When each threshold falls"
               footer={
                 <p className="text-xs/5 text-muted">
-                  Estimates from{' '}
+                  Full churn uses the whole daily consolidation limit
+                  {gloas &&
+                    `, with Glamsterdam's higher limit from ${formatDate(epochToTimestamp(gloas.epoch, genesisTime))}${gloas.penciledIn ? ' (penciled in)' : ''}`}
+                  .{' '}
                   <a
                     href={ACDT_106_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
                   >
-                    Francesco D&apos;Amato at ACDT #106
-                  </a>
-                  , assuming full churn; none is an agreed target.
+                    Francesco D&apos;Amato
+                  </a>{' '}
+                  estimated the same dates at ACDT #106; none is an agreed target.
                 </p>
               }
             >
@@ -375,46 +330,23 @@ export function IndexPage(): JSX.Element {
                     accessor: row => (row.atPace === null ? 'Not at this pace' : formatDate(row.atPace)),
                     cellClassName: 'tabular-nums whitespace-nowrap text-foreground',
                   },
-                  ...(estimates
-                    ? [
-                        {
-                          header: 'Against ACDT #106',
-                          accessor: (row: (typeof model.targets)[number]) => {
-                            const check = model.schedule.find(c => c.label === row.label);
-                            if (!check) return '-';
-                            if (check.daysLate === null) return <span className="text-danger">Never</span>;
-                            return (
-                              <span className={check.daysLate > 0 ? 'text-danger' : 'text-success'}>
-                                {formatSpan(check.daysLate)} {check.daysLate > 0 ? 'late' : 'early'}
-                              </span>
-                            );
-                          },
-                          cellClassName: 'tabular-nums whitespace-nowrap',
-                        },
-                        {
-                          header: 'Pace to make it',
-                          accessor: (row: (typeof model.targets)[number]) => {
-                            const check = model.schedule.find(c => c.label === row.label);
-                            return check?.neededPerDay != null ? `${points(check.neededPerDay, 2)} a day` : '-';
-                          },
-                          cellClassName: 'tabular-nums whitespace-nowrap',
-                        },
-                      ]
-                    : []),
                   {
                     header: 'At full churn',
                     accessor: row => (row.atChurn === null ? 'Not within ten years' : formatDate(row.atChurn)),
                     cellClassName: 'tabular-nums whitespace-nowrap',
                   },
-                  ...(estimates
-                    ? [
-                        {
-                          header: 'ACDT #106 estimate',
-                          accessor: (row: (typeof model.targets)[number]) => estimates[row.label]?.label ?? '-',
-                          cellClassName: 'text-muted whitespace-nowrap',
-                        },
-                      ]
-                    : []),
+                  {
+                    header: 'Behind full churn',
+                    accessor: row =>
+                      row.daysBehind === null ? (
+                        <span className="text-danger">Never at this pace</span>
+                      ) : row.daysBehind < BEHIND_TOLERANCE_DAYS ? (
+                        <span className="text-success">Keeping up</span>
+                      ) : (
+                        <span className="text-danger">{formatSpan(row.daysBehind)}</span>
+                      ),
+                    cellClassName: 'tabular-nums whitespace-nowrap',
+                  },
                 ]}
               />
             </Card>

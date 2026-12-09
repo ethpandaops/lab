@@ -182,7 +182,7 @@ export function EntityProgressTable({
       <DataTable
         data={shown}
         columns={columns}
-        pageSize={10}
+        pageSize={100}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.entity}

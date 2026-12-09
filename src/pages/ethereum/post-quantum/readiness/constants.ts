@@ -27,15 +27,3 @@ export const readinessSearchSchema = z.object({
 export const PENCILED_IN_GLOAS: Record<string, number> = { mainnet: 505_600 };
 
 export const ACDT_106_URL = 'https://forkcast.org/calls/acdt/106/';
-
-/**
- * When Francesco D'Amato's estimate at ACDT #106 had each share of mainnet stake on 0x02, assuming full consolidation
- * churn and Glamsterdam at the end of January. Keyed by target label; `day` is the date the estimate's wording names.
- */
-export const ACDT_106_ESTIMATES: Record<string, Record<string, { label: string; day: string }>> = {
-  mainnet: {
-    '⅔': { label: 'Mid Feb 2027', day: '2027-02-15' },
-    '75%': { label: 'Mid Mar 2027', day: '2027-03-15' },
-    '90%': { label: 'End of Apr 2027', day: '2027-04-30' },
-  },
-};
