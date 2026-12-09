@@ -7,6 +7,10 @@ export function percentOf(part: number | undefined, whole: number | undefined): 
   return whole ? Number((((part ?? 0) / whole) * 100).toFixed(2)) : null;
 }
 
+/** Blocks whose transactions reported a gas split, the blocks every other figure of a row covers */
+export const splitBlocks = (row: FctExecutionGasDimensionDaily | undefined): number =>
+  (row?.block_count ?? 0) - (row?.no_split_block_count ?? 0);
+
 /** A target utilisation (1 being at the gas target) as a percent */
 export const utilisationPercent = (value: number | undefined): number | null =>
   value === undefined ? null : Number((value * 100).toFixed(1));

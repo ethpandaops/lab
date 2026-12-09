@@ -19,7 +19,7 @@ import { StateBuyersTable } from './components/StateBuyersTable';
 import { GAS_DIMENSION_TABLES, STATE_GROWTH_TARGET_GIB } from './constants';
 import { useGasDimensionDays } from './hooks/useGasDimensionDays';
 import { useStateBuyers } from './hooks/useStateBuyers';
-import { measuredGrowthGib, percentOf, pricedGrowthGib, utilisationPercent } from './utils/gas-dimensions';
+import { measuredGrowthGib, percentOf, pricedGrowthGib, splitBlocks, utilisationPercent } from './utils/gas-dimensions';
 
 /**
  * EIP-8037's two gas dimensions since Glamsterdam: execution and state gas against their targets, how often state
@@ -153,7 +153,7 @@ export function IndexPage(): JSX.Element {
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
               title="Blocks bound by state"
-              subtitle="Blocks whose state gas set their gas used, and blocks the split can't account for"
+              subtitle="Of blocks with a gas split: those whose state gas set their gas used, and those the split can't fully account for. No split is a share of all blocks"
               anchorId="state-bound"
               modalSize="full"
             >
@@ -162,19 +162,26 @@ export function IndexPage(): JSX.Element {
                   series={[
                     {
                       name: 'Bound by state',
-                      data: series(r => percentOf(r?.state_bottleneck_block_count, r?.block_count)),
+                      data: series(r => percentOf(r?.state_bottleneck_block_count, splitBlocks(r))),
                       color: state,
                       seriesType: 'bar',
                     },
                     {
                       name: 'Split incomplete',
-                      data: series(r => percentOf(r?.incomplete_split_block_count, r?.block_count)),
+                      data: series(r => percentOf(r?.incomplete_split_block_count, splitBlocks(r))),
                       color: themeColors.muted,
                       showSymbol: false,
                     },
                     {
+                      name: 'No split',
+                      data: series(r => percentOf(r?.no_split_block_count, r?.block_count)),
+                      color: themeColors.foreground,
+                      lineStyle: 'dotted',
+                      showSymbol: false,
+                    },
+                    {
                       name: 'Gas used mismatch',
-                      data: series(r => percentOf(r?.unreconciled_block_count, r?.block_count)),
+                      data: series(r => percentOf(r?.unreconciled_block_count, splitBlocks(r))),
                       color: themeColors.danger,
                       showSymbol: false,
                     },

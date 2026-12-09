@@ -89,7 +89,7 @@ export function IndexPage(): JSX.Element {
         <div className="flex flex-col gap-4">
           <PopoutCard
             title="Conflict-free transactions"
-            subtitle="Share of a block's transactions that write no key an earlier transaction wrote; reads aren't counted, so it's an upper bound"
+            subtitle="Share of a block's transactions that write no key an earlier transaction wrote, and the median when a sender's own nonce and balance writes are left out; reads aren't counted, so these are upper bounds"
             anchorId="conflict-free"
             modalSize="full"
           >
@@ -106,6 +106,13 @@ export function IndexPage(): JSX.Element {
                     name: 'Median',
                     data: series(r => sharePercent(r?.p50_independent_transaction_share)),
                     color: palette[1],
+                    showSymbol: false,
+                  },
+                  {
+                    name: 'Median across senders',
+                    data: series(r => sharePercent(r?.p50_cross_sender_independent_transaction_share)),
+                    color: palette[1],
+                    lineStyle: 'dotted',
                     showSymbol: false,
                   },
                   {

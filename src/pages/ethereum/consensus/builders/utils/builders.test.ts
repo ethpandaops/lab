@@ -23,14 +23,10 @@ const row = (overrides: Partial<FctBuilderPerformanceDaily>): FctBuilderPerforma
   ...overrides,
 });
 
-// The API quotes builder_index (see api-config), so rows carry it as a string at runtime
-const SELF = '18446744073709551615' as unknown as number;
-const index = (i: number): number => String(i) as unknown as number;
-
 const rows = [
-  row({ builder_index: index(12), blocks_won: 30, paid_count: 30, value: eth(1.8), paid_value: eth(1.8) }),
+  row({ builder_index: 12, blocks_won: 30, paid_count: 30, value: eth(1.8), paid_value: eth(1.8) }),
   row({
-    builder_index: index(0),
+    builder_index: 0,
     blocks_won: 10,
     withheld_count: 1,
     paid_count: 8,
@@ -41,10 +37,10 @@ const rows = [
     avg_settlement_delay_slots: 1,
     max_settlement_delay_slots: 1,
   }),
-  row({ builder_index: SELF, is_self_build: true, blocks_won: 20 }),
+  row({ builder_index: 0, is_self_build: true, blocks_won: 20 }),
   row({
     day_start_date: '2026-12-08',
-    builder_index: index(0),
+    builder_index: 0,
     blocks_won: 30,
     paid_count: 2,
     value: eth(0.1),
@@ -52,7 +48,7 @@ const rows = [
     avg_settlement_delay_slots: 4,
     max_settlement_delay_slots: 7,
   }),
-  row({ day_start_date: '2026-12-08', builder_index: index(5), blocks_won: 10, execution_payment: eth(0.25) }),
+  row({ day_start_date: '2026-12-08', builder_index: 5, blocks_won: 10, execution_payment: eth(0.25) }),
 ];
 
 describe('weiToEth', () => {
@@ -66,7 +62,7 @@ describe('weiToEth', () => {
 describe('builderLedger', () => {
   const ledger = builderLedger(rows);
 
-  it('sums a builder across days, most blocks first and self-builds last', () => {
+  it('sums a builder across days apart from the self-builds that share its index 0, self-builds last', () => {
     expect(ledger.map(r => [r.builderIndex, r.blocks])).toEqual([
       [0, 40],
       [12, 30],

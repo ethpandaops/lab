@@ -699,12 +699,6 @@ import type {
   FctContractDeploymentSizeDailyServiceListData,
   FctContractDeploymentSizeDailyServiceListErrors,
   FctContractDeploymentSizeDailyServiceListResponses,
-  FctContractStateCreationDailyServiceGetData,
-  FctContractStateCreationDailyServiceGetErrors,
-  FctContractStateCreationDailyServiceGetResponses,
-  FctContractStateCreationDailyServiceListData,
-  FctContractStateCreationDailyServiceListErrors,
-  FctContractStateCreationDailyServiceListResponses,
   FctContractStorageStateByAddressDailyServiceGetData,
   FctContractStorageStateByAddressDailyServiceGetErrors,
   FctContractStorageStateByAddressDailyServiceGetResponses,
@@ -1755,6 +1749,12 @@ import type {
   FctTransactionReplacementServiceListData,
   FctTransactionReplacementServiceListErrors,
   FctTransactionReplacementServiceListResponses,
+  FctTransactionStateGasByAddressDailyServiceGetData,
+  FctTransactionStateGasByAddressDailyServiceGetErrors,
+  FctTransactionStateGasByAddressDailyServiceGetResponses,
+  FctTransactionStateGasByAddressDailyServiceListData,
+  FctTransactionStateGasByAddressDailyServiceListErrors,
+  FctTransactionStateGasByAddressDailyServiceListResponses,
   FctValidatorBalanceDailyServiceGetData,
   FctValidatorBalanceDailyServiceGetErrors,
   FctValidatorBalanceDailyServiceGetResponses,
@@ -1929,12 +1929,12 @@ import type {
   IntBlockAccessListParallelismServiceListData,
   IntBlockAccessListParallelismServiceListErrors,
   IntBlockAccessListParallelismServiceListResponses,
-  IntBlockAccessListSpuriousReadServiceGetData,
-  IntBlockAccessListSpuriousReadServiceGetErrors,
-  IntBlockAccessListSpuriousReadServiceGetResponses,
-  IntBlockAccessListSpuriousReadServiceListData,
-  IntBlockAccessListSpuriousReadServiceListErrors,
-  IntBlockAccessListSpuriousReadServiceListResponses,
+  IntBlockAccessListReadCoverageServiceGetData,
+  IntBlockAccessListReadCoverageServiceGetErrors,
+  IntBlockAccessListReadCoverageServiceGetResponses,
+  IntBlockAccessListReadCoverageServiceListData,
+  IntBlockAccessListReadCoverageServiceListErrors,
+  IntBlockAccessListReadCoverageServiceListResponses,
   IntBlockBlobCountCanonicalServiceGetData,
   IntBlockBlobCountCanonicalServiceGetErrors,
   IntBlockBlobCountCanonicalServiceGetResponses,
@@ -2421,6 +2421,12 @@ import type {
   IntTransactionCallFrameServiceListData,
   IntTransactionCallFrameServiceListErrors,
   IntTransactionCallFrameServiceListResponses,
+  IntTransactionEthTransferServiceGetData,
+  IntTransactionEthTransferServiceGetErrors,
+  IntTransactionEthTransferServiceGetResponses,
+  IntTransactionEthTransferServiceListData,
+  IntTransactionEthTransferServiceListErrors,
+  IntTransactionEthTransferServiceListResponses,
   IntTransactionMempoolObservationHourlyServiceGetData,
   IntTransactionMempoolObservationHourlyServiceGetErrors,
   IntTransactionMempoolObservationHourlyServiceGetResponses,
@@ -2923,10 +2929,6 @@ import {
   zFctContractDeploymentSizeDailyServiceGetResponse,
   zFctContractDeploymentSizeDailyServiceListData,
   zFctContractDeploymentSizeDailyServiceListResponse,
-  zFctContractStateCreationDailyServiceGetData,
-  zFctContractStateCreationDailyServiceGetResponse,
-  zFctContractStateCreationDailyServiceListData,
-  zFctContractStateCreationDailyServiceListResponse,
   zFctContractStorageStateByAddressDailyServiceGetData,
   zFctContractStorageStateByAddressDailyServiceGetResponse,
   zFctContractStorageStateByAddressDailyServiceListData,
@@ -3627,6 +3629,10 @@ import {
   zFctTransactionReplacementServiceGetResponse,
   zFctTransactionReplacementServiceListData,
   zFctTransactionReplacementServiceListResponse,
+  zFctTransactionStateGasByAddressDailyServiceGetData,
+  zFctTransactionStateGasByAddressDailyServiceGetResponse,
+  zFctTransactionStateGasByAddressDailyServiceListData,
+  zFctTransactionStateGasByAddressDailyServiceListResponse,
   zFctValidatorBalanceDailyServiceGetData,
   zFctValidatorBalanceDailyServiceGetResponse,
   zFctValidatorBalanceDailyServiceListData,
@@ -3743,10 +3749,10 @@ import {
   zIntBlockAccessListParallelismServiceGetResponse,
   zIntBlockAccessListParallelismServiceListData,
   zIntBlockAccessListParallelismServiceListResponse,
-  zIntBlockAccessListSpuriousReadServiceGetData,
-  zIntBlockAccessListSpuriousReadServiceGetResponse,
-  zIntBlockAccessListSpuriousReadServiceListData,
-  zIntBlockAccessListSpuriousReadServiceListResponse,
+  zIntBlockAccessListReadCoverageServiceGetData,
+  zIntBlockAccessListReadCoverageServiceGetResponse,
+  zIntBlockAccessListReadCoverageServiceListData,
+  zIntBlockAccessListReadCoverageServiceListResponse,
   zIntBlockBlobCountCanonicalServiceGetData,
   zIntBlockBlobCountCanonicalServiceGetResponse,
   zIntBlockBlobCountCanonicalServiceListData,
@@ -4071,6 +4077,10 @@ import {
   zIntTransactionCallFrameServiceGetResponse,
   zIntTransactionCallFrameServiceListData,
   zIntTransactionCallFrameServiceListResponse,
+  zIntTransactionEthTransferServiceGetData,
+  zIntTransactionEthTransferServiceGetResponse,
+  zIntTransactionEthTransferServiceListData,
+  zIntTransactionEthTransferServiceListResponse,
   zIntTransactionMempoolObservationHourlyServiceGetData,
   zIntTransactionMempoolObservationHourlyServiceGetResponse,
   zIntTransactionMempoolObservationHourlyServiceListData,
@@ -8447,44 +8457,6 @@ export const fctContractDeploymentSizeDailyServiceGet = <ThrowOnError extends bo
     requestValidator: async data => await zFctContractDeploymentSizeDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctContractDeploymentSizeDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_contract_deployment_size_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Daily EIP-8037 state gas per recipient address
- */
-export const fctContractStateCreationDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctContractStateCreationDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctContractStateCreationDailyServiceListResponses,
-    FctContractStateCreationDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctContractStateCreationDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctContractStateCreationDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_contract_state_creation_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctContractStateCreationDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctContractStateCreationDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctContractStateCreationDailyServiceGetResponses,
-    FctContractStateCreationDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctContractStateCreationDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctContractStateCreationDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_contract_state_creation_daily/{day_start_date}',
     ...options,
   });
 
@@ -15176,6 +15148,44 @@ export const fctTransactionReplacementServiceGet = <ThrowOnError extends boolean
 /**
  * List records
  *
+ * Daily EIP-8037 state gas per recipient address
+ */
+export const fctTransactionStateGasByAddressDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctTransactionStateGasByAddressDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctTransactionStateGasByAddressDailyServiceListResponses,
+    FctTransactionStateGasByAddressDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionStateGasByAddressDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionStateGasByAddressDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_state_gas_by_address_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctTransactionStateGasByAddressDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctTransactionStateGasByAddressDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctTransactionStateGasByAddressDailyServiceGetResponses,
+    FctTransactionStateGasByAddressDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionStateGasByAddressDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionStateGasByAddressDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_state_gas_by_address_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Per-epoch validator balance and status
  */
 export const fctValidatorBalanceServiceList = <ThrowOnError extends boolean = false>(
@@ -16282,17 +16292,17 @@ export const intBlockAccessListParallelismServiceGet = <ThrowOnError extends boo
  *
  * Per-block EIP-7928 storage reads declared in the block access list against the slots the transactions touched
  */
-export const intBlockAccessListSpuriousReadServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<IntBlockAccessListSpuriousReadServiceListData, ThrowOnError>
+export const intBlockAccessListReadCoverageServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntBlockAccessListReadCoverageServiceListData, ThrowOnError>
 ) =>
   (options?.client ?? client).get<
-    IntBlockAccessListSpuriousReadServiceListResponses,
-    IntBlockAccessListSpuriousReadServiceListErrors,
+    IntBlockAccessListReadCoverageServiceListResponses,
+    IntBlockAccessListReadCoverageServiceListErrors,
     ThrowOnError
   >({
-    requestValidator: async data => await zIntBlockAccessListSpuriousReadServiceListData.parseAsync(data),
-    responseValidator: async data => await zIntBlockAccessListSpuriousReadServiceListResponse.parseAsync(data),
-    url: '/api/v1/int_block_access_list_spurious_read',
+    requestValidator: async data => await zIntBlockAccessListReadCoverageServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntBlockAccessListReadCoverageServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_block_access_list_read_coverage',
     ...options,
   });
 
@@ -16301,17 +16311,17 @@ export const intBlockAccessListSpuriousReadServiceList = <ThrowOnError extends b
  *
  * Retrieve a single record by primary key
  */
-export const intBlockAccessListSpuriousReadServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<IntBlockAccessListSpuriousReadServiceGetData, ThrowOnError>
+export const intBlockAccessListReadCoverageServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntBlockAccessListReadCoverageServiceGetData, ThrowOnError>
 ) =>
   (options.client ?? client).get<
-    IntBlockAccessListSpuriousReadServiceGetResponses,
-    IntBlockAccessListSpuriousReadServiceGetErrors,
+    IntBlockAccessListReadCoverageServiceGetResponses,
+    IntBlockAccessListReadCoverageServiceGetErrors,
     ThrowOnError
   >({
-    requestValidator: async data => await zIntBlockAccessListSpuriousReadServiceGetData.parseAsync(data),
-    responseValidator: async data => await zIntBlockAccessListSpuriousReadServiceGetResponse.parseAsync(data),
-    url: '/api/v1/int_block_access_list_spurious_read/{block_number}',
+    requestValidator: async data => await zIntBlockAccessListReadCoverageServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntBlockAccessListReadCoverageServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_block_access_list_read_coverage/{block_number}',
     ...options,
   });
 
@@ -17938,7 +17948,7 @@ export const intExecutionBlockSlotServiceGet = <ThrowOnError extends boolean = f
   >({
     requestValidator: async data => await zIntExecutionBlockSlotServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntExecutionBlockSlotServiceGetResponse.parseAsync(data),
-    url: '/api/v1/int_execution_block_slot/{block_number}',
+    url: '/api/v1/int_execution_block_slot/{slot}',
     ...options,
   });
 
@@ -19376,6 +19386,44 @@ export const intTransactionCallFrameOpcodeResourceGasServiceGet = <ThrowOnError 
     requestValidator: async data => await zIntTransactionCallFrameOpcodeResourceGasServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntTransactionCallFrameOpcodeResourceGasServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_transaction_call_frame_opcode_resource_gas/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * One row per EIP-7708 ETH Transfer log
+ */
+export const intTransactionEthTransferServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntTransactionEthTransferServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntTransactionEthTransferServiceListResponses,
+    IntTransactionEthTransferServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntTransactionEthTransferServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntTransactionEthTransferServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_transaction_eth_transfer',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by primary key
+ */
+export const intTransactionEthTransferServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntTransactionEthTransferServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntTransactionEthTransferServiceGetResponses,
+    IntTransactionEthTransferServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntTransactionEthTransferServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntTransactionEthTransferServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_transaction_eth_transfer/{block_number}',
     ...options,
   });
 

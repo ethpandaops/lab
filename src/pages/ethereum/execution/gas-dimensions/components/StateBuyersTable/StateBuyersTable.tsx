@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-import type { FctContractStateCreationDaily } from '@/api/types.gen';
+import type { FctTransactionStateGasByAddressDaily } from '@/api/types.gen';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
 import { RecipientCell } from '@/pages/ethereum/execution/components';
@@ -20,12 +20,12 @@ export function StateBuyersTable({
   isLoading,
 }: {
   day: string;
-  buyers: FctContractStateCreationDaily[];
+  buyers: FctTransactionStateGasByAddressDaily[];
   isLoading: boolean;
 }): JSX.Element {
   const { data: owners } = useContractOwners({ addresses: buyers.map(b => b.to_address ?? '') });
 
-  const columns: DataTableColumn<FctContractStateCreationDaily>[] = [
+  const columns: DataTableColumn<FctTransactionStateGasByAddressDaily>[] = [
     {
       id: 'recipient',
       header: 'Recipient',

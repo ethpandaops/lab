@@ -12,13 +12,12 @@ export const REFETCH_INTERVALS = {
 /**
  * Int64 fields that hold values past Number.MAX_SAFE_INTEGER. JSON.parse would round them (6292022559433348801
  * becomes 6292022559433349000), so they are quoted before parsing and reach callers as decimal strings, despite the
- * generated `number` type. Pass them back to the API as strings, e.g. with `peer_id_unique_key_in_values`. A rounded
- * self-build `builder_index` (2^64 - 1) also fails the response's uint64 check.
+ * generated `number` type. Pass them back to the API as strings, e.g. with `peer_id_unique_key_in_values`.
  */
-const LOSSLESS_INT64 = /"(peer_id_unique_key|builder_index)":(-?\d+)/g;
+const LOSSLESS_INT64 = /"(peer_id_unique_key)":(-?\d+)/g;
 
 /** Only these tables carry the fields above, so other responses skip the extra body read */
-const LOSSLESS_INT64_TABLES = /\/(int_custody_probe(_order_by_slot)?|fct_builder_performance_daily)(\/|\?|$)/;
+const LOSSLESS_INT64_TABLES = /\/int_custody_probe(_order_by_slot)?(\/|\?|$)/;
 
 /** fetch that keeps the Int64 fields above lossless */
 const losslessFetch: typeof fetch = async (input, init) => {

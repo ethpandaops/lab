@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { measuredGrowthGib, percentOf, pricedGrowthGib, utilisationPercent } from './gas-dimensions';
+import { measuredGrowthGib, percentOf, pricedGrowthGib, splitBlocks, utilisationPercent } from './gas-dimensions';
 
 const GIB = 2 ** 30;
 
@@ -10,6 +10,11 @@ describe('gas dimension helpers', () => {
     expect(percentOf(1, 0)).toBeNull();
     expect(utilisationPercent(0.884)).toBe(88.4);
     expect(utilisationPercent(undefined)).toBeNull();
+  });
+
+  it('counts only the blocks with a gas split', () => {
+    expect(splitBlocks({ block_count: 7_200, no_split_block_count: 7_100 })).toBe(100);
+    expect(splitBlocks(undefined)).toBe(0);
   });
 
   it('reads the annualised state bytes as GiB a year', () => {

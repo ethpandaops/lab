@@ -72,6 +72,28 @@ describe('SCORECARD_METRICS', () => {
     expect(metric('self-built').value(rows, span)).toBe(0.75);
   });
 
+  it('weights state gas by the blocks with a gas split, leaving the rest out', () => {
+    const rows = {
+      ...empty,
+      gasDimensions: [
+        {
+          day_start_date: '2026-10-07',
+          block_count: 7_200,
+          no_split_block_count: 7_100,
+          avg_state_target_utilisation: 0.5,
+        },
+        {
+          day_start_date: '2026-10-08',
+          block_count: 7_200,
+          no_split_block_count: 0,
+          avg_state_target_utilisation: 0.1,
+        },
+      ],
+    };
+    // (0.5 × 100 + 0.1 × 7,200) / 7,300, where weighting by every block would give 0.3
+    expect(metric('state-gas').value(rows, span)).toBeCloseTo(770 / 7_300);
+  });
+
   it('has no value for a span without rows', () => {
     expect(metric('missed').value(empty, span)).toBeNull();
   });

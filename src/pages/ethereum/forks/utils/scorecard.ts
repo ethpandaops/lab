@@ -97,6 +97,10 @@ export interface ScorecardMetric {
   format: (value: number) => string;
 }
 
+/** The gas dimension rows' averages cover only blocks with a gas split */
+const splitBlockCount = (row: FctExecutionGasDimensionDaily): number =>
+  (row.block_count ?? 0) - (row.no_split_block_count ?? 0);
+
 const percent = (value: number): string => `${(value * 100).toFixed(1)}%`;
 const fixed = (digits: number) => (value: number) => value.toFixed(digits);
 
@@ -198,12 +202,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
     label: 'State gas of target',
     source: 'gasDimensions',
     value: (rows, span) =>
-      ratio(
-        rows.gasDimensions,
-        span,
-        r => (r.avg_state_target_utilisation ?? 0) * (r.block_count ?? 0),
-        r => r.block_count
-      ),
+      ratio(rows.gasDimensions, span, r => (r.avg_state_target_utilisation ?? 0) * splitBlockCount(r), splitBlockCount),
     format: percent,
   },
   {

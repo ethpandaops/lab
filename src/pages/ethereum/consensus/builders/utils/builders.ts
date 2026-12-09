@@ -26,9 +26,9 @@ export interface BuilderLedgerRow {
   maxDelaySlots: number | null;
 }
 
-/** The API sends builder_index as a decimal string (see api-config), so it is read back as a number */
+/** Self-builds share builder index 0 with builder 0, so `is_self_build` tells them apart */
 const keyOf = (row: FctBuilderPerformanceDaily): number | null =>
-  row.is_self_build || row.builder_index === undefined ? null : Number(row.builder_index);
+  row.is_self_build ? null : (row.builder_index ?? null);
 
 /** Each builder's blocks, payloads and payments over the rows' days, the most blocks first, self-builds last */
 export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedgerRow[] {
