@@ -32,6 +32,7 @@ import {
   ExclamationTriangleIcon,
   ScaleIcon,
   Squares2X2Icon,
+  EyeSlashIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
@@ -203,6 +204,7 @@ function clientGroup(label: string, clients: readonly string[]): NavGroup {
 
 const ethereumPostQuantumPages: NavItem[] = [
   { name: 'Readiness', to: '/ethereum/post-quantum/readiness', icon: KeyIcon },
+  { name: 'Bunker Mode', to: '/ethereum/post-quantum/bunker-mode', icon: EyeSlashIcon },
 ];
 
 /** Who runs Ethereum: its nodes, the entities staking, the clients they run and the forks those clients ship */
