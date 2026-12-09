@@ -27,8 +27,11 @@ import {
   type BPOInfo,
 } from '@/utils/forks';
 import { epochToTimestamp } from '@/utils/beacon';
+import { currentUtcDate } from '@/utils/time';
+import { glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
+import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
 /**
@@ -221,6 +224,8 @@ function ForkDetailContent({
   }, [fork, nextFork, currentNetwork]);
 
   const isCurrentFork = fork.isActive && (!nextFork || currentEpoch < nextFork.epoch);
+  const activation = fork.name === 'gloas' ? glamsterdamActivation(currentNetwork) : null;
+  const glamsterdam = activation && activation.day < currentUtcDate() ? activation : null;
 
   return (
     <Container>
@@ -286,6 +291,8 @@ function ForkDetailContent({
         )}
 
         {!fork.isActive && <ForkReadiness fork={fork.name} />}
+
+        {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} />}
 
         <ForkLinksCard fork={fork} />
       </div>

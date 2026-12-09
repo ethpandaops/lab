@@ -1,0 +1,110 @@
+import type { JSX } from 'react';
+
+import { DataTable, type DataTableColumn } from '@/components/DataTable';
+import { Card } from '@/components/Layout/Card';
+import { builderName, type BuilderLedgerRow } from '@/pages/ethereum/consensus/builders/utils/builders';
+
+const DASH = <span className="text-muted">-</span>;
+
+const eth = (value: number): JSX.Element | string =>
+  value === 0 ? DASH : value.toLocaleString('en-US', { maximumFractionDigits: value < 10 ? 3 : 1 });
+
+const count = (value: number, danger = false): JSX.Element | string =>
+  value === 0 ? DASH : <span className={danger ? 'text-danger' : undefined}>{value.toLocaleString()}</span>;
+
+const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
+
+const columns: DataTableColumn<BuilderLedgerRow>[] = [
+  {
+    id: 'builder',
+    header: 'Builder',
+    accessorFn: row => builderName(row.builderIndex),
+    sortingFn: (a, b) => (a.original.builderIndex ?? Infinity) - (b.original.builderIndex ?? Infinity),
+    meta: { cellClassName: 'text-foreground whitespace-nowrap' },
+  },
+  {
+    id: 'blocks',
+    header: 'Blocks',
+    accessorKey: 'blocks',
+    cell: ({ row }) => row.original.blocks.toLocaleString(),
+    sortDescFirst: true,
+    meta: { cellClassName: 'text-foreground tabular-nums' },
+  },
+  {
+    id: 'share',
+    header: 'Share',
+    accessorKey: 'share',
+    cell: ({ row }) => `${(row.original.share * 100).toFixed(1)}%`,
+    sortDescFirst: true,
+    meta: numeric,
+  },
+  {
+    id: 'withheld',
+    header: 'Withheld',
+    accessorKey: 'withheld',
+    cell: ({ row }) => count(row.original.withheld, true),
+    sortDescFirst: true,
+    meta: numeric,
+  },
+  {
+    id: 'paid',
+    header: 'Paid (ETH)',
+    accessorKey: 'paidEth',
+    cell: ({ row }) => eth(row.original.paidEth),
+    sortDescFirst: true,
+    meta: numeric,
+  },
+  {
+    id: 'unpaid',
+    header: 'Unpaid bids',
+    accessorKey: 'unpaid',
+    cell: ({ row }) => count(row.original.unpaid, true),
+    sortDescFirst: true,
+    meta: numeric,
+  },
+  {
+    id: 'trusted',
+    header: 'Paid in payload (ETH)',
+    accessorKey: 'trustedEth',
+    cell: ({ row }) => eth(row.original.trustedEth),
+    sortDescFirst: true,
+    meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
+  },
+  {
+    id: 'delay',
+    header: 'Settled after (slots)',
+    accessorFn: row => row.avgDelaySlots ?? undefined,
+    sortUndefined: 'last',
+    cell: ({ row }) => (row.original.avgDelaySlots === null ? DASH : row.original.avgDelaySlots.toFixed(1)),
+    meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
+  },
+  {
+    id: 'longest',
+    header: 'Longest (slots)',
+    accessorFn: row => row.maxDelaySlots ?? undefined,
+    sortUndefined: 'last',
+    sortDescFirst: true,
+    cell: ({ row }) => (row.original.maxDelaySlots === null ? DASH : row.original.maxDelaySlots.toLocaleString()),
+    meta: { ...numeric, columnClassName: 'hidden lg:table-cell' },
+  },
+];
+
+/**
+ * Each builder's record over the range: blocks won, payloads withheld, bids the chain paid or left unpaid, payments
+ * promised inside the payload and how many slots payment took. Self-builds sit last.
+ */
+export function BuilderLedgerTable({ rows }: { rows: BuilderLedgerRow[] }): JSX.Element {
+  return (
+    <Card title="Builder ledger" allowContentOverflow>
+      <DataTable
+        data={rows}
+        columns={columns}
+        pageSize={25}
+        hideGlobalFilter
+        hideColumnVisibility
+        getRowId={row => builderName(row.builderIndex)}
+        emptyMessage="No blocks with a winning bid in this range"
+      />
+    </Card>
+  );
+}

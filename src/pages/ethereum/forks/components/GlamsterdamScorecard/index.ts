@@ -1,0 +1,1 @@
+export { GlamsterdamScorecard } from './GlamsterdamScorecard';

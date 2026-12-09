@@ -66,11 +66,14 @@ import { Route as EthereumForksForkRouteImport } from './routes/ethereum/forks/$
 import { Route as EthereumExecutionTimingsRouteImport } from './routes/ethereum/execution/timings'
 import { Route as EthereumExecutionStateGrowthRouteImport } from './routes/ethereum/execution/state-growth'
 import { Route as EthereumExecutionStateExpiryRouteImport } from './routes/ethereum/execution/state-expiry'
+import { Route as EthereumExecutionRepricingRouteImport } from './routes/ethereum/execution/repricing'
 import { Route as EthereumExecutionPerformanceRouteImport } from './routes/ethereum/execution/performance'
 import { Route as EthereumExecutionPayloadsRouteImport } from './routes/ethereum/execution/payloads'
+import { Route as EthereumExecutionParallelismRouteImport } from './routes/ethereum/execution/parallelism'
 import { Route as EthereumExecutionOverviewRouteImport } from './routes/ethereum/execution/overview'
 import { Route as EthereumExecutionLocallyBuiltBlocksRouteImport } from './routes/ethereum/execution/locally-built-blocks'
 import { Route as EthereumExecutionGasProfilerRouteImport } from './routes/ethereum/execution/gas-profiler'
+import { Route as EthereumExecutionGasDimensionsRouteImport } from './routes/ethereum/execution/gas-dimensions'
 import { Route as EthereumEpochsEpochRouteImport } from './routes/ethereum/epochs/$epoch'
 import { Route as EthereumEntitiesEntityRouteImport } from './routes/ethereum/entities/$entity'
 import { Route as EthereumDataAvailabilityProbesRouteImport } from './routes/ethereum/data-availability/probes'
@@ -78,6 +81,7 @@ import { Route as EthereumDataAvailabilityPartialColumnsRouteImport } from './ro
 import { Route as EthereumDataAvailabilityCustodyRouteImport } from './routes/ethereum/data-availability/custody'
 import { Route as EthereumContractsAddressRouteImport } from './routes/ethereum/contracts/$address'
 import { Route as EthereumConsensusOverviewRouteImport } from './routes/ethereum/consensus/overview'
+import { Route as EthereumConsensusBuildersRouteImport } from './routes/ethereum/consensus/builders'
 import { Route as EthereumClientsClientRouteImport } from './routes/ethereum/clients/$client'
 import { Route as BeaconSlotLiveRouteImport } from './routes/beacon/slot/live'
 import { Route as BeaconBlockProductionLiveRouteImport } from './routes/beacon/block-production/live'
@@ -399,6 +403,12 @@ const EthereumExecutionStateExpiryRoute =
     path: '/state-expiry',
     getParentRoute: () => EthereumExecutionRoute,
   } as any)
+const EthereumExecutionRepricingRoute =
+  EthereumExecutionRepricingRouteImport.update({
+    id: '/repricing',
+    path: '/repricing',
+    getParentRoute: () => EthereumExecutionRoute,
+  } as any)
 const EthereumExecutionPerformanceRoute =
   EthereumExecutionPerformanceRouteImport.update({
     id: '/performance',
@@ -409,6 +419,12 @@ const EthereumExecutionPayloadsRoute =
   EthereumExecutionPayloadsRouteImport.update({
     id: '/payloads',
     path: '/payloads',
+    getParentRoute: () => EthereumExecutionRoute,
+  } as any)
+const EthereumExecutionParallelismRoute =
+  EthereumExecutionParallelismRouteImport.update({
+    id: '/parallelism',
+    path: '/parallelism',
     getParentRoute: () => EthereumExecutionRoute,
   } as any)
 const EthereumExecutionOverviewRoute =
@@ -427,6 +443,12 @@ const EthereumExecutionGasProfilerRoute =
   EthereumExecutionGasProfilerRouteImport.update({
     id: '/gas-profiler',
     path: '/gas-profiler',
+    getParentRoute: () => EthereumExecutionRoute,
+  } as any)
+const EthereumExecutionGasDimensionsRoute =
+  EthereumExecutionGasDimensionsRouteImport.update({
+    id: '/gas-dimensions',
+    path: '/gas-dimensions',
     getParentRoute: () => EthereumExecutionRoute,
   } as any)
 const EthereumEpochsEpochRoute = EthereumEpochsEpochRouteImport.update({
@@ -467,6 +489,12 @@ const EthereumConsensusOverviewRoute =
   EthereumConsensusOverviewRouteImport.update({
     id: '/overview',
     path: '/overview',
+    getParentRoute: () => EthereumConsensusRoute,
+  } as any)
+const EthereumConsensusBuildersRoute =
+  EthereumConsensusBuildersRouteImport.update({
+    id: '/builders',
+    path: '/builders',
     getParentRoute: () => EthereumConsensusRoute,
   } as any)
 const EthereumClientsClientRoute = EthereumClientsClientRouteImport.update({
@@ -626,6 +654,7 @@ export interface FileRoutesByFullPath {
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
   '/ethereum/clients/$client': typeof EthereumClientsClientRouteWithChildren
+  '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/custody': typeof EthereumDataAvailabilityCustodyRouteWithChildren
@@ -633,11 +662,14 @@ export interface FileRoutesByFullPath {
   '/ethereum/data-availability/probes': typeof EthereumDataAvailabilityProbesRouteWithChildren
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
   '/ethereum/epochs/$epoch': typeof EthereumEpochsEpochRoute
+  '/ethereum/execution/gas-dimensions': typeof EthereumExecutionGasDimensionsRoute
   '/ethereum/execution/gas-profiler': typeof EthereumExecutionGasProfilerRouteWithChildren
   '/ethereum/execution/locally-built-blocks': typeof EthereumExecutionLocallyBuiltBlocksRoute
   '/ethereum/execution/overview': typeof EthereumExecutionOverviewRoute
+  '/ethereum/execution/parallelism': typeof EthereumExecutionParallelismRoute
   '/ethereum/execution/payloads': typeof EthereumExecutionPayloadsRouteWithChildren
   '/ethereum/execution/performance': typeof EthereumExecutionPerformanceRoute
+  '/ethereum/execution/repricing': typeof EthereumExecutionRepricingRoute
   '/ethereum/execution/state-expiry': typeof EthereumExecutionStateExpiryRoute
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/execution/timings': typeof EthereumExecutionTimingsRouteWithChildren
@@ -701,14 +733,18 @@ export interface FileRoutesByTo {
   '/xatu': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/partial-columns': typeof EthereumDataAvailabilityPartialColumnsRoute
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
   '/ethereum/epochs/$epoch': typeof EthereumEpochsEpochRoute
+  '/ethereum/execution/gas-dimensions': typeof EthereumExecutionGasDimensionsRoute
   '/ethereum/execution/locally-built-blocks': typeof EthereumExecutionLocallyBuiltBlocksRoute
   '/ethereum/execution/overview': typeof EthereumExecutionOverviewRoute
+  '/ethereum/execution/parallelism': typeof EthereumExecutionParallelismRoute
   '/ethereum/execution/performance': typeof EthereumExecutionPerformanceRoute
+  '/ethereum/execution/repricing': typeof EthereumExecutionRepricingRoute
   '/ethereum/execution/state-expiry': typeof EthereumExecutionStateExpiryRoute
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
@@ -786,6 +822,7 @@ export interface FileRoutesById {
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
   '/ethereum/clients/$client': typeof EthereumClientsClientRouteWithChildren
+  '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/custody': typeof EthereumDataAvailabilityCustodyRouteWithChildren
@@ -793,11 +830,14 @@ export interface FileRoutesById {
   '/ethereum/data-availability/probes': typeof EthereumDataAvailabilityProbesRouteWithChildren
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
   '/ethereum/epochs/$epoch': typeof EthereumEpochsEpochRoute
+  '/ethereum/execution/gas-dimensions': typeof EthereumExecutionGasDimensionsRoute
   '/ethereum/execution/gas-profiler': typeof EthereumExecutionGasProfilerRouteWithChildren
   '/ethereum/execution/locally-built-blocks': typeof EthereumExecutionLocallyBuiltBlocksRoute
   '/ethereum/execution/overview': typeof EthereumExecutionOverviewRoute
+  '/ethereum/execution/parallelism': typeof EthereumExecutionParallelismRoute
   '/ethereum/execution/payloads': typeof EthereumExecutionPayloadsRouteWithChildren
   '/ethereum/execution/performance': typeof EthereumExecutionPerformanceRoute
+  '/ethereum/execution/repricing': typeof EthereumExecutionRepricingRoute
   '/ethereum/execution/state-expiry': typeof EthereumExecutionStateExpiryRoute
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/execution/timings': typeof EthereumExecutionTimingsRouteWithChildren
@@ -880,6 +920,7 @@ export interface FileRouteTypes {
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
     | '/ethereum/clients/$client'
+    | '/ethereum/consensus/builders'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/custody'
@@ -887,11 +928,14 @@ export interface FileRouteTypes {
     | '/ethereum/data-availability/probes'
     | '/ethereum/entities/$entity'
     | '/ethereum/epochs/$epoch'
+    | '/ethereum/execution/gas-dimensions'
     | '/ethereum/execution/gas-profiler'
     | '/ethereum/execution/locally-built-blocks'
     | '/ethereum/execution/overview'
+    | '/ethereum/execution/parallelism'
     | '/ethereum/execution/payloads'
     | '/ethereum/execution/performance'
+    | '/ethereum/execution/repricing'
     | '/ethereum/execution/state-expiry'
     | '/ethereum/execution/state-growth'
     | '/ethereum/execution/timings'
@@ -955,14 +999,18 @@ export interface FileRouteTypes {
     | '/xatu'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/consensus/builders'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/partial-columns'
     | '/ethereum/entities/$entity'
     | '/ethereum/epochs/$epoch'
+    | '/ethereum/execution/gas-dimensions'
     | '/ethereum/execution/locally-built-blocks'
     | '/ethereum/execution/overview'
+    | '/ethereum/execution/parallelism'
     | '/ethereum/execution/performance'
+    | '/ethereum/execution/repricing'
     | '/ethereum/execution/state-expiry'
     | '/ethereum/execution/state-growth'
     | '/ethereum/forks/$fork'
@@ -1039,6 +1087,7 @@ export interface FileRouteTypes {
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
     | '/ethereum/clients/$client'
+    | '/ethereum/consensus/builders'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/custody'
@@ -1046,11 +1095,14 @@ export interface FileRouteTypes {
     | '/ethereum/data-availability/probes'
     | '/ethereum/entities/$entity'
     | '/ethereum/epochs/$epoch'
+    | '/ethereum/execution/gas-dimensions'
     | '/ethereum/execution/gas-profiler'
     | '/ethereum/execution/locally-built-blocks'
     | '/ethereum/execution/overview'
+    | '/ethereum/execution/parallelism'
     | '/ethereum/execution/payloads'
     | '/ethereum/execution/performance'
+    | '/ethereum/execution/repricing'
     | '/ethereum/execution/state-expiry'
     | '/ethereum/execution/state-growth'
     | '/ethereum/execution/timings'
@@ -1512,6 +1564,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumExecutionStateExpiryRouteImport
       parentRoute: typeof EthereumExecutionRoute
     }
+    '/ethereum/execution/repricing': {
+      id: '/ethereum/execution/repricing'
+      path: '/repricing'
+      fullPath: '/ethereum/execution/repricing'
+      preLoaderRoute: typeof EthereumExecutionRepricingRouteImport
+      parentRoute: typeof EthereumExecutionRoute
+    }
     '/ethereum/execution/performance': {
       id: '/ethereum/execution/performance'
       path: '/performance'
@@ -1524,6 +1583,13 @@ declare module '@tanstack/react-router' {
       path: '/payloads'
       fullPath: '/ethereum/execution/payloads'
       preLoaderRoute: typeof EthereumExecutionPayloadsRouteImport
+      parentRoute: typeof EthereumExecutionRoute
+    }
+    '/ethereum/execution/parallelism': {
+      id: '/ethereum/execution/parallelism'
+      path: '/parallelism'
+      fullPath: '/ethereum/execution/parallelism'
+      preLoaderRoute: typeof EthereumExecutionParallelismRouteImport
       parentRoute: typeof EthereumExecutionRoute
     }
     '/ethereum/execution/overview': {
@@ -1545,6 +1611,13 @@ declare module '@tanstack/react-router' {
       path: '/gas-profiler'
       fullPath: '/ethereum/execution/gas-profiler'
       preLoaderRoute: typeof EthereumExecutionGasProfilerRouteImport
+      parentRoute: typeof EthereumExecutionRoute
+    }
+    '/ethereum/execution/gas-dimensions': {
+      id: '/ethereum/execution/gas-dimensions'
+      path: '/gas-dimensions'
+      fullPath: '/ethereum/execution/gas-dimensions'
+      preLoaderRoute: typeof EthereumExecutionGasDimensionsRouteImport
       parentRoute: typeof EthereumExecutionRoute
     }
     '/ethereum/epochs/$epoch': {
@@ -1594,6 +1667,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/ethereum/consensus/overview'
       preLoaderRoute: typeof EthereumConsensusOverviewRouteImport
+      parentRoute: typeof EthereumConsensusRoute
+    }
+    '/ethereum/consensus/builders': {
+      id: '/ethereum/consensus/builders'
+      path: '/builders'
+      fullPath: '/ethereum/consensus/builders'
+      preLoaderRoute: typeof EthereumConsensusBuildersRouteImport
       parentRoute: typeof EthereumConsensusRoute
     }
     '/ethereum/clients/$client': {
@@ -1776,11 +1856,13 @@ const EthereumClientsRouteWithChildren = EthereumClientsRoute._addFileChildren(
 )
 
 interface EthereumConsensusRouteChildren {
+  EthereumConsensusBuildersRoute: typeof EthereumConsensusBuildersRoute
   EthereumConsensusOverviewRoute: typeof EthereumConsensusOverviewRoute
   EthereumConsensusIndexRoute: typeof EthereumConsensusIndexRoute
 }
 
 const EthereumConsensusRouteChildren: EthereumConsensusRouteChildren = {
+  EthereumConsensusBuildersRoute: EthereumConsensusBuildersRoute,
   EthereumConsensusOverviewRoute: EthereumConsensusOverviewRoute,
   EthereumConsensusIndexRoute: EthereumConsensusIndexRoute,
 }
@@ -1937,11 +2019,14 @@ const EthereumExecutionTimingsRouteWithChildren =
   )
 
 interface EthereumExecutionRouteChildren {
+  EthereumExecutionGasDimensionsRoute: typeof EthereumExecutionGasDimensionsRoute
   EthereumExecutionGasProfilerRoute: typeof EthereumExecutionGasProfilerRouteWithChildren
   EthereumExecutionLocallyBuiltBlocksRoute: typeof EthereumExecutionLocallyBuiltBlocksRoute
   EthereumExecutionOverviewRoute: typeof EthereumExecutionOverviewRoute
+  EthereumExecutionParallelismRoute: typeof EthereumExecutionParallelismRoute
   EthereumExecutionPayloadsRoute: typeof EthereumExecutionPayloadsRouteWithChildren
   EthereumExecutionPerformanceRoute: typeof EthereumExecutionPerformanceRoute
+  EthereumExecutionRepricingRoute: typeof EthereumExecutionRepricingRoute
   EthereumExecutionStateExpiryRoute: typeof EthereumExecutionStateExpiryRoute
   EthereumExecutionStateGrowthRoute: typeof EthereumExecutionStateGrowthRoute
   EthereumExecutionTimingsRoute: typeof EthereumExecutionTimingsRouteWithChildren
@@ -1949,13 +2034,16 @@ interface EthereumExecutionRouteChildren {
 }
 
 const EthereumExecutionRouteChildren: EthereumExecutionRouteChildren = {
+  EthereumExecutionGasDimensionsRoute: EthereumExecutionGasDimensionsRoute,
   EthereumExecutionGasProfilerRoute:
     EthereumExecutionGasProfilerRouteWithChildren,
   EthereumExecutionLocallyBuiltBlocksRoute:
     EthereumExecutionLocallyBuiltBlocksRoute,
   EthereumExecutionOverviewRoute: EthereumExecutionOverviewRoute,
+  EthereumExecutionParallelismRoute: EthereumExecutionParallelismRoute,
   EthereumExecutionPayloadsRoute: EthereumExecutionPayloadsRouteWithChildren,
   EthereumExecutionPerformanceRoute: EthereumExecutionPerformanceRoute,
+  EthereumExecutionRepricingRoute: EthereumExecutionRepricingRoute,
   EthereumExecutionStateExpiryRoute: EthereumExecutionStateExpiryRoute,
   EthereumExecutionStateGrowthRoute: EthereumExecutionStateGrowthRoute,
   EthereumExecutionTimingsRoute: EthereumExecutionTimingsRouteWithChildren,

@@ -1,0 +1,1 @@
+export { FailingRecipientsTable } from './FailingRecipientsTable';

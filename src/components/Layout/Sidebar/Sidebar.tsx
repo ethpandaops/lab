@@ -28,6 +28,10 @@ import {
   PuzzlePieceIcon,
   ServerIcon,
   KeyIcon,
+  BuildingOffice2Icon,
+  ExclamationTriangleIcon,
+  ScaleIcon,
+  Squares2X2Icon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
@@ -219,6 +223,7 @@ const ethereumConsensusPages: NavItem[] = [
   { name: 'Live', to: '/ethereum/live', icon: PlayCircleIcon },
   { name: 'Epochs', to: '/ethereum/epochs', icon: ClockIcon },
   { name: 'Slots', to: '/ethereum/slots', icon: Square3Stack3DIcon },
+  { name: 'Builders', to: '/ethereum/consensus/builders', icon: BuildingOffice2Icon },
   {
     name: 'Validators',
     to: '/ethereum/validators',
@@ -250,6 +255,9 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'Payloads', to: '/ethereum/execution/payloads', icon: CubeIcon },
   { name: 'Local Blocks', to: '/ethereum/execution/locally-built-blocks', icon: CubeTransparentIcon },
   { name: 'Gas Profiler', to: '/ethereum/execution/gas-profiler', icon: FireIcon },
+  { name: 'Repricing Watch', to: '/ethereum/execution/repricing', icon: ExclamationTriangleIcon },
+  { name: 'Gas Dimensions', to: '/ethereum/execution/gas-dimensions', icon: ScaleIcon },
+  { name: 'Parallelism', to: '/ethereum/execution/parallelism', icon: Squares2X2Icon },
   { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: ServerStackIcon },
   { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
 ];

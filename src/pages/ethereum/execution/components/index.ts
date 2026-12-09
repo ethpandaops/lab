@@ -1,0 +1,1 @@
+export { RecipientCell } from './RecipientCell';
