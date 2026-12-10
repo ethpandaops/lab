@@ -25,7 +25,7 @@ export function useRecipientRows(span: DaySpan | null): {
         {
           query: {
             day_start_date_in_values: span ? spanDays(span).join(',') : undefined,
-            order_by: 'day_start_date',
+            order_by: 'day_start_date, to_address',
             page_size: 10_000,
           },
         },
