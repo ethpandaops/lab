@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { createBandSeries, createStatisticSeries, dateCategoryTicks, timeAxisTicks } from './MultiLine.utils';
+import {
+  createBandSeries,
+  createForkMarkLines,
+  createStatisticSeries,
+  dateCategoryTicks,
+  timeAxisTicks,
+} from './MultiLine.utils';
+import type { ForkInfo } from '@/utils/forks';
 
 describe('createBandSeries', () => {
   const lowerValues = [10, 20, 30];
@@ -288,5 +295,26 @@ describe('timeAxisTicks', () => {
 
   it('has no ticks for an empty window', () => {
     expect(timeAxisTicks(100, 100, 1200)).toEqual([]);
+  });
+});
+
+describe('createForkMarkLines', () => {
+  it("marks a fork on its UTC day on daily labels and on the viewer's date on hourly labels", () => {
+    // Hoodi's Gloas at 19:12 UTC on Dec 15 is already Dec 16 in Brisbane
+    const realTz = process.env.TZ;
+    process.env.TZ = 'Australia/Brisbane';
+    try {
+      const mark = (isDaily?: boolean): (string | number)[] =>
+        createForkMarkLines({
+          forks: [{ name: 'gloas', epoch: 143616, displayName: 'Gloas' } as ForkInfo],
+          labels: ["Dec 14 '26", "Dec 15 '26", "Dec 16 '26"],
+          genesisTime: 1742213400,
+          isDaily,
+        }).map(m => m.xValue);
+      expect(mark()).toEqual(["Dec 15 '26"]);
+      expect(mark(false)).toEqual(["Dec 16 '26"]);
+    } finally {
+      process.env.TZ = realTz;
+    }
   });
 });

@@ -223,3 +223,10 @@ export function completeUtcDays(days: number, nowMs: number = Date.now()): strin
   const end = completeBucketEnd('day', nowMs);
   return Array.from({ length: Math.max(0, days) }, (_, i) => toUtcDate(end - (days - i) * DAY_SECONDS));
 }
+
+/** "Jan 15 '24", the UTC day label format the core charts tick on */
+export function formatDayLabel(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  const month = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+  return `${month} ${d.getUTCDate()} '${String(d.getUTCFullYear()).slice(-2)}`;
+}

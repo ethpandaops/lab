@@ -1,0 +1,1 @@
+export { GlamsterdamNotice } from './GlamsterdamNotice';

@@ -6,10 +6,14 @@ import { client } from '../client.gen';
 import {
   adminCbtIncrementalServiceGet,
   adminCbtIncrementalServiceList,
+  dimAddressIrregularBalanceServiceGet,
+  dimAddressIrregularBalanceServiceList,
   dimAsnServiceGet,
   dimAsnServiceList,
   dimBlockBlobSubmitterServiceGet,
   dimBlockBlobSubmitterServiceList,
+  dimBuilderServiceGet,
+  dimBuilderServiceList,
   dimClientCommitServiceGet,
   dimClientCommitServiceList,
   dimClientReleaseServiceGet,
@@ -34,6 +38,18 @@ import {
   dimValidatorStatusServiceList,
   dimXatuNodeServiceGet,
   dimXatuNodeServiceList,
+  fctAccountDelegationByDelegateDailyServiceGet,
+  fctAccountDelegationByDelegateDailyServiceList,
+  fctAddressCallByCallerDailyServiceGet,
+  fctAddressCallByCallerDailyServiceList,
+  fctAddressCallDailyServiceGet,
+  fctAddressCallDailyServiceList,
+  fctAddressEthBalanceByKeyExposureDailyServiceGet,
+  fctAddressEthBalanceByKeyExposureDailyServiceList,
+  fctAddressEthBalanceDailyServiceGet,
+  fctAddressEthBalanceDailyServiceList,
+  fctAddressKeyExposureTransitionDailyServiceGet,
+  fctAddressKeyExposureTransitionDailyServiceList,
   fctAttestationCorrectnessByValidatorCanonicalServiceGet,
   fctAttestationCorrectnessByValidatorCanonicalServiceList,
   fctAttestationCorrectnessByValidatorHeadServiceGet,
@@ -102,6 +118,12 @@ import {
   fctBlobCountDailyServiceList,
   fctBlobCountHourlyServiceGet,
   fctBlobCountHourlyServiceList,
+  fctBlobFeeBySubmitterDailyServiceGet,
+  fctBlobFeeBySubmitterDailyServiceList,
+  fctBlobFeeDailyServiceGet,
+  fctBlobFeeDailyServiceList,
+  fctBlockAccessListDailyServiceGet,
+  fctBlockAccessListDailyServiceList,
   fctBlockBlobCountHeadServiceGet,
   fctBlockBlobCountHeadServiceList,
   fctBlockBlobCountServiceGet,
@@ -186,6 +208,8 @@ import {
   fctBlockPayloadPtcVoteServiceList,
   fctBlockPayloadServiceGet,
   fctBlockPayloadServiceList,
+  fctBlockPayloadSettlementServiceGet,
+  fctBlockPayloadSettlementServiceList,
   fctBlockPayloadStatusDailyServiceGet,
   fctBlockPayloadStatusDailyServiceList,
   fctBlockPayloadStatusHourlyServiceGet,
@@ -220,6 +244,14 @@ import {
   fctBlockProposerServiceList,
   fctBlockServiceGet,
   fctBlockServiceList,
+  fctBuilderPerformanceDailyServiceGet,
+  fctBuilderPerformanceDailyServiceList,
+  fctBuilderRegistryDailyServiceGet,
+  fctBuilderRegistryDailyServiceList,
+  fctChainlinkPriceDailyServiceGet,
+  fctChainlinkPriceDailyServiceList,
+  fctContractDeploymentSizeDailyServiceGet,
+  fctContractDeploymentSizeDailyServiceList,
   fctContractStorageStateByAddressDailyServiceGet,
   fctContractStorageStateByAddressDailyServiceList,
   fctContractStorageStateByAddressHourlyServiceGet,
@@ -334,6 +366,14 @@ import {
   fctEngineNewPayloadWinrateHourlyServiceList,
   fctEpochSummaryCanonicalServiceGet,
   fctEpochSummaryCanonicalServiceList,
+  fctEthTransferDailyServiceGet,
+  fctEthTransferDailyServiceList,
+  fctExecutionBlockSizeDailyServiceGet,
+  fctExecutionBlockSizeDailyServiceList,
+  fctExecutionGasDimensionDailyServiceGet,
+  fctExecutionGasDimensionDailyServiceList,
+  fctExecutionGasDimensionHourlyServiceGet,
+  fctExecutionGasDimensionHourlyServiceList,
   fctExecutionGasLimitDailyServiceGet,
   fctExecutionGasLimitDailyServiceList,
   fctExecutionGasLimitHourlyServiceGet,
@@ -540,8 +580,12 @@ import {
   fctSyncCommitteeRewardByValidatorWeeklyServiceList,
   fctTokenContractStorageStateByBlockDailyServiceGet,
   fctTokenContractStorageStateByBlockDailyServiceList,
+  fctTransactionAccessListDailyServiceGet,
+  fctTransactionAccessListDailyServiceList,
   fctTransactionBlobAnnouncementByElClientHourlyServiceGet,
   fctTransactionBlobAnnouncementByElClientHourlyServiceList,
+  fctTransactionFailureDailyServiceGet,
+  fctTransactionFailureDailyServiceList,
   fctTransactionInclusionDailyServiceGet,
   fctTransactionInclusionDailyServiceList,
   fctTransactionInclusionHourlyServiceGet,
@@ -556,8 +600,12 @@ import {
   fctTransactionMempoolOutcomeHourlyServiceList,
   fctTransactionMempoolRemovalHourlyServiceGet,
   fctTransactionMempoolRemovalHourlyServiceList,
+  fctTransactionOutOfGasByAddressDailyServiceGet,
+  fctTransactionOutOfGasByAddressDailyServiceList,
   fctTransactionReplacementServiceGet,
   fctTransactionReplacementServiceList,
+  fctTransactionStateGasByAddressDailyServiceGet,
+  fctTransactionStateGasByAddressDailyServiceList,
   fctValidatorBalanceDailyServiceGet,
   fctValidatorBalanceDailyServiceList,
   fctValidatorBalanceHourlyServiceGet,
@@ -598,6 +646,20 @@ import {
   fctValidatorStakeByEntityDailyServiceList,
   fctValidatorStakeByEntityGroupDailyServiceGet,
   fctValidatorStakeByEntityGroupDailyServiceList,
+  intAccountDelegationServiceGet,
+  intAccountDelegationServiceList,
+  intAddressEthBalanceDailyServiceGet,
+  intAddressEthBalanceDailyServiceList,
+  intAddressEthBalanceLastDiffServiceGet,
+  intAddressEthBalanceLastDiffServiceList,
+  intAddressEthBalanceSeedServiceGet,
+  intAddressEthBalanceSeedServiceList,
+  intAddressEthRewardByBlockServiceGet,
+  intAddressEthRewardByBlockServiceList,
+  intAddressEthWithdrawalBySlotServiceGet,
+  intAddressEthWithdrawalBySlotServiceList,
+  intAddressFirstSignedServiceGet,
+  intAddressFirstSignedServiceList,
   intAttestationAttestedCanonicalServiceGet,
   intAttestationAttestedCanonicalServiceList,
   intAttestationAttestedHeadServiceGet,
@@ -612,6 +674,10 @@ import {
   intBeaconCommitteeHeadServiceList,
   intBeaconCommitteeServiceGet,
   intBeaconCommitteeServiceList,
+  intBlockAccessListParallelismServiceGet,
+  intBlockAccessListParallelismServiceList,
+  intBlockAccessListReadCoverageServiceGet,
+  intBlockAccessListReadCoverageServiceList,
   intBlockBlobCountCanonicalServiceGet,
   intBlockBlobCountCanonicalServiceList,
   intBlockCallTypeGasServiceGet,
@@ -620,6 +686,8 @@ import {
   intBlockCanonicalServiceList,
   intBlockContractGasServiceGet,
   intBlockContractGasServiceList,
+  intBlockGasDimensionServiceGet,
+  intBlockGasDimensionServiceList,
   intBlockGraffitiReleaseServiceGet,
   intBlockGraffitiReleaseServiceList,
   intBlockMevCanonicalServiceGet,
@@ -630,6 +698,8 @@ import {
   intBlockOpcodeResourceGasServiceList,
   intBlockPayloadPtcVoteCanonicalServiceGet,
   intBlockPayloadPtcVoteCanonicalServiceList,
+  intBlockPrecompileCallServiceGet,
+  intBlockPrecompileCallServiceList,
   intBlockProposerCanonicalServiceGet,
   intBlockProposerCanonicalServiceList,
   intBlockReceiptSizeServiceGet,
@@ -640,6 +710,10 @@ import {
   intBlockTransactionContractGasServiceList,
   intBlockTransactionSummaryServiceGet,
   intBlockTransactionSummaryServiceList,
+  intChainlinkAnswerServiceGet,
+  intChainlinkAnswerServiceList,
+  intChainlinkFeedAggregatorServiceGet,
+  intChainlinkFeedAggregatorServiceList,
   intContractCreationServiceGet,
   intContractCreationServiceList,
   intContractSelfdestructServiceGet,
@@ -694,6 +768,8 @@ import {
   intEngineNewPayloadServiceList,
   intExecutionBlockByDateServiceGet,
   intExecutionBlockByDateServiceList,
+  intExecutionBlockSlotServiceGet,
+  intExecutionBlockSlotServiceList,
   intExecutionStateSizeByBlockServiceGet,
   intExecutionStateSizeByBlockServiceList,
   intPeerDailyOrderByPeerIdServiceGet,
@@ -758,14 +834,20 @@ import {
   intStorageSlotStateWithExpiryServiceList,
   intTokenContractStorageStateByBlockServiceGet,
   intTokenContractStorageStateByBlockServiceList,
+  intTransactionAuthorizationServiceGet,
+  intTransactionAuthorizationServiceList,
   intTransactionBlobAnnouncementHourlyServiceGet,
   intTransactionBlobAnnouncementHourlyServiceList,
+  intTransactionBlobFeeServiceGet,
+  intTransactionBlobFeeServiceList,
   intTransactionCallFrameOpcodeGasServiceGet,
   intTransactionCallFrameOpcodeGasServiceList,
   intTransactionCallFrameOpcodeResourceGasServiceGet,
   intTransactionCallFrameOpcodeResourceGasServiceList,
   intTransactionCallFrameServiceGet,
   intTransactionCallFrameServiceList,
+  intTransactionEthTransferServiceGet,
+  intTransactionEthTransferServiceList,
   intTransactionMempoolObservationHourlyServiceGet,
   intTransactionMempoolObservationHourlyServiceList,
   intTransactionMempoolRemovalHourlyServiceGet,
@@ -787,6 +869,12 @@ import type {
   AdminCbtIncrementalServiceListData,
   AdminCbtIncrementalServiceListError,
   AdminCbtIncrementalServiceListResponse,
+  DimAddressIrregularBalanceServiceGetData,
+  DimAddressIrregularBalanceServiceGetError,
+  DimAddressIrregularBalanceServiceGetResponse,
+  DimAddressIrregularBalanceServiceListData,
+  DimAddressIrregularBalanceServiceListError,
+  DimAddressIrregularBalanceServiceListResponse,
   DimAsnServiceGetData,
   DimAsnServiceGetError,
   DimAsnServiceGetResponse,
@@ -799,6 +887,12 @@ import type {
   DimBlockBlobSubmitterServiceListData,
   DimBlockBlobSubmitterServiceListError,
   DimBlockBlobSubmitterServiceListResponse,
+  DimBuilderServiceGetData,
+  DimBuilderServiceGetError,
+  DimBuilderServiceGetResponse,
+  DimBuilderServiceListData,
+  DimBuilderServiceListError,
+  DimBuilderServiceListResponse,
   DimClientCommitServiceGetData,
   DimClientCommitServiceGetError,
   DimClientCommitServiceGetResponse,
@@ -871,6 +965,42 @@ import type {
   DimXatuNodeServiceListData,
   DimXatuNodeServiceListError,
   DimXatuNodeServiceListResponse,
+  FctAccountDelegationByDelegateDailyServiceGetData,
+  FctAccountDelegationByDelegateDailyServiceGetError,
+  FctAccountDelegationByDelegateDailyServiceGetResponse,
+  FctAccountDelegationByDelegateDailyServiceListData,
+  FctAccountDelegationByDelegateDailyServiceListError,
+  FctAccountDelegationByDelegateDailyServiceListResponse,
+  FctAddressCallByCallerDailyServiceGetData,
+  FctAddressCallByCallerDailyServiceGetError,
+  FctAddressCallByCallerDailyServiceGetResponse,
+  FctAddressCallByCallerDailyServiceListData,
+  FctAddressCallByCallerDailyServiceListError,
+  FctAddressCallByCallerDailyServiceListResponse,
+  FctAddressCallDailyServiceGetData,
+  FctAddressCallDailyServiceGetError,
+  FctAddressCallDailyServiceGetResponse,
+  FctAddressCallDailyServiceListData,
+  FctAddressCallDailyServiceListError,
+  FctAddressCallDailyServiceListResponse,
+  FctAddressEthBalanceByKeyExposureDailyServiceGetData,
+  FctAddressEthBalanceByKeyExposureDailyServiceGetError,
+  FctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
+  FctAddressEthBalanceByKeyExposureDailyServiceListData,
+  FctAddressEthBalanceByKeyExposureDailyServiceListError,
+  FctAddressEthBalanceByKeyExposureDailyServiceListResponse,
+  FctAddressEthBalanceDailyServiceGetData,
+  FctAddressEthBalanceDailyServiceGetError,
+  FctAddressEthBalanceDailyServiceGetResponse,
+  FctAddressEthBalanceDailyServiceListData,
+  FctAddressEthBalanceDailyServiceListError,
+  FctAddressEthBalanceDailyServiceListResponse,
+  FctAddressKeyExposureTransitionDailyServiceGetData,
+  FctAddressKeyExposureTransitionDailyServiceGetError,
+  FctAddressKeyExposureTransitionDailyServiceGetResponse,
+  FctAddressKeyExposureTransitionDailyServiceListData,
+  FctAddressKeyExposureTransitionDailyServiceListError,
+  FctAddressKeyExposureTransitionDailyServiceListResponse,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetError,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
@@ -1075,6 +1205,24 @@ import type {
   FctBlobCountHourlyServiceListData,
   FctBlobCountHourlyServiceListError,
   FctBlobCountHourlyServiceListResponse,
+  FctBlobFeeBySubmitterDailyServiceGetData,
+  FctBlobFeeBySubmitterDailyServiceGetError,
+  FctBlobFeeBySubmitterDailyServiceGetResponse,
+  FctBlobFeeBySubmitterDailyServiceListData,
+  FctBlobFeeBySubmitterDailyServiceListError,
+  FctBlobFeeBySubmitterDailyServiceListResponse,
+  FctBlobFeeDailyServiceGetData,
+  FctBlobFeeDailyServiceGetError,
+  FctBlobFeeDailyServiceGetResponse,
+  FctBlobFeeDailyServiceListData,
+  FctBlobFeeDailyServiceListError,
+  FctBlobFeeDailyServiceListResponse,
+  FctBlockAccessListDailyServiceGetData,
+  FctBlockAccessListDailyServiceGetError,
+  FctBlockAccessListDailyServiceGetResponse,
+  FctBlockAccessListDailyServiceListData,
+  FctBlockAccessListDailyServiceListError,
+  FctBlockAccessListDailyServiceListResponse,
   FctBlockBlobCountHeadServiceGetData,
   FctBlockBlobCountHeadServiceGetError,
   FctBlockBlobCountHeadServiceGetResponse,
@@ -1327,6 +1475,12 @@ import type {
   FctBlockPayloadServiceListData,
   FctBlockPayloadServiceListError,
   FctBlockPayloadServiceListResponse,
+  FctBlockPayloadSettlementServiceGetData,
+  FctBlockPayloadSettlementServiceGetError,
+  FctBlockPayloadSettlementServiceGetResponse,
+  FctBlockPayloadSettlementServiceListData,
+  FctBlockPayloadSettlementServiceListError,
+  FctBlockPayloadSettlementServiceListResponse,
   FctBlockPayloadStatusDailyServiceGetData,
   FctBlockPayloadStatusDailyServiceGetError,
   FctBlockPayloadStatusDailyServiceGetResponse,
@@ -1429,6 +1583,30 @@ import type {
   FctBlockServiceListData,
   FctBlockServiceListError,
   FctBlockServiceListResponse,
+  FctBuilderPerformanceDailyServiceGetData,
+  FctBuilderPerformanceDailyServiceGetError,
+  FctBuilderPerformanceDailyServiceGetResponse,
+  FctBuilderPerformanceDailyServiceListData,
+  FctBuilderPerformanceDailyServiceListError,
+  FctBuilderPerformanceDailyServiceListResponse,
+  FctBuilderRegistryDailyServiceGetData,
+  FctBuilderRegistryDailyServiceGetError,
+  FctBuilderRegistryDailyServiceGetResponse,
+  FctBuilderRegistryDailyServiceListData,
+  FctBuilderRegistryDailyServiceListError,
+  FctBuilderRegistryDailyServiceListResponse,
+  FctChainlinkPriceDailyServiceGetData,
+  FctChainlinkPriceDailyServiceGetError,
+  FctChainlinkPriceDailyServiceGetResponse,
+  FctChainlinkPriceDailyServiceListData,
+  FctChainlinkPriceDailyServiceListError,
+  FctChainlinkPriceDailyServiceListResponse,
+  FctContractDeploymentSizeDailyServiceGetData,
+  FctContractDeploymentSizeDailyServiceGetError,
+  FctContractDeploymentSizeDailyServiceGetResponse,
+  FctContractDeploymentSizeDailyServiceListData,
+  FctContractDeploymentSizeDailyServiceListError,
+  FctContractDeploymentSizeDailyServiceListResponse,
   FctContractStorageStateByAddressDailyServiceGetData,
   FctContractStorageStateByAddressDailyServiceGetError,
   FctContractStorageStateByAddressDailyServiceGetResponse,
@@ -1771,6 +1949,30 @@ import type {
   FctEpochSummaryCanonicalServiceListData,
   FctEpochSummaryCanonicalServiceListError,
   FctEpochSummaryCanonicalServiceListResponse,
+  FctEthTransferDailyServiceGetData,
+  FctEthTransferDailyServiceGetError,
+  FctEthTransferDailyServiceGetResponse,
+  FctEthTransferDailyServiceListData,
+  FctEthTransferDailyServiceListError,
+  FctEthTransferDailyServiceListResponse,
+  FctExecutionBlockSizeDailyServiceGetData,
+  FctExecutionBlockSizeDailyServiceGetError,
+  FctExecutionBlockSizeDailyServiceGetResponse,
+  FctExecutionBlockSizeDailyServiceListData,
+  FctExecutionBlockSizeDailyServiceListError,
+  FctExecutionBlockSizeDailyServiceListResponse,
+  FctExecutionGasDimensionDailyServiceGetData,
+  FctExecutionGasDimensionDailyServiceGetError,
+  FctExecutionGasDimensionDailyServiceGetResponse,
+  FctExecutionGasDimensionDailyServiceListData,
+  FctExecutionGasDimensionDailyServiceListError,
+  FctExecutionGasDimensionDailyServiceListResponse,
+  FctExecutionGasDimensionHourlyServiceGetData,
+  FctExecutionGasDimensionHourlyServiceGetError,
+  FctExecutionGasDimensionHourlyServiceGetResponse,
+  FctExecutionGasDimensionHourlyServiceListData,
+  FctExecutionGasDimensionHourlyServiceListError,
+  FctExecutionGasDimensionHourlyServiceListResponse,
   FctExecutionGasLimitDailyServiceGetData,
   FctExecutionGasLimitDailyServiceGetError,
   FctExecutionGasLimitDailyServiceGetResponse,
@@ -2389,12 +2591,24 @@ import type {
   FctTokenContractStorageStateByBlockDailyServiceListData,
   FctTokenContractStorageStateByBlockDailyServiceListError,
   FctTokenContractStorageStateByBlockDailyServiceListResponse,
+  FctTransactionAccessListDailyServiceGetData,
+  FctTransactionAccessListDailyServiceGetError,
+  FctTransactionAccessListDailyServiceGetResponse,
+  FctTransactionAccessListDailyServiceListData,
+  FctTransactionAccessListDailyServiceListError,
+  FctTransactionAccessListDailyServiceListResponse,
   FctTransactionBlobAnnouncementByElClientHourlyServiceGetData,
   FctTransactionBlobAnnouncementByElClientHourlyServiceGetError,
   FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse,
   FctTransactionBlobAnnouncementByElClientHourlyServiceListData,
   FctTransactionBlobAnnouncementByElClientHourlyServiceListError,
   FctTransactionBlobAnnouncementByElClientHourlyServiceListResponse,
+  FctTransactionFailureDailyServiceGetData,
+  FctTransactionFailureDailyServiceGetError,
+  FctTransactionFailureDailyServiceGetResponse,
+  FctTransactionFailureDailyServiceListData,
+  FctTransactionFailureDailyServiceListError,
+  FctTransactionFailureDailyServiceListResponse,
   FctTransactionInclusionDailyServiceGetData,
   FctTransactionInclusionDailyServiceGetError,
   FctTransactionInclusionDailyServiceGetResponse,
@@ -2437,12 +2651,24 @@ import type {
   FctTransactionMempoolRemovalHourlyServiceListData,
   FctTransactionMempoolRemovalHourlyServiceListError,
   FctTransactionMempoolRemovalHourlyServiceListResponse,
+  FctTransactionOutOfGasByAddressDailyServiceGetData,
+  FctTransactionOutOfGasByAddressDailyServiceGetError,
+  FctTransactionOutOfGasByAddressDailyServiceGetResponse,
+  FctTransactionOutOfGasByAddressDailyServiceListData,
+  FctTransactionOutOfGasByAddressDailyServiceListError,
+  FctTransactionOutOfGasByAddressDailyServiceListResponse,
   FctTransactionReplacementServiceGetData,
   FctTransactionReplacementServiceGetError,
   FctTransactionReplacementServiceGetResponse,
   FctTransactionReplacementServiceListData,
   FctTransactionReplacementServiceListError,
   FctTransactionReplacementServiceListResponse,
+  FctTransactionStateGasByAddressDailyServiceGetData,
+  FctTransactionStateGasByAddressDailyServiceGetError,
+  FctTransactionStateGasByAddressDailyServiceGetResponse,
+  FctTransactionStateGasByAddressDailyServiceListData,
+  FctTransactionStateGasByAddressDailyServiceListError,
+  FctTransactionStateGasByAddressDailyServiceListResponse,
   FctValidatorBalanceDailyServiceGetData,
   FctValidatorBalanceDailyServiceGetError,
   FctValidatorBalanceDailyServiceGetResponse,
@@ -2563,6 +2789,48 @@ import type {
   FctValidatorStakeByEntityGroupDailyServiceListData,
   FctValidatorStakeByEntityGroupDailyServiceListError,
   FctValidatorStakeByEntityGroupDailyServiceListResponse,
+  IntAccountDelegationServiceGetData,
+  IntAccountDelegationServiceGetError,
+  IntAccountDelegationServiceGetResponse,
+  IntAccountDelegationServiceListData,
+  IntAccountDelegationServiceListError,
+  IntAccountDelegationServiceListResponse,
+  IntAddressEthBalanceDailyServiceGetData,
+  IntAddressEthBalanceDailyServiceGetError,
+  IntAddressEthBalanceDailyServiceGetResponse,
+  IntAddressEthBalanceDailyServiceListData,
+  IntAddressEthBalanceDailyServiceListError,
+  IntAddressEthBalanceDailyServiceListResponse,
+  IntAddressEthBalanceLastDiffServiceGetData,
+  IntAddressEthBalanceLastDiffServiceGetError,
+  IntAddressEthBalanceLastDiffServiceGetResponse,
+  IntAddressEthBalanceLastDiffServiceListData,
+  IntAddressEthBalanceLastDiffServiceListError,
+  IntAddressEthBalanceLastDiffServiceListResponse,
+  IntAddressEthBalanceSeedServiceGetData,
+  IntAddressEthBalanceSeedServiceGetError,
+  IntAddressEthBalanceSeedServiceGetResponse,
+  IntAddressEthBalanceSeedServiceListData,
+  IntAddressEthBalanceSeedServiceListError,
+  IntAddressEthBalanceSeedServiceListResponse,
+  IntAddressEthRewardByBlockServiceGetData,
+  IntAddressEthRewardByBlockServiceGetError,
+  IntAddressEthRewardByBlockServiceGetResponse,
+  IntAddressEthRewardByBlockServiceListData,
+  IntAddressEthRewardByBlockServiceListError,
+  IntAddressEthRewardByBlockServiceListResponse,
+  IntAddressEthWithdrawalBySlotServiceGetData,
+  IntAddressEthWithdrawalBySlotServiceGetError,
+  IntAddressEthWithdrawalBySlotServiceGetResponse,
+  IntAddressEthWithdrawalBySlotServiceListData,
+  IntAddressEthWithdrawalBySlotServiceListError,
+  IntAddressEthWithdrawalBySlotServiceListResponse,
+  IntAddressFirstSignedServiceGetData,
+  IntAddressFirstSignedServiceGetError,
+  IntAddressFirstSignedServiceGetResponse,
+  IntAddressFirstSignedServiceListData,
+  IntAddressFirstSignedServiceListError,
+  IntAddressFirstSignedServiceListResponse,
   IntAttestationAttestedCanonicalServiceGetData,
   IntAttestationAttestedCanonicalServiceGetError,
   IntAttestationAttestedCanonicalServiceGetResponse,
@@ -2605,6 +2873,18 @@ import type {
   IntBeaconCommitteeServiceListData,
   IntBeaconCommitteeServiceListError,
   IntBeaconCommitteeServiceListResponse,
+  IntBlockAccessListParallelismServiceGetData,
+  IntBlockAccessListParallelismServiceGetError,
+  IntBlockAccessListParallelismServiceGetResponse,
+  IntBlockAccessListParallelismServiceListData,
+  IntBlockAccessListParallelismServiceListError,
+  IntBlockAccessListParallelismServiceListResponse,
+  IntBlockAccessListReadCoverageServiceGetData,
+  IntBlockAccessListReadCoverageServiceGetError,
+  IntBlockAccessListReadCoverageServiceGetResponse,
+  IntBlockAccessListReadCoverageServiceListData,
+  IntBlockAccessListReadCoverageServiceListError,
+  IntBlockAccessListReadCoverageServiceListResponse,
   IntBlockBlobCountCanonicalServiceGetData,
   IntBlockBlobCountCanonicalServiceGetError,
   IntBlockBlobCountCanonicalServiceGetResponse,
@@ -2629,6 +2909,12 @@ import type {
   IntBlockContractGasServiceListData,
   IntBlockContractGasServiceListError,
   IntBlockContractGasServiceListResponse,
+  IntBlockGasDimensionServiceGetData,
+  IntBlockGasDimensionServiceGetError,
+  IntBlockGasDimensionServiceGetResponse,
+  IntBlockGasDimensionServiceListData,
+  IntBlockGasDimensionServiceListError,
+  IntBlockGasDimensionServiceListResponse,
   IntBlockGraffitiReleaseServiceGetData,
   IntBlockGraffitiReleaseServiceGetError,
   IntBlockGraffitiReleaseServiceGetResponse,
@@ -2659,6 +2945,12 @@ import type {
   IntBlockPayloadPtcVoteCanonicalServiceListData,
   IntBlockPayloadPtcVoteCanonicalServiceListError,
   IntBlockPayloadPtcVoteCanonicalServiceListResponse,
+  IntBlockPrecompileCallServiceGetData,
+  IntBlockPrecompileCallServiceGetError,
+  IntBlockPrecompileCallServiceGetResponse,
+  IntBlockPrecompileCallServiceListData,
+  IntBlockPrecompileCallServiceListError,
+  IntBlockPrecompileCallServiceListResponse,
   IntBlockProposerCanonicalServiceGetData,
   IntBlockProposerCanonicalServiceGetError,
   IntBlockProposerCanonicalServiceGetResponse,
@@ -2689,6 +2981,18 @@ import type {
   IntBlockTransactionSummaryServiceListData,
   IntBlockTransactionSummaryServiceListError,
   IntBlockTransactionSummaryServiceListResponse,
+  IntChainlinkAnswerServiceGetData,
+  IntChainlinkAnswerServiceGetError,
+  IntChainlinkAnswerServiceGetResponse,
+  IntChainlinkAnswerServiceListData,
+  IntChainlinkAnswerServiceListError,
+  IntChainlinkAnswerServiceListResponse,
+  IntChainlinkFeedAggregatorServiceGetData,
+  IntChainlinkFeedAggregatorServiceGetError,
+  IntChainlinkFeedAggregatorServiceGetResponse,
+  IntChainlinkFeedAggregatorServiceListData,
+  IntChainlinkFeedAggregatorServiceListError,
+  IntChainlinkFeedAggregatorServiceListResponse,
   IntContractCreationServiceGetData,
   IntContractCreationServiceGetError,
   IntContractCreationServiceGetResponse,
@@ -2851,6 +3155,12 @@ import type {
   IntExecutionBlockByDateServiceListData,
   IntExecutionBlockByDateServiceListError,
   IntExecutionBlockByDateServiceListResponse,
+  IntExecutionBlockSlotServiceGetData,
+  IntExecutionBlockSlotServiceGetError,
+  IntExecutionBlockSlotServiceGetResponse,
+  IntExecutionBlockSlotServiceListData,
+  IntExecutionBlockSlotServiceListError,
+  IntExecutionBlockSlotServiceListResponse,
   IntExecutionStateSizeByBlockServiceGetData,
   IntExecutionStateSizeByBlockServiceGetError,
   IntExecutionStateSizeByBlockServiceGetResponse,
@@ -3043,12 +3353,24 @@ import type {
   IntTokenContractStorageStateByBlockServiceListData,
   IntTokenContractStorageStateByBlockServiceListError,
   IntTokenContractStorageStateByBlockServiceListResponse,
+  IntTransactionAuthorizationServiceGetData,
+  IntTransactionAuthorizationServiceGetError,
+  IntTransactionAuthorizationServiceGetResponse,
+  IntTransactionAuthorizationServiceListData,
+  IntTransactionAuthorizationServiceListError,
+  IntTransactionAuthorizationServiceListResponse,
   IntTransactionBlobAnnouncementHourlyServiceGetData,
   IntTransactionBlobAnnouncementHourlyServiceGetError,
   IntTransactionBlobAnnouncementHourlyServiceGetResponse,
   IntTransactionBlobAnnouncementHourlyServiceListData,
   IntTransactionBlobAnnouncementHourlyServiceListError,
   IntTransactionBlobAnnouncementHourlyServiceListResponse,
+  IntTransactionBlobFeeServiceGetData,
+  IntTransactionBlobFeeServiceGetError,
+  IntTransactionBlobFeeServiceGetResponse,
+  IntTransactionBlobFeeServiceListData,
+  IntTransactionBlobFeeServiceListError,
+  IntTransactionBlobFeeServiceListResponse,
   IntTransactionCallFrameOpcodeGasServiceGetData,
   IntTransactionCallFrameOpcodeGasServiceGetError,
   IntTransactionCallFrameOpcodeGasServiceGetResponse,
@@ -3067,6 +3389,12 @@ import type {
   IntTransactionCallFrameServiceListData,
   IntTransactionCallFrameServiceListError,
   IntTransactionCallFrameServiceListResponse,
+  IntTransactionEthTransferServiceGetData,
+  IntTransactionEthTransferServiceGetError,
+  IntTransactionEthTransferServiceGetResponse,
+  IntTransactionEthTransferServiceListData,
+  IntTransactionEthTransferServiceListError,
+  IntTransactionEthTransferServiceListResponse,
   IntTransactionMempoolObservationHourlyServiceGetData,
   IntTransactionMempoolObservationHourlyServiceGetError,
   IntTransactionMempoolObservationHourlyServiceGetResponse,
@@ -3198,6 +3526,66 @@ export const adminCbtIncrementalServiceGetOptions = (options: Options<AdminCbtIn
     queryKey: adminCbtIncrementalServiceGetQueryKey(options),
   });
 
+export const dimAddressIrregularBalanceServiceListQueryKey = (
+  options?: Options<DimAddressIrregularBalanceServiceListData>
+) => createQueryKey('dimAddressIrregularBalanceServiceList', options);
+
+/**
+ * List records
+ *
+ * Balances the chain set without a transaction, so no balance diff records them
+ */
+export const dimAddressIrregularBalanceServiceListOptions = (
+  options?: Options<DimAddressIrregularBalanceServiceListData>
+) =>
+  queryOptions<
+    DimAddressIrregularBalanceServiceListResponse,
+    DimAddressIrregularBalanceServiceListError,
+    DimAddressIrregularBalanceServiceListResponse,
+    ReturnType<typeof dimAddressIrregularBalanceServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimAddressIrregularBalanceServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimAddressIrregularBalanceServiceListQueryKey(options),
+  });
+
+export const dimAddressIrregularBalanceServiceGetQueryKey = (
+  options: Options<DimAddressIrregularBalanceServiceGetData>
+) => createQueryKey('dimAddressIrregularBalanceServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const dimAddressIrregularBalanceServiceGetOptions = (
+  options: Options<DimAddressIrregularBalanceServiceGetData>
+) =>
+  queryOptions<
+    DimAddressIrregularBalanceServiceGetResponse,
+    DimAddressIrregularBalanceServiceGetError,
+    DimAddressIrregularBalanceServiceGetResponse,
+    ReturnType<typeof dimAddressIrregularBalanceServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimAddressIrregularBalanceServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimAddressIrregularBalanceServiceGetQueryKey(options),
+  });
+
 export const dimAsnServiceListQueryKey = (options?: Options<DimAsnServiceListData>) =>
   createQueryKey('dimAsnServiceList', options);
 
@@ -3304,6 +3692,60 @@ export const dimBlockBlobSubmitterServiceGetOptions = (options: Options<DimBlock
       return data;
     },
     queryKey: dimBlockBlobSubmitterServiceGetQueryKey(options),
+  });
+
+export const dimBuilderServiceListQueryKey = (options?: Options<DimBuilderServiceListData>) =>
+  createQueryKey('dimBuilderServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): builders with the operator they belong to, grouped by execution address and named by the extra_data of the blocks they won
+ */
+export const dimBuilderServiceListOptions = (options?: Options<DimBuilderServiceListData>) =>
+  queryOptions<
+    DimBuilderServiceListResponse,
+    DimBuilderServiceListError,
+    DimBuilderServiceListResponse,
+    ReturnType<typeof dimBuilderServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimBuilderServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimBuilderServiceListQueryKey(options),
+  });
+
+export const dimBuilderServiceGetQueryKey = (options: Options<DimBuilderServiceGetData>) =>
+  createQueryKey('dimBuilderServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by builder_index
+ */
+export const dimBuilderServiceGetOptions = (options: Options<DimBuilderServiceGetData>) =>
+  queryOptions<
+    DimBuilderServiceGetResponse,
+    DimBuilderServiceGetError,
+    DimBuilderServiceGetResponse,
+    ReturnType<typeof dimBuilderServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimBuilderServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimBuilderServiceGetQueryKey(options),
   });
 
 export const dimClientCommitServiceListQueryKey = (options?: Options<DimClientCommitServiceListData>) =>
@@ -3952,6 +4394,358 @@ export const dimXatuNodeServiceGetOptions = (options: Options<DimXatuNodeService
       return data;
     },
     queryKey: dimXatuNodeServiceGetQueryKey(options),
+  });
+
+export const fctAccountDelegationByDelegateDailyServiceListQueryKey = (
+  options?: Options<FctAccountDelegationByDelegateDailyServiceListData>
+) => createQueryKey('fctAccountDelegationByDelegateDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily EIP-7702 authorisations signed and delegations taking effect, per delegate contract
+ */
+export const fctAccountDelegationByDelegateDailyServiceListOptions = (
+  options?: Options<FctAccountDelegationByDelegateDailyServiceListData>
+) =>
+  queryOptions<
+    FctAccountDelegationByDelegateDailyServiceListResponse,
+    FctAccountDelegationByDelegateDailyServiceListError,
+    FctAccountDelegationByDelegateDailyServiceListResponse,
+    ReturnType<typeof fctAccountDelegationByDelegateDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAccountDelegationByDelegateDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAccountDelegationByDelegateDailyServiceListQueryKey(options),
+  });
+
+export const fctAccountDelegationByDelegateDailyServiceGetQueryKey = (
+  options: Options<FctAccountDelegationByDelegateDailyServiceGetData>
+) => createQueryKey('fctAccountDelegationByDelegateDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAccountDelegationByDelegateDailyServiceGetOptions = (
+  options: Options<FctAccountDelegationByDelegateDailyServiceGetData>
+) =>
+  queryOptions<
+    FctAccountDelegationByDelegateDailyServiceGetResponse,
+    FctAccountDelegationByDelegateDailyServiceGetError,
+    FctAccountDelegationByDelegateDailyServiceGetResponse,
+    ReturnType<typeof fctAccountDelegationByDelegateDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAccountDelegationByDelegateDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAccountDelegationByDelegateDailyServiceGetQueryKey(options),
+  });
+
+export const fctAddressCallByCallerDailyServiceListQueryKey = (
+  options?: Options<FctAddressCallByCallerDailyServiceListData>
+) => createQueryKey('fctAddressCallByCallerDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Calls to every address per UTC day, caller and call type, at any depth, from execution traces. Calls into a precompile appear only when a transaction is sent straight to it or a call carries value
+ */
+export const fctAddressCallByCallerDailyServiceListOptions = (
+  options?: Options<FctAddressCallByCallerDailyServiceListData>
+) =>
+  queryOptions<
+    FctAddressCallByCallerDailyServiceListResponse,
+    FctAddressCallByCallerDailyServiceListError,
+    FctAddressCallByCallerDailyServiceListResponse,
+    ReturnType<typeof fctAddressCallByCallerDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressCallByCallerDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressCallByCallerDailyServiceListQueryKey(options),
+  });
+
+export const fctAddressCallByCallerDailyServiceGetQueryKey = (
+  options: Options<FctAddressCallByCallerDailyServiceGetData>
+) => createQueryKey('fctAddressCallByCallerDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const fctAddressCallByCallerDailyServiceGetOptions = (
+  options: Options<FctAddressCallByCallerDailyServiceGetData>
+) =>
+  queryOptions<
+    FctAddressCallByCallerDailyServiceGetResponse,
+    FctAddressCallByCallerDailyServiceGetError,
+    FctAddressCallByCallerDailyServiceGetResponse,
+    ReturnType<typeof fctAddressCallByCallerDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressCallByCallerDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressCallByCallerDailyServiceGetQueryKey(options),
+  });
+
+export const fctAddressCallDailyServiceListQueryKey = (options?: Options<FctAddressCallDailyServiceListData>) =>
+  createQueryKey('fctAddressCallDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Calls to every address per UTC day and call type, at any depth, from execution traces, with an empty call_type row per address and day for all call types together. Calls into a precompile appear only when a transaction is sent straight to it or a call carries value
+ */
+export const fctAddressCallDailyServiceListOptions = (options?: Options<FctAddressCallDailyServiceListData>) =>
+  queryOptions<
+    FctAddressCallDailyServiceListResponse,
+    FctAddressCallDailyServiceListError,
+    FctAddressCallDailyServiceListResponse,
+    ReturnType<typeof fctAddressCallDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressCallDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressCallDailyServiceListQueryKey(options),
+  });
+
+export const fctAddressCallDailyServiceGetQueryKey = (options: Options<FctAddressCallDailyServiceGetData>) =>
+  createQueryKey('fctAddressCallDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const fctAddressCallDailyServiceGetOptions = (options: Options<FctAddressCallDailyServiceGetData>) =>
+  queryOptions<
+    FctAddressCallDailyServiceGetResponse,
+    FctAddressCallDailyServiceGetError,
+    FctAddressCallDailyServiceGetResponse,
+    ReturnType<typeof fctAddressCallDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressCallDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressCallDailyServiceGetQueryKey(options),
+  });
+
+export const fctAddressEthBalanceByKeyExposureDailyServiceListQueryKey = (
+  options?: Options<FctAddressEthBalanceByKeyExposureDailyServiceListData>
+) => createQueryKey('fctAddressEthBalanceByKeyExposureDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Addresses holding at least 10 ETH and their combined balance per UTC day, key exposure and balance band
+ */
+export const fctAddressEthBalanceByKeyExposureDailyServiceListOptions = (
+  options?: Options<FctAddressEthBalanceByKeyExposureDailyServiceListData>
+) =>
+  queryOptions<
+    FctAddressEthBalanceByKeyExposureDailyServiceListResponse,
+    FctAddressEthBalanceByKeyExposureDailyServiceListError,
+    FctAddressEthBalanceByKeyExposureDailyServiceListResponse,
+    ReturnType<typeof fctAddressEthBalanceByKeyExposureDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressEthBalanceByKeyExposureDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressEthBalanceByKeyExposureDailyServiceListQueryKey(options),
+  });
+
+export const fctAddressEthBalanceByKeyExposureDailyServiceGetQueryKey = (
+  options: Options<FctAddressEthBalanceByKeyExposureDailyServiceGetData>
+) => createQueryKey('fctAddressEthBalanceByKeyExposureDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressEthBalanceByKeyExposureDailyServiceGetOptions = (
+  options: Options<FctAddressEthBalanceByKeyExposureDailyServiceGetData>
+) =>
+  queryOptions<
+    FctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
+    FctAddressEthBalanceByKeyExposureDailyServiceGetError,
+    FctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
+    ReturnType<typeof fctAddressEthBalanceByKeyExposureDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressEthBalanceByKeyExposureDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressEthBalanceByKeyExposureDailyServiceGetQueryKey(options),
+  });
+
+export const fctAddressEthBalanceDailyServiceListQueryKey = (
+  options?: Options<FctAddressEthBalanceDailyServiceListData>
+) => createQueryKey('fctAddressEthBalanceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * End-of-day ETH balance and key exposure of every address holding at least 10 ETH, and of every address that has received a beacon chain withdrawal
+ */
+export const fctAddressEthBalanceDailyServiceListOptions = (
+  options?: Options<FctAddressEthBalanceDailyServiceListData>
+) =>
+  queryOptions<
+    FctAddressEthBalanceDailyServiceListResponse,
+    FctAddressEthBalanceDailyServiceListError,
+    FctAddressEthBalanceDailyServiceListResponse,
+    ReturnType<typeof fctAddressEthBalanceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressEthBalanceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressEthBalanceDailyServiceListQueryKey(options),
+  });
+
+export const fctAddressEthBalanceDailyServiceGetQueryKey = (
+  options: Options<FctAddressEthBalanceDailyServiceGetData>
+) => createQueryKey('fctAddressEthBalanceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressEthBalanceDailyServiceGetOptions = (options: Options<FctAddressEthBalanceDailyServiceGetData>) =>
+  queryOptions<
+    FctAddressEthBalanceDailyServiceGetResponse,
+    FctAddressEthBalanceDailyServiceGetError,
+    FctAddressEthBalanceDailyServiceGetResponse,
+    ReturnType<typeof fctAddressEthBalanceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressEthBalanceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressEthBalanceDailyServiceGetQueryKey(options),
+  });
+
+export const fctAddressKeyExposureTransitionDailyServiceListQueryKey = (
+  options?: Options<FctAddressKeyExposureTransitionDailyServiceListData>
+) => createQueryKey('fctAddressKeyExposureTransitionDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Addresses that held at least 10 ETH at the end of a UTC day or the day before, by how their key exposure changed over the day
+ */
+export const fctAddressKeyExposureTransitionDailyServiceListOptions = (
+  options?: Options<FctAddressKeyExposureTransitionDailyServiceListData>
+) =>
+  queryOptions<
+    FctAddressKeyExposureTransitionDailyServiceListResponse,
+    FctAddressKeyExposureTransitionDailyServiceListError,
+    FctAddressKeyExposureTransitionDailyServiceListResponse,
+    ReturnType<typeof fctAddressKeyExposureTransitionDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressKeyExposureTransitionDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressKeyExposureTransitionDailyServiceListQueryKey(options),
+  });
+
+export const fctAddressKeyExposureTransitionDailyServiceGetQueryKey = (
+  options: Options<FctAddressKeyExposureTransitionDailyServiceGetData>
+) => createQueryKey('fctAddressKeyExposureTransitionDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressKeyExposureTransitionDailyServiceGetOptions = (
+  options: Options<FctAddressKeyExposureTransitionDailyServiceGetData>
+) =>
+  queryOptions<
+    FctAddressKeyExposureTransitionDailyServiceGetResponse,
+    FctAddressKeyExposureTransitionDailyServiceGetError,
+    FctAddressKeyExposureTransitionDailyServiceGetResponse,
+    ReturnType<typeof fctAddressKeyExposureTransitionDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressKeyExposureTransitionDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressKeyExposureTransitionDailyServiceGetQueryKey(options),
   });
 
 export const fctAttestationCorrectnessServiceListQueryKey = (
@@ -5980,6 +6774,120 @@ export const fctBlobCountHourlyServiceGetOptions = (options: Options<FctBlobCoun
     queryKey: fctBlobCountHourlyServiceGetQueryKey(options),
   });
 
+export const fctBlobFeeBySubmitterDailyServiceListQueryKey = (
+  options?: Options<FctBlobFeeBySubmitterDailyServiceListData>
+) => createQueryKey('fctBlobFeeBySubmitterDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily blob fees per blob submitter
+ */
+export const fctBlobFeeBySubmitterDailyServiceListOptions = (
+  options?: Options<FctBlobFeeBySubmitterDailyServiceListData>
+) =>
+  queryOptions<
+    FctBlobFeeBySubmitterDailyServiceListResponse,
+    FctBlobFeeBySubmitterDailyServiceListError,
+    FctBlobFeeBySubmitterDailyServiceListResponse,
+    ReturnType<typeof fctBlobFeeBySubmitterDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlobFeeBySubmitterDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlobFeeBySubmitterDailyServiceListQueryKey(options),
+  });
+
+export const fctBlobFeeBySubmitterDailyServiceGetQueryKey = (
+  options: Options<FctBlobFeeBySubmitterDailyServiceGetData>
+) => createQueryKey('fctBlobFeeBySubmitterDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlobFeeBySubmitterDailyServiceGetOptions = (
+  options: Options<FctBlobFeeBySubmitterDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBlobFeeBySubmitterDailyServiceGetResponse,
+    FctBlobFeeBySubmitterDailyServiceGetError,
+    FctBlobFeeBySubmitterDailyServiceGetResponse,
+    ReturnType<typeof fctBlobFeeBySubmitterDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlobFeeBySubmitterDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlobFeeBySubmitterDailyServiceGetQueryKey(options),
+  });
+
+export const fctBlobFeeDailyServiceListQueryKey = (options?: Options<FctBlobFeeDailyServiceListData>) =>
+  createQueryKey('fctBlobFeeDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily blob fees paid, against execution fees, fee-cap headroom and the EIP-7918 reserve price
+ */
+export const fctBlobFeeDailyServiceListOptions = (options?: Options<FctBlobFeeDailyServiceListData>) =>
+  queryOptions<
+    FctBlobFeeDailyServiceListResponse,
+    FctBlobFeeDailyServiceListError,
+    FctBlobFeeDailyServiceListResponse,
+    ReturnType<typeof fctBlobFeeDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlobFeeDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlobFeeDailyServiceListQueryKey(options),
+  });
+
+export const fctBlobFeeDailyServiceGetQueryKey = (options: Options<FctBlobFeeDailyServiceGetData>) =>
+  createQueryKey('fctBlobFeeDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlobFeeDailyServiceGetOptions = (options: Options<FctBlobFeeDailyServiceGetData>) =>
+  queryOptions<
+    FctBlobFeeDailyServiceGetResponse,
+    FctBlobFeeDailyServiceGetError,
+    FctBlobFeeDailyServiceGetResponse,
+    ReturnType<typeof fctBlobFeeDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlobFeeDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlobFeeDailyServiceGetQueryKey(options),
+  });
+
 export const fctBlockServiceListQueryKey = (options?: Options<FctBlockServiceListData>) =>
   createQueryKey('fctBlockServiceList', options);
 
@@ -6032,6 +6940,60 @@ export const fctBlockServiceGetOptions = (options: Options<FctBlockServiceGetDat
       return data;
     },
     queryKey: fctBlockServiceGetQueryKey(options),
+  });
+
+export const fctBlockAccessListDailyServiceListQueryKey = (options?: Options<FctBlockAccessListDailyServiceListData>) =>
+  createQueryKey('fctBlockAccessListDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily EIP-7928 block access list size against its cap, write conflicts and the critical path
+ */
+export const fctBlockAccessListDailyServiceListOptions = (options?: Options<FctBlockAccessListDailyServiceListData>) =>
+  queryOptions<
+    FctBlockAccessListDailyServiceListResponse,
+    FctBlockAccessListDailyServiceListError,
+    FctBlockAccessListDailyServiceListResponse,
+    ReturnType<typeof fctBlockAccessListDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockAccessListDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockAccessListDailyServiceListQueryKey(options),
+  });
+
+export const fctBlockAccessListDailyServiceGetQueryKey = (options: Options<FctBlockAccessListDailyServiceGetData>) =>
+  createQueryKey('fctBlockAccessListDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockAccessListDailyServiceGetOptions = (options: Options<FctBlockAccessListDailyServiceGetData>) =>
+  queryOptions<
+    FctBlockAccessListDailyServiceGetResponse,
+    FctBlockAccessListDailyServiceGetError,
+    FctBlockAccessListDailyServiceGetResponse,
+    ReturnType<typeof fctBlockAccessListDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockAccessListDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockAccessListDailyServiceGetQueryKey(options),
   });
 
 export const fctBlockBlobCountServiceListQueryKey = (options?: Options<FctBlockBlobCountServiceListData>) =>
@@ -8482,6 +9444,64 @@ export const fctBlockPayloadPtcVoteHeadServiceGetOptions = (
     queryKey: fctBlockPayloadPtcVoteHeadServiceGetQueryKey(options),
   });
 
+export const fctBlockPayloadSettlementServiceListQueryKey = (
+  options?: Options<FctBlockPayloadSettlementServiceListData>
+) => createQueryKey('fctBlockPayloadSettlementServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): per canonical block, whether the winning builder delivered its payload and whether the chain paid its bid
+ */
+export const fctBlockPayloadSettlementServiceListOptions = (
+  options?: Options<FctBlockPayloadSettlementServiceListData>
+) =>
+  queryOptions<
+    FctBlockPayloadSettlementServiceListResponse,
+    FctBlockPayloadSettlementServiceListError,
+    FctBlockPayloadSettlementServiceListResponse,
+    ReturnType<typeof fctBlockPayloadSettlementServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockPayloadSettlementServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockPayloadSettlementServiceListQueryKey(options),
+  });
+
+export const fctBlockPayloadSettlementServiceGetQueryKey = (
+  options: Options<FctBlockPayloadSettlementServiceGetData>
+) => createQueryKey('fctBlockPayloadSettlementServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockPayloadSettlementServiceGetOptions = (options: Options<FctBlockPayloadSettlementServiceGetData>) =>
+  queryOptions<
+    FctBlockPayloadSettlementServiceGetResponse,
+    FctBlockPayloadSettlementServiceGetError,
+    FctBlockPayloadSettlementServiceGetResponse,
+    ReturnType<typeof fctBlockPayloadSettlementServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockPayloadSettlementServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockPayloadSettlementServiceGetQueryKey(options),
+  });
+
 export const fctBlockPayloadStatusDailyServiceListQueryKey = (
   options?: Options<FctBlockPayloadStatusDailyServiceListData>
 ) => createQueryKey('fctBlockPayloadStatusDailyServiceList', options);
@@ -9413,6 +10433,234 @@ export const fctBlockProposerRewardByValidatorWeeklyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockProposerRewardByValidatorWeeklyServiceGetQueryKey(options),
+  });
+
+export const fctBuilderPerformanceDailyServiceListQueryKey = (
+  options?: Options<FctBuilderPerformanceDailyServiceListData>
+) => createQueryKey('fctBuilderPerformanceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): per day and builder, blocks won, payloads delivered and bids paid
+ */
+export const fctBuilderPerformanceDailyServiceListOptions = (
+  options?: Options<FctBuilderPerformanceDailyServiceListData>
+) =>
+  queryOptions<
+    FctBuilderPerformanceDailyServiceListResponse,
+    FctBuilderPerformanceDailyServiceListError,
+    FctBuilderPerformanceDailyServiceListResponse,
+    ReturnType<typeof fctBuilderPerformanceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderPerformanceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderPerformanceDailyServiceListQueryKey(options),
+  });
+
+export const fctBuilderPerformanceDailyServiceGetQueryKey = (
+  options: Options<FctBuilderPerformanceDailyServiceGetData>
+) => createQueryKey('fctBuilderPerformanceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBuilderPerformanceDailyServiceGetOptions = (
+  options: Options<FctBuilderPerformanceDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBuilderPerformanceDailyServiceGetResponse,
+    FctBuilderPerformanceDailyServiceGetError,
+    FctBuilderPerformanceDailyServiceGetResponse,
+    ReturnType<typeof fctBuilderPerformanceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderPerformanceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderPerformanceDailyServiceGetQueryKey(options),
+  });
+
+export const fctBuilderRegistryDailyServiceListQueryKey = (options?: Options<FctBuilderRegistryDailyServiceListData>) =>
+  createQueryKey('fctBuilderRegistryDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): daily builder registry, builder deposits and exits, and bids won
+ */
+export const fctBuilderRegistryDailyServiceListOptions = (options?: Options<FctBuilderRegistryDailyServiceListData>) =>
+  queryOptions<
+    FctBuilderRegistryDailyServiceListResponse,
+    FctBuilderRegistryDailyServiceListError,
+    FctBuilderRegistryDailyServiceListResponse,
+    ReturnType<typeof fctBuilderRegistryDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderRegistryDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderRegistryDailyServiceListQueryKey(options),
+  });
+
+export const fctBuilderRegistryDailyServiceGetQueryKey = (options: Options<FctBuilderRegistryDailyServiceGetData>) =>
+  createQueryKey('fctBuilderRegistryDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBuilderRegistryDailyServiceGetOptions = (options: Options<FctBuilderRegistryDailyServiceGetData>) =>
+  queryOptions<
+    FctBuilderRegistryDailyServiceGetResponse,
+    FctBuilderRegistryDailyServiceGetError,
+    FctBuilderRegistryDailyServiceGetResponse,
+    ReturnType<typeof fctBuilderRegistryDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderRegistryDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderRegistryDailyServiceGetQueryKey(options),
+  });
+
+export const fctChainlinkPriceDailyServiceListQueryKey = (options?: Options<FctChainlinkPriceDailyServiceListData>) =>
+  createQueryKey('fctChainlinkPriceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily open, high, low and close of each configured Chainlink price feed
+ */
+export const fctChainlinkPriceDailyServiceListOptions = (options?: Options<FctChainlinkPriceDailyServiceListData>) =>
+  queryOptions<
+    FctChainlinkPriceDailyServiceListResponse,
+    FctChainlinkPriceDailyServiceListError,
+    FctChainlinkPriceDailyServiceListResponse,
+    ReturnType<typeof fctChainlinkPriceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctChainlinkPriceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctChainlinkPriceDailyServiceListQueryKey(options),
+  });
+
+export const fctChainlinkPriceDailyServiceGetQueryKey = (options: Options<FctChainlinkPriceDailyServiceGetData>) =>
+  createQueryKey('fctChainlinkPriceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by feed
+ */
+export const fctChainlinkPriceDailyServiceGetOptions = (options: Options<FctChainlinkPriceDailyServiceGetData>) =>
+  queryOptions<
+    FctChainlinkPriceDailyServiceGetResponse,
+    FctChainlinkPriceDailyServiceGetError,
+    FctChainlinkPriceDailyServiceGetResponse,
+    ReturnType<typeof fctChainlinkPriceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctChainlinkPriceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctChainlinkPriceDailyServiceGetQueryKey(options),
+  });
+
+export const fctContractDeploymentSizeDailyServiceListQueryKey = (
+  options?: Options<FctContractDeploymentSizeDailyServiceListData>
+) => createQueryKey('fctContractDeploymentSizeDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily contract deployments by code size, against the EIP-7954 limits
+ */
+export const fctContractDeploymentSizeDailyServiceListOptions = (
+  options?: Options<FctContractDeploymentSizeDailyServiceListData>
+) =>
+  queryOptions<
+    FctContractDeploymentSizeDailyServiceListResponse,
+    FctContractDeploymentSizeDailyServiceListError,
+    FctContractDeploymentSizeDailyServiceListResponse,
+    ReturnType<typeof fctContractDeploymentSizeDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctContractDeploymentSizeDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctContractDeploymentSizeDailyServiceListQueryKey(options),
+  });
+
+export const fctContractDeploymentSizeDailyServiceGetQueryKey = (
+  options: Options<FctContractDeploymentSizeDailyServiceGetData>
+) => createQueryKey('fctContractDeploymentSizeDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctContractDeploymentSizeDailyServiceGetOptions = (
+  options: Options<FctContractDeploymentSizeDailyServiceGetData>
+) =>
+  queryOptions<
+    FctContractDeploymentSizeDailyServiceGetResponse,
+    FctContractDeploymentSizeDailyServiceGetError,
+    FctContractDeploymentSizeDailyServiceGetResponse,
+    ReturnType<typeof fctContractDeploymentSizeDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctContractDeploymentSizeDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctContractDeploymentSizeDailyServiceGetQueryKey(options),
   });
 
 export const fctContractStorageStateByAddressDailyServiceListQueryKey = (
@@ -12820,6 +14068,240 @@ export const fctEpochSummaryCanonicalServiceGetOptions = (options: Options<FctEp
       return data;
     },
     queryKey: fctEpochSummaryCanonicalServiceGetQueryKey(options),
+  });
+
+export const fctEthTransferDailyServiceListQueryKey = (options?: Options<FctEthTransferDailyServiceListData>) =>
+  createQueryKey('fctEthTransferDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily ETH moved, from the EIP-7708 Transfer logs
+ */
+export const fctEthTransferDailyServiceListOptions = (options?: Options<FctEthTransferDailyServiceListData>) =>
+  queryOptions<
+    FctEthTransferDailyServiceListResponse,
+    FctEthTransferDailyServiceListError,
+    FctEthTransferDailyServiceListResponse,
+    ReturnType<typeof fctEthTransferDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctEthTransferDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctEthTransferDailyServiceListQueryKey(options),
+  });
+
+export const fctEthTransferDailyServiceGetQueryKey = (options: Options<FctEthTransferDailyServiceGetData>) =>
+  createQueryKey('fctEthTransferDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctEthTransferDailyServiceGetOptions = (options: Options<FctEthTransferDailyServiceGetData>) =>
+  queryOptions<
+    FctEthTransferDailyServiceGetResponse,
+    FctEthTransferDailyServiceGetError,
+    FctEthTransferDailyServiceGetResponse,
+    ReturnType<typeof fctEthTransferDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctEthTransferDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctEthTransferDailyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionBlockSizeDailyServiceListQueryKey = (
+  options?: Options<FctExecutionBlockSizeDailyServiceListData>
+) => createQueryKey('fctExecutionBlockSizeDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily RLP size of execution blocks against the EIP-7934 cap
+ */
+export const fctExecutionBlockSizeDailyServiceListOptions = (
+  options?: Options<FctExecutionBlockSizeDailyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionBlockSizeDailyServiceListResponse,
+    FctExecutionBlockSizeDailyServiceListError,
+    FctExecutionBlockSizeDailyServiceListResponse,
+    ReturnType<typeof fctExecutionBlockSizeDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionBlockSizeDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionBlockSizeDailyServiceListQueryKey(options),
+  });
+
+export const fctExecutionBlockSizeDailyServiceGetQueryKey = (
+  options: Options<FctExecutionBlockSizeDailyServiceGetData>
+) => createQueryKey('fctExecutionBlockSizeDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionBlockSizeDailyServiceGetOptions = (
+  options: Options<FctExecutionBlockSizeDailyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionBlockSizeDailyServiceGetResponse,
+    FctExecutionBlockSizeDailyServiceGetError,
+    FctExecutionBlockSizeDailyServiceGetResponse,
+    ReturnType<typeof fctExecutionBlockSizeDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionBlockSizeDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionBlockSizeDailyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionGasDimensionDailyServiceListQueryKey = (
+  options?: Options<FctExecutionGasDimensionDailyServiceListData>
+) => createQueryKey('fctExecutionGasDimensionDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily EIP-8037 execution and state gas against the gas target, and the state growth paid for against the 120 GiB a year target
+ */
+export const fctExecutionGasDimensionDailyServiceListOptions = (
+  options?: Options<FctExecutionGasDimensionDailyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionGasDimensionDailyServiceListResponse,
+    FctExecutionGasDimensionDailyServiceListError,
+    FctExecutionGasDimensionDailyServiceListResponse,
+    ReturnType<typeof fctExecutionGasDimensionDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionGasDimensionDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionGasDimensionDailyServiceListQueryKey(options),
+  });
+
+export const fctExecutionGasDimensionDailyServiceGetQueryKey = (
+  options: Options<FctExecutionGasDimensionDailyServiceGetData>
+) => createQueryKey('fctExecutionGasDimensionDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionGasDimensionDailyServiceGetOptions = (
+  options: Options<FctExecutionGasDimensionDailyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionGasDimensionDailyServiceGetResponse,
+    FctExecutionGasDimensionDailyServiceGetError,
+    FctExecutionGasDimensionDailyServiceGetResponse,
+    ReturnType<typeof fctExecutionGasDimensionDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionGasDimensionDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionGasDimensionDailyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionGasDimensionHourlyServiceListQueryKey = (
+  options?: Options<FctExecutionGasDimensionHourlyServiceListData>
+) => createQueryKey('fctExecutionGasDimensionHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly EIP-8037 execution and state gas against the gas target, and the state bytes paid for
+ */
+export const fctExecutionGasDimensionHourlyServiceListOptions = (
+  options?: Options<FctExecutionGasDimensionHourlyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionGasDimensionHourlyServiceListResponse,
+    FctExecutionGasDimensionHourlyServiceListError,
+    FctExecutionGasDimensionHourlyServiceListResponse,
+    ReturnType<typeof fctExecutionGasDimensionHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionGasDimensionHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionGasDimensionHourlyServiceListQueryKey(options),
+  });
+
+export const fctExecutionGasDimensionHourlyServiceGetQueryKey = (
+  options: Options<FctExecutionGasDimensionHourlyServiceGetData>
+) => createQueryKey('fctExecutionGasDimensionHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctExecutionGasDimensionHourlyServiceGetOptions = (
+  options: Options<FctExecutionGasDimensionHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionGasDimensionHourlyServiceGetResponse,
+    FctExecutionGasDimensionHourlyServiceGetError,
+    FctExecutionGasDimensionHourlyServiceGetResponse,
+    ReturnType<typeof fctExecutionGasDimensionHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionGasDimensionHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionGasDimensionHourlyServiceGetQueryKey(options),
   });
 
 export const fctExecutionGasLimitDailyServiceListQueryKey = (
@@ -18848,6 +20330,66 @@ export const fctTokenContractStorageStateByBlockDailyServiceGetOptions = (
     queryKey: fctTokenContractStorageStateByBlockDailyServiceGetQueryKey(options),
   });
 
+export const fctTransactionAccessListDailyServiceListQueryKey = (
+  options?: Options<FctTransactionAccessListDailyServiceListData>
+) => createQueryKey('fctTransactionAccessListDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily EIP-2930 access list use and the EIP-7981 data charge on it
+ */
+export const fctTransactionAccessListDailyServiceListOptions = (
+  options?: Options<FctTransactionAccessListDailyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionAccessListDailyServiceListResponse,
+    FctTransactionAccessListDailyServiceListError,
+    FctTransactionAccessListDailyServiceListResponse,
+    ReturnType<typeof fctTransactionAccessListDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionAccessListDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionAccessListDailyServiceListQueryKey(options),
+  });
+
+export const fctTransactionAccessListDailyServiceGetQueryKey = (
+  options: Options<FctTransactionAccessListDailyServiceGetData>
+) => createQueryKey('fctTransactionAccessListDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctTransactionAccessListDailyServiceGetOptions = (
+  options: Options<FctTransactionAccessListDailyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionAccessListDailyServiceGetResponse,
+    FctTransactionAccessListDailyServiceGetError,
+    FctTransactionAccessListDailyServiceGetResponse,
+    ReturnType<typeof fctTransactionAccessListDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionAccessListDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionAccessListDailyServiceGetQueryKey(options),
+  });
+
 export const fctTransactionBlobAnnouncementByElClientHourlyServiceListQueryKey = (
   options?: Options<FctTransactionBlobAnnouncementByElClientHourlyServiceListData>
 ) => createQueryKey('fctTransactionBlobAnnouncementByElClientHourlyServiceList', options);
@@ -18906,6 +20448,66 @@ export const fctTransactionBlobAnnouncementByElClientHourlyServiceGetOptions = (
       return data;
     },
     queryKey: fctTransactionBlobAnnouncementByElClientHourlyServiceGetQueryKey(options),
+  });
+
+export const fctTransactionFailureDailyServiceListQueryKey = (
+  options?: Options<FctTransactionFailureDailyServiceListData>
+) => createQueryKey('fctTransactionFailureDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily failed and out-of-gas transactions across the network, with the 21,000-gas transfers
+ */
+export const fctTransactionFailureDailyServiceListOptions = (
+  options?: Options<FctTransactionFailureDailyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionFailureDailyServiceListResponse,
+    FctTransactionFailureDailyServiceListError,
+    FctTransactionFailureDailyServiceListResponse,
+    ReturnType<typeof fctTransactionFailureDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionFailureDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionFailureDailyServiceListQueryKey(options),
+  });
+
+export const fctTransactionFailureDailyServiceGetQueryKey = (
+  options: Options<FctTransactionFailureDailyServiceGetData>
+) => createQueryKey('fctTransactionFailureDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctTransactionFailureDailyServiceGetOptions = (
+  options: Options<FctTransactionFailureDailyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionFailureDailyServiceGetResponse,
+    FctTransactionFailureDailyServiceGetError,
+    FctTransactionFailureDailyServiceGetResponse,
+    ReturnType<typeof fctTransactionFailureDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionFailureDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionFailureDailyServiceGetQueryKey(options),
   });
 
 export const fctTransactionInclusionServiceListQueryKey = (options?: Options<FctTransactionInclusionServiceListData>) =>
@@ -19322,6 +20924,66 @@ export const fctTransactionMempoolRemovalHourlyServiceGetOptions = (
     queryKey: fctTransactionMempoolRemovalHourlyServiceGetQueryKey(options),
   });
 
+export const fctTransactionOutOfGasByAddressDailyServiceListQueryKey = (
+  options?: Options<FctTransactionOutOfGasByAddressDailyServiceListData>
+) => createQueryKey('fctTransactionOutOfGasByAddressDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily failed and out-of-gas transactions per recipient address, for addresses with a failed transaction that day
+ */
+export const fctTransactionOutOfGasByAddressDailyServiceListOptions = (
+  options?: Options<FctTransactionOutOfGasByAddressDailyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionOutOfGasByAddressDailyServiceListResponse,
+    FctTransactionOutOfGasByAddressDailyServiceListError,
+    FctTransactionOutOfGasByAddressDailyServiceListResponse,
+    ReturnType<typeof fctTransactionOutOfGasByAddressDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionOutOfGasByAddressDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionOutOfGasByAddressDailyServiceListQueryKey(options),
+  });
+
+export const fctTransactionOutOfGasByAddressDailyServiceGetQueryKey = (
+  options: Options<FctTransactionOutOfGasByAddressDailyServiceGetData>
+) => createQueryKey('fctTransactionOutOfGasByAddressDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctTransactionOutOfGasByAddressDailyServiceGetOptions = (
+  options: Options<FctTransactionOutOfGasByAddressDailyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionOutOfGasByAddressDailyServiceGetResponse,
+    FctTransactionOutOfGasByAddressDailyServiceGetError,
+    FctTransactionOutOfGasByAddressDailyServiceGetResponse,
+    ReturnType<typeof fctTransactionOutOfGasByAddressDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionOutOfGasByAddressDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionOutOfGasByAddressDailyServiceGetQueryKey(options),
+  });
+
 export const fctTransactionReplacementServiceListQueryKey = (
   options?: Options<FctTransactionReplacementServiceListData>
 ) => createQueryKey('fctTransactionReplacementServiceList', options);
@@ -19378,6 +21040,66 @@ export const fctTransactionReplacementServiceGetOptions = (options: Options<FctT
       return data;
     },
     queryKey: fctTransactionReplacementServiceGetQueryKey(options),
+  });
+
+export const fctTransactionStateGasByAddressDailyServiceListQueryKey = (
+  options?: Options<FctTransactionStateGasByAddressDailyServiceListData>
+) => createQueryKey('fctTransactionStateGasByAddressDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily EIP-8037 state gas per recipient address
+ */
+export const fctTransactionStateGasByAddressDailyServiceListOptions = (
+  options?: Options<FctTransactionStateGasByAddressDailyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionStateGasByAddressDailyServiceListResponse,
+    FctTransactionStateGasByAddressDailyServiceListError,
+    FctTransactionStateGasByAddressDailyServiceListResponse,
+    ReturnType<typeof fctTransactionStateGasByAddressDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionStateGasByAddressDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionStateGasByAddressDailyServiceListQueryKey(options),
+  });
+
+export const fctTransactionStateGasByAddressDailyServiceGetQueryKey = (
+  options: Options<FctTransactionStateGasByAddressDailyServiceGetData>
+) => createQueryKey('fctTransactionStateGasByAddressDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctTransactionStateGasByAddressDailyServiceGetOptions = (
+  options: Options<FctTransactionStateGasByAddressDailyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionStateGasByAddressDailyServiceGetResponse,
+    FctTransactionStateGasByAddressDailyServiceGetError,
+    FctTransactionStateGasByAddressDailyServiceGetResponse,
+    ReturnType<typeof fctTransactionStateGasByAddressDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionStateGasByAddressDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionStateGasByAddressDailyServiceGetQueryKey(options),
   });
 
 export const fctValidatorBalanceServiceListQueryKey = (options?: Options<FctValidatorBalanceServiceListData>) =>
@@ -20549,6 +22271,409 @@ export const fctValidatorStakeByEntityGroupDailyServiceGetOptions = (
     queryKey: fctValidatorStakeByEntityGroupDailyServiceGetQueryKey(options),
   });
 
+export const intAccountDelegationServiceListQueryKey = (options?: Options<IntAccountDelegationServiceListData>) =>
+  createQueryKey('intAccountDelegationServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per EIP-7702 delegation that took effect: an account's code set to, replaced with or cleared from a delegation indicator
+ */
+export const intAccountDelegationServiceListOptions = (options?: Options<IntAccountDelegationServiceListData>) =>
+  queryOptions<
+    IntAccountDelegationServiceListResponse,
+    IntAccountDelegationServiceListError,
+    IntAccountDelegationServiceListResponse,
+    ReturnType<typeof intAccountDelegationServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAccountDelegationServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAccountDelegationServiceListQueryKey(options),
+  });
+
+export const intAccountDelegationServiceGetQueryKey = (options: Options<IntAccountDelegationServiceGetData>) =>
+  createQueryKey('intAccountDelegationServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intAccountDelegationServiceGetOptions = (options: Options<IntAccountDelegationServiceGetData>) =>
+  queryOptions<
+    IntAccountDelegationServiceGetResponse,
+    IntAccountDelegationServiceGetError,
+    IntAccountDelegationServiceGetResponse,
+    ReturnType<typeof intAccountDelegationServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAccountDelegationServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAccountDelegationServiceGetQueryKey(options),
+  });
+
+export const intAddressEthBalanceDailyServiceListQueryKey = (
+  options?: Options<IntAddressEthBalanceDailyServiceListData>
+) => createQueryKey('intAddressEthBalanceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Each address's ETH balance before its first and after its last balance-changing transaction of each UTC day. Withdrawals change balances without a transaction and are not included
+ */
+export const intAddressEthBalanceDailyServiceListOptions = (
+  options?: Options<IntAddressEthBalanceDailyServiceListData>
+) =>
+  queryOptions<
+    IntAddressEthBalanceDailyServiceListResponse,
+    IntAddressEthBalanceDailyServiceListError,
+    IntAddressEthBalanceDailyServiceListResponse,
+    ReturnType<typeof intAddressEthBalanceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthBalanceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthBalanceDailyServiceListQueryKey(options),
+  });
+
+export const intAddressEthBalanceDailyServiceGetQueryKey = (
+  options: Options<IntAddressEthBalanceDailyServiceGetData>
+) => createQueryKey('intAddressEthBalanceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const intAddressEthBalanceDailyServiceGetOptions = (options: Options<IntAddressEthBalanceDailyServiceGetData>) =>
+  queryOptions<
+    IntAddressEthBalanceDailyServiceGetResponse,
+    IntAddressEthBalanceDailyServiceGetError,
+    IntAddressEthBalanceDailyServiceGetResponse,
+    ReturnType<typeof intAddressEthBalanceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthBalanceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthBalanceDailyServiceGetQueryKey(options),
+  });
+
+export const intAddressEthBalanceLastDiffServiceListQueryKey = (
+  options?: Options<IntAddressEthBalanceLastDiffServiceListData>
+) => createQueryKey('intAddressEthBalanceLastDiffServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH balance of every address after the last transaction that changed it. Excludes withdrawals, genesis allocations, pre-merge block rewards and the DAO fork
+ */
+export const intAddressEthBalanceLastDiffServiceListOptions = (
+  options?: Options<IntAddressEthBalanceLastDiffServiceListData>
+) =>
+  queryOptions<
+    IntAddressEthBalanceLastDiffServiceListResponse,
+    IntAddressEthBalanceLastDiffServiceListError,
+    IntAddressEthBalanceLastDiffServiceListResponse,
+    ReturnType<typeof intAddressEthBalanceLastDiffServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthBalanceLastDiffServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthBalanceLastDiffServiceListQueryKey(options),
+  });
+
+export const intAddressEthBalanceLastDiffServiceGetQueryKey = (
+  options: Options<IntAddressEthBalanceLastDiffServiceGetData>
+) => createQueryKey('intAddressEthBalanceLastDiffServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressEthBalanceLastDiffServiceGetOptions = (
+  options: Options<IntAddressEthBalanceLastDiffServiceGetData>
+) =>
+  queryOptions<
+    IntAddressEthBalanceLastDiffServiceGetResponse,
+    IntAddressEthBalanceLastDiffServiceGetError,
+    IntAddressEthBalanceLastDiffServiceGetResponse,
+    ReturnType<typeof intAddressEthBalanceLastDiffServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthBalanceLastDiffServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthBalanceLastDiffServiceGetQueryKey(options),
+  });
+
+export const intAddressEthBalanceSeedServiceListQueryKey = (
+  options?: Options<IntAddressEthBalanceSeedServiceListData>
+) => createQueryKey('intAddressEthBalanceSeedServiceList', options);
+
+/**
+ * List records
+ *
+ * Addresses that could have held at least 10 ETH or received a withdrawal by the end of the first day fct_address_eth_balance_daily wrote, gathered once so that day reads them once
+ */
+export const intAddressEthBalanceSeedServiceListOptions = (
+  options?: Options<IntAddressEthBalanceSeedServiceListData>
+) =>
+  queryOptions<
+    IntAddressEthBalanceSeedServiceListResponse,
+    IntAddressEthBalanceSeedServiceListError,
+    IntAddressEthBalanceSeedServiceListResponse,
+    ReturnType<typeof intAddressEthBalanceSeedServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthBalanceSeedServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthBalanceSeedServiceListQueryKey(options),
+  });
+
+export const intAddressEthBalanceSeedServiceGetQueryKey = (options: Options<IntAddressEthBalanceSeedServiceGetData>) =>
+  createQueryKey('intAddressEthBalanceSeedServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const intAddressEthBalanceSeedServiceGetOptions = (options: Options<IntAddressEthBalanceSeedServiceGetData>) =>
+  queryOptions<
+    IntAddressEthBalanceSeedServiceGetResponse,
+    IntAddressEthBalanceSeedServiceGetError,
+    IntAddressEthBalanceSeedServiceGetResponse,
+    ReturnType<typeof intAddressEthBalanceSeedServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthBalanceSeedServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthBalanceSeedServiceGetQueryKey(options),
+  });
+
+export const intAddressEthRewardByBlockServiceListQueryKey = (
+  options?: Options<IntAddressEthRewardByBlockServiceListData>
+) => createQueryKey('intAddressEthRewardByBlockServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH credited to each address by proof-of-work block and uncle rewards, per block. Rewards change balances without a transaction
+ */
+export const intAddressEthRewardByBlockServiceListOptions = (
+  options?: Options<IntAddressEthRewardByBlockServiceListData>
+) =>
+  queryOptions<
+    IntAddressEthRewardByBlockServiceListResponse,
+    IntAddressEthRewardByBlockServiceListError,
+    IntAddressEthRewardByBlockServiceListResponse,
+    ReturnType<typeof intAddressEthRewardByBlockServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthRewardByBlockServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthRewardByBlockServiceListQueryKey(options),
+  });
+
+export const intAddressEthRewardByBlockServiceGetQueryKey = (
+  options: Options<IntAddressEthRewardByBlockServiceGetData>
+) => createQueryKey('intAddressEthRewardByBlockServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressEthRewardByBlockServiceGetOptions = (
+  options: Options<IntAddressEthRewardByBlockServiceGetData>
+) =>
+  queryOptions<
+    IntAddressEthRewardByBlockServiceGetResponse,
+    IntAddressEthRewardByBlockServiceGetError,
+    IntAddressEthRewardByBlockServiceGetResponse,
+    ReturnType<typeof intAddressEthRewardByBlockServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthRewardByBlockServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthRewardByBlockServiceGetQueryKey(options),
+  });
+
+export const intAddressEthWithdrawalBySlotServiceListQueryKey = (
+  options?: Options<IntAddressEthWithdrawalBySlotServiceListData>
+) => createQueryKey('intAddressEthWithdrawalBySlotServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH credited to each address by beacon withdrawals, per slot
+ */
+export const intAddressEthWithdrawalBySlotServiceListOptions = (
+  options?: Options<IntAddressEthWithdrawalBySlotServiceListData>
+) =>
+  queryOptions<
+    IntAddressEthWithdrawalBySlotServiceListResponse,
+    IntAddressEthWithdrawalBySlotServiceListError,
+    IntAddressEthWithdrawalBySlotServiceListResponse,
+    ReturnType<typeof intAddressEthWithdrawalBySlotServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthWithdrawalBySlotServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthWithdrawalBySlotServiceListQueryKey(options),
+  });
+
+export const intAddressEthWithdrawalBySlotServiceGetQueryKey = (
+  options: Options<IntAddressEthWithdrawalBySlotServiceGetData>
+) => createQueryKey('intAddressEthWithdrawalBySlotServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressEthWithdrawalBySlotServiceGetOptions = (
+  options: Options<IntAddressEthWithdrawalBySlotServiceGetData>
+) =>
+  queryOptions<
+    IntAddressEthWithdrawalBySlotServiceGetResponse,
+    IntAddressEthWithdrawalBySlotServiceGetError,
+    IntAddressEthWithdrawalBySlotServiceGetResponse,
+    ReturnType<typeof intAddressEthWithdrawalBySlotServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressEthWithdrawalBySlotServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressEthWithdrawalBySlotServiceGetQueryKey(options),
+  });
+
+export const intAddressFirstSignedServiceListQueryKey = (options?: Options<IntAddressFirstSignedServiceListData>) =>
+  createQueryKey('intAddressFirstSignedServiceList', options);
+
+/**
+ * List records
+ *
+ * When each address's nonce first rose from zero other than at its own contract creation, which for an account without code is the first time its key signed. Its earliest row is the first time
+ */
+export const intAddressFirstSignedServiceListOptions = (options?: Options<IntAddressFirstSignedServiceListData>) =>
+  queryOptions<
+    IntAddressFirstSignedServiceListResponse,
+    IntAddressFirstSignedServiceListError,
+    IntAddressFirstSignedServiceListResponse,
+    ReturnType<typeof intAddressFirstSignedServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressFirstSignedServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressFirstSignedServiceListQueryKey(options),
+  });
+
+export const intAddressFirstSignedServiceGetQueryKey = (options: Options<IntAddressFirstSignedServiceGetData>) =>
+  createQueryKey('intAddressFirstSignedServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressFirstSignedServiceGetOptions = (options: Options<IntAddressFirstSignedServiceGetData>) =>
+  queryOptions<
+    IntAddressFirstSignedServiceGetResponse,
+    IntAddressFirstSignedServiceGetError,
+    IntAddressFirstSignedServiceGetResponse,
+    ReturnType<typeof intAddressFirstSignedServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intAddressFirstSignedServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intAddressFirstSignedServiceGetQueryKey(options),
+  });
+
 export const intAttestationAttestedServiceListQueryKey = (options?: Options<IntAttestationAttestedServiceListData>) =>
   createQueryKey('intAttestationAttestedServiceList', options);
 
@@ -20945,6 +23070,126 @@ export const intBeaconCommitteeHeadServiceGetOptions = (options: Options<IntBeac
     queryKey: intBeaconCommitteeHeadServiceGetQueryKey(options),
   });
 
+export const intBlockAccessListParallelismServiceListQueryKey = (
+  options?: Options<IntBlockAccessListParallelismServiceListData>
+) => createQueryKey('intBlockAccessListParallelismServiceList', options);
+
+/**
+ * List records
+ *
+ * Per-block EIP-7928 block access list size against its cap, write conflicts between transactions and the critical path
+ */
+export const intBlockAccessListParallelismServiceListOptions = (
+  options?: Options<IntBlockAccessListParallelismServiceListData>
+) =>
+  queryOptions<
+    IntBlockAccessListParallelismServiceListResponse,
+    IntBlockAccessListParallelismServiceListError,
+    IntBlockAccessListParallelismServiceListResponse,
+    ReturnType<typeof intBlockAccessListParallelismServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockAccessListParallelismServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockAccessListParallelismServiceListQueryKey(options),
+  });
+
+export const intBlockAccessListParallelismServiceGetQueryKey = (
+  options: Options<IntBlockAccessListParallelismServiceGetData>
+) => createQueryKey('intBlockAccessListParallelismServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intBlockAccessListParallelismServiceGetOptions = (
+  options: Options<IntBlockAccessListParallelismServiceGetData>
+) =>
+  queryOptions<
+    IntBlockAccessListParallelismServiceGetResponse,
+    IntBlockAccessListParallelismServiceGetError,
+    IntBlockAccessListParallelismServiceGetResponse,
+    ReturnType<typeof intBlockAccessListParallelismServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockAccessListParallelismServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockAccessListParallelismServiceGetQueryKey(options),
+  });
+
+export const intBlockAccessListReadCoverageServiceListQueryKey = (
+  options?: Options<IntBlockAccessListReadCoverageServiceListData>
+) => createQueryKey('intBlockAccessListReadCoverageServiceList', options);
+
+/**
+ * List records
+ *
+ * Per-block EIP-7928 storage reads declared in the block access list against the slots the transactions touched
+ */
+export const intBlockAccessListReadCoverageServiceListOptions = (
+  options?: Options<IntBlockAccessListReadCoverageServiceListData>
+) =>
+  queryOptions<
+    IntBlockAccessListReadCoverageServiceListResponse,
+    IntBlockAccessListReadCoverageServiceListError,
+    IntBlockAccessListReadCoverageServiceListResponse,
+    ReturnType<typeof intBlockAccessListReadCoverageServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockAccessListReadCoverageServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockAccessListReadCoverageServiceListQueryKey(options),
+  });
+
+export const intBlockAccessListReadCoverageServiceGetQueryKey = (
+  options: Options<IntBlockAccessListReadCoverageServiceGetData>
+) => createQueryKey('intBlockAccessListReadCoverageServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intBlockAccessListReadCoverageServiceGetOptions = (
+  options: Options<IntBlockAccessListReadCoverageServiceGetData>
+) =>
+  queryOptions<
+    IntBlockAccessListReadCoverageServiceGetResponse,
+    IntBlockAccessListReadCoverageServiceGetError,
+    IntBlockAccessListReadCoverageServiceGetResponse,
+    ReturnType<typeof intBlockAccessListReadCoverageServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockAccessListReadCoverageServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockAccessListReadCoverageServiceGetQueryKey(options),
+  });
+
 export const intBlockBlobCountCanonicalServiceListQueryKey = (
   options?: Options<IntBlockBlobCountCanonicalServiceListData>
 ) => createQueryKey('intBlockBlobCountCanonicalServiceList', options);
@@ -21165,6 +23410,60 @@ export const intBlockContractGasServiceGetOptions = (options: Options<IntBlockCo
       return data;
     },
     queryKey: intBlockContractGasServiceGetQueryKey(options),
+  });
+
+export const intBlockGasDimensionServiceListQueryKey = (options?: Options<IntBlockGasDimensionServiceListData>) =>
+  createQueryKey('intBlockGasDimensionServiceList', options);
+
+/**
+ * List records
+ *
+ * Per-block EIP-8037 split of gas into the execution and the state dimension, from canonical_execution_transaction_gas
+ */
+export const intBlockGasDimensionServiceListOptions = (options?: Options<IntBlockGasDimensionServiceListData>) =>
+  queryOptions<
+    IntBlockGasDimensionServiceListResponse,
+    IntBlockGasDimensionServiceListError,
+    IntBlockGasDimensionServiceListResponse,
+    ReturnType<typeof intBlockGasDimensionServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockGasDimensionServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockGasDimensionServiceListQueryKey(options),
+  });
+
+export const intBlockGasDimensionServiceGetQueryKey = (options: Options<IntBlockGasDimensionServiceGetData>) =>
+  createQueryKey('intBlockGasDimensionServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intBlockGasDimensionServiceGetOptions = (options: Options<IntBlockGasDimensionServiceGetData>) =>
+  queryOptions<
+    IntBlockGasDimensionServiceGetResponse,
+    IntBlockGasDimensionServiceGetError,
+    IntBlockGasDimensionServiceGetResponse,
+    ReturnType<typeof intBlockGasDimensionServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockGasDimensionServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockGasDimensionServiceGetQueryKey(options),
   });
 
 export const intBlockGraffitiReleaseServiceListQueryKey = (options?: Options<IntBlockGraffitiReleaseServiceListData>) =>
@@ -21445,6 +23744,60 @@ export const intBlockPayloadPtcVoteCanonicalServiceGetOptions = (
       return data;
     },
     queryKey: intBlockPayloadPtcVoteCanonicalServiceGetQueryKey(options),
+  });
+
+export const intBlockPrecompileCallServiceListQueryKey = (options?: Options<IntBlockPrecompileCallServiceListData>) =>
+  createQueryKey('intBlockPrecompileCallServiceList', options);
+
+/**
+ * List records
+ *
+ * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ */
+export const intBlockPrecompileCallServiceListOptions = (options?: Options<IntBlockPrecompileCallServiceListData>) =>
+  queryOptions<
+    IntBlockPrecompileCallServiceListResponse,
+    IntBlockPrecompileCallServiceListError,
+    IntBlockPrecompileCallServiceListResponse,
+    ReturnType<typeof intBlockPrecompileCallServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockPrecompileCallServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockPrecompileCallServiceListQueryKey(options),
+  });
+
+export const intBlockPrecompileCallServiceGetQueryKey = (options: Options<IntBlockPrecompileCallServiceGetData>) =>
+  createQueryKey('intBlockPrecompileCallServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by precompile_address
+ */
+export const intBlockPrecompileCallServiceGetOptions = (options: Options<IntBlockPrecompileCallServiceGetData>) =>
+  queryOptions<
+    IntBlockPrecompileCallServiceGetResponse,
+    IntBlockPrecompileCallServiceGetError,
+    IntBlockPrecompileCallServiceGetResponse,
+    ReturnType<typeof intBlockPrecompileCallServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockPrecompileCallServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockPrecompileCallServiceGetQueryKey(options),
   });
 
 export const intBlockProposerCanonicalServiceListQueryKey = (
@@ -21731,6 +24084,120 @@ export const intBlockTransactionSummaryServiceGetOptions = (
       return data;
     },
     queryKey: intBlockTransactionSummaryServiceGetQueryKey(options),
+  });
+
+export const intChainlinkAnswerServiceListQueryKey = (options?: Options<IntChainlinkAnswerServiceListData>) =>
+  createQueryKey('intChainlinkAnswerServiceList', options);
+
+/**
+ * List records
+ *
+ * Every answer a Chainlink aggregator published, from its AnswerUpdated events
+ */
+export const intChainlinkAnswerServiceListOptions = (options?: Options<IntChainlinkAnswerServiceListData>) =>
+  queryOptions<
+    IntChainlinkAnswerServiceListResponse,
+    IntChainlinkAnswerServiceListError,
+    IntChainlinkAnswerServiceListResponse,
+    ReturnType<typeof intChainlinkAnswerServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intChainlinkAnswerServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intChainlinkAnswerServiceListQueryKey(options),
+  });
+
+export const intChainlinkAnswerServiceGetQueryKey = (options: Options<IntChainlinkAnswerServiceGetData>) =>
+  createQueryKey('intChainlinkAnswerServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by aggregator
+ */
+export const intChainlinkAnswerServiceGetOptions = (options: Options<IntChainlinkAnswerServiceGetData>) =>
+  queryOptions<
+    IntChainlinkAnswerServiceGetResponse,
+    IntChainlinkAnswerServiceGetError,
+    IntChainlinkAnswerServiceGetResponse,
+    ReturnType<typeof intChainlinkAnswerServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intChainlinkAnswerServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intChainlinkAnswerServiceGetQueryKey(options),
+  });
+
+export const intChainlinkFeedAggregatorServiceListQueryKey = (
+  options?: Options<IntChainlinkFeedAggregatorServiceListData>
+) => createQueryKey('intChainlinkFeedAggregatorServiceList', options);
+
+/**
+ * List records
+ *
+ * The aggregator behind each configured Chainlink feed proxy, and the block it took over
+ */
+export const intChainlinkFeedAggregatorServiceListOptions = (
+  options?: Options<IntChainlinkFeedAggregatorServiceListData>
+) =>
+  queryOptions<
+    IntChainlinkFeedAggregatorServiceListResponse,
+    IntChainlinkFeedAggregatorServiceListError,
+    IntChainlinkFeedAggregatorServiceListResponse,
+    ReturnType<typeof intChainlinkFeedAggregatorServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intChainlinkFeedAggregatorServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intChainlinkFeedAggregatorServiceListQueryKey(options),
+  });
+
+export const intChainlinkFeedAggregatorServiceGetQueryKey = (
+  options: Options<IntChainlinkFeedAggregatorServiceGetData>
+) => createQueryKey('intChainlinkFeedAggregatorServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by proxy
+ */
+export const intChainlinkFeedAggregatorServiceGetOptions = (
+  options: Options<IntChainlinkFeedAggregatorServiceGetData>
+) =>
+  queryOptions<
+    IntChainlinkFeedAggregatorServiceGetResponse,
+    IntChainlinkFeedAggregatorServiceGetError,
+    IntChainlinkFeedAggregatorServiceGetResponse,
+    ReturnType<typeof intChainlinkFeedAggregatorServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intChainlinkFeedAggregatorServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intChainlinkFeedAggregatorServiceGetQueryKey(options),
   });
 
 export const intContractCreationServiceListQueryKey = (options?: Options<IntContractCreationServiceListData>) =>
@@ -23307,6 +25774,60 @@ export const intExecutionBlockByDateServiceGetOptions = (options: Options<IntExe
       return data;
     },
     queryKey: intExecutionBlockByDateServiceGetQueryKey(options),
+  });
+
+export const intExecutionBlockSlotServiceListQueryKey = (options?: Options<IntExecutionBlockSlotServiceListData>) =>
+  createQueryKey('intExecutionBlockSlotServiceList', options);
+
+/**
+ * List records
+ *
+ * Execution block to beacon slot, from the EIP-7843 slot_number header field
+ */
+export const intExecutionBlockSlotServiceListOptions = (options?: Options<IntExecutionBlockSlotServiceListData>) =>
+  queryOptions<
+    IntExecutionBlockSlotServiceListResponse,
+    IntExecutionBlockSlotServiceListError,
+    IntExecutionBlockSlotServiceListResponse,
+    ReturnType<typeof intExecutionBlockSlotServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intExecutionBlockSlotServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intExecutionBlockSlotServiceListQueryKey(options),
+  });
+
+export const intExecutionBlockSlotServiceGetQueryKey = (options: Options<IntExecutionBlockSlotServiceGetData>) =>
+  createQueryKey('intExecutionBlockSlotServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot
+ */
+export const intExecutionBlockSlotServiceGetOptions = (options: Options<IntExecutionBlockSlotServiceGetData>) =>
+  queryOptions<
+    IntExecutionBlockSlotServiceGetResponse,
+    IntExecutionBlockSlotServiceGetError,
+    IntExecutionBlockSlotServiceGetResponse,
+    ReturnType<typeof intExecutionBlockSlotServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intExecutionBlockSlotServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intExecutionBlockSlotServiceGetQueryKey(options),
   });
 
 export const intExecutionStateSizeByBlockServiceListQueryKey = (
@@ -25135,6 +27656,66 @@ export const intTokenContractStorageStateByBlockServiceGetOptions = (
     queryKey: intTokenContractStorageStateByBlockServiceGetQueryKey(options),
   });
 
+export const intTransactionAuthorizationServiceListQueryKey = (
+  options?: Options<IntTransactionAuthorizationServiceListData>
+) => createQueryKey('intTransactionAuthorizationServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per EIP-7702 authorisation signed into a type-4 transaction
+ */
+export const intTransactionAuthorizationServiceListOptions = (
+  options?: Options<IntTransactionAuthorizationServiceListData>
+) =>
+  queryOptions<
+    IntTransactionAuthorizationServiceListResponse,
+    IntTransactionAuthorizationServiceListError,
+    IntTransactionAuthorizationServiceListResponse,
+    ReturnType<typeof intTransactionAuthorizationServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionAuthorizationServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionAuthorizationServiceListQueryKey(options),
+  });
+
+export const intTransactionAuthorizationServiceGetQueryKey = (
+  options: Options<IntTransactionAuthorizationServiceGetData>
+) => createQueryKey('intTransactionAuthorizationServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intTransactionAuthorizationServiceGetOptions = (
+  options: Options<IntTransactionAuthorizationServiceGetData>
+) =>
+  queryOptions<
+    IntTransactionAuthorizationServiceGetResponse,
+    IntTransactionAuthorizationServiceGetError,
+    IntTransactionAuthorizationServiceGetResponse,
+    ReturnType<typeof intTransactionAuthorizationServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionAuthorizationServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionAuthorizationServiceGetQueryKey(options),
+  });
+
 export const intTransactionBlobAnnouncementHourlyServiceListQueryKey = (
   options?: Options<IntTransactionBlobAnnouncementHourlyServiceListData>
 ) => createQueryKey('intTransactionBlobAnnouncementHourlyServiceList', options);
@@ -25193,6 +27774,60 @@ export const intTransactionBlobAnnouncementHourlyServiceGetOptions = (
       return data;
     },
     queryKey: intTransactionBlobAnnouncementHourlyServiceGetQueryKey(options),
+  });
+
+export const intTransactionBlobFeeServiceListQueryKey = (options?: Options<IntTransactionBlobFeeServiceListData>) =>
+  createQueryKey('intTransactionBlobFeeServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per blob transaction with the blob gas price paid, the sender's cap and the EIP-7918 reserve price condition
+ */
+export const intTransactionBlobFeeServiceListOptions = (options?: Options<IntTransactionBlobFeeServiceListData>) =>
+  queryOptions<
+    IntTransactionBlobFeeServiceListResponse,
+    IntTransactionBlobFeeServiceListError,
+    IntTransactionBlobFeeServiceListResponse,
+    ReturnType<typeof intTransactionBlobFeeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionBlobFeeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionBlobFeeServiceListQueryKey(options),
+  });
+
+export const intTransactionBlobFeeServiceGetQueryKey = (options: Options<IntTransactionBlobFeeServiceGetData>) =>
+  createQueryKey('intTransactionBlobFeeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intTransactionBlobFeeServiceGetOptions = (options: Options<IntTransactionBlobFeeServiceGetData>) =>
+  queryOptions<
+    IntTransactionBlobFeeServiceGetResponse,
+    IntTransactionBlobFeeServiceGetError,
+    IntTransactionBlobFeeServiceGetResponse,
+    ReturnType<typeof intTransactionBlobFeeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionBlobFeeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionBlobFeeServiceGetQueryKey(options),
   });
 
 export const intTransactionCallFrameServiceListQueryKey = (options?: Options<IntTransactionCallFrameServiceListData>) =>
@@ -25367,6 +28002,64 @@ export const intTransactionCallFrameOpcodeResourceGasServiceGetOptions = (
       return data;
     },
     queryKey: intTransactionCallFrameOpcodeResourceGasServiceGetQueryKey(options),
+  });
+
+export const intTransactionEthTransferServiceListQueryKey = (
+  options?: Options<IntTransactionEthTransferServiceListData>
+) => createQueryKey('intTransactionEthTransferServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per EIP-7708 ETH Transfer log
+ */
+export const intTransactionEthTransferServiceListOptions = (
+  options?: Options<IntTransactionEthTransferServiceListData>
+) =>
+  queryOptions<
+    IntTransactionEthTransferServiceListResponse,
+    IntTransactionEthTransferServiceListError,
+    IntTransactionEthTransferServiceListResponse,
+    ReturnType<typeof intTransactionEthTransferServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionEthTransferServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionEthTransferServiceListQueryKey(options),
+  });
+
+export const intTransactionEthTransferServiceGetQueryKey = (
+  options: Options<IntTransactionEthTransferServiceGetData>
+) => createQueryKey('intTransactionEthTransferServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intTransactionEthTransferServiceGetOptions = (options: Options<IntTransactionEthTransferServiceGetData>) =>
+  queryOptions<
+    IntTransactionEthTransferServiceGetResponse,
+    IntTransactionEthTransferServiceGetError,
+    IntTransactionEthTransferServiceGetResponse,
+    ReturnType<typeof intTransactionEthTransferServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intTransactionEthTransferServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intTransactionEthTransferServiceGetQueryKey(options),
   });
 
 export const intTransactionMempoolObservationHourlyServiceListQueryKey = (
