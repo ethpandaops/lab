@@ -299,17 +299,20 @@ describe('timeAxisTicks', () => {
 });
 
 describe('createForkMarkLines', () => {
-  it('marks a fork on its UTC day east of UTC too', () => {
+  it("marks a fork on its UTC day on daily labels and on the viewer's date on hourly labels", () => {
     // Hoodi's Gloas at 19:12 UTC on Dec 15 is already Dec 16 in Brisbane
     const realTz = process.env.TZ;
     process.env.TZ = 'Australia/Brisbane';
     try {
-      const marks = createForkMarkLines({
-        forks: [{ name: 'gloas', epoch: 143616, displayName: 'Gloas' } as ForkInfo],
-        labels: ["Dec 14 '26", "Dec 15 '26", "Dec 16 '26"],
-        genesisTime: 1742213400,
-      });
-      expect(marks.map(m => m.xValue)).toEqual(["Dec 15 '26"]);
+      const mark = (isDaily?: boolean): (string | number)[] =>
+        createForkMarkLines({
+          forks: [{ name: 'gloas', epoch: 143616, displayName: 'Gloas' } as ForkInfo],
+          labels: ["Dec 14 '26", "Dec 15 '26", "Dec 16 '26"],
+          genesisTime: 1742213400,
+          isDaily,
+        }).map(m => m.xValue);
+      expect(mark()).toEqual(["Dec 15 '26"]);
+      expect(mark(false)).toEqual(["Dec 16 '26"]);
     } finally {
       process.env.TZ = realTz;
     }

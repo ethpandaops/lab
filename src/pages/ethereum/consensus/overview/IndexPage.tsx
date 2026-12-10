@@ -564,8 +564,12 @@ export function IndexPage(): JSX.Element {
 
   const executionForkMarkLines = useMemo(() => {
     if (!currentNetwork?.forks?.execution) return [];
-    return createExecutionForkMarkLines({ executionForks: currentNetwork.forks.execution, labels: chartLabels });
-  }, [currentNetwork, chartLabels]);
+    return createExecutionForkMarkLines({
+      executionForks: currentNetwork.forks.execution,
+      labels: chartLabels,
+      isDaily,
+    });
+  }, [currentNetwork, chartLabels, isDaily]);
 
   const blobScheduleMarkLines = useMemo(() => {
     if (!currentNetwork?.blob_schedule?.length) return [];
@@ -573,8 +577,9 @@ export function IndexPage(): JSX.Element {
       blobSchedule: currentNetwork.blob_schedule,
       labels: chartLabels,
       genesisTime: currentNetwork.genesis_time,
+      isDaily,
     });
-  }, [currentNetwork, chartLabels]);
+  }, [currentNetwork, chartLabels, isDaily]);
 
   const forkMarkLines = useMemo(
     () => [...consensusForkMarkLines, ...executionForkMarkLines, ...blobScheduleMarkLines],
