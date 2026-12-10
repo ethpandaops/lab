@@ -16383,7 +16383,7 @@ export const intAccountDelegationServiceList = <ThrowOnError extends boolean = f
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intAccountDelegationServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntAccountDelegationServiceGetData, ThrowOnError>
@@ -16915,7 +16915,7 @@ export const intBlockAccessListParallelismServiceList = <ThrowOnError extends bo
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intBlockAccessListParallelismServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntBlockAccessListParallelismServiceGetData, ThrowOnError>
@@ -16953,7 +16953,7 @@ export const intBlockAccessListReadCoverageServiceList = <ThrowOnError extends b
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intBlockAccessListReadCoverageServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntBlockAccessListReadCoverageServiceGetData, ThrowOnError>
@@ -17141,7 +17141,7 @@ export const intBlockGasDimensionServiceList = <ThrowOnError extends boolean = f
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intBlockGasDimensionServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntBlockGasDimensionServiceGetData, ThrowOnError>
@@ -18656,7 +18656,7 @@ export const intExecutionBlockSlotServiceList = <ThrowOnError extends boolean = 
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by slot
  */
 export const intExecutionBlockSlotServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntExecutionBlockSlotServiceGetData, ThrowOnError>
@@ -19902,7 +19902,7 @@ export const intTransactionAuthorizationServiceList = <ThrowOnError extends bool
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intTransactionAuthorizationServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntTransactionAuthorizationServiceGetData, ThrowOnError>
@@ -19978,7 +19978,7 @@ export const intTransactionBlobFeeServiceList = <ThrowOnError extends boolean = 
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intTransactionBlobFeeServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntTransactionBlobFeeServiceGetData, ThrowOnError>
@@ -20131,7 +20131,7 @@ export const intTransactionEthTransferServiceList = <ThrowOnError extends boolea
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intTransactionEthTransferServiceGet = <ThrowOnError extends boolean = false>(
   options: Options<IntTransactionEthTransferServiceGetData, ThrowOnError>

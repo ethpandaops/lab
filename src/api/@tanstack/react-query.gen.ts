@@ -22166,7 +22166,7 @@ export const intAccountDelegationServiceGetQueryKey = (options: Options<IntAccou
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intAccountDelegationServiceGetOptions = (options: Options<IntAccountDelegationServiceGetData>) =>
   queryOptions<
@@ -22969,7 +22969,7 @@ export const intBlockAccessListParallelismServiceGetQueryKey = (
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intBlockAccessListParallelismServiceGetOptions = (
   options: Options<IntBlockAccessListParallelismServiceGetData>
@@ -23029,7 +23029,7 @@ export const intBlockAccessListReadCoverageServiceGetQueryKey = (
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intBlockAccessListReadCoverageServiceGetOptions = (
   options: Options<IntBlockAccessListReadCoverageServiceGetData>
@@ -23307,7 +23307,7 @@ export const intBlockGasDimensionServiceGetQueryKey = (options: Options<IntBlock
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intBlockGasDimensionServiceGetOptions = (options: Options<IntBlockGasDimensionServiceGetData>) =>
   queryOptions<
@@ -25617,7 +25617,7 @@ export const intExecutionBlockSlotServiceGetQueryKey = (options: Options<IntExec
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by slot
  */
 export const intExecutionBlockSlotServiceGetOptions = (options: Options<IntExecutionBlockSlotServiceGetData>) =>
   queryOptions<
@@ -27501,7 +27501,7 @@ export const intTransactionAuthorizationServiceGetQueryKey = (
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intTransactionAuthorizationServiceGetOptions = (
   options: Options<IntTransactionAuthorizationServiceGetData>
@@ -27617,7 +27617,7 @@ export const intTransactionBlobFeeServiceGetQueryKey = (options: Options<IntTran
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intTransactionBlobFeeServiceGetOptions = (options: Options<IntTransactionBlobFeeServiceGetData>) =>
   queryOptions<
@@ -27849,7 +27849,7 @@ export const intTransactionEthTransferServiceGetQueryKey = (
 /**
  * Get record
  *
- * Retrieve a single record by primary key
+ * Retrieve a single record by block_number
  */
 export const intTransactionEthTransferServiceGetOptions = (options: Options<IntTransactionEthTransferServiceGetData>) =>
   queryOptions<
