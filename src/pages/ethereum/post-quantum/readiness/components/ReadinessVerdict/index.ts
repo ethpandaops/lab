@@ -1,1 +1,1 @@
-export { ReadinessVerdict } from './ReadinessVerdict';
+export { ReadinessVerdict, type ReadinessVerdictProps } from './ReadinessVerdict';
