@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
-import { failingRecipients, failureRates, ratePercent } from './repricing';
+import { spanDays } from '@/utils/glamsterdam';
+import { failingRecipients, failureRates, forkSides } from './repricing';
 
 const row = (
   day: string,
@@ -50,22 +51,42 @@ describe('failureRates', () => {
       { failed: 9.9, outOfGas: 6.2, failed21k: 5.7 },
       { failed: null, outOfGas: null, failed21k: null },
     ]);
-    expect(ratePercent(15_360, 100_000)).toBe(15.36);
+  });
+});
+
+describe('forkSides', () => {
+  it('counts the days on each side of the fork day and leaves it out', () => {
+    expect(forkSides({ from: '2026-10-01', to: '2026-10-08' }, '2026-10-06')).toEqual({
+      day: '2026-10-06',
+      before: 5,
+      after: 2,
+    });
+  });
+
+  it('is null when the fork is outside the window or one side has no day', () => {
+    expect(forkSides({ from: '2026-10-07', to: '2026-10-13' }, '2026-10-06')).toBeNull();
+    expect(forkSides({ from: '2026-09-29', to: '2026-10-06' }, '2026-10-06')).toBeNull();
   });
 });
 
 describe('failingRecipients', () => {
-  it('ranks by out-of-gas failures added after the fork, leaving the fork day out of both sides', () => {
-    const recipients = failingRecipients(rows, '2026-10-06');
-    expect(recipients.map(r => [r.address, r.outOfGasBefore, r.outOfGasAfter, r.added])).toEqual([
-      [A, 0, 14_000, 14_000],
-      [B, 300, 320, 20],
-      ['', 0, 5, 5],
+  it('compares daily averages, so a recipient failing at a steady rate adds nothing however short the after side', () => {
+    // 27 days before the fork and 2 after, as a 30d window two days after Hoodi's fork
+    const span = { from: '2026-11-18', to: '2026-12-17' };
+    const steady = spanDays(span).map(day => row(day, A, 100, 100));
+    const rising = spanDays(span).map(day => row(day, B, 100, day > '2026-12-15' ? 300 : 100));
+    const sides = forkSides(span, '2026-12-15');
+    expect(sides).toEqual({ day: '2026-12-15', before: 27, after: 2 });
+    const recipients = failingRecipients([...steady, ...rising], sides);
+    expect(recipients.map(r => [r.address, r.outOfGasPerDayBefore, r.outOfGasPerDayAfter, r.addedPerDay])).toEqual([
+      [B, 100, 300, 200],
+      [A, 100, 100, 0],
     ]);
-    expect(recipients[0]?.outOfGas).toBe(20_000);
   });
 
-  it('ranks by out-of-gas failures without a fork in range', () => {
-    expect(failingRecipients(rows, null).map(r => r.address)).toEqual([A, B, '']);
+  it('ranks by out-of-gas failures without the fork in the window', () => {
+    const recipients = failingRecipients(rows, null);
+    expect(recipients.map(r => r.address)).toEqual([A, B, '']);
+    expect(recipients[0]?.addedPerDay).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import type { ForkInfo } from '@/utils/forks';
 import type { ExecutionForks, BlobScheduleItem } from '@/hooks/useConfig';
 import { epochToTimestamp } from '@/utils/beacon';
 import { getDataVizColors } from '@/utils/dataVizColors';
+import { formatDayLabel, toUtcDate } from '@/utils/time';
 
 export interface BandConfig {
   /** Band fill color (hex) */
@@ -152,15 +153,6 @@ export interface ForkMarkLinesOptions {
  *   isDaily: true,
  * });
  */
-/**
- * Formats a date to match chart label format: "Jan 15 '24"
- */
-function formatDateLabel(date: Date): string {
-  const month = date.toLocaleDateString('en-US', { month: 'short' });
-  const day = date.getDate();
-  const year = date.getFullYear().toString().slice(-2);
-  return `${month} ${day} '${year}`;
-}
 
 /**
  * Where a mark at `timestamp` (seconds) goes: its exact time on a time axis whose range holds it, or
@@ -172,7 +164,8 @@ function markX(
   range: [number, number] | undefined
 ): number | string | null {
   if (range) return timestamp >= range[0] && timestamp <= range[1] ? timestamp : null;
-  const label = formatDateLabel(new Date(timestamp * 1000));
+  // Daily category labels name UTC days, so a mark goes on its UTC day in every time zone
+  const label = formatDayLabel(toUtcDate(timestamp));
   return labels?.includes(label) ? label : null;
 }
 

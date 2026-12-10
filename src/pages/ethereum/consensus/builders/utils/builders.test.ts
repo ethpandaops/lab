@@ -80,8 +80,8 @@ describe('builderLedger', () => {
   });
 
   it('keeps paid, unpaid and in-payload payments apart', () => {
-    expect(ledger[0]).toMatchObject({ paid: 10, unpaid: 1, withheld: 1, paidEth: 0.6, unpaidEth: 0.06 });
-    expect(ledger[2]?.trustedEth).toBe(0.25);
+    expect(ledger[0]).toMatchObject({ unpaid: 1, withheld: 1, paidEth: 0.6 });
+    expect(ledger[2]?.promisedEth).toBe(0.25);
   });
 });
 

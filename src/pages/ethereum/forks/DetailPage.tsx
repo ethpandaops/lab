@@ -15,6 +15,7 @@ import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useBeaconClock } from '@/hooks/useBeaconClock';
 import { useForks } from '@/hooks/useForks';
+import { useNow } from '@/hooks/useNow';
 import { useNetworkChangeRedirect } from '@/hooks/useNetworkChangeRedirect';
 import {
   getForkBySlug,
@@ -28,7 +29,7 @@ import {
 } from '@/utils/forks';
 import { epochToTimestamp } from '@/utils/beacon';
 import { currentUtcDate } from '@/utils/time';
-import { glamsterdamActivation } from '@/utils/glamsterdam';
+import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
@@ -223,9 +224,10 @@ function ForkDetailContent({
       .sort((a, b) => a.epoch - b.epoch);
   }, [fork, nextFork, currentNetwork]);
 
+  const nowMs = useNow(60_000);
   const isCurrentFork = fork.isActive && (!nextFork || currentEpoch < nextFork.epoch);
   const activation = fork.name === 'gloas' ? glamsterdamActivation(currentNetwork) : null;
-  const glamsterdam = activation && activation.day < currentUtcDate() ? activation : null;
+  const glamsterdam = activation && firstForkDay(activation) < currentUtcDate(nowMs) ? activation : null;
 
   return (
     <Container>
@@ -292,7 +294,7 @@ function ForkDetailContent({
 
         {!fork.isActive && <ForkReadiness fork={fork.name} />}
 
-        {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} />}
+        {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} nowMs={nowMs} />}
 
         <ForkLinksCard fork={fork} />
       </div>

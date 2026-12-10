@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { IndexPage } from '@/pages/ethereum/execution/gas-dimensions';
-import { glamsterdamSearchSchema } from '@/utils/glamsterdam';
+import { glamsterdamSearchSchema } from '@/utils/glamsterdam-search';
 
 export const Route = createFileRoute('/ethereum/execution/gas-dimensions')({
   component: IndexPage,

@@ -1,42 +1,40 @@
 import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { createForkMarkLines, MultiLineChart } from '@/components/Charts/MultiLine';
+import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
-import { useForks } from '@/hooks/useForks';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
-import { useThemeColors } from '@/hooks/useThemeColors';
-import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+import { formatDayLabel } from '@/utils/time';
 import { getDataVizColors } from '@/utils';
-import { GLAMSTERDAM_WINDOW_OPTIONS, glamsterdamSpan, spanDays, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { glamsterdamSpan, spanDays, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { ParallelismSkeleton } from './components/ParallelismSkeleton';
 import { SerialBlocksTable } from './components/SerialBlocksTable';
 import { PARALLELISM_TABLES } from './constants';
 import { useAccessListDays } from './hooks/useAccessListDays';
 import { useSerialBlocks } from './hooks/useSerialBlocks';
-import { sharePercent, speedupCeiling } from './utils/parallelism';
+import { sharePercent } from './utils/parallelism';
 
 /**
  * How parallel Glamsterdam's blocks are, read from their EIP-7928 block access lists: the share of transactions
- * that write nothing an earlier one wrote, the largest transaction's share of gas that caps any speedup, access list
- * size against its item cap, and the latest day's most serial blocks.
+ * that write nothing an earlier one wrote, the largest transaction's share of block gas, access list size against its
+ * item cap, and the latest day's most serial blocks.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const search = useSearch({ from: '/ethereum/execution/parallelism' });
   const window: GlamsterdamWindow = search.t ?? '30d';
 
-  const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const { allForks } = useForks();
-  const { network, activation, status } = useGlamsterdam(PARALLELISM_TABLES);
+  const { network, activation, status, nowMs } = useGlamsterdam(PARALLELISM_TABLES);
 
-  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation) : null;
+  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
   const { days: rows, isLoading, error } = useAccessListDays(span);
   const latestDay = rows.at(-1)?.day_start_date ?? null;
   const serial = useSerialBlocks(latestDay);
@@ -46,10 +44,7 @@ export function IndexPage(): JSX.Element {
   const byDay = new Map(rows.map(r => [r.day_start_date ?? '', r]));
   const series = (f: (row: (typeof rows)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
-  const markLines =
-    network && window === 'all'
-      ? createForkMarkLines({ forks: allForks, labels, genesisTime: network.genesis_time, includeForks: ['gloas'] })
-      : [];
+  const maxCapShare = sharePercent(Math.max(0, ...rows.map(r => r.max_bal_item_limit_used ?? 0)));
 
   return (
     <Container>
@@ -68,24 +63,27 @@ export function IndexPage(): JSX.Element {
         className="mb-6"
       />
 
-      {status === 'unscheduled' && (
-        <Alert
-          variant="info"
-          title={`Glamsterdam isn't scheduled on ${network?.display_name}`}
-          description="Blocks carry access lists from the Glamsterdam fork on."
-        />
-      )}
-      {status === 'pending' && (
-        <Alert
-          variant="info"
-          title="No block access lists yet"
-          description={`Lab has no block access lists for ${network?.display_name} yet.`}
-        />
-      )}
+      <GlamsterdamNotice
+        status={status}
+        networkName={network?.display_name ?? ''}
+        activation={activation}
+        unscheduled="Blocks carry access lists from the Glamsterdam fork on."
+        pending={{
+          title: 'No block access lists yet',
+          description: `Lab has no block access lists for ${network?.display_name} yet.`,
+        }}
+      />
       {error && <Alert variant="error" title="Could not load block access lists" description={error.message} />}
       {!error && (status === 'loading' || (status === 'ready' && isLoading)) && <ParallelismSkeleton />}
+      {!error && span && !isLoading && rows.length === 0 && (
+        <Alert
+          variant="info"
+          title="No block access lists in this range"
+          description={`Lab has no block access lists for ${spanLabel(span)} yet.`}
+        />
+      )}
 
-      {!error && status === 'ready' && !isLoading && (
+      {!error && span && !isLoading && rows.length > 0 && (
         <div className="flex flex-col gap-4">
           <PopoutCard
             title="Conflict-free transactions"
@@ -129,7 +127,6 @@ export function IndexPage(): JSX.Element {
                 showLegend
                 legendPosition="top"
                 enableDataZoom
-                markLines={markLines}
                 syncGroup={inModal ? undefined : 'parallelism'}
               />
             )}
@@ -138,7 +135,7 @@ export function IndexPage(): JSX.Element {
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
               title="Largest transaction"
-              subtitle="Its share of the block's gas, and the speedup it leaves at the median"
+              subtitle="Its share of the block's gas, from receipt gas, which counts state gas too"
               anchorId="critical-path"
               modalSize="full"
             >
@@ -158,22 +155,13 @@ export function IndexPage(): JSX.Element {
                       lineStyle: 'dashed',
                       showSymbol: false,
                     },
-                    {
-                      name: 'Speedup ceiling',
-                      data: series(r => speedupCeiling(r?.p50_critical_path_share)),
-                      color: themeColors.foreground,
-                      yAxisIndex: 1,
-                      showSymbol: false,
-                    },
                   ]}
                   xAxis={{ type: 'category', labels }}
                   yAxis={{ name: 'Of block gas', min: 0, formatter: v => `${v}%` }}
-                  secondaryYAxis={{ name: 'Speedup', min: 0, formatter: v => `${v}×` }}
                   height={inModal ? 600 : 300}
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={markLines}
                   syncGroup={inModal ? undefined : 'parallelism'}
                 />
               )}
@@ -181,7 +169,7 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="Access list size"
-              subtitle="Addresses plus storage keys per block, against a cap of the gas limit ÷ 2,000"
+              subtitle={`Addresses plus storage keys per block, against a cap of the gas limit ÷ 2,000. The largest block in the range used ${maxCapShare}% of its cap`}
               anchorId="access-list-size"
               modalSize="full"
             >
@@ -214,14 +202,20 @@ export function IndexPage(): JSX.Element {
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={markLines}
                   syncGroup={inModal ? undefined : 'parallelism'}
                 />
               )}
             </PopoutCard>
           </div>
 
-          {latestDay && <SerialBlocksTable day={latestDay} blocks={serial.blocks} isLoading={serial.isLoading} />}
+          {latestDay && (
+            <SerialBlocksTable
+              day={latestDay}
+              blocks={serial.blocks}
+              isLoading={serial.isLoading}
+              error={serial.error}
+            />
+          )}
         </div>
       )}
     </Container>

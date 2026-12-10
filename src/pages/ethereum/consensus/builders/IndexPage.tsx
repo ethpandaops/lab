@@ -1,18 +1,19 @@
 import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { createForkMarkLines, MultiLineChart } from '@/components/Charts/MultiLine';
+import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
-import { useForks } from '@/hooks/useForks';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+import { formatDayLabel } from '@/utils/time';
 import { getDataVizColors } from '@/utils';
-import { GLAMSTERDAM_WINDOW_OPTIONS, glamsterdamSpan, spanDays, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { glamsterdamSpan, spanDays, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { BuilderLedgerTable } from './components/BuilderLedgerTable';
 import { BuildersSkeleton } from './components/BuildersSkeleton';
@@ -32,11 +33,10 @@ export function IndexPage(): JSX.Element {
   const window: GlamsterdamWindow = search.t ?? '30d';
 
   const themeColors = useThemeColors();
-  const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const { allForks } = useForks();
-  const { network, activation, status } = useGlamsterdam(BUILDERS_TABLES);
+  const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
+  const { network, activation, status, nowMs } = useGlamsterdam(BUILDERS_TABLES);
 
-  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation) : null;
+  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
   const { performance, registry, isLoading, error } = useBuilderDays(span);
 
   const dayList = span ? spanDays(span) : [];
@@ -48,10 +48,8 @@ export function IndexPage(): JSX.Element {
   const sumDay = <T extends { day_start_date?: string }>(rows: T[], day: string, f: (r: T) => number): number =>
     rows.filter(r => r.day_start_date === day).reduce((a, r) => a + f(r), 0);
   const registryByDay = new Map(registry.map(r => [r.day_start_date ?? '', r]));
-  const markLines =
-    network && window === 'all'
-      ? createForkMarkLines({ forks: allForks, labels, genesisTime: network.genesis_time, includeForks: ['gloas'] })
-      : [];
+  const layerColor = (key: number | null | 'other'): string =>
+    key === null ? themeColors.muted : key === 'other' ? DATA_COLORS.slate : (palette[key % palette.length] as string);
 
   return (
     <Container>
@@ -70,24 +68,27 @@ export function IndexPage(): JSX.Element {
         className="mb-6"
       />
 
-      {status === 'unscheduled' && (
-        <Alert
-          variant="info"
-          title={`Glamsterdam isn't scheduled on ${network?.display_name}`}
-          description="Builders bid for payloads from the Glamsterdam fork on."
-        />
-      )}
-      {status === 'pending' && (
-        <Alert
-          variant="info"
-          title="No builder data yet"
-          description={`Lab has no settled builder bids for ${network?.display_name} yet.`}
-        />
-      )}
+      <GlamsterdamNotice
+        status={status}
+        networkName={network?.display_name ?? ''}
+        activation={activation}
+        unscheduled="Builders bid for payloads from the Glamsterdam fork on."
+        pending={{
+          title: 'No builder data yet',
+          description: `Lab has no settled builder bids for ${network?.display_name} yet.`,
+        }}
+      />
       {error && <Alert variant="error" title="Could not load builders" description={error.message} />}
       {!error && (status === 'loading' || (status === 'ready' && isLoading)) && <BuildersSkeleton />}
+      {!error && span && !isLoading && performance.length === 0 && (
+        <Alert
+          variant="info"
+          title="No builder records in this range"
+          description={`Lab has no builder bids for ${spanLabel(span)} yet.`}
+        />
+      )}
 
-      {!error && status === 'ready' && !isLoading && (
+      {!error && span && !isLoading && performance.length > 0 && (
         <div className="flex flex-col gap-4">
           <PopoutCard
             title="Blocks by builder"
@@ -97,10 +98,10 @@ export function IndexPage(): JSX.Element {
           >
             {({ inModal }) => (
               <MultiLineChart
-                series={shares.map((layer, i) => ({
+                series={shares.map(layer => ({
                   name: layer.name,
                   data: layer.values,
-                  color: layer.builderIndex === null ? themeColors.muted : palette[i % palette.length],
+                  color: layerColor(layer.builderIndex),
                   seriesType: 'bar',
                   stack: 'share',
                 }))}
@@ -110,7 +111,6 @@ export function IndexPage(): JSX.Element {
                 showLegend
                 legendPosition="top"
                 enableDataZoom
-                markLines={markLines}
                 syncGroup={inModal ? undefined : 'builders'}
               />
             )}
@@ -119,7 +119,7 @@ export function IndexPage(): JSX.Element {
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
               title="Bids paid per day"
-              subtitle="Bid value the chain paid to proposers, and bids it left unpaid"
+              subtitle="Bid value the chain paid to proposers, bids it left unpaid because the block's same-slot attestations fell short of the builder-payment quorum, and payments promised inside the payload, which the chain doesn't enforce. Withheld payloads are winning bids whose builder never revealed the payload"
               anchorId="bids-paid"
               modalSize="full"
             >
@@ -141,6 +141,13 @@ export function IndexPage(): JSX.Element {
                       stack: 'value',
                     },
                     {
+                      name: 'Promised in payload',
+                      data: byDay(d => Number(sumDay(performance, d, r => weiToEth(r.execution_payment)).toFixed(3))),
+                      color: palette[4],
+                      seriesType: 'bar',
+                      stack: 'value',
+                    },
+                    {
                       name: 'Withheld payloads',
                       data: byDay(d => sumDay(performance, d, r => r.withheld_count ?? 0)),
                       color: themeColors.warning,
@@ -155,7 +162,6 @@ export function IndexPage(): JSX.Element {
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={markLines}
                   syncGroup={inModal ? undefined : 'builders'}
                 />
               )}
@@ -207,7 +213,6 @@ export function IndexPage(): JSX.Element {
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={markLines}
                   syncGroup={inModal ? undefined : 'builders'}
                 />
               )}

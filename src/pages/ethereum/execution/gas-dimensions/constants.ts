@@ -4,5 +4,8 @@
  */
 export const GAS_DIMENSION_TABLES = ['fct_execution_gas_dimension_daily', 'fct_transaction_state_gas_by_address_daily'];
 
-/** EIP-8037 derives its cost per state byte for this much state growth a year */
-export const STATE_GROWTH_TARGET_GIB = 120;
+/** EIP-8037's gas per new state byte */
+export const COST_PER_STATE_BYTE = 1530;
+
+/** 12-second slots in a 365-day year, as EIP-8037 counts them */
+export const BLOCKS_PER_YEAR = 2_628_000;

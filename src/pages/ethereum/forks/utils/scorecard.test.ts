@@ -11,6 +11,7 @@ import {
 
 const empty: ScorecardRows = {
   gasUsed: [],
+  gasLimit: [],
   transactions: [],
   missedSlots: [],
   blobs: [],
@@ -92,6 +93,23 @@ describe('SCORECARD_METRICS', () => {
     };
     // (0.5 × 100 + 0.1 × 7,200) / 7,300, where weighting by every block would give 0.3
     expect(metric('state-gas').value(rows, span)).toBeCloseTo(770 / 7_300);
+  });
+
+  it('fills the gas limit across days with different limits', () => {
+    const rows = {
+      ...empty,
+      gasUsed: [
+        { day_start_date: '2026-10-07', total_gas_used: 30e6 * 1_000 },
+        { day_start_date: '2026-10-08', total_gas_used: 90e6 * 1_000 },
+      ],
+      gasLimit: [
+        { day_start_date: '2026-10-07', total_gas_limit: 60e6 * 1_000, block_count: 1_000 },
+        { day_start_date: '2026-10-08', total_gas_limit: 300e6 * 1_000, block_count: 1_000 },
+      ],
+    };
+    // 120M ÷ 360M of gas, where averaging each day's 50% and 30% would give 40%
+    expect(metric('gas-fill').value(rows, span)).toBeCloseTo(1 / 3);
+    expect(metric('gas-limit').value(rows, span)).toBe(180e6);
   });
 
   it('has no value for a span without rows', () => {

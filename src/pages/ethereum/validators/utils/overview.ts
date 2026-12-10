@@ -7,12 +7,7 @@ export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
   '0x02': '0x02 Compounding',
 };
 
-/** "Jan 15 '24", the date label format the core charts tick on */
-export function formatDayLabel(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  const month = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
-  return `${month} ${d.getUTCDate()} '${String(d.getUTCFullYear()).slice(-2)}`;
-}
+export { formatDayLabel } from '@/utils/time';
 
 export type OverviewWindow = '30d' | '90d' | '1y' | '2y' | 'all';
 

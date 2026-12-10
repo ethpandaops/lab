@@ -5,7 +5,7 @@ import { fctBuilderPerformanceDailyServiceList } from '@/api/sdk.gen';
 import type { FctBuilderPerformanceDaily, FctBuilderRegistryDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { spanDays, type DaySpan } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_RETRY, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
 /**
  * Every builder's daily record and the daily builder registry over `span`, oldest first. The record has a row per
@@ -37,6 +37,7 @@ export function useBuilderDays(span: DaySpan | null): {
       ),
     enabled: !!span && !!currentNetwork,
     placeholderData: keepPreviousData,
+    retry: GLAMSTERDAM_RETRY,
   });
   const registry = useQuery({
     ...fctBuilderRegistryDailyServiceListOptions({
@@ -44,6 +45,7 @@ export function useBuilderDays(span: DaySpan | null): {
     }),
     enabled: !!span,
     placeholderData: keepPreviousData,
+    retry: GLAMSTERDAM_RETRY,
   });
 
   return {

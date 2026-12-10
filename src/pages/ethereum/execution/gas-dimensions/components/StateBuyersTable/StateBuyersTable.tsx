@@ -2,26 +2,29 @@ import type { JSX } from 'react';
 
 import type { FctTransactionStateGasByAddressDaily } from '@/api/types.gen';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
+import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
-import { RecipientCell } from '@/pages/ethereum/execution/components';
+import { RecipientCell } from '@/components/Ethereum/RecipientCell';
 import { useContractOwners } from '@/pages/ethereum/execution/gas-profiler/hooks/useContractOwners';
-import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+import { formatDayLabel } from '@/utils/time';
 import { formatBytes } from '@/utils';
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 
 /**
- * The recipients whose transactions bought the most new state on one day: state gas, the bytes it paid for, and how
+ * The recipients whose transactions paid the most state gas on one day: state gas, the bytes it paid for, and how
  * many of the transactions were plain transfers that created an account.
  */
 export function StateBuyersTable({
   day,
   buyers,
   isLoading,
+  error,
 }: {
   day: string;
   buyers: FctTransactionStateGasByAddressDaily[];
   isLoading: boolean;
+  error: Error | null;
 }): JSX.Element {
   const { data: owners } = useContractOwners({ addresses: buyers.map(b => b.to_address ?? '') });
 
@@ -79,17 +82,21 @@ export function StateBuyersTable({
   ];
 
   return (
-    <Card title={`Top state buyers, ${formatDayLabel(day)}`} allowContentOverflow>
-      <DataTable
-        data={buyers}
-        columns={columns}
-        isLoading={isLoading}
-        pageSize={10}
-        hideGlobalFilter
-        hideColumnVisibility
-        getRowId={row => row.to_address ?? ''}
-        emptyMessage="No transaction paid state gas on this day"
-      />
+    <Card title={`Top state gas recipients, ${formatDayLabel(day)}`} allowContentOverflow>
+      {error ? (
+        <Alert variant="error" title="Could not load state gas by recipient" description={error.message} />
+      ) : (
+        <DataTable
+          data={buyers}
+          columns={columns}
+          isLoading={isLoading}
+          pageSize={10}
+          hideGlobalFilter
+          hideColumnVisibility
+          getRowId={row => row.to_address ?? ''}
+          emptyMessage="No transaction paid state gas on this day"
+        />
+      )}
     </Card>
   );
 }

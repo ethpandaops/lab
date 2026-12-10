@@ -4,7 +4,7 @@ import { fctTransactionOutOfGasByAddressDailyServiceList } from '@/api/sdk.gen';
 import type { FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { spanDays, type DaySpan } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_RETRY, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
 /**
  * Every recipient with a failed transaction on each day of `span`. The rollup keeps one row per recipient a day, so
@@ -33,6 +33,7 @@ export function useRecipientRows(span: DaySpan | null): {
         signal
       ),
     enabled: !!span && !!currentNetwork,
+    retry: GLAMSTERDAM_RETRY,
     placeholderData: keepPreviousData,
   });
   return { rows: query.data ?? [], isLoading: query.isLoading, error: query.error as Error | null };

@@ -3,9 +3,11 @@ import type { JSX } from 'react';
 import type { IntBlockAccessListParallelism } from '@/api/types.gen';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { BlockExplorerLink } from '@/components/Ethereum/BlockExplorerLink';
+import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
+import { MIN_SERIAL_BLOCK_TRANSACTIONS } from '@/pages/ethereum/execution/parallelism/constants';
 import { sharePercent } from '@/pages/ethereum/execution/parallelism/utils/parallelism';
-import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+import { formatDayLabel } from '@/utils/time';
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 const percent = (value: number | undefined): string => `${(sharePercent(value) ?? 0).toFixed(1)}%`;
@@ -45,7 +47,7 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
   },
   {
     id: 'critical',
-    header: 'Largest transaction',
+    header: 'Largest transaction gas',
     accessorKey: 'critical_path_share',
     cell: ({ row }) => percent(row.original.critical_path_share),
     sortDescFirst: true,
@@ -71,29 +73,35 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
 
 /**
  * One day's blocks with the smallest share of transactions free of write conflicts, with the key most of their
- * transactions wrote, their largest transaction's share of gas and their access list against its item cap.
+ * transactions wrote, their largest transaction's share of receipt gas and their access list against its item cap.
  */
 export function SerialBlocksTable({
   day,
   blocks,
   isLoading,
+  error,
 }: {
   day: string;
   blocks: IntBlockAccessListParallelism[];
   isLoading: boolean;
+  error: Error | null;
 }): JSX.Element {
   return (
     <Card title={`Most serial blocks, ${formatDayLabel(day)}`} allowContentOverflow>
-      <DataTable
-        data={blocks}
-        columns={columns}
-        isLoading={isLoading}
-        pageSize={10}
-        hideGlobalFilter
-        hideColumnVisibility
-        getRowId={row => String(row.block_number)}
-        emptyMessage="No block with 20 or more transactions on this day"
-      />
+      {error ? (
+        <Alert variant="error" title="Could not load the most serial blocks" description={error.message} />
+      ) : (
+        <DataTable
+          data={blocks}
+          columns={columns}
+          isLoading={isLoading}
+          pageSize={10}
+          hideGlobalFilter
+          hideColumnVisibility
+          getRowId={row => String(row.block_number)}
+          emptyMessage={`No block with ${MIN_SERIAL_BLOCK_TRANSACTIONS} or more transactions on this day`}
+        />
+      )}
     </Card>
   );
 }

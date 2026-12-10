@@ -1,11 +1,10 @@
 import type { JSX } from 'react';
 import { Link } from '@tanstack/react-router';
 
-import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Table } from '@/components/Lists/Table';
-import { useScorecardRows } from '@/pages/ethereum/forks/hooks/useScorecardRows';
+import { useScorecardRows, type ScorecardSourceState } from '@/pages/ethereum/forks/hooks/useScorecardRows';
 import {
   SCORECARD_COLUMNS,
   SCORECARD_METRICS,
@@ -14,8 +13,8 @@ import {
   type ScorecardColumn,
   type ScorecardMetric,
 } from '@/pages/ethereum/forks/utils/scorecard';
-import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
-import type { DaySpan, GlamsterdamActivation } from '@/utils/glamsterdam';
+import { spanLabel, type GlamsterdamActivation } from '@/utils/glamsterdam';
+import { formatDayLabel } from '@/utils/time';
 
 const COLUMN_LABELS: Record<ScorecardColumn, string> = {
   before: 'Week before',
@@ -23,18 +22,28 @@ const COLUMN_LABELS: Record<ScorecardColumn, string> = {
   latest: 'Last 7 days',
 };
 
-const spanLabel = ({ from, to }: DaySpan): string => `${formatDayLabel(from)} to ${formatDayLabel(to)}`;
+const PRECEDENCE: ScorecardSourceState[] = ['missing', 'error', 'loading', 'ready'];
 
 /**
  * Glamsterdam's before and after on the current network: headline measures for the week before the fork day, the
- * week after it and the last 7 days. Measures from tables with no rows on the network yet read "Not collected yet".
+ * week after it and the last 7 days. Each measure loads on its own: one from a table with no rows on the network yet
+ * reads "No data yet", and one whose table fails to load says so.
  */
-export function GlamsterdamScorecard({ activation }: { activation: GlamsterdamActivation }): JSX.Element {
-  const spans = scorecardSpans(activation);
-  const { rows, missing, isLoading, error } = useScorecardRows(scorecardDays(spans));
+export function GlamsterdamScorecard({
+  activation,
+  nowMs,
+}: {
+  activation: GlamsterdamActivation;
+  nowMs: number;
+}): JSX.Element {
+  const spans = scorecardSpans(activation, nowMs);
+  const { rows, states, isLoading } = useScorecardRows(scorecardDays(spans));
 
   const cell = (metric: ScorecardMetric, column: ScorecardColumn): JSX.Element | string => {
-    if (missing.has(metric.source)) return <span className="text-muted">Not collected yet</span>;
+    const state = PRECEDENCE.find(s => metric.sources.some(source => states[source] === s));
+    if (state === 'missing') return <span className="text-muted">No data yet</span>;
+    if (state === 'error') return <span className="text-danger">Could not load</span>;
+    if (state === 'loading') return <LoadingContainer className="h-4 w-16" />;
     const value = metric.value(rows, spans[column]);
     return value === null ? <span className="text-muted">-</span> : metric.format(value);
   };
@@ -45,9 +54,8 @@ export function GlamsterdamScorecard({ activation }: { activation: GlamsterdamAc
       subtitle={`The fork day, ${formatDayLabel(activation.day)}, is left out of both weeks`}
       allowContentOverflow
     >
-      {error && <Alert variant="error" title="Could not load the scorecard" description={error.message} />}
-      {!error && isLoading && <LoadingContainer className="h-80 w-full rounded-sm" shimmer={false} />}
-      {!error && !isLoading && (
+      {isLoading && <LoadingContainer className="h-80 w-full rounded-sm" shimmer={false} />}
+      {!isLoading && (
         <div className="flex flex-col gap-4">
           <Table
             variant="nested"

@@ -1,7 +1,7 @@
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
-import { RecipientCell } from '@/pages/ethereum/execution/components';
+import { RecipientCell } from '@/components/Ethereum/RecipientCell';
 import { useContractOwners } from '@/pages/ethereum/execution/gas-profiler/hooks/useContractOwners';
 import type { FailingRecipient } from '@/pages/ethereum/execution/repricing/utils/repricing';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
@@ -12,11 +12,13 @@ const PAGE_SIZE = 10;
 const OWNER_LOOKUPS = 150;
 const count = (value: number): JSX.Element | string => (value === 0 ? DASH : value.toLocaleString());
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
+const perDay = (value: number): string => value.toLocaleString('en-US', { maximumFractionDigits: value < 10 ? 1 : 0 });
+const dailyCount = (value: number | null): JSX.Element | string => (!value ? DASH : perDay(value));
 
 /**
- * The recipients whose transactions failed in the table's own window. With the fork in the window they rank by
- * out-of-gas failures added since it, with the counts either side of the fork day; otherwise by out-of-gas failures.
- * Searchable by address.
+ * The recipients whose transactions failed in the table's own window. With the fork in the window they rank by the
+ * daily out-of-gas failures added since it, averaged over each side's days so sides of different lengths compare;
+ * otherwise by out-of-gas failures. Searchable by address.
  */
 export function FailingRecipientsTable({
   recipients,
@@ -26,7 +28,7 @@ export function FailingRecipientsTable({
   isLoading,
 }: {
   recipients: FailingRecipient[];
-  /** Whether the window holds the fork day, so the before and after columns mean something */
+  /** Whether the window has days on both sides of the fork day, so the before and after columns mean something */
   aroundFork: boolean;
   /** Names the table's window, which is not the page's range */
   title: string;
@@ -50,14 +52,14 @@ export function FailingRecipientsTable({
       ? [
           {
             id: 'added',
-            header: 'Out of gas added',
-            accessorKey: 'added',
+            header: 'Out of gas added a day',
+            accessorFn: row => row.addedPerDay ?? 0,
             cell: ({ row }) => {
-              const { added } = row.original;
-              if (added === 0) return DASH;
+              const added = row.original.addedPerDay ?? 0;
+              if (Math.abs(added) < 0.05) return DASH;
               return (
                 <span className={added > 0 ? 'text-danger' : 'text-success'}>
-                  {`${added > 0 ? '+' : ''}${added.toLocaleString()}`}
+                  {`${added > 0 ? '+' : '−'}${perDay(Math.abs(added))}`}
                 </span>
               );
             },
@@ -66,17 +68,17 @@ export function FailingRecipientsTable({
           } satisfies DataTableColumn<FailingRecipient>,
           {
             id: 'before',
-            header: 'Out of gas before',
-            accessorKey: 'outOfGasBefore',
-            cell: ({ row }) => count(row.original.outOfGasBefore),
+            header: 'A day before',
+            accessorFn: row => row.outOfGasPerDayBefore ?? 0,
+            cell: ({ row }) => dailyCount(row.original.outOfGasPerDayBefore),
             sortDescFirst: true,
             meta: numeric,
           } satisfies DataTableColumn<FailingRecipient>,
           {
             id: 'after',
-            header: 'Out of gas after',
-            accessorKey: 'outOfGasAfter',
-            cell: ({ row }) => count(row.original.outOfGasAfter),
+            header: 'A day after',
+            accessorFn: row => row.outOfGasPerDayAfter ?? 0,
+            cell: ({ row }) => dailyCount(row.original.outOfGasPerDayAfter),
             sortDescFirst: true,
             meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
           } satisfies DataTableColumn<FailingRecipient>,

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { fctBlockAccessListDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import type { FctBlockAccessListDaily } from '@/api/types.gen';
-import { spanDays, type DaySpan } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_RETRY, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
 /** Daily block access list size, write conflicts and critical path over `span`. Disabled without a span. */
 export function useAccessListDays(span: DaySpan | null): {
@@ -18,6 +18,7 @@ export function useAccessListDays(span: DaySpan | null): {
     }),
     enabled: !!span,
     placeholderData: keepPreviousData,
+    retry: GLAMSTERDAM_RETRY,
   });
   return {
     days: query.data?.fct_block_access_list_daily ?? [],

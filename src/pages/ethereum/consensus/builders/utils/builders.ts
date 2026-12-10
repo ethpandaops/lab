@@ -12,15 +12,11 @@ export interface BuilderLedgerRow {
   blocks: number;
   /** Share of every canonical block with a winning bid in the range */
   share: number;
-  delivered: number;
   withheld: number;
-  paid: number;
   unpaid: number;
-  bidEth: number;
   paidEth: number;
-  unpaidEth: number;
   /** Payments promised inside the payload, which the chain does not enforce */
-  trustedEth: number;
+  promisedEth: number;
   /** Slots from bid to payment, averaged over every paid bid; null without one */
   avgDelaySlots: number | null;
   maxDelaySlots: number | null;
@@ -40,14 +36,10 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedger
       builderIndex: key,
       blocks: 0,
       share: 0,
-      delivered: 0,
       withheld: 0,
-      paid: 0,
       unpaid: 0,
-      bidEth: 0,
       paidEth: 0,
-      unpaidEth: 0,
-      trustedEth: 0,
+      promisedEth: 0,
       avgDelaySlots: null,
       maxDelaySlots: null,
       delaySum: 0,
@@ -55,14 +47,10 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedger
     };
     const paid = row.paid_count ?? 0;
     entry.blocks += row.blocks_won ?? 0;
-    entry.delivered += row.delivered_count ?? 0;
     entry.withheld += row.withheld_count ?? 0;
-    entry.paid += paid;
     entry.unpaid += row.unpaid_count ?? 0;
-    entry.bidEth += weiToEth(row.value);
     entry.paidEth += weiToEth(row.paid_value);
-    entry.unpaidEth += weiToEth(row.unpaid_value);
-    entry.trustedEth += weiToEth(row.execution_payment);
+    entry.promisedEth += weiToEth(row.execution_payment);
     if (paid && row.avg_settlement_delay_slots != null) {
       entry.delaySum += row.avg_settlement_delay_slots * paid;
       entry.delayCount += paid;

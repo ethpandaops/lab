@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import type { Network } from '@/hooks/useConfig';
 import { NOW_MS } from '@/test-utils/time';
-import { glamsterdamActivation, lastCompleteDays, shiftDay, sinceFork, spanDays } from './glamsterdam';
+import {
+  glamsterdamActivation,
+  glamsterdamSpan,
+  lastCompleteDays,
+  percentOf,
+  shiftDay,
+  spanDays,
+  type GlamsterdamActivation,
+} from './glamsterdam';
 
 const sepolia = {
   name: 'sepolia',
@@ -36,13 +44,6 @@ describe('day spans', () => {
     expect(lastCompleteDays(30, '2026-09-22', NOW_MS)).toEqual({ from: '2026-09-22', to: '2026-09-25' });
   });
 
-  it('starts the day after the fork', () => {
-    expect(sinceFork({ epoch: 0, timestamp: 0, day: '2026-09-20' }, NOW_MS)).toEqual({
-      from: '2026-09-21',
-      to: '2026-09-25',
-    });
-  });
-
   it('shifts across month ends and lists every day', () => {
     expect(shiftDay('2026-10-30', 3)).toBe('2026-11-02');
     expect(shiftDay('2026-10-01', -1)).toBe('2026-09-30');
@@ -52,5 +53,38 @@ describe('day spans', () => {
       '2026-10-01',
       '2026-10-02',
     ]);
+  });
+});
+
+describe('glamsterdamSpan', () => {
+  // NOW_MS is 2026-09-26 12:00 UTC, so the last complete day is Sep 25
+  const fork = (day: string): GlamsterdamActivation => ({
+    epoch: 0,
+    timestamp: Date.parse(`${day}T13:53:36Z`) / 1000,
+    day,
+  });
+
+  it('leaves out the fork day in every window, so All is never shorter than a fixed window', () => {
+    const activation = fork('2026-09-10');
+    expect(glamsterdamSpan('all', activation, NOW_MS)).toEqual({ from: '2026-09-11', to: '2026-09-25' });
+    expect(glamsterdamSpan('90d', activation, NOW_MS)).toEqual({ from: '2026-09-11', to: '2026-09-25' });
+    expect(glamsterdamSpan('7d', activation, NOW_MS)).toEqual({ from: '2026-09-19', to: '2026-09-25' });
+  });
+
+  it('is null until a complete day after the fork has ended', () => {
+    // Forked yesterday, today, or not yet: no day after the fork has ended
+    for (const day of ['2026-09-25', '2026-09-26', '2026-12-15']) {
+      expect(glamsterdamSpan('all', fork(day), NOW_MS)).toBeNull();
+      expect(glamsterdamSpan('30d', fork(day), NOW_MS)).toBeNull();
+    }
+    expect(glamsterdamSpan('7d', fork('2026-09-24'), NOW_MS)).toEqual({ from: '2026-09-25', to: '2026-09-25' });
+  });
+});
+
+describe('percentOf', () => {
+  it('is null without a whole', () => {
+    expect(percentOf(15_360, 100_000)).toBe(15.36);
+    expect(percentOf(1, 0)).toBeNull();
+    expect(percentOf(undefined, 10)).toBe(0);
   });
 });

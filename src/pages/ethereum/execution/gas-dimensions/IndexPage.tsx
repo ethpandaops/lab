@@ -1,30 +1,37 @@
 import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { createForkMarkLines, MultiLineChart } from '@/components/Charts/MultiLine';
+import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
-import { useForks } from '@/hooks/useForks';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+import { formatDayLabel } from '@/utils/time';
 import { getDataVizColors } from '@/utils';
-import { GLAMSTERDAM_WINDOW_OPTIONS, glamsterdamSpan, spanDays, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { glamsterdamSpan, percentOf, spanDays, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { GasDimensionsSkeleton } from './components/GasDimensionsSkeleton';
 import { StateBuyersTable } from './components/StateBuyersTable';
-import { GAS_DIMENSION_TABLES, STATE_GROWTH_TARGET_GIB } from './constants';
+import { GAS_DIMENSION_TABLES } from './constants';
 import { useGasDimensionDays } from './hooks/useGasDimensionDays';
 import { useStateBuyers } from './hooks/useStateBuyers';
-import { measuredGrowthGib, percentOf, pricedGrowthGib, splitBlocks, utilisationPercent } from './utils/gas-dimensions';
+import {
+  measuredGrowthGib,
+  pricedGrowthGib,
+  splitBlocks,
+  targetGrowthGib,
+  utilisationPercent,
+} from './utils/gas-dimensions';
 
 /**
  * EIP-8037's two gas dimensions since Glamsterdam: execution and state gas against their targets, how often state
- * sets a block's gas used, the state growth state gas paid for against the 120 GiB a year target, and who bought the
- * most state on the latest day.
+ * sets a block's gas used, the state growth state gas paid for against the growth EIP-8037 prices for at the day's gas
+ * limit, and who paid the most state gas on the latest day.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
@@ -33,11 +40,10 @@ export function IndexPage(): JSX.Element {
 
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const { allForks } = useForks();
-  const { network, activation, status } = useGlamsterdam(GAS_DIMENSION_TABLES);
+  const { network, activation, status, nowMs } = useGlamsterdam(GAS_DIMENSION_TABLES);
 
-  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation) : null;
-  const { dimensions, stateSizes, isLoading, error } = useGasDimensionDays(span);
+  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
+  const { dimensions, gasUsed, stateSizes, isLoading, error } = useGasDimensionDays(span);
   const latestDay = dimensions.at(-1)?.day_start_date ?? null;
   const buyers = useStateBuyers(latestDay);
 
@@ -46,11 +52,9 @@ export function IndexPage(): JSX.Element {
   const byDay = new Map(dimensions.map(d => [d.day_start_date ?? '', d]));
   const series = (f: (row: (typeof dimensions)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
-  const markLines =
-    network && window === 'all'
-      ? createForkMarkLines({ forks: allForks, labels, genesisTime: network.genesis_time, includeForks: ['gloas'] })
-      : [];
+  const blocksByDay = new Map(gasUsed.map(g => [g.day_start_date ?? '', g.block_count]));
   const measured = measuredGrowthGib(stateSizes, days);
+  const hasMeasured = measured.some(v => v !== null);
   const execution = palette[0];
   const state = palette[1];
 
@@ -76,24 +80,27 @@ export function IndexPage(): JSX.Element {
         className="mb-6"
       />
 
-      {status === 'unscheduled' && (
-        <Alert
-          variant="info"
-          title={`Glamsterdam isn't scheduled on ${network?.display_name}`}
-          description="Blocks meter execution and state gas apart from the Glamsterdam fork on."
-        />
-      )}
-      {status === 'pending' && (
-        <Alert
-          variant="info"
-          title="No gas split yet"
-          description={`Lab has no execution and state gas split for ${network?.display_name} yet.`}
-        />
-      )}
+      <GlamsterdamNotice
+        status={status}
+        networkName={network?.display_name ?? ''}
+        activation={activation}
+        unscheduled="Blocks meter execution and state gas apart from the Glamsterdam fork on."
+        pending={{
+          title: 'No gas split yet',
+          description: `Lab has no execution and state gas split for ${network?.display_name} yet.`,
+        }}
+      />
       {error && <Alert variant="error" title="Could not load gas dimensions" description={error.message} />}
       {!error && (status === 'loading' || (status === 'ready' && isLoading)) && <GasDimensionsSkeleton />}
+      {!error && span && !isLoading && dimensions.length === 0 && (
+        <Alert
+          variant="info"
+          title="No gas split in this range"
+          description={`Lab has no execution and state gas split for ${spanLabel(span)} yet.`}
+        />
+      )}
 
-      {!error && status === 'ready' && !isLoading && (
+      {!error && span && !isLoading && dimensions.length > 0 && (
         <div className="flex flex-col gap-4">
           <PopoutCard
             title="Gas against target"
@@ -144,7 +151,6 @@ export function IndexPage(): JSX.Element {
                 showLegend
                 legendPosition="top"
                 enableDataZoom
-                markLines={markLines}
                 syncGroup={inModal ? undefined : 'gas-dimensions'}
               />
             )}
@@ -192,7 +198,6 @@ export function IndexPage(): JSX.Element {
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={markLines}
                   syncGroup={inModal ? undefined : 'gas-dimensions'}
                 />
               )}
@@ -200,7 +205,11 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="State growth"
-              subtitle="New state each day's state gas paid for, and the measured change in state size, at a year's pace"
+              subtitle={
+                hasMeasured
+                  ? "New state each day's state gas paid for and the measured change in account, storage and code bytes, at a year's pace, against the growth EIP-8037 prices for with state gas at target. EIP-8037 sets 120 GiB a year at a 150M gas limit"
+                  : "New state each day's state gas paid for, at a year's pace, against the growth EIP-8037 prices for with state gas at target. EIP-8037 sets 120 GiB a year at a 150M gas limit"
+              }
               anchorId="state-growth"
               modalSize="full"
             >
@@ -209,16 +218,16 @@ export function IndexPage(): JSX.Element {
                   series={[
                     {
                       name: 'Paid for',
-                      data: series(r => pricedGrowthGib(r)),
+                      data: days.map(day => pricedGrowthGib(byDay.get(day), blocksByDay.get(day) ?? 0)),
                       color: state,
                       seriesType: 'bar',
                     },
-                    ...(measured.some(v => v !== null)
+                    ...(hasMeasured
                       ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: false }]
                       : []),
                     {
-                      name: 'EIP-8037 target',
-                      data: days.map(() => STATE_GROWTH_TARGET_GIB),
+                      name: 'Target at the gas limit',
+                      data: series(r => targetGrowthGib(r?.avg_gas_limit)),
                       color: themeColors.danger,
                       lineStyle: 'dashed' as const,
                       showSymbol: false,
@@ -230,14 +239,20 @@ export function IndexPage(): JSX.Element {
                   showLegend
                   legendPosition="top"
                   enableDataZoom
-                  markLines={markLines}
                   syncGroup={inModal ? undefined : 'gas-dimensions'}
                 />
               )}
             </PopoutCard>
           </div>
 
-          {latestDay && <StateBuyersTable day={latestDay} buyers={buyers.buyers} isLoading={buyers.isLoading} />}
+          {latestDay && (
+            <StateBuyersTable
+              day={latestDay}
+              buyers={buyers.buyers}
+              isLoading={buyers.isLoading}
+              error={buyers.error}
+            />
+          )}
         </div>
       )}
     </Container>

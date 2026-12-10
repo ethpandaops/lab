@@ -1,1 +1,1 @@
-export { useGlamsterdam } from './useGlamsterdam';
+export { useGlamsterdam, type GlamsterdamStatus } from './useGlamsterdam';
