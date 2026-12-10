@@ -125,7 +125,9 @@ export function FailingRecipientsTable({
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.address || 'creation'}
-        emptyMessage={query ? 'No recipient matches this search' : 'No failed transactions in this window'}
+        emptyMessage={
+          query ? 'No recipient matches this search' : 'Lab has no failed transactions by recipient for this window'
+        }
       />
     </TableCard>
   );

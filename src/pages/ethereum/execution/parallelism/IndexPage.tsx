@@ -37,13 +37,14 @@ export function IndexPage(): JSX.Element {
   const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
   const { days: rows, isLoading, error } = useAccessListDays(span);
   const latestDay = rows.at(-1)?.day_start_date ?? null;
-  const serial = useSerialBlocks(latestDay);
+  const serial = useSerialBlocks(latestDay, nowMs);
 
   const days = span ? spanDays(span) : [];
   const labels = days.map(formatDayLabel);
   const byDay = new Map(rows.map(r => [r.day_start_date ?? '', r]));
   const series = (f: (row: (typeof rows)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
+  const sparse = rows.length < 2;
   const maxCapShare = sharePercent(Math.max(0, ...rows.map(r => r.max_bal_item_limit_used ?? 0)));
 
   return (
@@ -98,27 +99,27 @@ export function IndexPage(): JSX.Element {
                     name: 'Average',
                     data: series(r => sharePercent(r?.avg_independent_transaction_share)),
                     color: palette[0],
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'Median',
                     data: series(r => sharePercent(r?.p50_independent_transaction_share)),
                     color: palette[1],
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'Median across senders',
                     data: series(r => sharePercent(r?.p50_cross_sender_independent_transaction_share)),
                     color: palette[1],
                     lineStyle: 'dotted',
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'P5',
                     data: series(r => sharePercent(r?.p05_independent_transaction_share)),
                     color: palette[2],
                     lineStyle: 'dashed',
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                 ]}
                 xAxis={{ type: 'category', labels }}
@@ -146,14 +147,14 @@ export function IndexPage(): JSX.Element {
                       name: 'Median share',
                       data: series(r => sharePercent(r?.p50_critical_path_share)),
                       color: palette[0],
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                     {
                       name: 'P95 share',
                       data: series(r => sharePercent(r?.p95_critical_path_share)),
                       color: palette[0],
                       lineStyle: 'dashed',
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}
@@ -180,20 +181,20 @@ export function IndexPage(): JSX.Element {
                       name: 'Median',
                       data: series(r => r?.p50_bal_items ?? null),
                       color: palette[1],
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                     {
                       name: 'P95',
                       data: series(r => r?.p95_bal_items ?? null),
                       color: palette[1],
                       lineStyle: 'dashed',
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                     {
                       name: 'Largest',
                       data: series(r => r?.max_bal_items ?? null),
                       color: palette[2],
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}

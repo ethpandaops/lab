@@ -55,6 +55,7 @@ export function IndexPage(): JSX.Element {
   const blocksByDay = new Map(gasUsed.map(g => [g.day_start_date ?? '', g.block_count]));
   const measured = measuredGrowthGib(stateSizes, days);
   const hasMeasured = measured.some(v => v !== null);
+  const sparse = dimensions.length < 2;
   const execution = palette[0];
   const state = palette[1];
 
@@ -115,27 +116,27 @@ export function IndexPage(): JSX.Element {
                     name: 'Execution',
                     data: series(r => utilisationPercent(r?.avg_execution_target_utilisation)),
                     color: execution,
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'Execution P95',
                     data: series(r => utilisationPercent(r?.p95_execution_target_utilisation)),
                     color: execution,
                     lineStyle: 'dashed',
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'State',
                     data: series(r => utilisationPercent(r?.avg_state_target_utilisation)),
                     color: state,
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'State P95',
                     data: series(r => utilisationPercent(r?.p95_state_target_utilisation)),
                     color: state,
                     lineStyle: 'dashed',
-                    showSymbol: false,
+                    showSymbol: sparse,
                   },
                   {
                     name: 'Target',
@@ -176,20 +177,20 @@ export function IndexPage(): JSX.Element {
                       name: 'Split incomplete',
                       data: series(r => percentOf(r?.incomplete_split_block_count, splitBlocks(r))),
                       color: themeColors.muted,
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                     {
                       name: 'No split',
                       data: series(r => percentOf(r?.no_split_block_count, r?.block_count)),
                       color: themeColors.foreground,
                       lineStyle: 'dotted',
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                     {
                       name: 'Gas used mismatch',
                       data: series(r => percentOf(r?.unreconciled_block_count, splitBlocks(r))),
                       color: themeColors.danger,
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}
@@ -223,14 +224,14 @@ export function IndexPage(): JSX.Element {
                       seriesType: 'bar',
                     },
                     ...(hasMeasured
-                      ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: false }]
+                      ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: sparse }]
                       : []),
                     {
                       name: 'Target at the gas limit',
                       data: series(r => targetGrowthGib(r?.avg_gas_limit)),
                       color: themeColors.danger,
                       lineStyle: 'dashed' as const,
-                      showSymbol: false,
+                      showSymbol: sparse,
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}

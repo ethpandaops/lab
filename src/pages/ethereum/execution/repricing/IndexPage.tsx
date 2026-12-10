@@ -50,7 +50,8 @@ const forkWeek = (activation: GlamsterdamActivation, yesterday: string): DaySpan
  * Transactions that fail or run out of gas, to watch Glamsterdam's repricing: each day's failed and out-of-gas share
  * of transactions and the share of fixed 21,000-gas transactions that fail, from one row a day over any range. The
  * recipients behind the failures read one row per recipient a day, so their table keeps its own window of a month
- * or less; with the fork in it, recipients rank by the daily out-of-gas failures added since the fork.
+ * or less, the last 7 days by default, since the table may not reach back to the fork; with the fork in it,
+ * recipients rank by the daily out-of-gas failures added since the fork.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/execution/repricing' });
@@ -69,7 +70,7 @@ export function IndexPage(): JSX.Element {
   const pick = <T extends string>(value: T | undefined, fallback: T): T =>
     value === 'fork' && !fork ? fallback : (value ?? (fork ? ('fork' as T) : fallback));
   const window: RepricingWindow = pick(search.t, '30d');
-  const recipientsWindow: RecipientsWindow = pick(search.r, '7d');
+  const recipientsWindow: RecipientsWindow = search.r === 'fork' && !fork ? '7d' : (search.r ?? '7d');
 
   const hasFailures = !!bounds.data?.[FAILURE_TABLE];
   const hasRecipients = !!bounds.data?.[RECIPIENT_TABLE];

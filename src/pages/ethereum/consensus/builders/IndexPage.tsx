@@ -45,8 +45,10 @@ export function IndexPage(): JSX.Element {
   const ledger = builderLedger(performance);
   const effective = effectiveBuilders(performance, dayList);
   const byDay = (field: (d: string) => number | null): (number | null)[] => dayList.map(field);
-  const sumDay = <T extends { day_start_date?: string }>(rows: T[], day: string, f: (r: T) => number): number =>
-    rows.filter(r => r.day_start_date === day).reduce((a, r) => a + f(r), 0);
+  const sumDay = (day: string, f: (r: (typeof performance)[number]) => number, digits = 3): number | null => {
+    const rows = performance.filter(r => r.day_start_date === day);
+    return rows.length ? Number(rows.reduce((a, r) => a + f(r), 0).toFixed(digits)) : null;
+  };
   const registryByDay = new Map(registry.map(r => [r.day_start_date ?? '', r]));
   const layerColor = (key: number | null | 'other'): string =>
     key === null ? themeColors.muted : key === 'other' ? DATA_COLORS.slate : (palette[key % palette.length] as string);
@@ -128,28 +130,28 @@ export function IndexPage(): JSX.Element {
                   series={[
                     {
                       name: 'Paid',
-                      data: byDay(d => Number(sumDay(performance, d, r => weiToEth(r.paid_value)).toFixed(3))),
+                      data: byDay(d => sumDay(d, r => weiToEth(r.paid_value))),
                       color: palette[1],
                       seriesType: 'bar',
                       stack: 'value',
                     },
                     {
                       name: 'Unpaid',
-                      data: byDay(d => Number(sumDay(performance, d, r => weiToEth(r.unpaid_value)).toFixed(3))),
+                      data: byDay(d => sumDay(d, r => weiToEth(r.unpaid_value))),
                       color: themeColors.danger,
                       seriesType: 'bar',
                       stack: 'value',
                     },
                     {
                       name: 'Promised in payload',
-                      data: byDay(d => Number(sumDay(performance, d, r => weiToEth(r.execution_payment)).toFixed(3))),
+                      data: byDay(d => sumDay(d, r => weiToEth(r.execution_payment))),
                       color: palette[4],
                       seriesType: 'bar',
                       stack: 'value',
                     },
                     {
                       name: 'Withheld payloads',
-                      data: byDay(d => sumDay(performance, d, r => r.withheld_count ?? 0)),
+                      data: byDay(d => sumDay(d, r => r.withheld_count ?? 0, 0)),
                       color: themeColors.warning,
                       yAxisIndex: 1,
                       showSymbol: false,
