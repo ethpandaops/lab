@@ -28,6 +28,32 @@ export type AdminCbtIncremental = {
 };
 
 /**
+ * Balances the chain set without a transaction, so no balance diff records them
+ */
+export type DimAddressIrregularBalance = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Balance in wei the block left the address with
+   */
+  balance?: string;
+  /**
+   * Block that set the balance
+   */
+  block_number?: number;
+  /**
+   * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account
+   */
+  cause?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Autonomous systems our consensus peers were on, residential and hosting, with organisation, provider and network type as of the last day they had peers.
  */
 export type DimAsn = {
@@ -597,6 +623,146 @@ export type FctAccountDelegationByDelegateDaily = {
    * Type-4 transactions that carried an authorisation for the delegate
    */
   transaction_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Current ETH balance of every address holding at least 10 ETH, recomputed hourly. Addresses that fell below 10 ETH keep a row with their new balance. Misses genesis allocations and pre-merge block rewards for addresses that have not transacted since
+ */
+export type FctAddressEthBalance = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Block the balance is as of
+   */
+  as_of_block_number?: number;
+  /**
+   * Balance in wei, including withdrawals
+   */
+  balance?: string;
+  /**
+   * Block of the last transaction that changed the balance, 0 if none
+   */
+  last_diff_block_number?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Addresses holding at least 10 ETH and their combined balance per UTC day, key exposure and balance band
+ */
+export type FctAddressEthBalanceByKeyExposureDaily = {
+  /**
+   * Addresses in the band
+   */
+  address_count?: number;
+  /**
+   * Their combined balance in wei
+   */
+  balance?: string;
+  /**
+   * UTC day the balances are at the end of
+   */
+  day_start_date?: string;
+  /**
+   * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next
+   */
+  eth_tier?: number;
+  /**
+   * Closing Chainlink ETH/USD price of the day used for usd_tier, null without one
+   */
+  eth_usd_price?: number | null;
+  /**
+   * contract, signed or never_signed, as in fct_address_eth_balance_daily
+   */
+  key_exposure?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price
+   */
+  usd_tier?: number;
+};
+
+/**
+ * End-of-day ETH balance and key exposure of every address holding at least 10 ETH, and of every address that has received a beacon chain withdrawal
+ */
+export type FctAddressEthBalanceDaily = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Balance in wei at the end of the day, including withdrawals
+   */
+  balance?: string;
+  /**
+   * Block a contract was first created at the address in, null if none was
+   */
+  created_block_number?: number | null;
+  /**
+   * UTC day the balance is at the end of
+   */
+  day_start_date?: string;
+  /**
+   * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known
+   */
+  key_exposure?: string;
+  /**
+   * Block the address first signed in, null if it has not
+   */
+  signed_block_number?: number | null;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Whether the address has received a beacon chain withdrawal
+   */
+  withdrawal_address?: boolean;
+};
+
+/**
+ * Addresses that held at least 10 ETH at the end of a UTC day or the day before, by how their key exposure changed over the day
+ */
+export type FctAddressKeyExposureTransitionDaily = {
+  /**
+   * Addresses that made the transition
+   */
+  address_count?: number;
+  /**
+   * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH
+   */
+  balance_after?: string;
+  /**
+   * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH
+   */
+  balance_before?: string;
+  /**
+   * UTC day the transition happened over, from the end of the day before to the end of this one
+   */
+  day_start_date?: string;
+  /**
+   * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily
+   */
+  eth_tier?: number;
+  /**
+   * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH
+   */
+  from_key_exposure?: string;
+  /**
+   * Key exposure at the end of the day, with the same values
+   */
+  to_key_exposure?: string;
   /**
    * Timestamp when the record was last updated
    */
@@ -6163,6 +6329,44 @@ export type FctBuilderRegistryDaily = {
    * Sum of the winning builder bids, in wei
    */
   won_bid_value?: string;
+};
+
+/**
+ * Daily open, high, low and close of each configured Chainlink price feed
+ */
+export type FctChainlinkPriceDaily = {
+  /**
+   * Last answer of the day
+   */
+  close?: number;
+  /**
+   * The day (UTC) of the blocks the answers were published in
+   */
+  day_start_date?: string;
+  /**
+   * Feed name, such as ETH/USD
+   */
+  feed?: string;
+  /**
+   * Highest answer of the day
+   */
+  high?: number;
+  /**
+   * Lowest answer of the day
+   */
+  low?: number;
+  /**
+   * First answer of the day
+   */
+  open?: number;
+  /**
+   * Answers published during the day
+   */
+  update_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
 };
 
 /**
@@ -15234,6 +15438,52 @@ export type FctTransactionBlobAnnouncementByElClientHourly = {
 };
 
 /**
+ * Daily failed and out-of-gas transactions across the network, with the 21,000-gas transfers
+ */
+export type FctTransactionFailureDaily = {
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Failed transactions
+   */
+  failed_count?: number;
+  /**
+   * failed_count / transaction_count
+   */
+  failed_rate?: number;
+  /**
+   * Transactions with a gas limit of exactly 21,000
+   */
+  gas_limit_21000_count?: number;
+  /**
+   * Transactions with a gas limit of exactly 21,000 that failed
+   */
+  gas_limit_21000_failed_count?: number;
+  /**
+   * gas_limit_21000_failed_count / gas_limit_21000_count
+   */
+  gas_limit_21000_failed_rate?: number;
+  /**
+   * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily
+   */
+  out_of_gas_count?: number;
+  /**
+   * out_of_gas_count / transaction_count
+   */
+  out_of_gas_rate?: number;
+  /**
+   * Canonical transactions
+   */
+  transaction_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * One row per transaction included in a canonical beacon block execution payload. Carries no mempool or relay context so it can cover the full post-Merge history
  */
 export type FctTransactionInclusion = {
@@ -17073,6 +17323,13 @@ export type GetAdminCbtIncrementalResponse = {
 };
 
 /**
+ * Response for getting a single dim_address_irregular_balance record
+ */
+export type GetDimAddressIrregularBalanceResponse = {
+  item?: DimAddressIrregularBalance;
+};
+
+/**
  * Response for getting a single dim_asn record
  */
 export type GetDimAsnResponse = {
@@ -17175,6 +17432,34 @@ export type GetDimXatuNodeResponse = {
  */
 export type GetFctAccountDelegationByDelegateDailyResponse = {
   item?: FctAccountDelegationByDelegateDaily;
+};
+
+/**
+ * Response for getting a single fct_address_eth_balance_by_key_exposure_daily record
+ */
+export type GetFctAddressEthBalanceByKeyExposureDailyResponse = {
+  item?: FctAddressEthBalanceByKeyExposureDaily;
+};
+
+/**
+ * Response for getting a single fct_address_eth_balance_daily record
+ */
+export type GetFctAddressEthBalanceDailyResponse = {
+  item?: FctAddressEthBalanceDaily;
+};
+
+/**
+ * Response for getting a single fct_address_eth_balance record
+ */
+export type GetFctAddressEthBalanceResponse = {
+  item?: FctAddressEthBalance;
+};
+
+/**
+ * Response for getting a single fct_address_key_exposure_transition_daily record
+ */
+export type GetFctAddressKeyExposureTransitionDailyResponse = {
+  item?: FctAddressKeyExposureTransitionDaily;
 };
 
 /**
@@ -17868,6 +18153,13 @@ export type GetFctBuilderPerformanceDailyResponse = {
  */
 export type GetFctBuilderRegistryDailyResponse = {
   item?: FctBuilderRegistryDaily;
+};
+
+/**
+ * Response for getting a single fct_chainlink_price_daily record
+ */
+export type GetFctChainlinkPriceDailyResponse = {
+  item?: FctChainlinkPriceDaily;
 };
 
 /**
@@ -19040,6 +19332,13 @@ export type GetFctTransactionBlobAnnouncementByElClientHourlyResponse = {
 };
 
 /**
+ * Response for getting a single fct_transaction_failure_daily record
+ */
+export type GetFctTransactionFailureDailyResponse = {
+  item?: FctTransactionFailureDaily;
+};
+
+/**
  * Response for getting a single fct_transaction_inclusion_daily record
  */
 export type GetFctTransactionInclusionDailyResponse = {
@@ -19257,6 +19556,48 @@ export type GetIntAccountDelegationResponse = {
 };
 
 /**
+ * Response for getting a single int_address_eth_balance_daily record
+ */
+export type GetIntAddressEthBalanceDailyResponse = {
+  item?: IntAddressEthBalanceDaily;
+};
+
+/**
+ * Response for getting a single int_address_eth_balance_last_diff record
+ */
+export type GetIntAddressEthBalanceLastDiffResponse = {
+  item?: IntAddressEthBalanceLastDiff;
+};
+
+/**
+ * Response for getting a single int_address_eth_balance_seed record
+ */
+export type GetIntAddressEthBalanceSeedResponse = {
+  item?: IntAddressEthBalanceSeed;
+};
+
+/**
+ * Response for getting a single int_address_eth_reward_by_block record
+ */
+export type GetIntAddressEthRewardByBlockResponse = {
+  item?: IntAddressEthRewardByBlock;
+};
+
+/**
+ * Response for getting a single int_address_eth_withdrawal_by_slot record
+ */
+export type GetIntAddressEthWithdrawalBySlotResponse = {
+  item?: IntAddressEthWithdrawalBySlot;
+};
+
+/**
+ * Response for getting a single int_address_first_signed record
+ */
+export type GetIntAddressFirstSignedResponse = {
+  item?: IntAddressFirstSigned;
+};
+
+/**
  * Response for getting a single int_attestation_attested_canonical record
  */
 export type GetIntAttestationAttestedCanonicalResponse = {
@@ -19422,6 +19763,20 @@ export type GetIntBlockTransactionContractGasResponse = {
  */
 export type GetIntBlockTransactionSummaryResponse = {
   item?: IntBlockTransactionSummary;
+};
+
+/**
+ * Response for getting a single int_chainlink_answer record
+ */
+export type GetIntChainlinkAnswerResponse = {
+  item?: IntChainlinkAnswer;
+};
+
+/**
+ * Response for getting a single int_chainlink_feed_aggregator record
+ */
+export type GetIntChainlinkFeedAggregatorResponse = {
+  item?: IntChainlinkFeedAggregator;
 };
 
 /**
@@ -19978,6 +20333,178 @@ export type IntAccountDelegation = {
    * The transaction index in the block
    */
   transaction_index?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Each address's ETH balance before its first and after its last balance-changing transaction of each UTC day. Withdrawals change balances without a transaction and are not included
+ */
+export type IntAddressEthBalanceDaily = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later
+   */
+  balance_after?: string;
+  /**
+   * Balance in wei just before that transaction
+   */
+  balance_before?: string;
+  /**
+   * UTC day of the block time
+   */
+  day_start_date?: string;
+  /**
+   * Timestamp of that block
+   */
+  first_block_date_time?: number;
+  /**
+   * Block of the first transaction that day that changed the balance
+   */
+  first_block_number?: number;
+  /**
+   * Timestamp of that block
+   */
+  last_block_date_time?: number;
+  /**
+   * Block of the last transaction that day that changed the balance
+   */
+  last_block_number?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * ETH balance of every address after the last transaction that changed it. Excludes withdrawals, genesis allocations, pre-merge block rewards and the DAO fork
+ */
+export type IntAddressEthBalanceLastDiff = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Balance in wei after that transaction
+   */
+  balance?: string;
+  /**
+   * Timestamp of that block
+   */
+  block_date_time?: number;
+  /**
+   * Block of the last transaction that changed the balance
+   */
+  block_number?: number;
+  /**
+   * Position of that transaction in the block
+   */
+  transaction_index?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Addresses that could have held at least 10 ETH or received a withdrawal by the end of the first day fct_address_eth_balance_daily wrote, gathered once so that day reads them once
+ */
+export type IntAddressEthBalanceSeed = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch
+   */
+  day_start_date?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Whether the address had received a beacon chain withdrawal by the end of the day
+   */
+  withdrawal_address?: boolean;
+};
+
+/**
+ * ETH credited to each address by proof-of-work block and uncle rewards, per block. Rewards change balances without a transaction
+ */
+export type IntAddressEthRewardByBlock = {
+  /**
+   * Address credited, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * ETH credited in wei
+   */
+  amount?: string;
+  /**
+   * Timestamp of that block
+   */
+  block_date_time?: number;
+  /**
+   * Proof-of-work block that paid the reward
+   */
+  block_number?: number;
+  /**
+   * Number of block and uncle rewards to the address in the block
+   */
+  reward_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * ETH credited to each address by beacon withdrawals, per slot
+ */
+export type IntAddressEthWithdrawalBySlot = {
+  /**
+   * Withdrawal address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * ETH credited in wei
+   */
+  amount?: string;
+  /**
+   * Slot whose block applied the withdrawals
+   */
+  slot?: number;
+  /**
+   * Start of the slot, the timestamp of the execution block that credited the withdrawals
+   */
+  slot_start_date_time?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Number of withdrawals to the address in the slot
+   */
+  withdrawal_count?: number;
+};
+
+/**
+ * When each address's nonce first rose from zero other than at its own contract creation, which for an account without code is the first time its key signed. Its earliest row is the first time
+ */
+export type IntAddressFirstSigned = {
+  /**
+   * Address, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there
+   */
+  block_number?: number;
   /**
    * Timestamp when the record was last updated
    */
@@ -21384,6 +21911,78 @@ export type IntBlockTransactionSummary = {
   transaction_hash?: string;
   /**
    * Position of the transaction within the block
+   */
+  transaction_index?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Every answer a Chainlink aggregator published, from its AnswerUpdated events
+ */
+export type IntChainlinkAnswer = {
+  /**
+   * Aggregator that published the answer, lowercase 0x-prefixed
+   */
+  aggregator?: string;
+  /**
+   * Answer as published, scaled by the feed decimals
+   */
+  answer?: string;
+  /**
+   * Block of the AnswerUpdated event
+   */
+  block_number?: number;
+  /**
+   * Position of the event in the block
+   */
+  log_index?: number;
+  /**
+   * Aggregator round of the answer
+   */
+  round_id?: number;
+  /**
+   * Position of its transaction in the block
+   */
+  transaction_index?: number;
+  /**
+   * Time the aggregator reports for the answer
+   */
+  updated_at?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * The aggregator behind each configured Chainlink feed proxy, and the block it took over
+ */
+export type IntChainlinkFeedAggregator = {
+  /**
+   * Aggregator behind the proxy from this block, lowercase 0x-prefixed
+   */
+  aggregator?: string;
+  /**
+   * Block in which the aggregator took over
+   */
+  block_number?: number;
+  /**
+   * Position of the storage write within the transaction
+   */
+  internal_index?: number;
+  /**
+   * Phase the proxy numbers this aggregator by
+   */
+  phase_id?: number;
+  /**
+   * Proxy address of the feed, lowercase 0x-prefixed
+   */
+  proxy?: string;
+  /**
+   * Position of that transaction in the block
    */
   transaction_index?: number;
   /**
@@ -24981,6 +25580,20 @@ export type ListAdminCbtIncrementalResponse = {
 };
 
 /**
+ * Response for listing dim_address_irregular_balance records
+ */
+export type ListDimAddressIrregularBalanceResponse = {
+  /**
+   * The list of dim_address_irregular_balance.
+   */
+  dim_address_irregular_balance?: Array<DimAddressIrregularBalance>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing dim_asn records
  */
 export type ListDimAsnResponse = {
@@ -25184,6 +25797,62 @@ export type ListFctAccountDelegationByDelegateDailyResponse = {
    * The list of fct_account_delegation_by_delegate_daily.
    */
   fct_account_delegation_by_delegate_daily?: Array<FctAccountDelegationByDelegateDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_address_eth_balance_by_key_exposure_daily records
+ */
+export type ListFctAddressEthBalanceByKeyExposureDailyResponse = {
+  /**
+   * The list of fct_address_eth_balance_by_key_exposure_daily.
+   */
+  fct_address_eth_balance_by_key_exposure_daily?: Array<FctAddressEthBalanceByKeyExposureDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_address_eth_balance_daily records
+ */
+export type ListFctAddressEthBalanceDailyResponse = {
+  /**
+   * The list of fct_address_eth_balance_daily.
+   */
+  fct_address_eth_balance_daily?: Array<FctAddressEthBalanceDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_address_eth_balance records
+ */
+export type ListFctAddressEthBalanceResponse = {
+  /**
+   * The list of fct_address_eth_balance.
+   */
+  fct_address_eth_balance?: Array<FctAddressEthBalance>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_address_key_exposure_transition_daily records
+ */
+export type ListFctAddressKeyExposureTransitionDailyResponse = {
+  /**
+   * The list of fct_address_key_exposure_transition_daily.
+   */
+  fct_address_key_exposure_transition_daily?: Array<FctAddressKeyExposureTransitionDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -26570,6 +27239,20 @@ export type ListFctBuilderRegistryDailyResponse = {
    * The list of fct_builder_registry_daily.
    */
   fct_builder_registry_daily?: Array<FctBuilderRegistryDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_chainlink_price_daily records
+ */
+export type ListFctChainlinkPriceDailyResponse = {
+  /**
+   * The list of fct_chainlink_price_daily.
+   */
+  fct_chainlink_price_daily?: Array<FctChainlinkPriceDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -28915,6 +29598,20 @@ export type ListFctTransactionBlobAnnouncementByElClientHourlyResponse = {
 };
 
 /**
+ * Response for listing fct_transaction_failure_daily records
+ */
+export type ListFctTransactionFailureDailyResponse = {
+  /**
+   * The list of fct_transaction_failure_daily.
+   */
+  fct_transaction_failure_daily?: Array<FctTransactionFailureDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_transaction_inclusion_daily records
  */
 export type ListFctTransactionInclusionDailyResponse = {
@@ -29349,6 +30046,90 @@ export type ListIntAccountDelegationResponse = {
 };
 
 /**
+ * Response for listing int_address_eth_balance_daily records
+ */
+export type ListIntAddressEthBalanceDailyResponse = {
+  /**
+   * The list of int_address_eth_balance_daily.
+   */
+  int_address_eth_balance_daily?: Array<IntAddressEthBalanceDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_address_eth_balance_last_diff records
+ */
+export type ListIntAddressEthBalanceLastDiffResponse = {
+  /**
+   * The list of int_address_eth_balance_last_diff.
+   */
+  int_address_eth_balance_last_diff?: Array<IntAddressEthBalanceLastDiff>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_address_eth_balance_seed records
+ */
+export type ListIntAddressEthBalanceSeedResponse = {
+  /**
+   * The list of int_address_eth_balance_seed.
+   */
+  int_address_eth_balance_seed?: Array<IntAddressEthBalanceSeed>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_address_eth_reward_by_block records
+ */
+export type ListIntAddressEthRewardByBlockResponse = {
+  /**
+   * The list of int_address_eth_reward_by_block.
+   */
+  int_address_eth_reward_by_block?: Array<IntAddressEthRewardByBlock>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_address_eth_withdrawal_by_slot records
+ */
+export type ListIntAddressEthWithdrawalBySlotResponse = {
+  /**
+   * The list of int_address_eth_withdrawal_by_slot.
+   */
+  int_address_eth_withdrawal_by_slot?: Array<IntAddressEthWithdrawalBySlot>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_address_first_signed records
+ */
+export type ListIntAddressFirstSignedResponse = {
+  /**
+   * The list of int_address_first_signed.
+   */
+  int_address_first_signed?: Array<IntAddressFirstSigned>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing int_attestation_attested_canonical records
  */
 export type ListIntAttestationAttestedCanonicalResponse = {
@@ -29678,6 +30459,34 @@ export type ListIntBlockTransactionSummaryResponse = {
    * The list of int_block_transaction_summary.
    */
   int_block_transaction_summary?: Array<IntBlockTransactionSummary>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_chainlink_answer records
+ */
+export type ListIntChainlinkAnswerResponse = {
+  /**
+   * The list of int_chainlink_answer.
+   */
+  int_chainlink_answer?: Array<IntChainlinkAnswer>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_chainlink_feed_aggregator records
+ */
+export type ListIntChainlinkFeedAggregatorResponse = {
+  /**
+   * The list of int_chainlink_feed_aggregator.
+   */
+  int_chainlink_feed_aggregator?: Array<IntChainlinkFeedAggregator>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -30987,6 +31796,266 @@ export type AdminCbtIncrementalServiceGetResponses = {
 
 export type AdminCbtIncrementalServiceGetResponse =
   AdminCbtIncrementalServiceGetResponses[keyof AdminCbtIncrementalServiceGetResponses];
+
+export type DimAddressIrregularBalanceServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Block that set the balance (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block that set the balance (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block that set the balance (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block that set the balance (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block that set the balance (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block that set the balance (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block that set the balance (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block that set the balance (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block that set the balance (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block that set the balance (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Balance in wei the block left the address with (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Balance in wei the block left the address with (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Balance in wei the block left the address with (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Balance in wei the block left the address with (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Balance in wei the block left the address with (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Balance in wei the block left the address with (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Balance in wei the block left the address with (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Balance in wei the block left the address with (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Balance in wei the block left the address with (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: eq)
+     */
+    cause_eq?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: ne)
+     */
+    cause_ne?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: contains)
+     */
+    cause_contains?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: starts_with)
+     */
+    cause_starts_with?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: ends_with)
+     */
+    cause_ends_with?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: like)
+     */
+    cause_like?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: not_like)
+     */
+    cause_not_like?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: in_values) (comma-separated list)
+     */
+    cause_in_values?: string;
+    /**
+     * genesis: the genesis allocation. dao_fork: mainnet's DAO fork emptied the account (filter: not_in_values) (comma-separated list)
+     */
+    cause_not_in_values?: string;
+    /**
+     * The maximum number of dim_address_irregular_balance to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListDimAddressIrregularBalance` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/dim_address_irregular_balance';
+};
+
+export type DimAddressIrregularBalanceServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimAddressIrregularBalanceServiceListError =
+  DimAddressIrregularBalanceServiceListErrors[keyof DimAddressIrregularBalanceServiceListErrors];
+
+export type DimAddressIrregularBalanceServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListDimAddressIrregularBalanceResponse;
+};
+
+export type DimAddressIrregularBalanceServiceListResponse =
+  DimAddressIrregularBalanceServiceListResponses[keyof DimAddressIrregularBalanceServiceListResponses];
+
+export type DimAddressIrregularBalanceServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Address, lowercase 0x-prefixed
+     */
+    address: string;
+  };
+  query?: never;
+  url: '/api/v1/dim_address_irregular_balance/{address}';
+};
+
+export type DimAddressIrregularBalanceServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimAddressIrregularBalanceServiceGetError =
+  DimAddressIrregularBalanceServiceGetErrors[keyof DimAddressIrregularBalanceServiceGetErrors];
+
+export type DimAddressIrregularBalanceServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetDimAddressIrregularBalanceResponse;
+};
+
+export type DimAddressIrregularBalanceServiceGetResponse =
+  DimAddressIrregularBalanceServiceGetResponses[keyof DimAddressIrregularBalanceServiceGetResponses];
 
 export type DimAsnServiceListData = {
   body?: never;
@@ -36422,6 +37491,1330 @@ export type FctAccountDelegationByDelegateDailyServiceGetResponses = {
 
 export type FctAccountDelegationByDelegateDailyServiceGetResponse =
   FctAccountDelegationByDelegateDailyServiceGetResponses[keyof FctAccountDelegationByDelegateDailyServiceGetResponses];
+
+export type FctAddressEthBalanceServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Block the balance is as of (filter: eq)
+     */
+    as_of_block_number_eq?: number;
+    /**
+     * Block the balance is as of (filter: ne)
+     */
+    as_of_block_number_ne?: number;
+    /**
+     * Block the balance is as of (filter: lt)
+     */
+    as_of_block_number_lt?: number;
+    /**
+     * Block the balance is as of (filter: lte)
+     */
+    as_of_block_number_lte?: number;
+    /**
+     * Block the balance is as of (filter: gt)
+     */
+    as_of_block_number_gt?: number;
+    /**
+     * Block the balance is as of (filter: gte)
+     */
+    as_of_block_number_gte?: number;
+    /**
+     * Block the balance is as of (filter: between_min)
+     */
+    as_of_block_number_between_min?: number;
+    /**
+     * Block the balance is as of (filter: between_max_value)
+     */
+    as_of_block_number_between_max_value?: number;
+    /**
+     * Block the balance is as of (filter: in_values) (comma-separated list)
+     */
+    as_of_block_number_in_values?: string;
+    /**
+     * Block the balance is as of (filter: not_in_values) (comma-separated list)
+     */
+    as_of_block_number_not_in_values?: string;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: eq)
+     */
+    last_diff_block_number_eq?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: ne)
+     */
+    last_diff_block_number_ne?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: lt)
+     */
+    last_diff_block_number_lt?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: lte)
+     */
+    last_diff_block_number_lte?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: gt)
+     */
+    last_diff_block_number_gt?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: gte)
+     */
+    last_diff_block_number_gte?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: between_min)
+     */
+    last_diff_block_number_between_min?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: between_max_value)
+     */
+    last_diff_block_number_between_max_value?: number;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: in_values) (comma-separated list)
+     */
+    last_diff_block_number_in_values?: string;
+    /**
+     * Block of the last transaction that changed the balance, 0 if none (filter: not_in_values) (comma-separated list)
+     */
+    last_diff_block_number_not_in_values?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Balance in wei, including withdrawals (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * The maximum number of fct_address_eth_balance to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctAddressEthBalance` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_address_eth_balance';
+};
+
+export type FctAddressEthBalanceServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressEthBalanceServiceListError =
+  FctAddressEthBalanceServiceListErrors[keyof FctAddressEthBalanceServiceListErrors];
+
+export type FctAddressEthBalanceServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctAddressEthBalanceResponse;
+};
+
+export type FctAddressEthBalanceServiceListResponse =
+  FctAddressEthBalanceServiceListResponses[keyof FctAddressEthBalanceServiceListResponses];
+
+export type FctAddressEthBalanceServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Address, lowercase 0x-prefixed
+     */
+    address: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_address_eth_balance/{address}';
+};
+
+export type FctAddressEthBalanceServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressEthBalanceServiceGetError =
+  FctAddressEthBalanceServiceGetErrors[keyof FctAddressEthBalanceServiceGetErrors];
+
+export type FctAddressEthBalanceServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctAddressEthBalanceResponse;
+};
+
+export type FctAddressEthBalanceServiceGetResponse =
+  FctAddressEthBalanceServiceGetResponses[keyof FctAddressEthBalanceServiceGetResponses];
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * UTC day the balances are at the end of (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * UTC day the balances are at the end of (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * UTC day the balances are at the end of (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * UTC day the balances are at the end of (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * UTC day the balances are at the end of (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * UTC day the balances are at the end of (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * UTC day the balances are at the end of (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * UTC day the balances are at the end of (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * UTC day the balances are at the end of (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: eq)
+     */
+    key_exposure_eq?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: ne)
+     */
+    key_exposure_ne?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: contains)
+     */
+    key_exposure_contains?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: starts_with)
+     */
+    key_exposure_starts_with?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: ends_with)
+     */
+    key_exposure_ends_with?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: like)
+     */
+    key_exposure_like?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: not_like)
+     */
+    key_exposure_not_like?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: in_values) (comma-separated list)
+     */
+    key_exposure_in_values?: string;
+    /**
+     * contract, signed or never_signed, as in fct_address_eth_balance_daily (filter: not_in_values) (comma-separated list)
+     */
+    key_exposure_not_in_values?: string;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: eq)
+     */
+    eth_tier_eq?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: ne)
+     */
+    eth_tier_ne?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: lt)
+     */
+    eth_tier_lt?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: lte)
+     */
+    eth_tier_lte?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: gt)
+     */
+    eth_tier_gt?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: gte)
+     */
+    eth_tier_gte?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: between_min)
+     */
+    eth_tier_between_min?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: between_max_value)
+     */
+    eth_tier_between_max_value?: number;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: in_values) (comma-separated list)
+     */
+    eth_tier_in_values?: string;
+    /**
+     * Lower bound of the balance band in ETH: 10, 100, 1000, 10000 or 100000. Each band runs up to the next (filter: not_in_values) (comma-separated list)
+     */
+    eth_tier_not_in_values?: string;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: eq)
+     */
+    usd_tier_eq?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: ne)
+     */
+    usd_tier_ne?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: lt)
+     */
+    usd_tier_lt?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: lte)
+     */
+    usd_tier_lte?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: gt)
+     */
+    usd_tier_gt?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: gte)
+     */
+    usd_tier_gte?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: between_min)
+     */
+    usd_tier_between_min?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: between_max_value)
+     */
+    usd_tier_between_max_value?: number;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: in_values) (comma-separated list)
+     */
+    usd_tier_in_values?: string;
+    /**
+     * Lower bound of the balance band in US dollars at the day's closing ETH/USD price: 1000000, 10000000, 100000000 or 1000000000, each running up to the next, or 0 below 1000000 or without a price (filter: not_in_values) (comma-separated list)
+     */
+    usd_tier_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Addresses in the band (filter: eq)
+     */
+    address_count_eq?: number;
+    /**
+     * Addresses in the band (filter: ne)
+     */
+    address_count_ne?: number;
+    /**
+     * Addresses in the band (filter: lt)
+     */
+    address_count_lt?: number;
+    /**
+     * Addresses in the band (filter: lte)
+     */
+    address_count_lte?: number;
+    /**
+     * Addresses in the band (filter: gt)
+     */
+    address_count_gt?: number;
+    /**
+     * Addresses in the band (filter: gte)
+     */
+    address_count_gte?: number;
+    /**
+     * Addresses in the band (filter: between_min)
+     */
+    address_count_between_min?: number;
+    /**
+     * Addresses in the band (filter: between_max_value)
+     */
+    address_count_between_max_value?: number;
+    /**
+     * Addresses in the band (filter: in_values) (comma-separated list)
+     */
+    address_count_in_values?: string;
+    /**
+     * Addresses in the band (filter: not_in_values) (comma-separated list)
+     */
+    address_count_not_in_values?: string;
+    /**
+     * Their combined balance in wei (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Their combined balance in wei (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Their combined balance in wei (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Their combined balance in wei (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Their combined balance in wei (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Their combined balance in wei (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Their combined balance in wei (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Their combined balance in wei (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Their combined balance in wei (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * Filter eth_usd_price using value
+     */
+    eth_usd_price_value?: number;
+    /**
+     * The maximum number of fct_address_eth_balance_by_key_exposure_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctAddressEthBalanceByKeyExposureDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_address_eth_balance_by_key_exposure_daily';
+};
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceListError =
+  FctAddressEthBalanceByKeyExposureDailyServiceListErrors[keyof FctAddressEthBalanceByKeyExposureDailyServiceListErrors];
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctAddressEthBalanceByKeyExposureDailyResponse;
+};
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceListResponse =
+  FctAddressEthBalanceByKeyExposureDailyServiceListResponses[keyof FctAddressEthBalanceByKeyExposureDailyServiceListResponses];
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * UTC day the balances are at the end of
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_address_eth_balance_by_key_exposure_daily/{day_start_date}';
+};
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceGetError =
+  FctAddressEthBalanceByKeyExposureDailyServiceGetErrors[keyof FctAddressEthBalanceByKeyExposureDailyServiceGetErrors];
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctAddressEthBalanceByKeyExposureDailyResponse;
+};
+
+export type FctAddressEthBalanceByKeyExposureDailyServiceGetResponse =
+  FctAddressEthBalanceByKeyExposureDailyServiceGetResponses[keyof FctAddressEthBalanceByKeyExposureDailyServiceGetResponses];
+
+export type FctAddressEthBalanceDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * UTC day the balance is at the end of (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * UTC day the balance is at the end of (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * UTC day the balance is at the end of (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * UTC day the balance is at the end of (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * UTC day the balance is at the end of (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * UTC day the balance is at the end of (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * UTC day the balance is at the end of (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * UTC day the balance is at the end of (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * UTC day the balance is at the end of (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Balance in wei at the end of the day, including withdrawals (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: eq)
+     */
+    key_exposure_eq?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: ne)
+     */
+    key_exposure_ne?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: contains)
+     */
+    key_exposure_contains?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: starts_with)
+     */
+    key_exposure_starts_with?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: ends_with)
+     */
+    key_exposure_ends_with?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: like)
+     */
+    key_exposure_like?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: not_like)
+     */
+    key_exposure_not_like?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: in_values) (comma-separated list)
+     */
+    key_exposure_in_values?: string;
+    /**
+     * contract: a contract was created at the address. signed: its key has signed a transaction or EIP-7702 authorization, so its public key is on chain. never_signed: neither, so only the hash of its public key is known (filter: not_in_values) (comma-separated list)
+     */
+    key_exposure_not_in_values?: string;
+    /**
+     * Block the address first signed in, null if it has not (filter: eq)
+     */
+    signed_block_number_eq?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: ne)
+     */
+    signed_block_number_ne?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: lt)
+     */
+    signed_block_number_lt?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: lte)
+     */
+    signed_block_number_lte?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: gt)
+     */
+    signed_block_number_gt?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: gte)
+     */
+    signed_block_number_gte?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: between_min)
+     */
+    signed_block_number_between_min?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: between_max_value)
+     */
+    signed_block_number_between_max_value?: number;
+    /**
+     * Block the address first signed in, null if it has not (filter: in_values) (comma-separated list)
+     */
+    signed_block_number_in_values?: string;
+    /**
+     * Block the address first signed in, null if it has not (filter: not_in_values) (comma-separated list)
+     */
+    signed_block_number_not_in_values?: string;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: eq)
+     */
+    created_block_number_eq?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: ne)
+     */
+    created_block_number_ne?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: lt)
+     */
+    created_block_number_lt?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: lte)
+     */
+    created_block_number_lte?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: gt)
+     */
+    created_block_number_gt?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: gte)
+     */
+    created_block_number_gte?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: between_min)
+     */
+    created_block_number_between_min?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: between_max_value)
+     */
+    created_block_number_between_max_value?: number;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: in_values) (comma-separated list)
+     */
+    created_block_number_in_values?: string;
+    /**
+     * Block a contract was first created at the address in, null if none was (filter: not_in_values) (comma-separated list)
+     */
+    created_block_number_not_in_values?: string;
+    /**
+     * Whether the address has received a beacon chain withdrawal (filter: eq)
+     */
+    withdrawal_address_eq?: boolean;
+    /**
+     * Whether the address has received a beacon chain withdrawal (filter: ne)
+     */
+    withdrawal_address_ne?: boolean;
+    /**
+     * The maximum number of fct_address_eth_balance_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctAddressEthBalanceDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_address_eth_balance_daily';
+};
+
+export type FctAddressEthBalanceDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressEthBalanceDailyServiceListError =
+  FctAddressEthBalanceDailyServiceListErrors[keyof FctAddressEthBalanceDailyServiceListErrors];
+
+export type FctAddressEthBalanceDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctAddressEthBalanceDailyResponse;
+};
+
+export type FctAddressEthBalanceDailyServiceListResponse =
+  FctAddressEthBalanceDailyServiceListResponses[keyof FctAddressEthBalanceDailyServiceListResponses];
+
+export type FctAddressEthBalanceDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * UTC day the balance is at the end of
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_address_eth_balance_daily/{day_start_date}';
+};
+
+export type FctAddressEthBalanceDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressEthBalanceDailyServiceGetError =
+  FctAddressEthBalanceDailyServiceGetErrors[keyof FctAddressEthBalanceDailyServiceGetErrors];
+
+export type FctAddressEthBalanceDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctAddressEthBalanceDailyResponse;
+};
+
+export type FctAddressEthBalanceDailyServiceGetResponse =
+  FctAddressEthBalanceDailyServiceGetResponses[keyof FctAddressEthBalanceDailyServiceGetResponses];
+
+export type FctAddressKeyExposureTransitionDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: eq)
+     */
+    from_key_exposure_eq?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: ne)
+     */
+    from_key_exposure_ne?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: contains)
+     */
+    from_key_exposure_contains?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: starts_with)
+     */
+    from_key_exposure_starts_with?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: ends_with)
+     */
+    from_key_exposure_ends_with?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: like)
+     */
+    from_key_exposure_like?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: not_like)
+     */
+    from_key_exposure_not_like?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: in_values) (comma-separated list)
+     */
+    from_key_exposure_in_values?: string;
+    /**
+     * Key exposure at the end of the day before: contract, signed, never_signed, or below_10_eth when the address held less than 10 ETH (filter: not_in_values) (comma-separated list)
+     */
+    from_key_exposure_not_in_values?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: eq)
+     */
+    to_key_exposure_eq?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: ne)
+     */
+    to_key_exposure_ne?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: contains)
+     */
+    to_key_exposure_contains?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: starts_with)
+     */
+    to_key_exposure_starts_with?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: ends_with)
+     */
+    to_key_exposure_ends_with?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: like)
+     */
+    to_key_exposure_like?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: not_like)
+     */
+    to_key_exposure_not_like?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: in_values) (comma-separated list)
+     */
+    to_key_exposure_in_values?: string;
+    /**
+     * Key exposure at the end of the day, with the same values (filter: not_in_values) (comma-separated list)
+     */
+    to_key_exposure_not_in_values?: string;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: eq)
+     */
+    eth_tier_eq?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: ne)
+     */
+    eth_tier_ne?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: lt)
+     */
+    eth_tier_lt?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: lte)
+     */
+    eth_tier_lte?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: gt)
+     */
+    eth_tier_gt?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: gte)
+     */
+    eth_tier_gte?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: between_min)
+     */
+    eth_tier_between_min?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: between_max_value)
+     */
+    eth_tier_between_max_value?: number;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: in_values) (comma-separated list)
+     */
+    eth_tier_in_values?: string;
+    /**
+     * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: not_in_values) (comma-separated list)
+     */
+    eth_tier_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Addresses that made the transition (filter: eq)
+     */
+    address_count_eq?: number;
+    /**
+     * Addresses that made the transition (filter: ne)
+     */
+    address_count_ne?: number;
+    /**
+     * Addresses that made the transition (filter: lt)
+     */
+    address_count_lt?: number;
+    /**
+     * Addresses that made the transition (filter: lte)
+     */
+    address_count_lte?: number;
+    /**
+     * Addresses that made the transition (filter: gt)
+     */
+    address_count_gt?: number;
+    /**
+     * Addresses that made the transition (filter: gte)
+     */
+    address_count_gte?: number;
+    /**
+     * Addresses that made the transition (filter: between_min)
+     */
+    address_count_between_min?: number;
+    /**
+     * Addresses that made the transition (filter: between_max_value)
+     */
+    address_count_between_max_value?: number;
+    /**
+     * Addresses that made the transition (filter: in_values) (comma-separated list)
+     */
+    address_count_in_values?: string;
+    /**
+     * Addresses that made the transition (filter: not_in_values) (comma-separated list)
+     */
+    address_count_not_in_values?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: eq)
+     */
+    balance_before_eq?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: ne)
+     */
+    balance_before_ne?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: contains)
+     */
+    balance_before_contains?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: starts_with)
+     */
+    balance_before_starts_with?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: ends_with)
+     */
+    balance_before_ends_with?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: like)
+     */
+    balance_before_like?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: not_like)
+     */
+    balance_before_not_like?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: in_values) (comma-separated list)
+     */
+    balance_before_in_values?: string;
+    /**
+     * Their combined balance in wei at the end of the day before, counting only balances of at least 10 ETH (filter: not_in_values) (comma-separated list)
+     */
+    balance_before_not_in_values?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: eq)
+     */
+    balance_after_eq?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: ne)
+     */
+    balance_after_ne?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: contains)
+     */
+    balance_after_contains?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: starts_with)
+     */
+    balance_after_starts_with?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: ends_with)
+     */
+    balance_after_ends_with?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: like)
+     */
+    balance_after_like?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: not_like)
+     */
+    balance_after_not_like?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: in_values) (comma-separated list)
+     */
+    balance_after_in_values?: string;
+    /**
+     * Their combined balance in wei at the end of the day, counting only balances of at least 10 ETH (filter: not_in_values) (comma-separated list)
+     */
+    balance_after_not_in_values?: string;
+    /**
+     * The maximum number of fct_address_key_exposure_transition_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctAddressKeyExposureTransitionDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_address_key_exposure_transition_daily';
+};
+
+export type FctAddressKeyExposureTransitionDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressKeyExposureTransitionDailyServiceListError =
+  FctAddressKeyExposureTransitionDailyServiceListErrors[keyof FctAddressKeyExposureTransitionDailyServiceListErrors];
+
+export type FctAddressKeyExposureTransitionDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctAddressKeyExposureTransitionDailyResponse;
+};
+
+export type FctAddressKeyExposureTransitionDailyServiceListResponse =
+  FctAddressKeyExposureTransitionDailyServiceListResponses[keyof FctAddressKeyExposureTransitionDailyServiceListResponses];
+
+export type FctAddressKeyExposureTransitionDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * UTC day the transition happened over, from the end of the day before to the end of this one
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_address_key_exposure_transition_daily/{day_start_date}';
+};
+
+export type FctAddressKeyExposureTransitionDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctAddressKeyExposureTransitionDailyServiceGetError =
+  FctAddressKeyExposureTransitionDailyServiceGetErrors[keyof FctAddressKeyExposureTransitionDailyServiceGetErrors];
+
+export type FctAddressKeyExposureTransitionDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctAddressKeyExposureTransitionDailyResponse;
+};
+
+export type FctAddressKeyExposureTransitionDailyServiceGetResponse =
+  FctAddressKeyExposureTransitionDailyServiceGetResponses[keyof FctAddressKeyExposureTransitionDailyServiceGetResponses];
 
 export type FctAttestationCorrectnessServiceListData = {
   body?: never;
@@ -87173,6 +89566,246 @@ export type FctBuilderRegistryDailyServiceGetResponses = {
 
 export type FctBuilderRegistryDailyServiceGetResponse =
   FctBuilderRegistryDailyServiceGetResponses[keyof FctBuilderRegistryDailyServiceGetResponses];
+
+export type FctChainlinkPriceDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Feed name, such as ETH/USD (filter: eq)
+     */
+    feed_eq?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: ne)
+     */
+    feed_ne?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: contains)
+     */
+    feed_contains?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: starts_with)
+     */
+    feed_starts_with?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: ends_with)
+     */
+    feed_ends_with?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: like)
+     */
+    feed_like?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: not_like)
+     */
+    feed_not_like?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: in_values) (comma-separated list)
+     */
+    feed_in_values?: string;
+    /**
+     * Feed name, such as ETH/USD (filter: not_in_values) (comma-separated list)
+     */
+    feed_not_in_values?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) of the blocks the answers were published in (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Filter open using value
+     */
+    open_value?: number;
+    /**
+     * Filter high using value
+     */
+    high_value?: number;
+    /**
+     * Filter low using value
+     */
+    low_value?: number;
+    /**
+     * Filter close using value
+     */
+    close_value?: number;
+    /**
+     * Answers published during the day (filter: eq)
+     */
+    update_count_eq?: number;
+    /**
+     * Answers published during the day (filter: ne)
+     */
+    update_count_ne?: number;
+    /**
+     * Answers published during the day (filter: lt)
+     */
+    update_count_lt?: number;
+    /**
+     * Answers published during the day (filter: lte)
+     */
+    update_count_lte?: number;
+    /**
+     * Answers published during the day (filter: gt)
+     */
+    update_count_gt?: number;
+    /**
+     * Answers published during the day (filter: gte)
+     */
+    update_count_gte?: number;
+    /**
+     * Answers published during the day (filter: between_min)
+     */
+    update_count_between_min?: number;
+    /**
+     * Answers published during the day (filter: between_max_value)
+     */
+    update_count_between_max_value?: number;
+    /**
+     * Answers published during the day (filter: in_values) (comma-separated list)
+     */
+    update_count_in_values?: string;
+    /**
+     * Answers published during the day (filter: not_in_values) (comma-separated list)
+     */
+    update_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_chainlink_price_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctChainlinkPriceDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_chainlink_price_daily';
+};
+
+export type FctChainlinkPriceDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctChainlinkPriceDailyServiceListError =
+  FctChainlinkPriceDailyServiceListErrors[keyof FctChainlinkPriceDailyServiceListErrors];
+
+export type FctChainlinkPriceDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctChainlinkPriceDailyResponse;
+};
+
+export type FctChainlinkPriceDailyServiceListResponse =
+  FctChainlinkPriceDailyServiceListResponses[keyof FctChainlinkPriceDailyServiceListResponses];
+
+export type FctChainlinkPriceDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Feed name, such as ETH/USD
+     */
+    feed: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_chainlink_price_daily/{feed}';
+};
+
+export type FctChainlinkPriceDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctChainlinkPriceDailyServiceGetError =
+  FctChainlinkPriceDailyServiceGetErrors[keyof FctChainlinkPriceDailyServiceGetErrors];
+
+export type FctChainlinkPriceDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctChainlinkPriceDailyResponse;
+};
+
+export type FctChainlinkPriceDailyServiceGetResponse =
+  FctChainlinkPriceDailyServiceGetResponses[keyof FctChainlinkPriceDailyServiceGetResponses];
 
 export type FctContractDeploymentSizeDailyServiceListData = {
   body?: never;
@@ -168646,6 +171279,366 @@ export type FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponses = 
 export type FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse =
   FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponses[keyof FctTransactionBlobAnnouncementByElClientHourlyServiceGetResponses];
 
+export type FctTransactionFailureDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Canonical transactions (filter: eq)
+     */
+    transaction_count_eq?: number;
+    /**
+     * Canonical transactions (filter: ne)
+     */
+    transaction_count_ne?: number;
+    /**
+     * Canonical transactions (filter: lt)
+     */
+    transaction_count_lt?: number;
+    /**
+     * Canonical transactions (filter: lte)
+     */
+    transaction_count_lte?: number;
+    /**
+     * Canonical transactions (filter: gt)
+     */
+    transaction_count_gt?: number;
+    /**
+     * Canonical transactions (filter: gte)
+     */
+    transaction_count_gte?: number;
+    /**
+     * Canonical transactions (filter: between_min)
+     */
+    transaction_count_between_min?: number;
+    /**
+     * Canonical transactions (filter: between_max_value)
+     */
+    transaction_count_between_max_value?: number;
+    /**
+     * Canonical transactions (filter: in_values) (comma-separated list)
+     */
+    transaction_count_in_values?: string;
+    /**
+     * Canonical transactions (filter: not_in_values) (comma-separated list)
+     */
+    transaction_count_not_in_values?: string;
+    /**
+     * Failed transactions (filter: eq)
+     */
+    failed_count_eq?: number;
+    /**
+     * Failed transactions (filter: ne)
+     */
+    failed_count_ne?: number;
+    /**
+     * Failed transactions (filter: lt)
+     */
+    failed_count_lt?: number;
+    /**
+     * Failed transactions (filter: lte)
+     */
+    failed_count_lte?: number;
+    /**
+     * Failed transactions (filter: gt)
+     */
+    failed_count_gt?: number;
+    /**
+     * Failed transactions (filter: gte)
+     */
+    failed_count_gte?: number;
+    /**
+     * Failed transactions (filter: between_min)
+     */
+    failed_count_between_min?: number;
+    /**
+     * Failed transactions (filter: between_max_value)
+     */
+    failed_count_between_max_value?: number;
+    /**
+     * Failed transactions (filter: in_values) (comma-separated list)
+     */
+    failed_count_in_values?: string;
+    /**
+     * Failed transactions (filter: not_in_values) (comma-separated list)
+     */
+    failed_count_not_in_values?: string;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: eq)
+     */
+    out_of_gas_count_eq?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: ne)
+     */
+    out_of_gas_count_ne?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: lt)
+     */
+    out_of_gas_count_lt?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: lte)
+     */
+    out_of_gas_count_lte?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: gt)
+     */
+    out_of_gas_count_gt?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: gte)
+     */
+    out_of_gas_count_gte?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: between_min)
+     */
+    out_of_gas_count_between_min?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: between_max_value)
+     */
+    out_of_gas_count_between_max_value?: number;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: in_values) (comma-separated list)
+     */
+    out_of_gas_count_in_values?: string;
+    /**
+     * Failed transactions that used at least 98% of the gas they could spend, as in fct_transaction_out_of_gas_by_address_daily (filter: not_in_values) (comma-separated list)
+     */
+    out_of_gas_count_not_in_values?: string;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: eq)
+     */
+    gas_limit_21000_count_eq?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: ne)
+     */
+    gas_limit_21000_count_ne?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: lt)
+     */
+    gas_limit_21000_count_lt?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: lte)
+     */
+    gas_limit_21000_count_lte?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: gt)
+     */
+    gas_limit_21000_count_gt?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: gte)
+     */
+    gas_limit_21000_count_gte?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: between_min)
+     */
+    gas_limit_21000_count_between_min?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: between_max_value)
+     */
+    gas_limit_21000_count_between_max_value?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: in_values) (comma-separated list)
+     */
+    gas_limit_21000_count_in_values?: string;
+    /**
+     * Transactions with a gas limit of exactly 21,000 (filter: not_in_values) (comma-separated list)
+     */
+    gas_limit_21000_count_not_in_values?: string;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: eq)
+     */
+    gas_limit_21000_failed_count_eq?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: ne)
+     */
+    gas_limit_21000_failed_count_ne?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: lt)
+     */
+    gas_limit_21000_failed_count_lt?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: lte)
+     */
+    gas_limit_21000_failed_count_lte?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: gt)
+     */
+    gas_limit_21000_failed_count_gt?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: gte)
+     */
+    gas_limit_21000_failed_count_gte?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: between_min)
+     */
+    gas_limit_21000_failed_count_between_min?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: between_max_value)
+     */
+    gas_limit_21000_failed_count_between_max_value?: number;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: in_values) (comma-separated list)
+     */
+    gas_limit_21000_failed_count_in_values?: string;
+    /**
+     * Transactions with a gas limit of exactly 21,000 that failed (filter: not_in_values) (comma-separated list)
+     */
+    gas_limit_21000_failed_count_not_in_values?: string;
+    /**
+     * Filter failed_rate using value
+     */
+    failed_rate_value?: number;
+    /**
+     * Filter out_of_gas_rate using value
+     */
+    out_of_gas_rate_value?: number;
+    /**
+     * Filter gas_limit_21000_failed_rate using value
+     */
+    gas_limit_21000_failed_rate_value?: number;
+    /**
+     * The maximum number of fct_transaction_failure_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctTransactionFailureDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_transaction_failure_daily';
+};
+
+export type FctTransactionFailureDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctTransactionFailureDailyServiceListError =
+  FctTransactionFailureDailyServiceListErrors[keyof FctTransactionFailureDailyServiceListErrors];
+
+export type FctTransactionFailureDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctTransactionFailureDailyResponse;
+};
+
+export type FctTransactionFailureDailyServiceListResponse =
+  FctTransactionFailureDailyServiceListResponses[keyof FctTransactionFailureDailyServiceListResponses];
+
+export type FctTransactionFailureDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_transaction_failure_daily/{day_start_date}';
+};
+
+export type FctTransactionFailureDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctTransactionFailureDailyServiceGetError =
+  FctTransactionFailureDailyServiceGetErrors[keyof FctTransactionFailureDailyServiceGetErrors];
+
+export type FctTransactionFailureDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctTransactionFailureDailyResponse;
+};
+
+export type FctTransactionFailureDailyServiceGetResponse =
+  FctTransactionFailureDailyServiceGetResponses[keyof FctTransactionFailureDailyServiceGetResponses];
+
 export type FctTransactionInclusionServiceListData = {
   body?: never;
   path?: never;
@@ -186414,6 +189407,1714 @@ export type IntAccountDelegationServiceGetResponses = {
 export type IntAccountDelegationServiceGetResponse =
   IntAccountDelegationServiceGetResponses[keyof IntAccountDelegationServiceGetResponses];
 
+export type IntAddressEthBalanceDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * UTC day of the block time (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * UTC day of the block time (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * UTC day of the block time (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * UTC day of the block time (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * UTC day of the block time (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * UTC day of the block time (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * UTC day of the block time (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * UTC day of the block time (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * UTC day of the block time (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: eq)
+     */
+    first_block_number_eq?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: ne)
+     */
+    first_block_number_ne?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: lt)
+     */
+    first_block_number_lt?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: lte)
+     */
+    first_block_number_lte?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: gt)
+     */
+    first_block_number_gt?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: gte)
+     */
+    first_block_number_gte?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: between_min)
+     */
+    first_block_number_between_min?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: between_max_value)
+     */
+    first_block_number_between_max_value?: number;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: in_values) (comma-separated list)
+     */
+    first_block_number_in_values?: string;
+    /**
+     * Block of the first transaction that day that changed the balance (filter: not_in_values) (comma-separated list)
+     */
+    first_block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    first_block_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    first_block_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    first_block_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    first_block_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    first_block_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    first_block_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    first_block_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    first_block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    first_block_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    first_block_date_time_not_in_values?: string;
+    /**
+     * Balance in wei just before that transaction (filter: eq)
+     */
+    balance_before_eq?: string;
+    /**
+     * Balance in wei just before that transaction (filter: ne)
+     */
+    balance_before_ne?: string;
+    /**
+     * Balance in wei just before that transaction (filter: contains)
+     */
+    balance_before_contains?: string;
+    /**
+     * Balance in wei just before that transaction (filter: starts_with)
+     */
+    balance_before_starts_with?: string;
+    /**
+     * Balance in wei just before that transaction (filter: ends_with)
+     */
+    balance_before_ends_with?: string;
+    /**
+     * Balance in wei just before that transaction (filter: like)
+     */
+    balance_before_like?: string;
+    /**
+     * Balance in wei just before that transaction (filter: not_like)
+     */
+    balance_before_not_like?: string;
+    /**
+     * Balance in wei just before that transaction (filter: in_values) (comma-separated list)
+     */
+    balance_before_in_values?: string;
+    /**
+     * Balance in wei just before that transaction (filter: not_in_values) (comma-separated list)
+     */
+    balance_before_not_in_values?: string;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: eq)
+     */
+    last_block_number_eq?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: ne)
+     */
+    last_block_number_ne?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: lt)
+     */
+    last_block_number_lt?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: lte)
+     */
+    last_block_number_lte?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: gt)
+     */
+    last_block_number_gt?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: gte)
+     */
+    last_block_number_gte?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: between_min)
+     */
+    last_block_number_between_min?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: between_max_value)
+     */
+    last_block_number_between_max_value?: number;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: in_values) (comma-separated list)
+     */
+    last_block_number_in_values?: string;
+    /**
+     * Block of the last transaction that day that changed the balance (filter: not_in_values) (comma-separated list)
+     */
+    last_block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    last_block_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    last_block_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    last_block_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    last_block_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    last_block_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    last_block_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    last_block_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    last_block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    last_block_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    last_block_date_time_not_in_values?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: eq)
+     */
+    balance_after_eq?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: ne)
+     */
+    balance_after_ne?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: contains)
+     */
+    balance_after_contains?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: starts_with)
+     */
+    balance_after_starts_with?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: ends_with)
+     */
+    balance_after_ends_with?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: like)
+     */
+    balance_after_like?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: not_like)
+     */
+    balance_after_not_like?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: in_values) (comma-separated list)
+     */
+    balance_after_in_values?: string;
+    /**
+     * Balance in wei just after that transaction, before withdrawals applied at the end of its block or later (filter: not_in_values) (comma-separated list)
+     */
+    balance_after_not_in_values?: string;
+    /**
+     * The maximum number of int_address_eth_balance_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntAddressEthBalanceDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_address_eth_balance_daily';
+};
+
+export type IntAddressEthBalanceDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthBalanceDailyServiceListError =
+  IntAddressEthBalanceDailyServiceListErrors[keyof IntAddressEthBalanceDailyServiceListErrors];
+
+export type IntAddressEthBalanceDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntAddressEthBalanceDailyResponse;
+};
+
+export type IntAddressEthBalanceDailyServiceListResponse =
+  IntAddressEthBalanceDailyServiceListResponses[keyof IntAddressEthBalanceDailyServiceListResponses];
+
+export type IntAddressEthBalanceDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * UTC day of the block time
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/int_address_eth_balance_daily/{day_start_date}';
+};
+
+export type IntAddressEthBalanceDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthBalanceDailyServiceGetError =
+  IntAddressEthBalanceDailyServiceGetErrors[keyof IntAddressEthBalanceDailyServiceGetErrors];
+
+export type IntAddressEthBalanceDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntAddressEthBalanceDailyResponse;
+};
+
+export type IntAddressEthBalanceDailyServiceGetResponse =
+  IntAddressEthBalanceDailyServiceGetResponses[keyof IntAddressEthBalanceDailyServiceGetResponses];
+
+export type IntAddressEthBalanceLastDiffServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Block of the last transaction that changed the balance (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block of the last transaction that changed the balance (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block of the last transaction that changed the balance (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Position of that transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * Position of that transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * Position of that transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * Position of that transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * Position of that transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * Position of that transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * Position of that transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * Position of that transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * Position of that transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * Position of that transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * Balance in wei after that transaction (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Balance in wei after that transaction (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Balance in wei after that transaction (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Balance in wei after that transaction (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Balance in wei after that transaction (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Balance in wei after that transaction (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Balance in wei after that transaction (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Balance in wei after that transaction (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Balance in wei after that transaction (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * The maximum number of int_address_eth_balance_last_diff to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntAddressEthBalanceLastDiff` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_address_eth_balance_last_diff';
+};
+
+export type IntAddressEthBalanceLastDiffServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthBalanceLastDiffServiceListError =
+  IntAddressEthBalanceLastDiffServiceListErrors[keyof IntAddressEthBalanceLastDiffServiceListErrors];
+
+export type IntAddressEthBalanceLastDiffServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntAddressEthBalanceLastDiffResponse;
+};
+
+export type IntAddressEthBalanceLastDiffServiceListResponse =
+  IntAddressEthBalanceLastDiffServiceListResponses[keyof IntAddressEthBalanceLastDiffServiceListResponses];
+
+export type IntAddressEthBalanceLastDiffServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Address, lowercase 0x-prefixed
+     */
+    address: string;
+  };
+  query?: never;
+  url: '/api/v1/int_address_eth_balance_last_diff/{address}';
+};
+
+export type IntAddressEthBalanceLastDiffServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthBalanceLastDiffServiceGetError =
+  IntAddressEthBalanceLastDiffServiceGetErrors[keyof IntAddressEthBalanceLastDiffServiceGetErrors];
+
+export type IntAddressEthBalanceLastDiffServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntAddressEthBalanceLastDiffResponse;
+};
+
+export type IntAddressEthBalanceLastDiffServiceGetResponse =
+  IntAddressEthBalanceLastDiffServiceGetResponses[keyof IntAddressEthBalanceLastDiffServiceGetResponses];
+
+export type IntAddressEthBalanceSeedServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Whether the address had received a beacon chain withdrawal by the end of the day (filter: eq)
+     */
+    withdrawal_address_eq?: boolean;
+    /**
+     * Whether the address had received a beacon chain withdrawal by the end of the day (filter: ne)
+     */
+    withdrawal_address_ne?: boolean;
+    /**
+     * The maximum number of int_address_eth_balance_seed to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntAddressEthBalanceSeed` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_address_eth_balance_seed';
+};
+
+export type IntAddressEthBalanceSeedServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthBalanceSeedServiceListError =
+  IntAddressEthBalanceSeedServiceListErrors[keyof IntAddressEthBalanceSeedServiceListErrors];
+
+export type IntAddressEthBalanceSeedServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntAddressEthBalanceSeedResponse;
+};
+
+export type IntAddressEthBalanceSeedServiceListResponse =
+  IntAddressEthBalanceSeedServiceListResponses[keyof IntAddressEthBalanceSeedServiceListResponses];
+
+export type IntAddressEthBalanceSeedServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * First day fct_address_eth_balance_daily wrote, which it computed these addresses' balances for from scratch
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/int_address_eth_balance_seed/{day_start_date}';
+};
+
+export type IntAddressEthBalanceSeedServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthBalanceSeedServiceGetError =
+  IntAddressEthBalanceSeedServiceGetErrors[keyof IntAddressEthBalanceSeedServiceGetErrors];
+
+export type IntAddressEthBalanceSeedServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntAddressEthBalanceSeedResponse;
+};
+
+export type IntAddressEthBalanceSeedServiceGetResponse =
+  IntAddressEthBalanceSeedServiceGetResponses[keyof IntAddressEthBalanceSeedServiceGetResponses];
+
+export type IntAddressEthRewardByBlockServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address credited, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Proof-of-work block that paid the reward (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Proof-of-work block that paid the reward (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Proof-of-work block that paid the reward (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: eq)
+     */
+    reward_count_eq?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: ne)
+     */
+    reward_count_ne?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: lt)
+     */
+    reward_count_lt?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: lte)
+     */
+    reward_count_lte?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: gt)
+     */
+    reward_count_gt?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: gte)
+     */
+    reward_count_gte?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: between_min)
+     */
+    reward_count_between_min?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: between_max_value)
+     */
+    reward_count_between_max_value?: number;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: in_values) (comma-separated list)
+     */
+    reward_count_in_values?: string;
+    /**
+     * Number of block and uncle rewards to the address in the block (filter: not_in_values) (comma-separated list)
+     */
+    reward_count_not_in_values?: string;
+    /**
+     * ETH credited in wei (filter: eq)
+     */
+    amount_eq?: string;
+    /**
+     * ETH credited in wei (filter: ne)
+     */
+    amount_ne?: string;
+    /**
+     * ETH credited in wei (filter: contains)
+     */
+    amount_contains?: string;
+    /**
+     * ETH credited in wei (filter: starts_with)
+     */
+    amount_starts_with?: string;
+    /**
+     * ETH credited in wei (filter: ends_with)
+     */
+    amount_ends_with?: string;
+    /**
+     * ETH credited in wei (filter: like)
+     */
+    amount_like?: string;
+    /**
+     * ETH credited in wei (filter: not_like)
+     */
+    amount_not_like?: string;
+    /**
+     * ETH credited in wei (filter: in_values) (comma-separated list)
+     */
+    amount_in_values?: string;
+    /**
+     * ETH credited in wei (filter: not_in_values) (comma-separated list)
+     */
+    amount_not_in_values?: string;
+    /**
+     * The maximum number of int_address_eth_reward_by_block to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntAddressEthRewardByBlock` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_address_eth_reward_by_block';
+};
+
+export type IntAddressEthRewardByBlockServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthRewardByBlockServiceListError =
+  IntAddressEthRewardByBlockServiceListErrors[keyof IntAddressEthRewardByBlockServiceListErrors];
+
+export type IntAddressEthRewardByBlockServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntAddressEthRewardByBlockResponse;
+};
+
+export type IntAddressEthRewardByBlockServiceListResponse =
+  IntAddressEthRewardByBlockServiceListResponses[keyof IntAddressEthRewardByBlockServiceListResponses];
+
+export type IntAddressEthRewardByBlockServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Address credited, lowercase 0x-prefixed
+     */
+    address: string;
+  };
+  query?: never;
+  url: '/api/v1/int_address_eth_reward_by_block/{address}';
+};
+
+export type IntAddressEthRewardByBlockServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthRewardByBlockServiceGetError =
+  IntAddressEthRewardByBlockServiceGetErrors[keyof IntAddressEthRewardByBlockServiceGetErrors];
+
+export type IntAddressEthRewardByBlockServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntAddressEthRewardByBlockResponse;
+};
+
+export type IntAddressEthRewardByBlockServiceGetResponse =
+  IntAddressEthRewardByBlockServiceGetResponses[keyof IntAddressEthRewardByBlockServiceGetResponses];
+
+export type IntAddressEthWithdrawalBySlotServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: eq)
+     */
+    slot_start_date_time_eq?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: ne)
+     */
+    slot_start_date_time_ne?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: lt)
+     */
+    slot_start_date_time_lt?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: lte)
+     */
+    slot_start_date_time_lte?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: gt)
+     */
+    slot_start_date_time_gt?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: gte)
+     */
+    slot_start_date_time_gte?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: between_min)
+     */
+    slot_start_date_time_between_min?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: between_max_value)
+     */
+    slot_start_date_time_between_max_value?: number;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: in_values) (comma-separated list)
+     */
+    slot_start_date_time_in_values?: string;
+    /**
+     * Start of the slot, the timestamp of the execution block that credited the withdrawals (filter: not_in_values) (comma-separated list)
+     */
+    slot_start_date_time_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Slot whose block applied the withdrawals (filter: eq)
+     */
+    slot_eq?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: ne)
+     */
+    slot_ne?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: lt)
+     */
+    slot_lt?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: lte)
+     */
+    slot_lte?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: gt)
+     */
+    slot_gt?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: gte)
+     */
+    slot_gte?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: between_min)
+     */
+    slot_between_min?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: between_max_value)
+     */
+    slot_between_max_value?: number;
+    /**
+     * Slot whose block applied the withdrawals (filter: in_values) (comma-separated list)
+     */
+    slot_in_values?: string;
+    /**
+     * Slot whose block applied the withdrawals (filter: not_in_values) (comma-separated list)
+     */
+    slot_not_in_values?: string;
+    /**
+     * Number of withdrawals to the address in the slot (filter: eq)
+     */
+    withdrawal_count_eq?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: ne)
+     */
+    withdrawal_count_ne?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: lt)
+     */
+    withdrawal_count_lt?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: lte)
+     */
+    withdrawal_count_lte?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: gt)
+     */
+    withdrawal_count_gt?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: gte)
+     */
+    withdrawal_count_gte?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: between_min)
+     */
+    withdrawal_count_between_min?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: between_max_value)
+     */
+    withdrawal_count_between_max_value?: number;
+    /**
+     * Number of withdrawals to the address in the slot (filter: in_values) (comma-separated list)
+     */
+    withdrawal_count_in_values?: string;
+    /**
+     * Number of withdrawals to the address in the slot (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_count_not_in_values?: string;
+    /**
+     * ETH credited in wei (filter: eq)
+     */
+    amount_eq?: string;
+    /**
+     * ETH credited in wei (filter: ne)
+     */
+    amount_ne?: string;
+    /**
+     * ETH credited in wei (filter: contains)
+     */
+    amount_contains?: string;
+    /**
+     * ETH credited in wei (filter: starts_with)
+     */
+    amount_starts_with?: string;
+    /**
+     * ETH credited in wei (filter: ends_with)
+     */
+    amount_ends_with?: string;
+    /**
+     * ETH credited in wei (filter: like)
+     */
+    amount_like?: string;
+    /**
+     * ETH credited in wei (filter: not_like)
+     */
+    amount_not_like?: string;
+    /**
+     * ETH credited in wei (filter: in_values) (comma-separated list)
+     */
+    amount_in_values?: string;
+    /**
+     * ETH credited in wei (filter: not_in_values) (comma-separated list)
+     */
+    amount_not_in_values?: string;
+    /**
+     * The maximum number of int_address_eth_withdrawal_by_slot to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntAddressEthWithdrawalBySlot` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_address_eth_withdrawal_by_slot';
+};
+
+export type IntAddressEthWithdrawalBySlotServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthWithdrawalBySlotServiceListError =
+  IntAddressEthWithdrawalBySlotServiceListErrors[keyof IntAddressEthWithdrawalBySlotServiceListErrors];
+
+export type IntAddressEthWithdrawalBySlotServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntAddressEthWithdrawalBySlotResponse;
+};
+
+export type IntAddressEthWithdrawalBySlotServiceListResponse =
+  IntAddressEthWithdrawalBySlotServiceListResponses[keyof IntAddressEthWithdrawalBySlotServiceListResponses];
+
+export type IntAddressEthWithdrawalBySlotServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Withdrawal address, lowercase 0x-prefixed
+     */
+    address: string;
+  };
+  query?: never;
+  url: '/api/v1/int_address_eth_withdrawal_by_slot/{address}';
+};
+
+export type IntAddressEthWithdrawalBySlotServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressEthWithdrawalBySlotServiceGetError =
+  IntAddressEthWithdrawalBySlotServiceGetErrors[keyof IntAddressEthWithdrawalBySlotServiceGetErrors];
+
+export type IntAddressEthWithdrawalBySlotServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntAddressEthWithdrawalBySlotResponse;
+};
+
+export type IntAddressEthWithdrawalBySlotServiceGetResponse =
+  IntAddressEthWithdrawalBySlotServiceGetResponses[keyof IntAddressEthWithdrawalBySlotServiceGetResponses];
+
+export type IntAddressFirstSignedServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Address, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block the address's nonce rose from zero in, where no contract was created at it. For an account without code its key signed a transaction or an EIP-7702 authorization there (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The maximum number of int_address_first_signed to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntAddressFirstSigned` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_address_first_signed';
+};
+
+export type IntAddressFirstSignedServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressFirstSignedServiceListError =
+  IntAddressFirstSignedServiceListErrors[keyof IntAddressFirstSignedServiceListErrors];
+
+export type IntAddressFirstSignedServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntAddressFirstSignedResponse;
+};
+
+export type IntAddressFirstSignedServiceListResponse =
+  IntAddressFirstSignedServiceListResponses[keyof IntAddressFirstSignedServiceListResponses];
+
+export type IntAddressFirstSignedServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Address, lowercase 0x-prefixed
+     */
+    address: string;
+  };
+  query?: never;
+  url: '/api/v1/int_address_first_signed/{address}';
+};
+
+export type IntAddressFirstSignedServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntAddressFirstSignedServiceGetError =
+  IntAddressFirstSignedServiceGetErrors[keyof IntAddressFirstSignedServiceGetErrors];
+
+export type IntAddressFirstSignedServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntAddressFirstSignedResponse;
+};
+
+export type IntAddressFirstSignedServiceGetResponse =
+  IntAddressFirstSignedServiceGetResponses[keyof IntAddressFirstSignedServiceGetResponses];
+
 export type IntAttestationAttestedServiceListData = {
   body?: never;
   path?: never;
@@ -199985,6 +204686,734 @@ export type IntBlockTransactionSummaryServiceGetResponses = {
 
 export type IntBlockTransactionSummaryServiceGetResponse =
   IntBlockTransactionSummaryServiceGetResponses[keyof IntBlockTransactionSummaryServiceGetResponses];
+
+export type IntChainlinkAnswerServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: eq)
+     */
+    aggregator_eq?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: ne)
+     */
+    aggregator_ne?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: contains)
+     */
+    aggregator_contains?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: starts_with)
+     */
+    aggregator_starts_with?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: ends_with)
+     */
+    aggregator_ends_with?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: like)
+     */
+    aggregator_like?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: not_like)
+     */
+    aggregator_not_like?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    aggregator_in_values?: string;
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    aggregator_not_in_values?: string;
+    /**
+     * Block of the AnswerUpdated event (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block of the AnswerUpdated event (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block of the AnswerUpdated event (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Position of the event in the block (filter: eq)
+     */
+    log_index_eq?: number;
+    /**
+     * Position of the event in the block (filter: ne)
+     */
+    log_index_ne?: number;
+    /**
+     * Position of the event in the block (filter: lt)
+     */
+    log_index_lt?: number;
+    /**
+     * Position of the event in the block (filter: lte)
+     */
+    log_index_lte?: number;
+    /**
+     * Position of the event in the block (filter: gt)
+     */
+    log_index_gt?: number;
+    /**
+     * Position of the event in the block (filter: gte)
+     */
+    log_index_gte?: number;
+    /**
+     * Position of the event in the block (filter: between_min)
+     */
+    log_index_between_min?: number;
+    /**
+     * Position of the event in the block (filter: between_max_value)
+     */
+    log_index_between_max_value?: number;
+    /**
+     * Position of the event in the block (filter: in_values) (comma-separated list)
+     */
+    log_index_in_values?: string;
+    /**
+     * Position of the event in the block (filter: not_in_values) (comma-separated list)
+     */
+    log_index_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Position of its transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * Position of its transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * Position of its transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * Position of its transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * Position of its transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * Position of its transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * Position of its transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * Position of its transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * Position of its transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * Position of its transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * Aggregator round of the answer (filter: eq)
+     */
+    round_id_eq?: number;
+    /**
+     * Aggregator round of the answer (filter: ne)
+     */
+    round_id_ne?: number;
+    /**
+     * Aggregator round of the answer (filter: lt)
+     */
+    round_id_lt?: number;
+    /**
+     * Aggregator round of the answer (filter: lte)
+     */
+    round_id_lte?: number;
+    /**
+     * Aggregator round of the answer (filter: gt)
+     */
+    round_id_gt?: number;
+    /**
+     * Aggregator round of the answer (filter: gte)
+     */
+    round_id_gte?: number;
+    /**
+     * Aggregator round of the answer (filter: between_min)
+     */
+    round_id_between_min?: number;
+    /**
+     * Aggregator round of the answer (filter: between_max_value)
+     */
+    round_id_between_max_value?: number;
+    /**
+     * Aggregator round of the answer (filter: in_values) (comma-separated list)
+     */
+    round_id_in_values?: string;
+    /**
+     * Aggregator round of the answer (filter: not_in_values) (comma-separated list)
+     */
+    round_id_not_in_values?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: eq)
+     */
+    answer_eq?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: ne)
+     */
+    answer_ne?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: contains)
+     */
+    answer_contains?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: starts_with)
+     */
+    answer_starts_with?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: ends_with)
+     */
+    answer_ends_with?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: like)
+     */
+    answer_like?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: not_like)
+     */
+    answer_not_like?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: in_values) (comma-separated list)
+     */
+    answer_in_values?: string;
+    /**
+     * Answer as published, scaled by the feed decimals (filter: not_in_values) (comma-separated list)
+     */
+    answer_not_in_values?: string;
+    /**
+     * Time the aggregator reports for the answer (filter: eq)
+     */
+    updated_at_eq?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: ne)
+     */
+    updated_at_ne?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: lt)
+     */
+    updated_at_lt?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: lte)
+     */
+    updated_at_lte?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: gt)
+     */
+    updated_at_gt?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: gte)
+     */
+    updated_at_gte?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: between_min)
+     */
+    updated_at_between_min?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: between_max_value)
+     */
+    updated_at_between_max_value?: number;
+    /**
+     * Time the aggregator reports for the answer (filter: in_values) (comma-separated list)
+     */
+    updated_at_in_values?: string;
+    /**
+     * Time the aggregator reports for the answer (filter: not_in_values) (comma-separated list)
+     */
+    updated_at_not_in_values?: string;
+    /**
+     * The maximum number of int_chainlink_answer to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntChainlinkAnswer` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_chainlink_answer';
+};
+
+export type IntChainlinkAnswerServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntChainlinkAnswerServiceListError =
+  IntChainlinkAnswerServiceListErrors[keyof IntChainlinkAnswerServiceListErrors];
+
+export type IntChainlinkAnswerServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntChainlinkAnswerResponse;
+};
+
+export type IntChainlinkAnswerServiceListResponse =
+  IntChainlinkAnswerServiceListResponses[keyof IntChainlinkAnswerServiceListResponses];
+
+export type IntChainlinkAnswerServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Aggregator that published the answer, lowercase 0x-prefixed
+     */
+    aggregator: string;
+  };
+  query?: never;
+  url: '/api/v1/int_chainlink_answer/{aggregator}';
+};
+
+export type IntChainlinkAnswerServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntChainlinkAnswerServiceGetError =
+  IntChainlinkAnswerServiceGetErrors[keyof IntChainlinkAnswerServiceGetErrors];
+
+export type IntChainlinkAnswerServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntChainlinkAnswerResponse;
+};
+
+export type IntChainlinkAnswerServiceGetResponse =
+  IntChainlinkAnswerServiceGetResponses[keyof IntChainlinkAnswerServiceGetResponses];
+
+export type IntChainlinkFeedAggregatorServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: eq)
+     */
+    proxy_eq?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: ne)
+     */
+    proxy_ne?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: contains)
+     */
+    proxy_contains?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: starts_with)
+     */
+    proxy_starts_with?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: ends_with)
+     */
+    proxy_ends_with?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: like)
+     */
+    proxy_like?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: not_like)
+     */
+    proxy_not_like?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    proxy_in_values?: string;
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    proxy_not_in_values?: string;
+    /**
+     * Block in which the aggregator took over (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block in which the aggregator took over (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block in which the aggregator took over (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block in which the aggregator took over (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block in which the aggregator took over (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block in which the aggregator took over (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block in which the aggregator took over (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block in which the aggregator took over (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block in which the aggregator took over (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block in which the aggregator took over (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Position of that transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * Position of that transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * Position of that transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * Position of that transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * Position of that transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * Position of that transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * Position of that transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * Position of that transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * Position of that transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * Position of that transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * Position of the storage write within the transaction (filter: eq)
+     */
+    internal_index_eq?: number;
+    /**
+     * Position of the storage write within the transaction (filter: ne)
+     */
+    internal_index_ne?: number;
+    /**
+     * Position of the storage write within the transaction (filter: lt)
+     */
+    internal_index_lt?: number;
+    /**
+     * Position of the storage write within the transaction (filter: lte)
+     */
+    internal_index_lte?: number;
+    /**
+     * Position of the storage write within the transaction (filter: gt)
+     */
+    internal_index_gt?: number;
+    /**
+     * Position of the storage write within the transaction (filter: gte)
+     */
+    internal_index_gte?: number;
+    /**
+     * Position of the storage write within the transaction (filter: between_min)
+     */
+    internal_index_between_min?: number;
+    /**
+     * Position of the storage write within the transaction (filter: between_max_value)
+     */
+    internal_index_between_max_value?: number;
+    /**
+     * Position of the storage write within the transaction (filter: in_values) (comma-separated list)
+     */
+    internal_index_in_values?: string;
+    /**
+     * Position of the storage write within the transaction (filter: not_in_values) (comma-separated list)
+     */
+    internal_index_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: eq)
+     */
+    aggregator_eq?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: ne)
+     */
+    aggregator_ne?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: contains)
+     */
+    aggregator_contains?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: starts_with)
+     */
+    aggregator_starts_with?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: ends_with)
+     */
+    aggregator_ends_with?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: like)
+     */
+    aggregator_like?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: not_like)
+     */
+    aggregator_not_like?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    aggregator_in_values?: string;
+    /**
+     * Aggregator behind the proxy from this block, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    aggregator_not_in_values?: string;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: eq)
+     */
+    phase_id_eq?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: ne)
+     */
+    phase_id_ne?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: lt)
+     */
+    phase_id_lt?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: lte)
+     */
+    phase_id_lte?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: gt)
+     */
+    phase_id_gt?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: gte)
+     */
+    phase_id_gte?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: between_min)
+     */
+    phase_id_between_min?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: between_max_value)
+     */
+    phase_id_between_max_value?: number;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: in_values) (comma-separated list)
+     */
+    phase_id_in_values?: string;
+    /**
+     * Phase the proxy numbers this aggregator by (filter: not_in_values) (comma-separated list)
+     */
+    phase_id_not_in_values?: string;
+    /**
+     * The maximum number of int_chainlink_feed_aggregator to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntChainlinkFeedAggregator` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_chainlink_feed_aggregator';
+};
+
+export type IntChainlinkFeedAggregatorServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntChainlinkFeedAggregatorServiceListError =
+  IntChainlinkFeedAggregatorServiceListErrors[keyof IntChainlinkFeedAggregatorServiceListErrors];
+
+export type IntChainlinkFeedAggregatorServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntChainlinkFeedAggregatorResponse;
+};
+
+export type IntChainlinkFeedAggregatorServiceListResponse =
+  IntChainlinkFeedAggregatorServiceListResponses[keyof IntChainlinkFeedAggregatorServiceListResponses];
+
+export type IntChainlinkFeedAggregatorServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Proxy address of the feed, lowercase 0x-prefixed
+     */
+    proxy: string;
+  };
+  query?: never;
+  url: '/api/v1/int_chainlink_feed_aggregator/{proxy}';
+};
+
+export type IntChainlinkFeedAggregatorServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntChainlinkFeedAggregatorServiceGetError =
+  IntChainlinkFeedAggregatorServiceGetErrors[keyof IntChainlinkFeedAggregatorServiceGetErrors];
+
+export type IntChainlinkFeedAggregatorServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntChainlinkFeedAggregatorResponse;
+};
+
+export type IntChainlinkFeedAggregatorServiceGetResponse =
+  IntChainlinkFeedAggregatorServiceGetResponses[keyof IntChainlinkFeedAggregatorServiceGetResponses];
 
 export type IntContractCreationServiceListData = {
   body?: never;

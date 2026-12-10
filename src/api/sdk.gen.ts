@@ -9,6 +9,12 @@ import type {
   AdminCbtIncrementalServiceListData,
   AdminCbtIncrementalServiceListErrors,
   AdminCbtIncrementalServiceListResponses,
+  DimAddressIrregularBalanceServiceGetData,
+  DimAddressIrregularBalanceServiceGetErrors,
+  DimAddressIrregularBalanceServiceGetResponses,
+  DimAddressIrregularBalanceServiceListData,
+  DimAddressIrregularBalanceServiceListErrors,
+  DimAddressIrregularBalanceServiceListResponses,
   DimAsnServiceGetData,
   DimAsnServiceGetErrors,
   DimAsnServiceGetResponses,
@@ -99,6 +105,30 @@ import type {
   FctAccountDelegationByDelegateDailyServiceListData,
   FctAccountDelegationByDelegateDailyServiceListErrors,
   FctAccountDelegationByDelegateDailyServiceListResponses,
+  FctAddressEthBalanceByKeyExposureDailyServiceGetData,
+  FctAddressEthBalanceByKeyExposureDailyServiceGetErrors,
+  FctAddressEthBalanceByKeyExposureDailyServiceGetResponses,
+  FctAddressEthBalanceByKeyExposureDailyServiceListData,
+  FctAddressEthBalanceByKeyExposureDailyServiceListErrors,
+  FctAddressEthBalanceByKeyExposureDailyServiceListResponses,
+  FctAddressEthBalanceDailyServiceGetData,
+  FctAddressEthBalanceDailyServiceGetErrors,
+  FctAddressEthBalanceDailyServiceGetResponses,
+  FctAddressEthBalanceDailyServiceListData,
+  FctAddressEthBalanceDailyServiceListErrors,
+  FctAddressEthBalanceDailyServiceListResponses,
+  FctAddressEthBalanceServiceGetData,
+  FctAddressEthBalanceServiceGetErrors,
+  FctAddressEthBalanceServiceGetResponses,
+  FctAddressEthBalanceServiceListData,
+  FctAddressEthBalanceServiceListErrors,
+  FctAddressEthBalanceServiceListResponses,
+  FctAddressKeyExposureTransitionDailyServiceGetData,
+  FctAddressKeyExposureTransitionDailyServiceGetErrors,
+  FctAddressKeyExposureTransitionDailyServiceGetResponses,
+  FctAddressKeyExposureTransitionDailyServiceListData,
+  FctAddressKeyExposureTransitionDailyServiceListErrors,
+  FctAddressKeyExposureTransitionDailyServiceListResponses,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetErrors,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponses,
@@ -693,6 +723,12 @@ import type {
   FctBuilderRegistryDailyServiceListData,
   FctBuilderRegistryDailyServiceListErrors,
   FctBuilderRegistryDailyServiceListResponses,
+  FctChainlinkPriceDailyServiceGetData,
+  FctChainlinkPriceDailyServiceGetErrors,
+  FctChainlinkPriceDailyServiceGetResponses,
+  FctChainlinkPriceDailyServiceListData,
+  FctChainlinkPriceDailyServiceListErrors,
+  FctChainlinkPriceDailyServiceListResponses,
   FctContractDeploymentSizeDailyServiceGetData,
   FctContractDeploymentSizeDailyServiceGetErrors,
   FctContractDeploymentSizeDailyServiceGetResponses,
@@ -1695,6 +1731,12 @@ import type {
   FctTransactionBlobAnnouncementByElClientHourlyServiceListData,
   FctTransactionBlobAnnouncementByElClientHourlyServiceListErrors,
   FctTransactionBlobAnnouncementByElClientHourlyServiceListResponses,
+  FctTransactionFailureDailyServiceGetData,
+  FctTransactionFailureDailyServiceGetErrors,
+  FctTransactionFailureDailyServiceGetResponses,
+  FctTransactionFailureDailyServiceListData,
+  FctTransactionFailureDailyServiceListErrors,
+  FctTransactionFailureDailyServiceListResponses,
   FctTransactionInclusionDailyServiceGetData,
   FctTransactionInclusionDailyServiceGetErrors,
   FctTransactionInclusionDailyServiceGetResponses,
@@ -1881,6 +1923,42 @@ import type {
   IntAccountDelegationServiceListData,
   IntAccountDelegationServiceListErrors,
   IntAccountDelegationServiceListResponses,
+  IntAddressEthBalanceDailyServiceGetData,
+  IntAddressEthBalanceDailyServiceGetErrors,
+  IntAddressEthBalanceDailyServiceGetResponses,
+  IntAddressEthBalanceDailyServiceListData,
+  IntAddressEthBalanceDailyServiceListErrors,
+  IntAddressEthBalanceDailyServiceListResponses,
+  IntAddressEthBalanceLastDiffServiceGetData,
+  IntAddressEthBalanceLastDiffServiceGetErrors,
+  IntAddressEthBalanceLastDiffServiceGetResponses,
+  IntAddressEthBalanceLastDiffServiceListData,
+  IntAddressEthBalanceLastDiffServiceListErrors,
+  IntAddressEthBalanceLastDiffServiceListResponses,
+  IntAddressEthBalanceSeedServiceGetData,
+  IntAddressEthBalanceSeedServiceGetErrors,
+  IntAddressEthBalanceSeedServiceGetResponses,
+  IntAddressEthBalanceSeedServiceListData,
+  IntAddressEthBalanceSeedServiceListErrors,
+  IntAddressEthBalanceSeedServiceListResponses,
+  IntAddressEthRewardByBlockServiceGetData,
+  IntAddressEthRewardByBlockServiceGetErrors,
+  IntAddressEthRewardByBlockServiceGetResponses,
+  IntAddressEthRewardByBlockServiceListData,
+  IntAddressEthRewardByBlockServiceListErrors,
+  IntAddressEthRewardByBlockServiceListResponses,
+  IntAddressEthWithdrawalBySlotServiceGetData,
+  IntAddressEthWithdrawalBySlotServiceGetErrors,
+  IntAddressEthWithdrawalBySlotServiceGetResponses,
+  IntAddressEthWithdrawalBySlotServiceListData,
+  IntAddressEthWithdrawalBySlotServiceListErrors,
+  IntAddressEthWithdrawalBySlotServiceListResponses,
+  IntAddressFirstSignedServiceGetData,
+  IntAddressFirstSignedServiceGetErrors,
+  IntAddressFirstSignedServiceGetResponses,
+  IntAddressFirstSignedServiceListData,
+  IntAddressFirstSignedServiceListErrors,
+  IntAddressFirstSignedServiceListResponses,
   IntAttestationAttestedCanonicalServiceGetData,
   IntAttestationAttestedCanonicalServiceGetErrors,
   IntAttestationAttestedCanonicalServiceGetResponses,
@@ -2025,6 +2103,18 @@ import type {
   IntBlockTransactionSummaryServiceListData,
   IntBlockTransactionSummaryServiceListErrors,
   IntBlockTransactionSummaryServiceListResponses,
+  IntChainlinkAnswerServiceGetData,
+  IntChainlinkAnswerServiceGetErrors,
+  IntChainlinkAnswerServiceGetResponses,
+  IntChainlinkAnswerServiceListData,
+  IntChainlinkAnswerServiceListErrors,
+  IntChainlinkAnswerServiceListResponses,
+  IntChainlinkFeedAggregatorServiceGetData,
+  IntChainlinkFeedAggregatorServiceGetErrors,
+  IntChainlinkFeedAggregatorServiceGetResponses,
+  IntChainlinkFeedAggregatorServiceListData,
+  IntChainlinkFeedAggregatorServiceListErrors,
+  IntChainlinkFeedAggregatorServiceListResponses,
   IntContractCreationServiceGetData,
   IntContractCreationServiceGetErrors,
   IntContractCreationServiceGetResponses,
@@ -2469,6 +2559,10 @@ import {
   zAdminCbtIncrementalServiceGetResponse,
   zAdminCbtIncrementalServiceListData,
   zAdminCbtIncrementalServiceListResponse,
+  zDimAddressIrregularBalanceServiceGetData,
+  zDimAddressIrregularBalanceServiceGetResponse,
+  zDimAddressIrregularBalanceServiceListData,
+  zDimAddressIrregularBalanceServiceListResponse,
   zDimAsnServiceGetData,
   zDimAsnServiceGetResponse,
   zDimAsnServiceListData,
@@ -2529,6 +2623,22 @@ import {
   zFctAccountDelegationByDelegateDailyServiceGetResponse,
   zFctAccountDelegationByDelegateDailyServiceListData,
   zFctAccountDelegationByDelegateDailyServiceListResponse,
+  zFctAddressEthBalanceByKeyExposureDailyServiceGetData,
+  zFctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
+  zFctAddressEthBalanceByKeyExposureDailyServiceListData,
+  zFctAddressEthBalanceByKeyExposureDailyServiceListResponse,
+  zFctAddressEthBalanceDailyServiceGetData,
+  zFctAddressEthBalanceDailyServiceGetResponse,
+  zFctAddressEthBalanceDailyServiceListData,
+  zFctAddressEthBalanceDailyServiceListResponse,
+  zFctAddressEthBalanceServiceGetData,
+  zFctAddressEthBalanceServiceGetResponse,
+  zFctAddressEthBalanceServiceListData,
+  zFctAddressEthBalanceServiceListResponse,
+  zFctAddressKeyExposureTransitionDailyServiceGetData,
+  zFctAddressKeyExposureTransitionDailyServiceGetResponse,
+  zFctAddressKeyExposureTransitionDailyServiceListData,
+  zFctAddressKeyExposureTransitionDailyServiceListResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceListData,
@@ -2925,6 +3035,10 @@ import {
   zFctBuilderRegistryDailyServiceGetResponse,
   zFctBuilderRegistryDailyServiceListData,
   zFctBuilderRegistryDailyServiceListResponse,
+  zFctChainlinkPriceDailyServiceGetData,
+  zFctChainlinkPriceDailyServiceGetResponse,
+  zFctChainlinkPriceDailyServiceListData,
+  zFctChainlinkPriceDailyServiceListResponse,
   zFctContractDeploymentSizeDailyServiceGetData,
   zFctContractDeploymentSizeDailyServiceGetResponse,
   zFctContractDeploymentSizeDailyServiceListData,
@@ -3593,6 +3707,10 @@ import {
   zFctTransactionBlobAnnouncementByElClientHourlyServiceGetResponse,
   zFctTransactionBlobAnnouncementByElClientHourlyServiceListData,
   zFctTransactionBlobAnnouncementByElClientHourlyServiceListResponse,
+  zFctTransactionFailureDailyServiceGetData,
+  zFctTransactionFailureDailyServiceGetResponse,
+  zFctTransactionFailureDailyServiceListData,
+  zFctTransactionFailureDailyServiceListResponse,
   zFctTransactionInclusionDailyServiceGetData,
   zFctTransactionInclusionDailyServiceGetResponse,
   zFctTransactionInclusionDailyServiceListData,
@@ -3717,6 +3835,30 @@ import {
   zIntAccountDelegationServiceGetResponse,
   zIntAccountDelegationServiceListData,
   zIntAccountDelegationServiceListResponse,
+  zIntAddressEthBalanceDailyServiceGetData,
+  zIntAddressEthBalanceDailyServiceGetResponse,
+  zIntAddressEthBalanceDailyServiceListData,
+  zIntAddressEthBalanceDailyServiceListResponse,
+  zIntAddressEthBalanceLastDiffServiceGetData,
+  zIntAddressEthBalanceLastDiffServiceGetResponse,
+  zIntAddressEthBalanceLastDiffServiceListData,
+  zIntAddressEthBalanceLastDiffServiceListResponse,
+  zIntAddressEthBalanceSeedServiceGetData,
+  zIntAddressEthBalanceSeedServiceGetResponse,
+  zIntAddressEthBalanceSeedServiceListData,
+  zIntAddressEthBalanceSeedServiceListResponse,
+  zIntAddressEthRewardByBlockServiceGetData,
+  zIntAddressEthRewardByBlockServiceGetResponse,
+  zIntAddressEthRewardByBlockServiceListData,
+  zIntAddressEthRewardByBlockServiceListResponse,
+  zIntAddressEthWithdrawalBySlotServiceGetData,
+  zIntAddressEthWithdrawalBySlotServiceGetResponse,
+  zIntAddressEthWithdrawalBySlotServiceListData,
+  zIntAddressEthWithdrawalBySlotServiceListResponse,
+  zIntAddressFirstSignedServiceGetData,
+  zIntAddressFirstSignedServiceGetResponse,
+  zIntAddressFirstSignedServiceListData,
+  zIntAddressFirstSignedServiceListResponse,
   zIntAttestationAttestedCanonicalServiceGetData,
   zIntAttestationAttestedCanonicalServiceGetResponse,
   zIntAttestationAttestedCanonicalServiceListData,
@@ -3813,6 +3955,14 @@ import {
   zIntBlockTransactionSummaryServiceGetResponse,
   zIntBlockTransactionSummaryServiceListData,
   zIntBlockTransactionSummaryServiceListResponse,
+  zIntChainlinkAnswerServiceGetData,
+  zIntChainlinkAnswerServiceGetResponse,
+  zIntChainlinkAnswerServiceListData,
+  zIntChainlinkAnswerServiceListResponse,
+  zIntChainlinkFeedAggregatorServiceGetData,
+  zIntChainlinkFeedAggregatorServiceGetResponse,
+  zIntChainlinkFeedAggregatorServiceListData,
+  zIntChainlinkFeedAggregatorServiceListResponse,
   zIntContractCreationServiceGetData,
   zIntContractCreationServiceGetResponse,
   zIntContractCreationServiceListData,
@@ -4159,6 +4309,44 @@ export const adminCbtIncrementalServiceGet = <ThrowOnError extends boolean = fal
     requestValidator: async data => await zAdminCbtIncrementalServiceGetData.parseAsync(data),
     responseValidator: async data => await zAdminCbtIncrementalServiceGetResponse.parseAsync(data),
     url: '/api/v1/admin_cbt_incremental/{database}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Balances the chain set without a transaction, so no balance diff records them
+ */
+export const dimAddressIrregularBalanceServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimAddressIrregularBalanceServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimAddressIrregularBalanceServiceListResponses,
+    DimAddressIrregularBalanceServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimAddressIrregularBalanceServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimAddressIrregularBalanceServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_address_irregular_balance',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const dimAddressIrregularBalanceServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimAddressIrregularBalanceServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimAddressIrregularBalanceServiceGetResponses,
+    DimAddressIrregularBalanceServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimAddressIrregularBalanceServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimAddressIrregularBalanceServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_address_irregular_balance/{address}',
     ...options,
   });
 
@@ -4667,6 +4855,158 @@ export const fctAccountDelegationByDelegateDailyServiceGet = <ThrowOnError exten
     requestValidator: async data => await zFctAccountDelegationByDelegateDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctAccountDelegationByDelegateDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_account_delegation_by_delegate_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Current ETH balance of every address holding at least 10 ETH, recomputed hourly. Addresses that fell below 10 ETH keep a row with their new balance. Misses genesis allocations and pre-merge block rewards for addresses that have not transacted since
+ */
+export const fctAddressEthBalanceServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressEthBalanceServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressEthBalanceServiceListResponses,
+    FctAddressEthBalanceServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const fctAddressEthBalanceServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressEthBalanceServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressEthBalanceServiceGetResponses,
+    FctAddressEthBalanceServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Addresses holding at least 10 ETH and their combined balance per UTC day, key exposure and balance band
+ */
+export const fctAddressEthBalanceByKeyExposureDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressEthBalanceByKeyExposureDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressEthBalanceByKeyExposureDailyServiceListResponses,
+    FctAddressEthBalanceByKeyExposureDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceByKeyExposureDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceByKeyExposureDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance_by_key_exposure_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressEthBalanceByKeyExposureDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressEthBalanceByKeyExposureDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressEthBalanceByKeyExposureDailyServiceGetResponses,
+    FctAddressEthBalanceByKeyExposureDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceByKeyExposureDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceByKeyExposureDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance_by_key_exposure_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * End-of-day ETH balance and key exposure of every address holding at least 10 ETH, and of every address that has received a beacon chain withdrawal
+ */
+export const fctAddressEthBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressEthBalanceDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressEthBalanceDailyServiceListResponses,
+    FctAddressEthBalanceDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressEthBalanceDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressEthBalanceDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressEthBalanceDailyServiceGetResponses,
+    FctAddressEthBalanceDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Addresses that held at least 10 ETH at the end of a UTC day or the day before, by how their key exposure changed over the day
+ */
+export const fctAddressKeyExposureTransitionDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressKeyExposureTransitionDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressKeyExposureTransitionDailyServiceListResponses,
+    FctAddressKeyExposureTransitionDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressKeyExposureTransitionDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressKeyExposureTransitionDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_key_exposure_transition_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressKeyExposureTransitionDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressKeyExposureTransitionDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressKeyExposureTransitionDailyServiceGetResponses,
+    FctAddressKeyExposureTransitionDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressKeyExposureTransitionDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressKeyExposureTransitionDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_key_exposure_transition_daily/{day_start_date}',
     ...options,
   });
 
@@ -8419,6 +8759,44 @@ export const fctBuilderRegistryDailyServiceGet = <ThrowOnError extends boolean =
     requestValidator: async data => await zFctBuilderRegistryDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBuilderRegistryDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_builder_registry_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Daily open, high, low and close of each configured Chainlink price feed
+ */
+export const fctChainlinkPriceDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctChainlinkPriceDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctChainlinkPriceDailyServiceListResponses,
+    FctChainlinkPriceDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctChainlinkPriceDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctChainlinkPriceDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_chainlink_price_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by feed
+ */
+export const fctChainlinkPriceDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctChainlinkPriceDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctChainlinkPriceDailyServiceGetResponses,
+    FctChainlinkPriceDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctChainlinkPriceDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctChainlinkPriceDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_chainlink_price_daily/{feed}',
     ...options,
   });
 
@@ -14806,6 +15184,44 @@ export const fctTransactionBlobAnnouncementByElClientHourlyServiceGet = <ThrowOn
 /**
  * List records
  *
+ * Daily failed and out-of-gas transactions across the network, with the 21,000-gas transfers
+ */
+export const fctTransactionFailureDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctTransactionFailureDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctTransactionFailureDailyServiceListResponses,
+    FctTransactionFailureDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionFailureDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionFailureDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_failure_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctTransactionFailureDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctTransactionFailureDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctTransactionFailureDailyServiceGetResponses,
+    FctTransactionFailureDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionFailureDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionFailureDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_failure_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per transaction included in a canonical beacon block execution payload. Carries no mempool or relay context so it can cover the full post-Merge history
  */
 export const fctTransactionInclusionServiceList = <ThrowOnError extends boolean = false>(
@@ -15986,6 +16402,234 @@ export const intAccountDelegationServiceGet = <ThrowOnError extends boolean = fa
 /**
  * List records
  *
+ * Each address's ETH balance before its first and after its last balance-changing transaction of each UTC day. Withdrawals change balances without a transaction and are not included
+ */
+export const intAddressEthBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressEthBalanceDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressEthBalanceDailyServiceListResponses,
+    IntAddressEthBalanceDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthBalanceDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthBalanceDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_balance_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const intAddressEthBalanceDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressEthBalanceDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressEthBalanceDailyServiceGetResponses,
+    IntAddressEthBalanceDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthBalanceDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthBalanceDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_balance_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH balance of every address after the last transaction that changed it. Excludes withdrawals, genesis allocations, pre-merge block rewards and the DAO fork
+ */
+export const intAddressEthBalanceLastDiffServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressEthBalanceLastDiffServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressEthBalanceLastDiffServiceListResponses,
+    IntAddressEthBalanceLastDiffServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthBalanceLastDiffServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthBalanceLastDiffServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_balance_last_diff',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressEthBalanceLastDiffServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressEthBalanceLastDiffServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressEthBalanceLastDiffServiceGetResponses,
+    IntAddressEthBalanceLastDiffServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthBalanceLastDiffServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthBalanceLastDiffServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_balance_last_diff/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Addresses that could have held at least 10 ETH or received a withdrawal by the end of the first day fct_address_eth_balance_daily wrote, gathered once so that day reads them once
+ */
+export const intAddressEthBalanceSeedServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressEthBalanceSeedServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressEthBalanceSeedServiceListResponses,
+    IntAddressEthBalanceSeedServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthBalanceSeedServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthBalanceSeedServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_balance_seed',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const intAddressEthBalanceSeedServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressEthBalanceSeedServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressEthBalanceSeedServiceGetResponses,
+    IntAddressEthBalanceSeedServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthBalanceSeedServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthBalanceSeedServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_balance_seed/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH credited to each address by proof-of-work block and uncle rewards, per block. Rewards change balances without a transaction
+ */
+export const intAddressEthRewardByBlockServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressEthRewardByBlockServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressEthRewardByBlockServiceListResponses,
+    IntAddressEthRewardByBlockServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthRewardByBlockServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthRewardByBlockServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_reward_by_block',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressEthRewardByBlockServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressEthRewardByBlockServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressEthRewardByBlockServiceGetResponses,
+    IntAddressEthRewardByBlockServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthRewardByBlockServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthRewardByBlockServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_reward_by_block/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH credited to each address by beacon withdrawals, per slot
+ */
+export const intAddressEthWithdrawalBySlotServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressEthWithdrawalBySlotServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressEthWithdrawalBySlotServiceListResponses,
+    IntAddressEthWithdrawalBySlotServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthWithdrawalBySlotServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthWithdrawalBySlotServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_withdrawal_by_slot',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressEthWithdrawalBySlotServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressEthWithdrawalBySlotServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressEthWithdrawalBySlotServiceGetResponses,
+    IntAddressEthWithdrawalBySlotServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressEthWithdrawalBySlotServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressEthWithdrawalBySlotServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_eth_withdrawal_by_slot/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * When each address's nonce first rose from zero other than at its own contract creation, which for an account without code is the first time its key signed. Its earliest row is the first time
+ */
+export const intAddressFirstSignedServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressFirstSignedServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressFirstSignedServiceListResponses,
+    IntAddressFirstSignedServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressFirstSignedServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressFirstSignedServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_first_signed',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressFirstSignedServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressFirstSignedServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressFirstSignedServiceGetResponses,
+    IntAddressFirstSignedServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressFirstSignedServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressFirstSignedServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_first_signed/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Canonical-preferred merge of attested head and canonical attestations. Prefers finalized canonical values per validator and slot, falling back to real-time head.
  */
 export const intAttestationAttestedServiceList = <ThrowOnError extends boolean = false>(
@@ -16888,6 +17532,82 @@ export const intBlockTransactionSummaryServiceGet = <ThrowOnError extends boolea
     requestValidator: async data => await zIntBlockTransactionSummaryServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntBlockTransactionSummaryServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_block_transaction_summary/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every answer a Chainlink aggregator published, from its AnswerUpdated events
+ */
+export const intChainlinkAnswerServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntChainlinkAnswerServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntChainlinkAnswerServiceListResponses,
+    IntChainlinkAnswerServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntChainlinkAnswerServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntChainlinkAnswerServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_chainlink_answer',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by aggregator
+ */
+export const intChainlinkAnswerServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntChainlinkAnswerServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntChainlinkAnswerServiceGetResponses,
+    IntChainlinkAnswerServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntChainlinkAnswerServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntChainlinkAnswerServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_chainlink_answer/{aggregator}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The aggregator behind each configured Chainlink feed proxy, and the block it took over
+ */
+export const intChainlinkFeedAggregatorServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntChainlinkFeedAggregatorServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntChainlinkFeedAggregatorServiceListResponses,
+    IntChainlinkFeedAggregatorServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntChainlinkFeedAggregatorServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntChainlinkFeedAggregatorServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_chainlink_feed_aggregator',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by proxy
+ */
+export const intChainlinkFeedAggregatorServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntChainlinkFeedAggregatorServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntChainlinkFeedAggregatorServiceGetResponses,
+    IntChainlinkFeedAggregatorServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntChainlinkFeedAggregatorServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntChainlinkFeedAggregatorServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_chainlink_feed_aggregator/{proxy}',
     ...options,
   });
 

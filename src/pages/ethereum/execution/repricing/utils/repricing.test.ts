@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
-import { failingRecipients, failureDays, ratePercent } from './repricing';
+import { failingRecipients, failureRates, ratePercent } from './repricing';
 
 const row = (
   day: string,
@@ -29,23 +29,28 @@ const rows = [
   row('2026-10-07', '', 10, 5, 4),
 ];
 
-describe('failureDays', () => {
-  it('sums every recipient into each day and keeps days without rows at zero', () => {
-    const days = failureDays(
-      rows,
+describe('failureRates', () => {
+  it("reads each day's rates from its counts, the 21,000-gas rate over 21,000-gas transactions only", () => {
+    const rates = failureRates(
       [
-        { day_start_date: '2026-10-05', total_transactions: 50_000 },
-        { day_start_date: '2026-10-07', total_transactions: 100_000 },
+        {
+          day_start_date: '2026-10-07',
+          transaction_count: 100_000,
+          failed_count: 9_900,
+          out_of_gas_count: 6_200,
+          gas_limit_21000_count: 2_000,
+          gas_limit_21000_failed_count: 114,
+        },
+        { day_start_date: '2026-10-08', transaction_count: 0, failed_count: 0, out_of_gas_count: 0 },
       ],
-      ['2026-10-05', '2026-10-07', '2026-10-08']
+      ['2026-10-06', '2026-10-07', '2026-10-08']
     );
-    expect(days).toEqual([
-      { day: '2026-10-05', transactions: 50_000, failed: 500, outOfGas: 300, failed21k: 0 },
-      { day: '2026-10-07', transactions: 100_000, failed: 15_360, outOfGas: 14_325, failed21k: 4 },
-      { day: '2026-10-08', transactions: null, failed: 0, outOfGas: 0, failed21k: 0 },
+    expect(rates).toEqual([
+      { failed: null, outOfGas: null, failed21k: null },
+      { failed: 9.9, outOfGas: 6.2, failed21k: 5.7 },
+      { failed: null, outOfGas: null, failed21k: null },
     ]);
     expect(ratePercent(15_360, 100_000)).toBe(15.36);
-    expect(ratePercent(5, null)).toBeNull();
   });
 });
 

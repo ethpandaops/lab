@@ -1,47 +1,31 @@
-import type { FctExecutionTransactionsDaily, FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
-
-/** One day's failures across every recipient, against all of the day's transactions */
-export interface FailureDay {
-  day: string;
-  /** Every canonical transaction that day; null when the day has no transaction count */
-  transactions: number | null;
-  failed: number;
-  outOfGas: number;
-  /** Failed transactions sent with a gas limit of exactly 21,000 */
-  failed21k: number;
-}
-
-/**
- * Each day's failed and out-of-gas transactions summed over the recipients that had one, which covers every failure,
- * beside the day's transaction count
- */
-export function failureDays(
-  rows: FctTransactionOutOfGasByAddressDaily[],
-  totals: FctExecutionTransactionsDaily[],
-  days: string[]
-): FailureDay[] {
-  const byDay = new Map<string, FailureDay>(
-    days.map(day => [day, { day, transactions: null, failed: 0, outOfGas: 0, failed21k: 0 }])
-  );
-  for (const total of totals) {
-    const entry = byDay.get(total.day_start_date ?? '');
-    if (entry) entry.transactions = total.total_transactions ?? null;
-  }
-  for (const row of rows) {
-    const entry = byDay.get(row.day_start_date ?? '');
-    if (!entry) continue;
-    entry.failed += row.failed_count ?? 0;
-    entry.outOfGas += row.out_of_gas_count ?? 0;
-    entry.failed21k += row.gas_limit_21000_failed_count ?? 0;
-  }
-  return [...byDay.values()];
-}
+import type { FctTransactionFailureDaily, FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
 
 /** `part` as a percent of `whole` to two decimals; null without a whole */
-export const ratePercent = (part: number, whole: number | null): number | null =>
-  whole ? Number(((part / whole) * 100).toFixed(2)) : null;
+export const ratePercent = (part: number | undefined, whole: number | undefined): number | null =>
+  whole ? Number((((part ?? 0) / whole) * 100).toFixed(2)) : null;
 
-/** A recipient's failures over the range; before and after leave out the fork day, which straddles the fork */
+/** One day's failure rates in percent, null on a day without a row or without transactions */
+export interface FailureRates {
+  failed: number | null;
+  outOfGas: number | null;
+  /** Of the transactions sent with a gas limit of exactly 21,000 */
+  failed21k: number | null;
+}
+
+/** Each day's failed and out-of-gas share of all transactions, and the share of 21,000-gas transactions that failed */
+export function failureRates(rows: FctTransactionFailureDaily[], days: string[]): FailureRates[] {
+  const byDay = new Map(rows.map(r => [r.day_start_date ?? '', r]));
+  return days.map(day => {
+    const row = byDay.get(day);
+    return {
+      failed: ratePercent(row?.failed_count, row?.transaction_count),
+      outOfGas: ratePercent(row?.out_of_gas_count, row?.transaction_count),
+      failed21k: ratePercent(row?.gas_limit_21000_failed_count, row?.gas_limit_21000_count),
+    };
+  });
+}
+
+/** A recipient's failures over the window; before and after leave out the fork day, which straddles the fork */
 export interface FailingRecipient {
   address: string;
   failed: number;

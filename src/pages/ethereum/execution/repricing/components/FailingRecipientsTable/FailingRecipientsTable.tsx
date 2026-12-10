@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { RecipientCell } from '@/pages/ethereum/execution/components';
@@ -14,17 +14,24 @@ const count = (value: number): JSX.Element | string => (value === 0 ? DASH : val
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 
 /**
- * The recipients whose transactions failed in the range. With the fork in range they rank by out-of-gas failures
- * added since it, with the counts either side of the fork day; otherwise by out-of-gas failures. Searchable by
- * address.
+ * The recipients whose transactions failed in the table's own window. With the fork in the window they rank by
+ * out-of-gas failures added since it, with the counts either side of the fork day; otherwise by out-of-gas failures.
+ * Searchable by address.
  */
 export function FailingRecipientsTable({
   recipients,
   aroundFork,
+  title,
+  windowControl,
+  isLoading,
 }: {
   recipients: FailingRecipient[];
-  /** Whether the range holds the fork day, so the before and after columns mean something */
+  /** Whether the window holds the fork day, so the before and after columns mean something */
   aroundFork: boolean;
+  /** Names the table's window, which is not the page's range */
+  title: string;
+  windowControl: ReactNode;
+  isLoading: boolean;
 }): JSX.Element {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -104,17 +111,19 @@ export function FailingRecipientsTable({
 
   return (
     <TableCard
-      title="Recipients of failed transactions"
+      title={title}
+      actions={windowControl}
       filters={<TableSearch value={search} onChange={setSearch} placeholder="Search addresses" />}
     >
       <DataTable
         data={rows}
         columns={columns}
+        isLoading={isLoading}
         pageSize={PAGE_SIZE}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.address || 'creation'}
-        emptyMessage={query ? 'No recipient matches this search' : 'No failed transactions in this range'}
+        emptyMessage={query ? 'No recipient matches this search' : 'No failed transactions in this window'}
       />
     </TableCard>
   );
