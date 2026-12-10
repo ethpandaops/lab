@@ -12,6 +12,8 @@ import {
   dimAsnServiceList,
   dimBlockBlobSubmitterServiceGet,
   dimBlockBlobSubmitterServiceList,
+  dimBuilderServiceGet,
+  dimBuilderServiceList,
   dimClientCommitServiceGet,
   dimClientCommitServiceList,
   dimClientReleaseServiceGet,
@@ -38,12 +40,14 @@ import {
   dimXatuNodeServiceList,
   fctAccountDelegationByDelegateDailyServiceGet,
   fctAccountDelegationByDelegateDailyServiceList,
+  fctAddressCallByCallerDailyServiceGet,
+  fctAddressCallByCallerDailyServiceList,
+  fctAddressCallDailyServiceGet,
+  fctAddressCallDailyServiceList,
   fctAddressEthBalanceByKeyExposureDailyServiceGet,
   fctAddressEthBalanceByKeyExposureDailyServiceList,
   fctAddressEthBalanceDailyServiceGet,
   fctAddressEthBalanceDailyServiceList,
-  fctAddressEthBalanceServiceGet,
-  fctAddressEthBalanceServiceList,
   fctAddressKeyExposureTransitionDailyServiceGet,
   fctAddressKeyExposureTransitionDailyServiceList,
   fctAttestationCorrectnessByValidatorCanonicalServiceGet,
@@ -694,6 +698,8 @@ import {
   intBlockOpcodeResourceGasServiceList,
   intBlockPayloadPtcVoteCanonicalServiceGet,
   intBlockPayloadPtcVoteCanonicalServiceList,
+  intBlockPrecompileCallServiceGet,
+  intBlockPrecompileCallServiceList,
   intBlockProposerCanonicalServiceGet,
   intBlockProposerCanonicalServiceList,
   intBlockReceiptSizeServiceGet,
@@ -881,6 +887,12 @@ import type {
   DimBlockBlobSubmitterServiceListData,
   DimBlockBlobSubmitterServiceListError,
   DimBlockBlobSubmitterServiceListResponse,
+  DimBuilderServiceGetData,
+  DimBuilderServiceGetError,
+  DimBuilderServiceGetResponse,
+  DimBuilderServiceListData,
+  DimBuilderServiceListError,
+  DimBuilderServiceListResponse,
   DimClientCommitServiceGetData,
   DimClientCommitServiceGetError,
   DimClientCommitServiceGetResponse,
@@ -959,6 +971,18 @@ import type {
   FctAccountDelegationByDelegateDailyServiceListData,
   FctAccountDelegationByDelegateDailyServiceListError,
   FctAccountDelegationByDelegateDailyServiceListResponse,
+  FctAddressCallByCallerDailyServiceGetData,
+  FctAddressCallByCallerDailyServiceGetError,
+  FctAddressCallByCallerDailyServiceGetResponse,
+  FctAddressCallByCallerDailyServiceListData,
+  FctAddressCallByCallerDailyServiceListError,
+  FctAddressCallByCallerDailyServiceListResponse,
+  FctAddressCallDailyServiceGetData,
+  FctAddressCallDailyServiceGetError,
+  FctAddressCallDailyServiceGetResponse,
+  FctAddressCallDailyServiceListData,
+  FctAddressCallDailyServiceListError,
+  FctAddressCallDailyServiceListResponse,
   FctAddressEthBalanceByKeyExposureDailyServiceGetData,
   FctAddressEthBalanceByKeyExposureDailyServiceGetError,
   FctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
@@ -971,12 +995,6 @@ import type {
   FctAddressEthBalanceDailyServiceListData,
   FctAddressEthBalanceDailyServiceListError,
   FctAddressEthBalanceDailyServiceListResponse,
-  FctAddressEthBalanceServiceGetData,
-  FctAddressEthBalanceServiceGetError,
-  FctAddressEthBalanceServiceGetResponse,
-  FctAddressEthBalanceServiceListData,
-  FctAddressEthBalanceServiceListError,
-  FctAddressEthBalanceServiceListResponse,
   FctAddressKeyExposureTransitionDailyServiceGetData,
   FctAddressKeyExposureTransitionDailyServiceGetError,
   FctAddressKeyExposureTransitionDailyServiceGetResponse,
@@ -2927,6 +2945,12 @@ import type {
   IntBlockPayloadPtcVoteCanonicalServiceListData,
   IntBlockPayloadPtcVoteCanonicalServiceListError,
   IntBlockPayloadPtcVoteCanonicalServiceListResponse,
+  IntBlockPrecompileCallServiceGetData,
+  IntBlockPrecompileCallServiceGetError,
+  IntBlockPrecompileCallServiceGetResponse,
+  IntBlockPrecompileCallServiceListData,
+  IntBlockPrecompileCallServiceListError,
+  IntBlockPrecompileCallServiceListResponse,
   IntBlockProposerCanonicalServiceGetData,
   IntBlockProposerCanonicalServiceGetError,
   IntBlockProposerCanonicalServiceGetResponse,
@@ -3670,6 +3694,60 @@ export const dimBlockBlobSubmitterServiceGetOptions = (options: Options<DimBlock
     queryKey: dimBlockBlobSubmitterServiceGetQueryKey(options),
   });
 
+export const dimBuilderServiceListQueryKey = (options?: Options<DimBuilderServiceListData>) =>
+  createQueryKey('dimBuilderServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): builders with the operator they belong to, grouped by execution address and named by the extra_data of the blocks they won
+ */
+export const dimBuilderServiceListOptions = (options?: Options<DimBuilderServiceListData>) =>
+  queryOptions<
+    DimBuilderServiceListResponse,
+    DimBuilderServiceListError,
+    DimBuilderServiceListResponse,
+    ReturnType<typeof dimBuilderServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimBuilderServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimBuilderServiceListQueryKey(options),
+  });
+
+export const dimBuilderServiceGetQueryKey = (options: Options<DimBuilderServiceGetData>) =>
+  createQueryKey('dimBuilderServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by builder_index
+ */
+export const dimBuilderServiceGetOptions = (options: Options<DimBuilderServiceGetData>) =>
+  queryOptions<
+    DimBuilderServiceGetResponse,
+    DimBuilderServiceGetError,
+    DimBuilderServiceGetResponse,
+    ReturnType<typeof dimBuilderServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimBuilderServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimBuilderServiceGetQueryKey(options),
+  });
+
 export const dimClientCommitServiceListQueryKey = (options?: Options<DimClientCommitServiceListData>) =>
   createQueryKey('dimClientCommitServiceList', options);
 
@@ -4378,23 +4456,26 @@ export const fctAccountDelegationByDelegateDailyServiceGetOptions = (
     queryKey: fctAccountDelegationByDelegateDailyServiceGetQueryKey(options),
   });
 
-export const fctAddressEthBalanceServiceListQueryKey = (options?: Options<FctAddressEthBalanceServiceListData>) =>
-  createQueryKey('fctAddressEthBalanceServiceList', options);
+export const fctAddressCallByCallerDailyServiceListQueryKey = (
+  options?: Options<FctAddressCallByCallerDailyServiceListData>
+) => createQueryKey('fctAddressCallByCallerDailyServiceList', options);
 
 /**
  * List records
  *
- * Current ETH balance of every address holding at least 10 ETH, recomputed hourly. Addresses that fell below 10 ETH keep a row with their new balance. Misses genesis allocations and pre-merge block rewards for addresses that have not transacted since
+ * Calls to every address per UTC day, caller and call type, at any depth, from execution traces. Calls into a precompile appear only when a transaction is sent straight to it or a call carries value
  */
-export const fctAddressEthBalanceServiceListOptions = (options?: Options<FctAddressEthBalanceServiceListData>) =>
+export const fctAddressCallByCallerDailyServiceListOptions = (
+  options?: Options<FctAddressCallByCallerDailyServiceListData>
+) =>
   queryOptions<
-    FctAddressEthBalanceServiceListResponse,
-    FctAddressEthBalanceServiceListError,
-    FctAddressEthBalanceServiceListResponse,
-    ReturnType<typeof fctAddressEthBalanceServiceListQueryKey>
+    FctAddressCallByCallerDailyServiceListResponse,
+    FctAddressCallByCallerDailyServiceListError,
+    FctAddressCallByCallerDailyServiceListResponse,
+    ReturnType<typeof fctAddressCallByCallerDailyServiceListQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctAddressEthBalanceServiceList({
+      const { data } = await fctAddressCallByCallerDailyServiceList({
         ...options,
         ...queryKey[0],
         signal,
@@ -4402,26 +4483,29 @@ export const fctAddressEthBalanceServiceListOptions = (options?: Options<FctAddr
       });
       return data;
     },
-    queryKey: fctAddressEthBalanceServiceListQueryKey(options),
+    queryKey: fctAddressCallByCallerDailyServiceListQueryKey(options),
   });
 
-export const fctAddressEthBalanceServiceGetQueryKey = (options: Options<FctAddressEthBalanceServiceGetData>) =>
-  createQueryKey('fctAddressEthBalanceServiceGet', options);
+export const fctAddressCallByCallerDailyServiceGetQueryKey = (
+  options: Options<FctAddressCallByCallerDailyServiceGetData>
+) => createQueryKey('fctAddressCallByCallerDailyServiceGet', options);
 
 /**
  * Get record
  *
  * Retrieve a single record by address
  */
-export const fctAddressEthBalanceServiceGetOptions = (options: Options<FctAddressEthBalanceServiceGetData>) =>
+export const fctAddressCallByCallerDailyServiceGetOptions = (
+  options: Options<FctAddressCallByCallerDailyServiceGetData>
+) =>
   queryOptions<
-    FctAddressEthBalanceServiceGetResponse,
-    FctAddressEthBalanceServiceGetError,
-    FctAddressEthBalanceServiceGetResponse,
-    ReturnType<typeof fctAddressEthBalanceServiceGetQueryKey>
+    FctAddressCallByCallerDailyServiceGetResponse,
+    FctAddressCallByCallerDailyServiceGetError,
+    FctAddressCallByCallerDailyServiceGetResponse,
+    ReturnType<typeof fctAddressCallByCallerDailyServiceGetQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctAddressEthBalanceServiceGet({
+      const { data } = await fctAddressCallByCallerDailyServiceGet({
         ...options,
         ...queryKey[0],
         signal,
@@ -4429,7 +4513,61 @@ export const fctAddressEthBalanceServiceGetOptions = (options: Options<FctAddres
       });
       return data;
     },
-    queryKey: fctAddressEthBalanceServiceGetQueryKey(options),
+    queryKey: fctAddressCallByCallerDailyServiceGetQueryKey(options),
+  });
+
+export const fctAddressCallDailyServiceListQueryKey = (options?: Options<FctAddressCallDailyServiceListData>) =>
+  createQueryKey('fctAddressCallDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Calls to every address per UTC day and call type, at any depth, from execution traces, with an empty call_type row per address and day for all call types together. Calls into a precompile appear only when a transaction is sent straight to it or a call carries value
+ */
+export const fctAddressCallDailyServiceListOptions = (options?: Options<FctAddressCallDailyServiceListData>) =>
+  queryOptions<
+    FctAddressCallDailyServiceListResponse,
+    FctAddressCallDailyServiceListError,
+    FctAddressCallDailyServiceListResponse,
+    ReturnType<typeof fctAddressCallDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressCallDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressCallDailyServiceListQueryKey(options),
+  });
+
+export const fctAddressCallDailyServiceGetQueryKey = (options: Options<FctAddressCallDailyServiceGetData>) =>
+  createQueryKey('fctAddressCallDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const fctAddressCallDailyServiceGetOptions = (options: Options<FctAddressCallDailyServiceGetData>) =>
+  queryOptions<
+    FctAddressCallDailyServiceGetResponse,
+    FctAddressCallDailyServiceGetError,
+    FctAddressCallDailyServiceGetResponse,
+    ReturnType<typeof fctAddressCallDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctAddressCallDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctAddressCallDailyServiceGetQueryKey(options),
   });
 
 export const fctAddressEthBalanceByKeyExposureDailyServiceListQueryKey = (
@@ -23606,6 +23744,60 @@ export const intBlockPayloadPtcVoteCanonicalServiceGetOptions = (
       return data;
     },
     queryKey: intBlockPayloadPtcVoteCanonicalServiceGetQueryKey(options),
+  });
+
+export const intBlockPrecompileCallServiceListQueryKey = (options?: Options<IntBlockPrecompileCallServiceListData>) =>
+  createQueryKey('intBlockPrecompileCallServiceList', options);
+
+/**
+ * List records
+ *
+ * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ */
+export const intBlockPrecompileCallServiceListOptions = (options?: Options<IntBlockPrecompileCallServiceListData>) =>
+  queryOptions<
+    IntBlockPrecompileCallServiceListResponse,
+    IntBlockPrecompileCallServiceListError,
+    IntBlockPrecompileCallServiceListResponse,
+    ReturnType<typeof intBlockPrecompileCallServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockPrecompileCallServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockPrecompileCallServiceListQueryKey(options),
+  });
+
+export const intBlockPrecompileCallServiceGetQueryKey = (options: Options<IntBlockPrecompileCallServiceGetData>) =>
+  createQueryKey('intBlockPrecompileCallServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by precompile_address
+ */
+export const intBlockPrecompileCallServiceGetOptions = (options: Options<IntBlockPrecompileCallServiceGetData>) =>
+  queryOptions<
+    IntBlockPrecompileCallServiceGetResponse,
+    IntBlockPrecompileCallServiceGetError,
+    IntBlockPrecompileCallServiceGetResponse,
+    ReturnType<typeof intBlockPrecompileCallServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBlockPrecompileCallServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBlockPrecompileCallServiceGetQueryKey(options),
   });
 
 export const intBlockProposerCanonicalServiceListQueryKey = (

@@ -2,24 +2,18 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import {
   fctExecutionGasDimensionDailyServiceListOptions,
-  fctExecutionGasUsedDailyServiceListOptions,
   fctExecutionStateSizeDailyServiceListOptions,
 } from '@/api/@tanstack/react-query.gen';
-import type {
-  FctExecutionGasDimensionDaily,
-  FctExecutionGasUsedDaily,
-  FctExecutionStateSizeDaily,
-} from '@/api/types.gen';
+import type { FctExecutionGasDimensionDaily, FctExecutionStateSizeDaily } from '@/api/types.gen';
 import { GLAMSTERDAM_RETRY, shiftDay, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
 /**
- * The daily execution and state gas split over `span`, each day's block count, and the state size snapshots from the
- * day before it on, for the measured growth beside it. Disabled without a span; keeps the previous range on screen
+ * The daily execution and state gas split over `span`, leaving out days without a block with a split, which the
+ * table keeps as zeros, and the state size snapshots from the day before it on, for the measured growth beside it. Disabled without a span; keeps the previous range on screen
  * while the next loads.
  */
 export function useGasDimensionDays(span: DaySpan | null): {
   dimensions: FctExecutionGasDimensionDaily[];
-  gasUsed: FctExecutionGasUsedDaily[];
   stateSizes: FctExecutionStateSizeDaily[];
   isLoading: boolean;
   error: Error | null;
@@ -32,13 +26,6 @@ export function useGasDimensionDays(span: DaySpan | null): {
     enabled: !!span,
     placeholderData: keepPreviousData,
     retry: GLAMSTERDAM_RETRY,
-  });
-  const gasUsed = useQuery({
-    ...fctExecutionGasUsedDailyServiceListOptions({
-      query: span ? { day_start_date_in_values: days, order_by: 'day_start_date', page_size: 10_000 } : undefined,
-    }),
-    enabled: !!span,
-    placeholderData: keepPreviousData,
   });
   const stateSizes = useQuery({
     ...fctExecutionStateSizeDailyServiceListOptions({
@@ -56,10 +43,11 @@ export function useGasDimensionDays(span: DaySpan | null): {
   });
 
   return {
-    dimensions: dimensions.data?.fct_execution_gas_dimension_daily ?? [],
-    gasUsed: gasUsed.data?.fct_execution_gas_used_daily ?? [],
+    dimensions: (dimensions.data?.fct_execution_gas_dimension_daily ?? []).filter(
+      d => (d.no_split_block_count ?? 0) < (d.block_count ?? 0)
+    ),
     stateSizes: stateSizes.data?.fct_execution_state_size_daily ?? [],
-    isLoading: dimensions.isLoading || gasUsed.isLoading || stateSizes.isLoading,
-    error: (dimensions.error ?? gasUsed.error ?? stateSizes.error) as Error | null,
+    isLoading: dimensions.isLoading || stateSizes.isLoading,
+    error: (dimensions.error ?? stateSizes.error) as Error | null,
   };
 }

@@ -47,7 +47,7 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
   },
   {
     id: 'critical',
-    header: 'Largest transaction gas',
+    header: 'Largest transaction',
     accessorKey: 'critical_path_share',
     cell: ({ row }) => percent(row.original.critical_path_share),
     sortDescFirst: true,
@@ -73,7 +73,7 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
 
 /**
  * One day's blocks with the smallest share of transactions free of write conflicts, with the key most of their
- * transactions wrote, their largest transaction's share of receipt gas and their access list against its item cap.
+ * transactions wrote, their largest transaction's share of execution gas and their access list against its item cap.
  */
 export function SerialBlocksTable({
   day,

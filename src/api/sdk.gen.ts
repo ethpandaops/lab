@@ -27,6 +27,12 @@ import type {
   DimBlockBlobSubmitterServiceListData,
   DimBlockBlobSubmitterServiceListErrors,
   DimBlockBlobSubmitterServiceListResponses,
+  DimBuilderServiceGetData,
+  DimBuilderServiceGetErrors,
+  DimBuilderServiceGetResponses,
+  DimBuilderServiceListData,
+  DimBuilderServiceListErrors,
+  DimBuilderServiceListResponses,
   DimClientCommitServiceGetData,
   DimClientCommitServiceGetErrors,
   DimClientCommitServiceGetResponses,
@@ -105,6 +111,18 @@ import type {
   FctAccountDelegationByDelegateDailyServiceListData,
   FctAccountDelegationByDelegateDailyServiceListErrors,
   FctAccountDelegationByDelegateDailyServiceListResponses,
+  FctAddressCallByCallerDailyServiceGetData,
+  FctAddressCallByCallerDailyServiceGetErrors,
+  FctAddressCallByCallerDailyServiceGetResponses,
+  FctAddressCallByCallerDailyServiceListData,
+  FctAddressCallByCallerDailyServiceListErrors,
+  FctAddressCallByCallerDailyServiceListResponses,
+  FctAddressCallDailyServiceGetData,
+  FctAddressCallDailyServiceGetErrors,
+  FctAddressCallDailyServiceGetResponses,
+  FctAddressCallDailyServiceListData,
+  FctAddressCallDailyServiceListErrors,
+  FctAddressCallDailyServiceListResponses,
   FctAddressEthBalanceByKeyExposureDailyServiceGetData,
   FctAddressEthBalanceByKeyExposureDailyServiceGetErrors,
   FctAddressEthBalanceByKeyExposureDailyServiceGetResponses,
@@ -117,12 +135,6 @@ import type {
   FctAddressEthBalanceDailyServiceListData,
   FctAddressEthBalanceDailyServiceListErrors,
   FctAddressEthBalanceDailyServiceListResponses,
-  FctAddressEthBalanceServiceGetData,
-  FctAddressEthBalanceServiceGetErrors,
-  FctAddressEthBalanceServiceGetResponses,
-  FctAddressEthBalanceServiceListData,
-  FctAddressEthBalanceServiceListErrors,
-  FctAddressEthBalanceServiceListResponses,
   FctAddressKeyExposureTransitionDailyServiceGetData,
   FctAddressKeyExposureTransitionDailyServiceGetErrors,
   FctAddressKeyExposureTransitionDailyServiceGetResponses,
@@ -2073,6 +2085,12 @@ import type {
   IntBlockPayloadPtcVoteCanonicalServiceListData,
   IntBlockPayloadPtcVoteCanonicalServiceListErrors,
   IntBlockPayloadPtcVoteCanonicalServiceListResponses,
+  IntBlockPrecompileCallServiceGetData,
+  IntBlockPrecompileCallServiceGetErrors,
+  IntBlockPrecompileCallServiceGetResponses,
+  IntBlockPrecompileCallServiceListData,
+  IntBlockPrecompileCallServiceListErrors,
+  IntBlockPrecompileCallServiceListResponses,
   IntBlockProposerCanonicalServiceGetData,
   IntBlockProposerCanonicalServiceGetErrors,
   IntBlockProposerCanonicalServiceGetResponses,
@@ -2571,6 +2589,10 @@ import {
   zDimBlockBlobSubmitterServiceGetResponse,
   zDimBlockBlobSubmitterServiceListData,
   zDimBlockBlobSubmitterServiceListResponse,
+  zDimBuilderServiceGetData,
+  zDimBuilderServiceGetResponse,
+  zDimBuilderServiceListData,
+  zDimBuilderServiceListResponse,
   zDimClientCommitServiceGetData,
   zDimClientCommitServiceGetResponse,
   zDimClientCommitServiceListData,
@@ -2623,6 +2645,14 @@ import {
   zFctAccountDelegationByDelegateDailyServiceGetResponse,
   zFctAccountDelegationByDelegateDailyServiceListData,
   zFctAccountDelegationByDelegateDailyServiceListResponse,
+  zFctAddressCallByCallerDailyServiceGetData,
+  zFctAddressCallByCallerDailyServiceGetResponse,
+  zFctAddressCallByCallerDailyServiceListData,
+  zFctAddressCallByCallerDailyServiceListResponse,
+  zFctAddressCallDailyServiceGetData,
+  zFctAddressCallDailyServiceGetResponse,
+  zFctAddressCallDailyServiceListData,
+  zFctAddressCallDailyServiceListResponse,
   zFctAddressEthBalanceByKeyExposureDailyServiceGetData,
   zFctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
   zFctAddressEthBalanceByKeyExposureDailyServiceListData,
@@ -2631,10 +2661,6 @@ import {
   zFctAddressEthBalanceDailyServiceGetResponse,
   zFctAddressEthBalanceDailyServiceListData,
   zFctAddressEthBalanceDailyServiceListResponse,
-  zFctAddressEthBalanceServiceGetData,
-  zFctAddressEthBalanceServiceGetResponse,
-  zFctAddressEthBalanceServiceListData,
-  zFctAddressEthBalanceServiceListResponse,
   zFctAddressKeyExposureTransitionDailyServiceGetData,
   zFctAddressKeyExposureTransitionDailyServiceGetResponse,
   zFctAddressKeyExposureTransitionDailyServiceListData,
@@ -3935,6 +3961,10 @@ import {
   zIntBlockPayloadPtcVoteCanonicalServiceGetResponse,
   zIntBlockPayloadPtcVoteCanonicalServiceListData,
   zIntBlockPayloadPtcVoteCanonicalServiceListResponse,
+  zIntBlockPrecompileCallServiceGetData,
+  zIntBlockPrecompileCallServiceGetResponse,
+  zIntBlockPrecompileCallServiceListData,
+  zIntBlockPrecompileCallServiceListResponse,
   zIntBlockProposerCanonicalServiceGetData,
   zIntBlockProposerCanonicalServiceGetResponse,
   zIntBlockProposerCanonicalServiceListData,
@@ -4421,6 +4451,36 @@ export const dimBlockBlobSubmitterServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Gloas (ePBS): builders with the operator they belong to, grouped by execution address and named by the extra_data of the blocks they won
+ */
+export const dimBuilderServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimBuilderServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<DimBuilderServiceListResponses, DimBuilderServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zDimBuilderServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimBuilderServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_builder',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by builder_index
+ */
+export const dimBuilderServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimBuilderServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<DimBuilderServiceGetResponses, DimBuilderServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zDimBuilderServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimBuilderServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_builder/{builder_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Commits on each client default and release branches since 2020, with the release each builds on, so graffiti commits from builds between tags resolve to a version
  */
 export const dimClientCommitServiceList = <ThrowOnError extends boolean = false>(
@@ -4861,19 +4921,19 @@ export const fctAccountDelegationByDelegateDailyServiceGet = <ThrowOnError exten
 /**
  * List records
  *
- * Current ETH balance of every address holding at least 10 ETH, recomputed hourly. Addresses that fell below 10 ETH keep a row with their new balance. Misses genesis allocations and pre-merge block rewards for addresses that have not transacted since
+ * Calls to every address per UTC day, caller and call type, at any depth, from execution traces. Calls into a precompile appear only when a transaction is sent straight to it or a call carries value
  */
-export const fctAddressEthBalanceServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctAddressEthBalanceServiceListData, ThrowOnError>
+export const fctAddressCallByCallerDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressCallByCallerDailyServiceListData, ThrowOnError>
 ) =>
   (options?.client ?? client).get<
-    FctAddressEthBalanceServiceListResponses,
-    FctAddressEthBalanceServiceListErrors,
+    FctAddressCallByCallerDailyServiceListResponses,
+    FctAddressCallByCallerDailyServiceListErrors,
     ThrowOnError
   >({
-    requestValidator: async data => await zFctAddressEthBalanceServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctAddressEthBalanceServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_address_eth_balance',
+    requestValidator: async data => await zFctAddressCallByCallerDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressCallByCallerDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_call_by_caller_daily',
     ...options,
   });
 
@@ -4882,17 +4942,55 @@ export const fctAddressEthBalanceServiceList = <ThrowOnError extends boolean = f
  *
  * Retrieve a single record by address
  */
-export const fctAddressEthBalanceServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctAddressEthBalanceServiceGetData, ThrowOnError>
+export const fctAddressCallByCallerDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressCallByCallerDailyServiceGetData, ThrowOnError>
 ) =>
   (options.client ?? client).get<
-    FctAddressEthBalanceServiceGetResponses,
-    FctAddressEthBalanceServiceGetErrors,
+    FctAddressCallByCallerDailyServiceGetResponses,
+    FctAddressCallByCallerDailyServiceGetErrors,
     ThrowOnError
   >({
-    requestValidator: async data => await zFctAddressEthBalanceServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctAddressEthBalanceServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_address_eth_balance/{address}',
+    requestValidator: async data => await zFctAddressCallByCallerDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressCallByCallerDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_call_by_caller_daily/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Calls to every address per UTC day and call type, at any depth, from execution traces, with an empty call_type row per address and day for all call types together. Calls into a precompile appear only when a transaction is sent straight to it or a call carries value
+ */
+export const fctAddressCallDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressCallDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressCallDailyServiceListResponses,
+    FctAddressCallDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressCallDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressCallDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_call_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const fctAddressCallDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressCallDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressCallDailyServiceGetResponses,
+    FctAddressCallDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressCallDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressCallDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_call_daily/{address}',
     ...options,
   });
 
@@ -17342,6 +17440,44 @@ export const intBlockPayloadPtcVoteCanonicalServiceGet = <ThrowOnError extends b
     requestValidator: async data => await zIntBlockPayloadPtcVoteCanonicalServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntBlockPayloadPtcVoteCanonicalServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_block_payload_ptc_vote_canonical/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ */
+export const intBlockPrecompileCallServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntBlockPrecompileCallServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntBlockPrecompileCallServiceListResponses,
+    IntBlockPrecompileCallServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntBlockPrecompileCallServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntBlockPrecompileCallServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_block_precompile_call',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by precompile_address
+ */
+export const intBlockPrecompileCallServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntBlockPrecompileCallServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntBlockPrecompileCallServiceGetResponses,
+    IntBlockPrecompileCallServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntBlockPrecompileCallServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntBlockPrecompileCallServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_block_precompile_call/{precompile_address}',
     ...options,
   });
 

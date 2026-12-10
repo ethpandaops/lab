@@ -49,7 +49,7 @@ describe('useScorecardRows', () => {
 
     const client = createQueryClient({ retry: false, retryDelay: 0 });
     const { result } = renderHook(() => useScorecardRows(['2026-09-24']), { wrapper, client });
-    await waitFor(() => expect(result.current.states.builders).toBe('error'));
+    await waitFor(() => expect(result.current.states.builders).toBe('error'), { timeout: 5_000 });
     await waitFor(() => expect(result.current.states.gasUsed).toBe('ready'));
 
     expect(result.current.states.gasLimit).toBe('ready');

@@ -17,11 +17,12 @@ describe('gas dimension helpers', () => {
     expect(splitBlocks(undefined)).toBe(0);
   });
 
-  it('scales the state bytes of blocks with a split to every block of the day, for a year', () => {
-    // 100 split blocks bought 100 MiB, 1 MiB each, so 7,168 blocks buy 7 GiB a day and 2,555 GiB a year
-    const row = { block_count: 7_100, no_split_block_count: 7_000, state_bytes: 100 * 2 ** 20 };
-    expect(pricedGrowthGib(row, 7_168)).toBe(2_555);
-    expect(pricedGrowthGib({ block_count: 10, no_split_block_count: 10, state_bytes: 0 }, 7_200)).toBeNull();
+  it('reads the annualised state bytes as GiB a year, and nothing for a day without a split', () => {
+    expect(pricedGrowthGib({ block_count: 7_200, no_split_block_count: 0, annualised_state_bytes: 140 * GIB })).toBe(
+      140
+    );
+    expect(pricedGrowthGib({ block_count: 7_200, no_split_block_count: 7_200, annualised_state_bytes: 0 })).toBeNull();
+    expect(pricedGrowthGib(undefined)).toBeNull();
   });
 
   it('prices 120 GiB a year at 150M gas and scales with the gas limit', () => {

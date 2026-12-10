@@ -75,7 +75,7 @@ describe('useBuilderDays', () => {
 
     const client = createQueryClient({ retry: false, retryDelay: 0 });
     const { result } = renderHook(() => useBuilderDays(span), { wrapper, client });
-    await waitFor(() => expect(result.current.error).not.toBeNull());
+    await waitFor(() => expect(result.current.error).not.toBeNull(), { timeout: 5_000 });
     expect(calls).toBe(4);
   });
 

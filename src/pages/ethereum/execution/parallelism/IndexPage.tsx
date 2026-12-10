@@ -23,7 +23,7 @@ import { sharePercent } from './utils/parallelism';
 
 /**
  * How parallel Glamsterdam's blocks are, read from their EIP-7928 block access lists: the share of transactions
- * that write nothing an earlier one wrote, the largest transaction's share of block gas, access list size against its
+ * that write nothing an earlier one wrote, the largest transaction's share of execution gas, access list size against its
  * item cap, and the latest day's most serial blocks.
  */
 export function IndexPage(): JSX.Element {
@@ -136,7 +136,7 @@ export function IndexPage(): JSX.Element {
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
               title="Largest transaction"
-              subtitle="Its share of the block's gas, from receipt gas, which counts state gas too"
+              subtitle="Its share of the block's execution gas"
               anchorId="critical-path"
               modalSize="full"
             >
@@ -158,7 +158,7 @@ export function IndexPage(): JSX.Element {
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}
-                  yAxis={{ name: 'Of block gas', min: 0, formatter: v => `${v}%` }}
+                  yAxis={{ name: 'Of execution gas', min: 0, formatter: v => `${v}%` }}
                   height={inModal ? 600 : 300}
                   showLegend
                   legendPosition="top"

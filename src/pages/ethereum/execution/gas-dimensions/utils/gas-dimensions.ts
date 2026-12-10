@@ -13,15 +13,11 @@ export const splitBlocks = (row: FctExecutionGasDimensionDaily | undefined): num
 export const utilisationPercent = (value: number | undefined): number | null =>
   value === undefined ? null : Number((value * 100).toFixed(1));
 
-/**
- * New state the day's state gas paid for, at that day's rate for a year, in GiB: the state bytes per block with a
- * gas split, over all `dayBlocks` of the day. Null without a block with a split.
- */
-export function pricedGrowthGib(row: FctExecutionGasDimensionDaily | undefined, dayBlocks: number): number | null {
-  const blocks = splitBlocks(row);
-  if (!blocks || row?.state_bytes === undefined) return null;
-  return Number((((row.state_bytes / blocks) * dayBlocks * 365) / GIB).toFixed(1));
-}
+/** New state the day's state gas paid for, at that day's rate for a year, in GiB; null without a gas split */
+export const pricedGrowthGib = (row: FctExecutionGasDimensionDaily | undefined): number | null =>
+  !splitBlocks(row) || row?.annualised_state_bytes === undefined
+    ? null
+    : Number((row.annualised_state_bytes / GIB).toFixed(1));
 
 /**
  * The yearly state growth EIP-8037 prices for at a gas limit: state gas at its target, half the limit, in every block

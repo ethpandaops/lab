@@ -43,7 +43,7 @@ export function IndexPage(): JSX.Element {
   const { network, activation, status, nowMs } = useGlamsterdam(GAS_DIMENSION_TABLES);
 
   const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
-  const { dimensions, gasUsed, stateSizes, isLoading, error } = useGasDimensionDays(span);
+  const { dimensions, stateSizes, isLoading, error } = useGasDimensionDays(span);
   const latestDay = dimensions.at(-1)?.day_start_date ?? null;
   const buyers = useStateBuyers(latestDay);
 
@@ -52,7 +52,6 @@ export function IndexPage(): JSX.Element {
   const byDay = new Map(dimensions.map(d => [d.day_start_date ?? '', d]));
   const series = (f: (row: (typeof dimensions)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
-  const blocksByDay = new Map(gasUsed.map(g => [g.day_start_date ?? '', g.block_count]));
   const measured = measuredGrowthGib(stateSizes, days);
   const hasMeasured = measured.some(v => v !== null);
   const sparse = dimensions.length < 2;
@@ -219,7 +218,7 @@ export function IndexPage(): JSX.Element {
                   series={[
                     {
                       name: 'Paid for',
-                      data: days.map(day => pricedGrowthGib(byDay.get(day), blocksByDay.get(day) ?? 0)),
+                      data: series(r => pricedGrowthGib(r)),
                       color: state,
                       seriesType: 'bar',
                     },
