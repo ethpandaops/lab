@@ -22,8 +22,6 @@ export interface BuilderOperator {
   name: string;
   /** The execution address; null for an index `dim_builder` doesn't know */
   address: string | null;
-  /** The lowest builder index the operator runs, which keeps its colour the same across ranges */
-  lowestIndex: number;
 }
 
 /** The operator that built a record's blocks, or null for the proposers' self-builds */
@@ -42,27 +40,22 @@ const isReserved = (label: string): boolean =>
  * address, and a label that another operator or the page itself also uses gets the address after it.
  */
 export function operatorsOf(builders: DimBuilder[], genesisTime: number): OperatorOf {
-  const named = new Map<string, { label: string; lowestIndex: number }>();
+  const named = new Map<string, string>();
   for (const b of builders) {
     const address = (b.execution_address ?? '').toLowerCase();
     if (!address || b.builder_index == null) continue;
     const operator = b.operator ?? '';
-    const lowestIndex = Math.min(named.get(address)?.lowestIndex ?? Infinity, b.builder_index);
-    named.set(address, {
-      label: !operator || operator.toLowerCase() === address ? truncateAddress(address) : operator,
-      lowestIndex,
-    });
+    named.set(address, !operator || operator.toLowerCase() === address ? truncateAddress(address) : operator);
   }
   const labelCount = new Map<string, number>();
-  for (const { label } of named.values()) labelCount.set(label, (labelCount.get(label) ?? 0) + 1);
+  for (const label of named.values()) labelCount.set(label, (labelCount.get(label) ?? 0) + 1);
   const operators = new Map<string, BuilderOperator>(
-    [...named].map(([address, { label, lowestIndex }]) => [
+    [...named].map(([address, label]) => [
       address,
       {
         key: address,
         name: (labelCount.get(label) ?? 0) > 1 || isReserved(label) ? `${label} (${truncateAddress(address)})` : label,
         address,
-        lowestIndex,
       },
     ])
   );
@@ -87,7 +80,6 @@ export function operatorsOf(builders: DimBuilder[], genesisTime: number): Operat
       key: `index:${index}`,
       name: tenures ? `${builderNamed(index)} (earlier registration)` : builderNamed(index),
       address: null,
-      lowestIndex: index,
     };
   };
 }
@@ -103,7 +95,7 @@ export interface BuilderLedgerRow {
   withheld: number;
   unpaid: number;
   paidEth: number;
-  /** Payments promised inside the payload, which the chain does not enforce */
+  /** Trusted payments the builder promised outside the protocol, which the chain does not enforce */
   promisedEth: number;
   /** Slots from bid to payment, averaged over every paid bid; null without one */
   avgDelaySlots: number | null;
@@ -171,8 +163,8 @@ export const operatorName = (operator: BuilderOperator | null): string => operat
 export interface ShareSeries {
   name: string;
   key: string | null;
-  /** The operator's lowest builder index; null for the rest and self-builds */
-  lowestIndex: number | null;
+  /** The operator's place by blocks over the range, 0 for the most; null for the rest and self-builds */
+  rank: number | null;
   /** Percent of the day's canonical blocks with a bid; null on a day without any */
   values: (number | null)[];
 }
@@ -194,13 +186,13 @@ export function dailyShares(
   const dayIndex = new Map(days.map((d, i) => [d, i]));
   const totals = days.map(() => 0);
   const layers = new Map<string | null, Omit<ShareSeries, 'key' | 'values'> & { values: number[] }>();
-  for (const o of leaders) layers.set(o.key, { name: o.name, lowestIndex: o.lowestIndex, values: days.map(() => 0) });
+  leaders.forEach((o, rank) => layers.set(o.key, { name: o.name, rank, values: days.map(() => 0) }));
   layers.set('other', {
     name: operators.some(o => o.address) ? OTHER_OPERATORS : OTHER_BUILDERS,
-    lowestIndex: null,
+    rank: null,
     values: days.map(() => 0),
   });
-  layers.set(null, { name: SELF_BUILT, lowestIndex: null, values: days.map(() => 0) });
+  layers.set(null, { name: SELF_BUILT, rank: null, values: days.map(() => 0) });
   for (const row of rows) {
     const i = dayIndex.get(row.day_start_date ?? '');
     if (i === undefined) continue;

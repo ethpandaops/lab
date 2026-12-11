@@ -91,7 +91,6 @@ describe('operatorsOf', () => {
     expect(operatorOf(row({ builder_index: 7 }))).toMatchObject({
       name: 'builder.nflaig.eth',
       address: NFLAIG,
-      lowestIndex: 0,
     });
     expect(operatorOf(row({ builder_index: 12 }))?.name).toBe('rbuilder.migalabs.eth');
   });
@@ -104,7 +103,6 @@ describe('operatorsOf', () => {
     expect(operatorOf(row({ builder_index: 15 }))).toMatchObject({
       name: 'Builder 15',
       address: null,
-      lowestIndex: 15,
     });
     expect(byIndex(row({ builder_index: 12 }))?.name).toBe('Builder 12');
   });
@@ -193,7 +191,7 @@ describe('builderLedger', () => {
 describe('dailyShares', () => {
   it('splits each day into the top operators, the rest and self-builds', () => {
     const shares = dailyShares(rows, ['2026-12-07', '2026-12-08', '2026-12-09'], operatorOf, 1);
-    expect(shares.map(s => [s.name, s.key, s.lowestIndex])).toEqual([
+    expect(shares.map(s => [s.name, s.key, s.rank])).toEqual([
       ['builder.nflaig.eth', NFLAIG, 0],
       ['Other operators', 'other', null],
       ['Self-built', null, null],
@@ -202,6 +200,16 @@ describe('dailyShares', () => {
       [16.67, 75, null],
       [50, 25, null],
       [33.33, 0, null],
+    ]);
+  });
+
+  it('ranks the top operators by blocks over the range, not by builder index', () => {
+    const shares = dailyShares(rows, ['2026-12-07', '2026-12-08'], operatorOf, 3);
+    expect(shares.map(s => [s.name, s.rank])).toEqual([
+      ['builder.nflaig.eth', 0],
+      ['rbuilder.migalabs.eth', 1],
+      ['Builder 5', 2],
+      ['Self-built', null],
     ]);
   });
 
