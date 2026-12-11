@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
 import { spanDays } from '@/utils/glamsterdam';
-import { failingRecipients, failureRates, forkSides } from './repricing';
+import { failingRecipients, failureRates, forkSides, recipientsWindowFor } from './repricing';
 
 const row = (
   day: string,
@@ -50,6 +50,19 @@ describe('failureRates', () => {
       { failed: null, outOfGas: null, failed21k: null },
       { failed: 9.9, outOfGas: 6.2, failed21k: 5.7 },
       { failed: null, outOfGas: null, failed21k: null },
+    ]);
+  });
+});
+
+describe('recipientsWindowFor', () => {
+  it('opens on the fork week with the fork week, else on the last 7 days', () => {
+    expect(recipientsWindowFor('fork')).toBe('fork');
+    expect((['7d', '30d', '90d', '1y', 'all'] as const).map(recipientsWindowFor)).toEqual([
+      '7d',
+      '7d',
+      '7d',
+      '7d',
+      '7d',
     ]);
   });
 });

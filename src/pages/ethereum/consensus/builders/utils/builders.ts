@@ -22,8 +22,6 @@ export interface BuilderOperator {
   name: string;
   /** The execution address; null for an index `dim_builder` doesn't know */
   address: string | null;
-  /** The lowest builder index the operator runs, which keeps its colour the same across ranges */
-  lowestIndex: number;
 }
 
 /** The operator that built a record's blocks, or null for the proposers' self-builds */
@@ -42,27 +40,22 @@ const isReserved = (label: string): boolean =>
  * address, and a label that another operator or the page itself also uses gets the address after it.
  */
 export function operatorsOf(builders: DimBuilder[], genesisTime: number): OperatorOf {
-  const named = new Map<string, { label: string; lowestIndex: number }>();
+  const named = new Map<string, string>();
   for (const b of builders) {
     const address = (b.execution_address ?? '').toLowerCase();
     if (!address || b.builder_index == null) continue;
     const operator = b.operator ?? '';
-    const lowestIndex = Math.min(named.get(address)?.lowestIndex ?? Infinity, b.builder_index);
-    named.set(address, {
-      label: !operator || operator.toLowerCase() === address ? truncateAddress(address) : operator,
-      lowestIndex,
-    });
+    named.set(address, !operator || operator.toLowerCase() === address ? truncateAddress(address) : operator);
   }
   const labelCount = new Map<string, number>();
-  for (const { label } of named.values()) labelCount.set(label, (labelCount.get(label) ?? 0) + 1);
+  for (const label of named.values()) labelCount.set(label, (labelCount.get(label) ?? 0) + 1);
   const operators = new Map<string, BuilderOperator>(
-    [...named].map(([address, { label, lowestIndex }]) => [
+    [...named].map(([address, label]) => [
       address,
       {
         key: address,
         name: (labelCount.get(label) ?? 0) > 1 || isReserved(label) ? `${label} (${truncateAddress(address)})` : label,
         address,
-        lowestIndex,
       },
     ])
   );
@@ -87,7 +80,6 @@ export function operatorsOf(builders: DimBuilder[], genesisTime: number): Operat
       key: `index:${index}`,
       name: tenures ? `${builderNamed(index)} (earlier registration)` : builderNamed(index),
       address: null,
-      lowestIndex: index,
     };
   };
 }
@@ -100,11 +92,12 @@ export interface BuilderLedgerRow {
   blocks: number;
   /** Share of every canonical block with a winning bid in the range */
   share: number;
-  withheld: number;
+  /** Won blocks whose payload never made it on chain, EIP-7732's Empty */
+  emptySlots: number;
   unpaid: number;
   paidEth: number;
-  /** Payments promised inside the payload, which the chain does not enforce */
-  promisedEth: number;
+  /** Trusted payments the builder promised outside the protocol, which the chain does not enforce */
+  trustedPaymentEth: number;
   /** Slots from bid to payment, averaged over every paid bid; null without one */
   avgDelaySlots: number | null;
   maxDelaySlots: number | null;
@@ -125,10 +118,10 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[], operatorOf: Op
       builderIndexes: [],
       blocks: 0,
       share: 0,
-      withheld: 0,
+      emptySlots: 0,
       unpaid: 0,
       paidEth: 0,
-      promisedEth: 0,
+      trustedPaymentEth: 0,
       avgDelaySlots: null,
       maxDelaySlots: null,
       indexes: new Set<number>(),
@@ -138,10 +131,10 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[], operatorOf: Op
     const paid = row.paid_count ?? 0;
     if (operator && row.builder_index != null) entry.indexes.add(row.builder_index);
     entry.blocks += row.blocks_won ?? 0;
-    entry.withheld += row.withheld_count ?? 0;
+    entry.emptySlots += row.withheld_count ?? 0;
     entry.unpaid += row.unpaid_count ?? 0;
     entry.paidEth += weiToEth(row.paid_value);
-    entry.promisedEth += weiToEth(row.execution_payment);
+    entry.trustedPaymentEth += weiToEth(row.execution_payment);
     if (paid && row.avg_settlement_delay_slots != null) {
       entry.delaySum += row.avg_settlement_delay_slots * paid;
       entry.delayCount += paid;
@@ -167,12 +160,26 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[], operatorOf: Op
 
 export const operatorName = (operator: BuilderOperator | null): string => operator?.name ?? SELF_BUILT;
 
+/**
+ * A colour slot per operator that stays the same whatever the range: operators keyed by execution address, in the
+ * order of each one's lowest builder index in `dim_builder`, so no two share a slot while the palette has enough.
+ */
+export function operatorSlots(builders: DimBuilder[]): Map<string, number> {
+  const lowest = new Map<string, number>();
+  for (const b of builders) {
+    const address = (b.execution_address ?? '').toLowerCase();
+    if (!address || b.builder_index == null) continue;
+    lowest.set(address, Math.min(lowest.get(address) ?? Infinity, b.builder_index));
+  }
+  return new Map([...lowest].sort((a, b) => a[1] - b[1]).map(([address], slot) => [address, slot]));
+}
+
 /** One stacked layer of the daily share chart; `key` is an operator's, 'other' or null for self-builds */
 export interface ShareSeries {
   name: string;
   key: string | null;
-  /** The operator's lowest builder index; null for the rest and self-builds */
-  lowestIndex: number | null;
+  /** The operator's place by blocks over the range, 0 for the most; null for the rest and self-builds */
+  rank: number | null;
   /** Percent of the day's canonical blocks with a bid; null on a day without any */
   values: (number | null)[];
 }
@@ -194,13 +201,13 @@ export function dailyShares(
   const dayIndex = new Map(days.map((d, i) => [d, i]));
   const totals = days.map(() => 0);
   const layers = new Map<string | null, Omit<ShareSeries, 'key' | 'values'> & { values: number[] }>();
-  for (const o of leaders) layers.set(o.key, { name: o.name, lowestIndex: o.lowestIndex, values: days.map(() => 0) });
+  leaders.forEach((o, rank) => layers.set(o.key, { name: o.name, rank, values: days.map(() => 0) }));
   layers.set('other', {
     name: operators.some(o => o.address) ? OTHER_OPERATORS : OTHER_BUILDERS,
-    lowestIndex: null,
+    rank: null,
     values: days.map(() => 0),
   });
-  layers.set(null, { name: SELF_BUILT, lowestIndex: null, values: days.map(() => 0) });
+  layers.set(null, { name: SELF_BUILT, rank: null, values: days.map(() => 0) });
   for (const row of rows) {
     const i = dayIndex.get(row.day_start_date ?? '');
     if (i === undefined) continue;

@@ -36,7 +36,7 @@ import {
 } from './constants';
 import { useFailureDays } from './hooks/useFailureDays';
 import { useRecipientRows } from './hooks/useRecipientRows';
-import { failingRecipients, failureRates, forkSides } from './utils/repricing';
+import { failingRecipients, failureRates, forkSides, recipientsWindowFor } from './utils/repricing';
 
 const minDay = (a: string, b: string): string => (a < b ? a : b);
 
@@ -48,10 +48,10 @@ const forkWeek = (activation: GlamsterdamActivation, yesterday: string): DaySpan
 
 /**
  * Transactions that fail or run out of gas, to watch Glamsterdam's repricing: each day's failed and out-of-gas share
- * of transactions and the share of fixed 21,000-gas transactions that fail, from one row a day over any range. The
- * recipients behind the failures read one row per recipient a day, so their table keeps its own window of a month
- * or less, the last 7 days by default, since the table may not reach back to the fork; with the fork in it,
- * recipients rank by the daily out-of-gas failures added since the fork.
+ * of transactions, and apart from it the share of fixed 21,000-gas transactions that fail, from one row a day over
+ * any range. The recipients behind the failures read one row per recipient a day, so their table keeps its own
+ * window of a month or less, matching the chart's range by default; with the fork in it, recipients rank by the
+ * daily out-of-gas failures added since the fork. Before the fork, the page says the charts are the baseline.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/execution/repricing' });
@@ -70,7 +70,8 @@ export function IndexPage(): JSX.Element {
   const pick = <T extends string>(value: T | undefined, fallback: T): T =>
     value === 'fork' && !fork ? fallback : (value ?? (fork ? ('fork' as T) : fallback));
   const window: RepricingWindow = pick(search.t, '30d');
-  const recipientsWindow: RecipientsWindow = search.r === 'fork' && !fork ? '7d' : (search.r ?? '7d');
+  const recipientsWindow: RecipientsWindow =
+    search.r && !(search.r === 'fork' && !fork) ? search.r : recipientsWindowFor(window);
 
   const hasFailures = !!bounds.data?.[FAILURE_TABLE];
   const hasRecipients = !!bounds.data?.[RECIPIENT_TABLE];
@@ -99,7 +100,7 @@ export function IndexPage(): JSX.Element {
         ? spanDays({ from: firstDay, to: yesterday })
         : []
       : chartSpan
-        ? spanDays(chartSpan)
+        ? spanDays(firstDay && firstDay > chartSpan.from ? { ...chartSpan, from: firstDay } : chartSpan)
         : [];
   const labels = days.map(formatDayLabel);
   const rates = failureRates(failures.rows, days);
@@ -121,8 +122,14 @@ export function IndexPage(): JSX.Element {
       value={window}
       onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
       ariaLabel="Chart range"
+      className="self-start"
     />
   );
+  const preFork = fork
+    ? null
+    : activation
+      ? `Glamsterdam forks ${network?.display_name} on ${formatDayLabel(activation.day)}; until then this is the baseline before the fork.`
+      : `Glamsterdam isn't scheduled on ${network?.display_name} yet, so this is the baseline before the fork.`;
 
   return (
     <Container>
@@ -146,45 +153,82 @@ export function IndexPage(): JSX.Element {
             <Alert variant="error" title="Could not load daily failures" description={failures.error.message} />
           )}
           {hasFailures && !failures.error && (
-            <PopoutCard
-              title="Failed transactions"
-              subtitle="Share of each day's transactions that failed or ran out of gas, and of its 21,000-gas transactions that failed. Out of gas is a failure that used at least 98% of the gas it could spend, the lower of its limit and 2^24 from Glamsterdam; failures inside a call with fixed gas count only as failed"
-              anchorId="failed-transactions"
-              modalSize="full"
-              headerActions={rangeControl}
-            >
-              {({ inModal }) =>
-                failures.isLoading ? (
-                  <RepricingSkeleton chartOnly />
-                ) : failures.rows.length === 0 ? (
-                  <Alert
-                    variant="info"
-                    title="No daily failure totals in this range"
-                    description="Lab hasn't counted these days yet."
-                  />
-                ) : (
-                  <MultiLineChart
-                    series={[
-                      { name: 'Failed', data: rates.map(r => r.failed), color: themeColors.danger, showSymbol: false },
-                      { name: 'Out of gas', data: rates.map(r => r.outOfGas), color: palette[2], showSymbol: false },
-                      {
-                        name: '21,000-gas transactions failed',
-                        data: rates.map(r => r.failed21k),
-                        color: palette[0],
-                        showSymbol: false,
-                      },
-                    ]}
-                    xAxis={{ type: 'category', labels }}
-                    yAxis={{ name: 'Failed', min: 0, formatter: v => `${v}%` }}
-                    height={inModal ? 600 : 340}
-                    showLegend
-                    legendPosition="top"
-                    enableDataZoom
-                    markLines={markLines}
-                  />
-                )
-              }
-            </PopoutCard>
+            <>
+              {preFork && <Alert variant="info" description={preFork} />}
+              {rangeControl}
+              {failures.isLoading ? (
+                <RepricingSkeleton chartOnly />
+              ) : failures.rows.length === 0 ? (
+                <Alert
+                  variant="info"
+                  title="No daily failure totals in this range"
+                  description="Lab hasn't counted these days yet."
+                />
+              ) : (
+                <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
+                  <PopoutCard
+                    title="Failed transactions"
+                    subtitle="Share of each day's transactions that failed, and those that ran out of gas"
+                    modalDescription="Out of gas is a failure that used at least 98% of the gas it could spend: the lower of its gas limit and EIP-7825's cap of 2^24, which Glamsterdam keeps for execution gas only. A failure inside a call with fixed gas counts only as failed."
+                    anchorId="failed-transactions"
+                    modalSize="full"
+                  >
+                    {({ inModal }) => (
+                      <MultiLineChart
+                        series={[
+                          {
+                            name: 'Failed',
+                            data: rates.map(r => r.failed),
+                            color: themeColors.danger,
+                            showSymbol: false,
+                          },
+                          {
+                            name: 'Out of gas',
+                            data: rates.map(r => r.outOfGas),
+                            color: palette[2],
+                            showSymbol: false,
+                          },
+                        ]}
+                        xAxis={{ type: 'category', labels }}
+                        yAxis={{ name: '% of transactions', min: 0, formatter: v => `${v}%` }}
+                        height={inModal ? 600 : 320}
+                        showLegend
+                        legendPosition="top"
+                        enableDataZoom
+                        markLines={markLines}
+                        syncGroup={inModal ? undefined : 'repricing'}
+                      />
+                    )}
+                  </PopoutCard>
+                  <PopoutCard
+                    title="21,000-gas transactions that failed"
+                    subtitle="Glamsterdam adds two ways a 21,000-gas transaction fails: creating its recipient's account, and resolving a delegated recipient"
+                    modalDescription="The share of transactions sent with exactly 21,000 gas that failed. Under EIP-2780 and EIP-8037 a transfer to an existing account still costs 21,000 gas, but one that creates the account costs 204,600 (183,600 of state gas for its 120 new bytes), and one to an EIP-7702 delegated account pays 3,000 more to resolve the delegation. A 21,000-gas send into delegated code could already fail before the fork."
+                    anchorId="failed-21000-gas"
+                    modalSize="full"
+                  >
+                    {({ inModal }) => (
+                      <MultiLineChart
+                        series={[
+                          {
+                            name: 'Failed',
+                            data: rates.map(r => r.failed21k),
+                            color: themeColors.danger,
+                            showSymbol: false,
+                          },
+                        ]}
+                        xAxis={{ type: 'category', labels }}
+                        yAxis={{ name: '% of 21,000-gas transactions', min: 0, formatter: v => `${v}%` }}
+                        height={inModal ? 600 : 320}
+                        enableDataZoom
+                        markLines={markLines}
+                        syncGroup={inModal ? undefined : 'repricing'}
+                      />
+                    )}
+                  </PopoutCard>
+                </div>
+              )}
+            </>
           )}
 
           {!hasRecipients || !recipientsSpan ? (

@@ -2,12 +2,17 @@ import type { JSX } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
+import { formatShare } from '@/utils';
 import { operatorName, type BuilderLedgerRow } from '@/pages/ethereum/consensus/builders/utils/builders';
 
 const DASH = <span className="text-muted">-</span>;
 
 const eth = (value: number): JSX.Element | string =>
-  value === 0 ? DASH : value.toLocaleString('en-US', { maximumFractionDigits: value < 10 ? 3 : 1 });
+  value === 0
+    ? DASH
+    : value < 0.05
+      ? '<0.1'
+      : value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const count = (value: number, danger = false): JSX.Element | string =>
   value === 0 ? DASH : <span className={danger ? 'text-danger' : undefined}>{value.toLocaleString()}</span>;
@@ -37,7 +42,7 @@ const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
           header: 'Builder indexes',
           accessorFn: (row: BuilderLedgerRow) => row.builderIndexes.join(', '),
           sortingFn: (a, b) => (a.original.builderIndexes[0] ?? Infinity) - (b.original.builderIndexes[0] ?? Infinity),
-          meta: numeric,
+          meta: { cellClassName: 'tabular-nums whitespace-nowrap' },
         } satisfies DataTableColumn<BuilderLedgerRow>,
       ]
     : []),
@@ -53,15 +58,15 @@ const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
     id: 'share',
     header: 'Share',
     accessorKey: 'share',
-    cell: ({ row }) => `${(row.original.share * 100).toFixed(1)}%`,
+    cell: ({ row }) => formatShare(row.original.share),
     sortDescFirst: true,
     meta: numeric,
   },
   {
-    id: 'withheld',
-    header: 'Withheld',
-    accessorKey: 'withheld',
-    cell: ({ row }) => count(row.original.withheld, true),
+    id: 'empty',
+    header: 'Empty slots',
+    accessorKey: 'emptySlots',
+    cell: ({ row }) => count(row.original.emptySlots, true),
     sortDescFirst: true,
     meta: numeric,
   },
@@ -83,9 +88,9 @@ const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
   },
   {
     id: 'promised',
-    header: 'Promised in payload (ETH)',
-    accessorKey: 'promisedEth',
-    cell: ({ row }) => eth(row.original.promisedEth),
+    header: 'Trusted payment (ETH)',
+    accessorKey: 'trustedPaymentEth',
+    cell: ({ row }) => eth(row.original.trustedPaymentEth),
     sortDescFirst: true,
     meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
   },
@@ -109,19 +114,25 @@ const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
 ];
 
 /**
- * Each operator's record over the range: blocks won, payloads withheld, bids the chain paid or left unpaid, payments
- * promised inside the payload and how many slots payment took. Self-builds sit last. With `byOperator`, a row is an
- * operator with the builder indexes it ran; without it, each row is one builder index.
+ * Each operator's record over the range, `rangeLabel`: blocks won, Empty slots, bids the chain paid or left unpaid,
+ * trusted payments promised outside the protocol and how many slots payment took. Self-builds sit last. With
+ * `byOperator`, a row is an operator with the builder indexes it ran; without it, each row is one builder index.
  */
 export function BuilderLedgerTable({
   rows,
   byOperator,
+  rangeLabel,
 }: {
   rows: BuilderLedgerRow[];
   byOperator: boolean;
+  rangeLabel: string;
 }): JSX.Element {
   return (
-    <Card title="Builder ledger" allowContentOverflow>
+    <Card
+      title={`Builder ledger, ${rangeLabel}`}
+      subtitle="Empty slots are won blocks whose payload never made it on chain, which EIP-7732 calls Empty"
+      allowContentOverflow
+    >
       <DataTable
         data={rows}
         columns={columns(byOperator)}

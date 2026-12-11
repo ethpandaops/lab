@@ -1,5 +1,12 @@
 import type { FctTransactionFailureDaily, FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
+import type { RecipientsWindow, RepricingWindow } from '@/pages/ethereum/execution/repricing/constants';
 import { percentOf, shiftDay, spanDays, type DaySpan } from '@/utils/glamsterdam';
+
+/**
+ * The recipients table's default window for the chart's: the fork week with the fork week, else the last 7 days, since
+ * a month of one row per recipient a day is tens of thousands of rows on mainnet
+ */
+export const recipientsWindowFor = (window: RepricingWindow): RecipientsWindow => (window === 'fork' ? 'fork' : '7d');
 
 /** One day's failure rates in percent, null on a day without a row or without transactions */
 export interface FailureRates {

@@ -12,7 +12,14 @@ import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel } from '@/utils/time';
 import { getDataVizColors } from '@/utils';
-import { glamsterdamSpan, percentOf, spanDays, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import {
+  glamsterdamSpan,
+  percentOf,
+  spanDays,
+  spanLabel,
+  tracedDays,
+  type GlamsterdamWindow,
+} from '@/utils/glamsterdam';
 import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { GasDimensionsSkeleton } from './components/GasDimensionsSkeleton';
@@ -21,17 +28,22 @@ import { GAS_DIMENSION_TABLES } from './constants';
 import { useGasDimensionDays } from './hooks/useGasDimensionDays';
 import { useStateBuyers } from './hooks/useStateBuyers';
 import {
+  gasUsedPercent,
   measuredGrowthGib,
   pricedGrowthGib,
   splitBlocks,
+  splitGaps,
+  splitGapsSentence,
+  splitGapsTitle,
+  DESIGN_TARGET_GIB,
   targetGrowthGib,
   utilisationPercent,
 } from './utils/gas-dimensions';
 
 /**
- * EIP-8037's two gas dimensions since Glamsterdam: execution and state gas against their targets, how often state
- * sets a block's gas used, the state growth state gas paid for against the growth EIP-8037 prices for at the day's gas
- * limit, and who paid the most state gas on the latest day.
+ * EIP-8037's two gas dimensions since Glamsterdam: execution and state gas against the one gas target, how often
+ * state sets a block's gas used, the state growth state gas paid for against EIP-8037's design target and what its price lets through at the
+ * day's gas limit, and who paid the most state gas on the latest day.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
@@ -47,47 +59,56 @@ export function IndexPage(): JSX.Element {
   const latestDay = dimensions.at(-1)?.day_start_date ?? null;
   const buyers = useStateBuyers(latestDay);
 
-  const days = span ? spanDays(span) : [];
-  const labels = days.map(formatDayLabel);
   const byDay = new Map(dimensions.map(d => [d.day_start_date ?? '', d]));
+  const days = tracedDays(
+    span ? spanDays(span) : [],
+    new Map(dimensions.map(d => [d.day_start_date ?? '', d.block_count ?? 0]))
+  );
+  const labels = days.map(formatDayLabel);
   const series = (f: (row: (typeof dimensions)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
   const measured = measuredGrowthGib(stateSizes, days);
   const hasMeasured = measured.some(v => v !== null);
-  const sparse = dimensions.length < 2;
+  const gapCounts = splitGaps(days.map(day => byDay.get(day)));
+  const gaps = splitGapsSentence(gapCounts);
+  const gapCount = gapCounts.noSplit + gapCounts.incomplete + gapCounts.unreconciled;
+  const sparse = days.length < 2;
   const execution = palette[0];
   const state = palette[1];
+  const networkName = network?.display_name ?? '';
 
   return (
     <Container>
       <Header
         title="Gas Dimensions"
-        description="Execution gas and state gas since EIP-8037 metered them apart, against their targets"
+        description="Execution gas and state gas since EIP-8037 metered them apart, against the block's one gas target"
       />
 
-      <SegmentedControl
-        options={GLAMSTERDAM_WINDOW_OPTIONS}
-        value={window}
-        onChange={value =>
-          navigate({
-            to: '/ethereum/execution/gas-dimensions',
-            search: { t: value },
-            replace: true,
-            resetScroll: false,
-          })
-        }
-        ariaLabel="Time range"
-        className="mb-6"
-      />
+      {status === 'ready' && (
+        <SegmentedControl
+          options={GLAMSTERDAM_WINDOW_OPTIONS}
+          value={window}
+          onChange={value =>
+            navigate({
+              to: '/ethereum/execution/gas-dimensions',
+              search: { t: value },
+              replace: true,
+              resetScroll: false,
+            })
+          }
+          ariaLabel="Time range"
+          className="mb-6"
+        />
+      )}
 
       <GlamsterdamNotice
         status={status}
-        networkName={network?.display_name ?? ''}
+        networkName={networkName}
         activation={activation}
         unscheduled="Blocks meter execution and state gas apart from the Glamsterdam fork on."
         pending={{
           title: 'No gas split yet',
-          description: `Lab has no execution and state gas split for ${network?.display_name} yet.`,
+          description: `Lab has no execution and state gas split for ${networkName} yet.`,
         }}
       />
       {error && <Alert variant="error" title="Could not load gas dimensions" description={error.message} />}
@@ -102,9 +123,12 @@ export function IndexPage(): JSX.Element {
 
       {!error && span && !isLoading && dimensions.length > 0 && (
         <div className="flex flex-col gap-4">
+          {gaps && <Alert variant="warning" title={splitGapsTitle(gapCount)} description={gaps} />}
+
           <PopoutCard
-            title="Gas against target"
-            subtitle="Each dimension's gas per block as a share of its target, half the gas limit"
+            title="Gas per block against the target"
+            subtitle="Execution and state gas per block as a share of the gas target, half the gas limit"
+            modalDescription="EIP-8037 meters execution gas and state gas apart, and bounds each by the gas limit. A block's gas used is the larger of the two, and the base fee moves on gas used against the one gas target. P95 is the day's 95th percentile block."
             anchorId="gas-against-target"
             modalSize="full"
           >
@@ -112,9 +136,24 @@ export function IndexPage(): JSX.Element {
               <MultiLineChart
                 series={[
                   {
+                    name: 'Gas used',
+                    data: series(gasUsedPercent),
+                    color: themeColors.foreground,
+                    lineWidth: 3,
+                    showSymbol: sparse,
+                  },
+                  {
                     name: 'Execution',
                     data: series(r => utilisationPercent(r?.avg_execution_target_utilisation)),
                     color: execution,
+                    group: 'Average',
+                    showSymbol: sparse,
+                  },
+                  {
+                    name: 'State',
+                    data: series(r => utilisationPercent(r?.avg_state_target_utilisation)),
+                    color: state,
+                    group: 'Average',
                     showSymbol: sparse,
                   },
                   {
@@ -122,12 +161,7 @@ export function IndexPage(): JSX.Element {
                     data: series(r => utilisationPercent(r?.p95_execution_target_utilisation)),
                     color: execution,
                     lineStyle: 'dashed',
-                    showSymbol: sparse,
-                  },
-                  {
-                    name: 'State',
-                    data: series(r => utilisationPercent(r?.avg_state_target_utilisation)),
-                    color: state,
+                    group: 'P95',
                     showSymbol: sparse,
                   },
                   {
@@ -135,6 +169,7 @@ export function IndexPage(): JSX.Element {
                     data: series(r => utilisationPercent(r?.p95_state_target_utilisation)),
                     color: state,
                     lineStyle: 'dashed',
+                    group: 'P95',
                     showSymbol: sparse,
                   },
                   {
@@ -146,7 +181,7 @@ export function IndexPage(): JSX.Element {
                   },
                 ]}
                 xAxis={{ type: 'category', labels }}
-                yAxis={{ name: 'Of target', min: 0, formatter: v => `${v}%` }}
+                yAxis={{ name: '% of target', min: 0, formatter: v => `${v}%` }}
                 height={inModal ? 600 : 340}
                 showLegend
                 legendPosition="top"
@@ -158,8 +193,9 @@ export function IndexPage(): JSX.Element {
 
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
-              title="Blocks bound by state"
-              subtitle="Of blocks with a gas split: those whose state gas set their gas used, and those the split can't fully account for. No split is a share of all blocks"
+              title="Blocks where state gas set gas used"
+              subtitle="Share of each day's blocks whose state gas exceeded their execution gas, whether or not the block was full"
+              modalDescription="Counts the blocks with a gas split. A block's gas used is the larger of its execution and state gas, so in these blocks state gas is what the base fee followed."
               anchorId="state-bound"
               modalSize="full"
             >
@@ -167,36 +203,15 @@ export function IndexPage(): JSX.Element {
                 <MultiLineChart
                   series={[
                     {
-                      name: 'Bound by state',
+                      name: 'State gas set gas used',
                       data: series(r => percentOf(r?.state_bottleneck_block_count, splitBlocks(r))),
                       color: state,
                       seriesType: 'bar',
                     },
-                    {
-                      name: 'Split incomplete',
-                      data: series(r => percentOf(r?.incomplete_split_block_count, splitBlocks(r))),
-                      color: themeColors.muted,
-                      showSymbol: sparse,
-                    },
-                    {
-                      name: 'No split',
-                      data: series(r => percentOf(r?.no_split_block_count, r?.block_count)),
-                      color: themeColors.foreground,
-                      lineStyle: 'dotted',
-                      showSymbol: sparse,
-                    },
-                    {
-                      name: 'Gas used mismatch',
-                      data: series(r => percentOf(r?.unreconciled_block_count, splitBlocks(r))),
-                      color: themeColors.danger,
-                      showSymbol: sparse,
-                    },
                   ]}
                   xAxis={{ type: 'category', labels }}
-                  yAxis={{ name: 'Share of blocks', min: 0, formatter: v => `${v}%` }}
+                  yAxis={{ name: '% of blocks', min: 0, formatter: v => `${v}%` }}
                   height={inModal ? 600 : 300}
-                  showLegend
-                  legendPosition="top"
                   enableDataZoom
                   syncGroup={inModal ? undefined : 'gas-dimensions'}
                 />
@@ -205,42 +220,55 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="State growth"
-              subtitle={
-                hasMeasured
-                  ? "New state each day's state gas paid for and the measured change in account, storage and code bytes, at a year's pace, against the growth EIP-8037 prices for with state gas at target. EIP-8037 sets 120 GiB a year at a 150M gas limit"
-                  : "New state each day's state gas paid for, at a year's pace, against the growth EIP-8037 prices for with state gas at target. EIP-8037 sets 120 GiB a year at a 150M gas limit"
-              }
+              subtitle="New state each day's state gas paid for, at a year's pace, against EIP-8037's 120 GiB a year design target"
+              modalDescription={`EIP-8037 prices new state at 1,530 gas a byte, derived so that state gas at the gas target grows the state 120 GiB a year at a 150M gas limit, its design target. At a higher gas limit the same price lets more through: state gas at the gas target buys 160 GiB a year at 200M, assuming a block every slot.${
+                hasMeasured ? " Measured is the day's change in account, storage and code bytes, at a year's pace." : ''
+              }`}
               anchorId="state-growth"
               modalSize="full"
             >
               {({ inModal }) => (
-                <MultiLineChart
-                  series={[
-                    {
-                      name: 'Paid for',
-                      data: series(r => pricedGrowthGib(r)),
-                      color: state,
-                      seriesType: 'bar',
-                    },
-                    ...(hasMeasured
-                      ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: sparse }]
-                      : []),
-                    {
-                      name: 'Target at the gas limit',
-                      data: series(r => targetGrowthGib(r?.avg_gas_limit)),
-                      color: themeColors.danger,
-                      lineStyle: 'dashed' as const,
-                      showSymbol: sparse,
-                    },
-                  ]}
-                  xAxis={{ type: 'category', labels }}
-                  yAxis={{ name: 'GiB a year', min: 0 }}
-                  height={inModal ? 600 : 300}
-                  showLegend
-                  legendPosition="top"
-                  enableDataZoom
-                  syncGroup={inModal ? undefined : 'gas-dimensions'}
-                />
+                <>
+                  <MultiLineChart
+                    series={[
+                      {
+                        name: 'Paid for',
+                        data: series(r => pricedGrowthGib(r)),
+                        color: state,
+                        seriesType: 'bar',
+                      },
+                      ...(hasMeasured
+                        ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: sparse }]
+                        : []),
+                      {
+                        name: 'Design target',
+                        data: days.map(() => DESIGN_TARGET_GIB),
+                        color: themeColors.foreground,
+                        lineStyle: 'dotted' as const,
+                        showSymbol: false,
+                      },
+                      {
+                        name: 'State gas at the gas target',
+                        data: series(r => targetGrowthGib(r?.avg_gas_limit)),
+                        color: themeColors.muted,
+                        lineStyle: 'dashed' as const,
+                        showSymbol: sparse,
+                      },
+                    ]}
+                    xAxis={{ type: 'category', labels }}
+                    yAxis={{ name: 'GiB a year', min: 0 }}
+                    height={inModal ? 600 : 300}
+                    showLegend
+                    legendPosition="top"
+                    enableDataZoom
+                    syncGroup={inModal ? undefined : 'gas-dimensions'}
+                  />
+                  {!hasMeasured && (
+                    <p className="mt-2 text-xs/5 text-muted">
+                      Lab doesn&apos;t measure state size on {networkName} yet, so only the paid-for growth shows.
+                    </p>
+                  )}
+                </>
               )}
             </PopoutCard>
           </div>
@@ -248,6 +276,7 @@ export function IndexPage(): JSX.Element {
           {latestDay && (
             <StateBuyersTable
               day={latestDay}
+              dayStateGas={byDay.get(latestDay)?.state_gas_used}
               buyers={buyers.buyers}
               isLoading={buyers.isLoading}
               error={buyers.error}

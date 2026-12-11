@@ -4,7 +4,7 @@ import { fctBlockAccessListDailyServiceListOptions } from '@/api/@tanstack/react
 import type { FctBlockAccessListDaily } from '@/api/types.gen';
 import { GLAMSTERDAM_RETRY, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
-/** Daily block access list size, write conflicts and critical path over `span`. Disabled without a span. */
+/** Daily block access list size, write-independent transactions and critical path over `span`. Disabled without a span. */
 export function useAccessListDays(span: DaySpan | null): {
   days: FctBlockAccessListDaily[];
   isLoading: boolean;

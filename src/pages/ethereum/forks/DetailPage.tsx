@@ -1,5 +1,5 @@
 import { useParams, useNavigate, Link } from '@tanstack/react-router';
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -382,28 +382,56 @@ interface ForkHeroProps {
   genesisTime?: number;
 }
 
+/** The Glamsterdam pages that read the fork's data once it is live */
+const GLAMSTERDAM_PAGES = [
+  { to: '/ethereum/consensus/builders', label: 'Builders' },
+  { to: '/ethereum/execution/gas-dimensions', label: 'Gas Dimensions' },
+  { to: '/ethereum/execution/parallelism', label: 'Parallelism' },
+  { to: '/ethereum/execution/repricing', label: 'Repricing Watch' },
+] as const;
+
+/** One line under Glamsterdam's countdown linking to the pages that follow it after the fork */
+function GlamsterdamPagesLine(): React.JSX.Element {
+  return (
+    <div className="mt-2 flex flex-wrap justify-center gap-x-4 px-4 text-sm text-muted">
+      <span>After the fork, see</span>
+      {GLAMSTERDAM_PAGES.map(page => (
+        <Link key={page.to} to={page.to} className="text-primary hover:underline">
+          {page.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 /** Centered status block: "LIVE NOW" / "ACTIVATED" with its date, or the countdown while upcoming */
 function ActivationStatus({
   isActive,
   isCurrent,
   epoch,
   genesisTime,
+  countdownNote,
 }: {
   isActive: boolean;
   isCurrent: boolean;
   epoch: number;
   genesisTime?: number;
+  /** Shown under the countdown, after the local activation time */
+  countdownNote?: ReactNode;
 }): React.JSX.Element {
   if (!isActive) {
     return (
       <ForkCountdown
         timestamp={genesisTime ? epochToTimestamp(epoch, genesisTime) : undefined}
         footer={
-          genesisTime && (
-            <div className="mt-4 text-center text-sm text-muted">
-              Local Time: <Timestamp timestamp={epochToTimestamp(epoch, genesisTime)} format="long" />
-            </div>
-          )
+          <>
+            {genesisTime && (
+              <div className="mt-4 text-center text-sm text-muted">
+                Local Time: <Timestamp timestamp={epochToTimestamp(epoch, genesisTime)} format="long" />
+              </div>
+            )}
+            {countdownNote}
+          </>
         }
       />
     );
@@ -441,6 +469,7 @@ function ForkHero({ fork, isCurrentFork, previousFork, genesisTime }: ForkHeroPr
         isCurrent={isCurrentFork}
         epoch={fork.epoch}
         genesisTime={genesisTime}
+        countdownNote={fork.name === 'gloas' && <GlamsterdamPagesLine />}
       />
 
       {/* Quick links */}
