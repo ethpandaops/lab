@@ -13,4 +13,14 @@ describe('bunkerSearchSchema', () => {
     expect(bunkerSearchSchema.parse({ holders: 999 })).toEqual({});
     expect(bunkerSearchSchema.parse({ holders: 'usd5m' })).toEqual({});
   });
+
+  it('reads the largest-addresses filter as a key exposure and drops anything else', () => {
+    expect(bunkerSearchSchema.parse({ largest: 'signed' })).toEqual({ largest: 'signed' });
+    expect(bunkerSearchSchema.parse({ largest: 'never_signed', t: '1y' })).toEqual({
+      largest: 'never_signed',
+      t: '1y',
+    });
+    expect(bunkerSearchSchema.parse({ largest: 'all' })).toEqual({});
+    expect(bunkerSearchSchema.parse({ largest: 'below_1_eth' })).toEqual({});
+  });
 });

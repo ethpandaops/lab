@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { CUTOFF_ETH } from '@/pages/ethereum/post-quantum/bunker-mode/utils/key-exposure';
+import { CUTOFF_ETH, KEY_EXPOSURES } from '@/pages/ethereum/post-quantum/bunker-mode/utils/key-exposure';
 
 /** Range every chart and the table follow; `all` starts when the daily history does */
 export type BunkerRange = '30d' | '90d' | '1y' | 'all';
@@ -60,7 +60,11 @@ const holderValues = HOLDER_OPTIONS.map(o => o.value) as HolderValue[];
 export const bunkerSearchSchema = z.object({
   t: z.enum(['30d', '90d', '1y', 'all']).optional().catch(undefined),
   holders: z.literal(holderValues).optional().catch(undefined),
+  largest: z.literal(KEY_EXPOSURES).optional().catch(undefined),
 });
+
+/** Anchor of the largest-addresses section, which a link with `largest` scrolls to */
+export const LARGEST_ANCHOR = 'largest-addresses';
 
 export const BUNKER_MODE_CALL_URL = 'https://x.com/drakefjustin/status/2107837081313505768';
 export const WAR_MODE_POST_URL = 'https://x.com/drakefjustin/status/2128545577956782355';

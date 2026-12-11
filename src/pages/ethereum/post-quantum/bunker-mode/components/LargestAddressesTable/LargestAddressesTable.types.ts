@@ -1,4 +1,4 @@
-import type { ByExposure } from '@/pages/ethereum/post-quantum/bunker-mode/utils/key-exposure';
+import type { ByExposure, KeyExposure } from '@/pages/ethereum/post-quantum/bunker-mode/utils/key-exposure';
 
 export interface LargestAddressesTableProps {
   /** Range's last day, whose balances the table ranks */
@@ -9,4 +9,7 @@ export interface LargestAddressesTableProps {
   holders: ByExposure;
   /** ETH/USD close on `day`, null without one */
   price: number | null;
+  /** Key exposure the table lists, or every one */
+  filter: KeyExposure | 'all';
+  onFilterChange: (filter: KeyExposure | 'all') => void;
 }

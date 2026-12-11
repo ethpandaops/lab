@@ -30,6 +30,7 @@ import {
   DEFAULT_BUNKER_RANGE,
   DEFAULT_HOLDERS,
   HOLDER_OPTIONS,
+  LARGEST_ANCHOR,
   PQAI_2_URL,
   REACTION_DAYS,
   WAR_MODE_POST_URL,
@@ -116,10 +117,12 @@ export function IndexPage(): JSX.Element {
   const verdict = useMemo(() => bunkerVerdict(days, filter), [days, filter]);
   const reacted = useMemo(() => reactions(flows, BUNKER_EVENTS, REACTION_DAYS), [flows]);
 
-  const setSearch = (patch: Partial<typeof search>): void => {
+  const setSearch = (patch: Partial<typeof search>, hash?: string): void => {
     navigate({
       to: '/ethereum/post-quantum/bunker-mode',
       search: { ...search, ...patch },
+      hash,
+      hashScrollIntoView: false,
       replace: true,
       resetScroll: false,
     });
@@ -403,12 +406,14 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <InspectSection title="Largest addresses" meta={formatDayLabel(last.day)}>
+          <InspectSection title="Largest addresses" anchorId={LARGEST_ANCHOR} meta={formatDayLabel(last.day)}>
             <LargestAddressesTable
               day={last.day}
               fromDay={first.day}
               holders={holdersOf(last, () => true)}
               price={last.price}
+              filter={search.largest ?? 'all'}
+              onFilterChange={value => setSearch({ largest: value === 'all' ? undefined : value }, LARGEST_ANCHOR)}
             />
           </InspectSection>
         </div>
