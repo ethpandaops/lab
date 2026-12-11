@@ -5,13 +5,20 @@ import { Alert } from '@/components/Feedback/Alert';
 import type { GlamsterdamStatus } from '@/hooks/useGlamsterdam';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
-import { firstForkDay, glamsterdamActivation, type GlamsterdamActivation } from '@/utils/glamsterdam';
+import {
+  firstForkDay,
+  glamsterdamActivation,
+  type GlamsterdamActivation,
+  type GlamsterdamGrain,
+} from '@/utils/glamsterdam';
 import { currentUtcDate, formatDayLabel } from '@/utils/time';
 
 export interface GlamsterdamNoticeProps {
   status: GlamsterdamStatus;
   networkName: string;
   activation: GlamsterdamActivation | null;
+  /** The grain the page charts, which sets when its charts start */
+  grain: GlamsterdamGrain;
   /** What the page shows from the fork on, for a network that hasn't scheduled it */
   unscheduled: string;
   /** Title and description for a scheduled fork whose tables have no rows yet */
@@ -76,6 +83,7 @@ export function GlamsterdamNotice({
   status,
   networkName,
   activation,
+  grain,
   unscheduled,
   pending,
 }: GlamsterdamNoticeProps): JSX.Element | null {
@@ -94,7 +102,9 @@ export function GlamsterdamNotice({
         variant="info"
         title={`Glamsterdam forks ${networkName} on ${forkTime(activation.timestamp)} UTC`}
         description={withLinks(
-          `Charts start ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
+          grain === 'hour'
+            ? `Hourly charts start at ${forkTime(Math.ceil(activation.timestamp / 3600) * 3600)} UTC, when the fork's hour ends.`
+            : `Charts start ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
           true
         )}
       />

@@ -57,7 +57,7 @@ describe('gas dimension helpers', () => {
   });
 
   it('says why blocks lack a usable split, one clause per cause', () => {
-    const tail = '. Execution and state figures leave out blocks without a split, so those days may be off.';
+    const tail = '. Execution and state figures leave out blocks without a split, so those days or hours may be off.';
     expect(splitGapsSentence({ noSplit: 0, incomplete: 0, unreconciled: 0 })).toBeNull();
     expect(splitGapsSentence({ noSplit: 1, incomplete: 0, unreconciled: 0 })).toBe(
       `1 block had no split from the tracing node${tail}`

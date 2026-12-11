@@ -137,6 +137,8 @@ export interface ForkMarkLinesOptions {
   genesisTime: number;
   /** Whether the labels name UTC days (true, the default) or the viewer's local dates of hourly points (false) */
   isDaily?: boolean;
+  /** Names the point a time (seconds) falls in, for category labels of another kind, such as UTC hours */
+  labelOf?: (timestamp: number) => string;
   /** Optional: filter to specific fork names */
   includeForks?: string[];
 }
@@ -162,10 +164,15 @@ function markX(
   timestamp: number,
   labels: string[] | undefined,
   range: [number, number] | undefined,
-  isDaily = true
+  isDaily = true,
+  labelOf?: (timestamp: number) => string
 ): number | string | null {
   if (range) return timestamp >= range[0] && timestamp <= range[1] ? timestamp : null;
-  const label = isDaily ? formatDayLabel(toUtcDate(timestamp)) : localDateLabel(new Date(timestamp * 1000));
+  const label = labelOf
+    ? labelOf(timestamp)
+    : isDaily
+      ? formatDayLabel(toUtcDate(timestamp))
+      : localDateLabel(new Date(timestamp * 1000));
   return labels?.includes(label) ? label : null;
 }
 
@@ -176,7 +183,7 @@ function localDateLabel(date: Date): string {
 }
 
 export function createForkMarkLines(options: ForkMarkLinesOptions): MarkLineConfig[] {
-  const { forks, labels, range, genesisTime, includeForks, isDaily } = options;
+  const { forks, labels, range, genesisTime, includeForks, isDaily, labelOf } = options;
 
   if (!forks.length || (!labels?.length && !range)) return [];
 
@@ -191,7 +198,7 @@ export function createForkMarkLines(options: ForkMarkLinesOptions): MarkLineConf
 
     // Convert fork epoch to timestamp
     const forkTimestamp = epochToTimestamp(fork.epoch, genesisTime);
-    const xValue = markX(forkTimestamp, labels, range, isDaily);
+    const xValue = markX(forkTimestamp, labels, range, isDaily, labelOf);
 
     if (xValue !== null) {
       markLines.push({

@@ -22,6 +22,7 @@ const meta = {
   args: {
     networkName: 'Hoodi',
     activation: hoodi,
+    grain: 'day',
     unscheduled: 'Builders bid for payloads from the Glamsterdam fork on.',
     pending: { title: 'No builder data yet', description: 'Lab has no settled builder bids for Hoodi yet.' },
   },
@@ -39,6 +40,15 @@ export const Scheduled: Story = {
     await expect(canvas.getByText(/Charts start Dec 16 '26/)).toBeInTheDocument();
     await expect(canvas.getByRole('link', { name: 'Fork countdown' })).toBeInTheDocument();
     await expect(await canvas.findByRole('link', { name: /^See it on / })).toBeInTheDocument();
+  },
+};
+
+/** By the hour, the fork has activated but its hour hasn't ended */
+export const ScheduledHourly: Story = {
+  args: { status: 'scheduled', grain: 'hour' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/Hourly charts start at Dec 15, 2026, 8:00 PM UTC/)).toBeInTheDocument();
   },
 };
 

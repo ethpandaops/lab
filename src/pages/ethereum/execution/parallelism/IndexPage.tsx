@@ -9,10 +9,16 @@ import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
-import { formatDayLabel } from '@/utils/time';
 import { getDataVizColors } from '@/utils';
-import { glamsterdamSpan, spanDays, spanLabel, tracedDays, type GlamsterdamWindow } from '@/utils/glamsterdam';
-import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
+import {
+  bucketLabel,
+  rowBucket,
+  spanBuckets,
+  spanLabel,
+  tracedDays,
+  type GlamsterdamWindow,
+} from '@/utils/glamsterdam';
+import { GLAMSTERDAM_GRAIN_OPTIONS, GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { ParallelismSkeleton } from './components/ParallelismSkeleton';
 import { SerialBlocksTable } from './components/SerialBlocksTable';
@@ -24,26 +30,29 @@ import { capPercent, itemCap, sharePercent, speedupCeiling } from './utils/paral
 /**
  * How parallel Glamsterdam's blocks are, read from their EIP-7928 block access lists: the speedup the largest
  * transaction allows, the share of transactions that write nothing an earlier one wrote, access list size against
- * its item cap, and the latest day's most serial blocks. Days start at the first fully traced one.
+ * its item cap, and the latest day's most serial blocks. Days, or hours around a fork, start at the first fully traced
+ * one.
  */
 export function IndexPage(): JSX.Element {
-  const navigate = useNavigate();
+  const navigate = useNavigate({ from: '/ethereum/execution/parallelism' });
   const search = useSearch({ from: '/ethereum/execution/parallelism' });
   const window: GlamsterdamWindow = search.t ?? '30d';
 
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const { network, activation, status, nowMs } = useGlamsterdam(PARALLELISM_TABLES);
+  const { network, activation, grain, hourly, status, span, nowMs } = useGlamsterdam(
+    PARALLELISM_TABLES,
+    window,
+    search.g
+  );
 
-  const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
   const { days: rows, isLoading, error } = useAccessListDays(span);
-  const latestDay = rows.at(-1)?.day_start_date ?? null;
+  const latestRow = rows.at(-1);
+  const latestDay = latestRow ? rowBucket(latestRow).slice(0, 10) : null;
   const serial = useSerialBlocks(latestDay, nowMs);
 
-  const byDay = new Map(rows.map(r => [r.day_start_date ?? '', r]));
-  const days = span
-    ? tracedDays(spanDays(span), new Map(rows.map(r => [r.day_start_date ?? '', r.block_count ?? 0])))
-    : [];
-  const labels = days.map(formatDayLabel);
+  const byDay = new Map(rows.map(r => [rowBucket(r), r]));
+  const days = span ? tracedDays(spanBuckets(span), new Map(rows.map(r => [rowBucket(r), r.block_count ?? 0]))) : [];
+  const labels = days.map(bucketLabel);
   const series = (f: (row: (typeof rows)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
   const sparse = days.length < 2;
@@ -55,22 +64,44 @@ export function IndexPage(): JSX.Element {
         description="How far each block could run in parallel, from the block access lists Glamsterdam added (EIP-7928)"
       />
 
-      {status === 'ready' && (
-        <SegmentedControl
-          options={GLAMSTERDAM_WINDOW_OPTIONS}
-          value={window}
-          onChange={value =>
-            navigate({ to: '/ethereum/execution/parallelism', search: { t: value }, replace: true, resetScroll: false })
-          }
-          ariaLabel="Time range"
-          className="mb-6"
-        />
+      {(status === 'ready' || (hourly && status !== 'loading')) && (
+        <div className="mb-6 flex flex-wrap gap-3">
+          <SegmentedControl
+            options={GLAMSTERDAM_WINDOW_OPTIONS}
+            value={window}
+            onChange={value =>
+              navigate({
+                to: '/ethereum/execution/parallelism',
+                search: prev => ({ ...prev, t: value }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+            ariaLabel="Time range"
+          />
+          {hourly && (
+            <SegmentedControl
+              options={GLAMSTERDAM_GRAIN_OPTIONS}
+              value={grain}
+              onChange={value =>
+                navigate({
+                  to: '/ethereum/execution/parallelism',
+                  search: prev => ({ ...prev, g: value }),
+                  replace: true,
+                  resetScroll: false,
+                })
+              }
+              ariaLabel="Rows per day or hour"
+            />
+          )}
+        </div>
       )}
 
       <GlamsterdamNotice
         status={status}
         networkName={network?.display_name ?? ''}
         activation={activation}
+        grain={grain}
         unscheduled="Blocks carry access lists from the Glamsterdam fork on."
         pending={{
           title: 'No block access lists yet',
@@ -170,7 +201,7 @@ export function IndexPage(): JSX.Element {
             <PopoutCard
               title="Access list size"
               subtitle="Addresses plus storage keys per block, as a share of the block's item cap"
-              modalDescription="EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each day's cap is worked back from its largest access list and the share of the cap that list used. Largest 5% is the 95th percentile: 5% of blocks have a larger list."
+              modalDescription="EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each day's or hour's cap is worked back from its largest access list and the share of the cap that list used. Largest 5% is the 95th percentile: 5% of blocks have a larger list."
               anchorId="access-list-size"
               modalSize="full"
             >
