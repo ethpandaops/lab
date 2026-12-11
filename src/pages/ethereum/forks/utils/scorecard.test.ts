@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NOW_MS } from '@/test-utils/time';
 import {
   SCORECARD_METRICS,
+  metricDataStart,
   scorecardDays,
   scorecardSpans,
   type ScorecardMetric,
@@ -16,10 +17,11 @@ const empty: ScorecardRows = {
   missedSlots: [],
   blobs: [],
   blockSize: [],
-  payloadStatus: [],
+  proposals: [],
   builders: [],
   accessLists: [],
   gasDimensions: [],
+  contractSizes: [],
 };
 const metric = (id: string): ScorecardMetric => SCORECARD_METRICS.find(m => m.id === id) as ScorecardMetric;
 
@@ -57,20 +59,81 @@ describe('SCORECARD_METRICS', () => {
     expect(metric('gas-used').format(55e6)).toBe('55.0M');
   });
 
-  it('counts delivered payloads and self-builds as shares', () => {
+  it('counts empty slots as a share of the blocks builders won', () => {
     const rows = {
       ...empty,
-      payloadStatus: [
-        { day_start_date: '2026-10-07', status: 'delivered', slot_count: 7_000 },
-        { day_start_date: '2026-10-07', status: 'absent', slot_count: 100 },
-      ],
       builders: [
-        { day_start_date: '2026-10-08', is_self_build: true, blocks_won: 3_000 },
-        { day_start_date: '2026-10-08', is_self_build: false, blocks_won: 1_000 },
+        { day_start_date: '2026-10-07', is_self_build: true, blocks_won: 3_000, withheld_count: 3 },
+        { day_start_date: '2026-10-08', is_self_build: false, blocks_won: 1_000, withheld_count: 1 },
       ],
     };
-    expect(metric('payload-delivered').value(rows, span)).toBeCloseTo(7_000 / 7_100);
+    // 4 withheld of 4,000 blocks
+    expect(metric('empty-slots').value(rows, span)).toBe(0.001);
+    expect(metric('empty-slots').format(0.001)).toBe('0.10%');
+    expect(metric('empty-slots').format(0.00002)).toBe('<0.01%');
+    expect(metric('empty-slots').format(0)).toBe('0.00%');
+  });
+
+  it('counts self-builds as the consensus blocks no relay or external builder delivered', () => {
+    const rows = {
+      ...empty,
+      proposals: [
+        {
+          day_start_date: '2026-10-07',
+          layer: 'consensus',
+          client: 'lighthouse',
+          block_count: 3_000,
+          mev_block_count: 500,
+        },
+        { day_start_date: '2026-10-08', layer: 'consensus', client: 'prysm', block_count: 1_000, mev_block_count: 500 },
+        {
+          day_start_date: '2026-10-08',
+          layer: 'execution',
+          client: 'geth',
+          block_count: 4_000,
+          mev_block_count: 4_000,
+        },
+      ],
+    };
+    // 1 − 1,000 MEV-boost blocks ÷ 4,000 consensus blocks; the execution-layer row counts the same blocks again
     expect(metric('self-built').value(rows, span)).toBe(0.75);
+    expect(metric('self-built').value(rows, { from: '2026-10-09', to: '2026-10-09' })).toBeNull();
+  });
+
+  it('caps parallel speedup at one over the block-weighted median critical path share', () => {
+    const rows = {
+      ...empty,
+      accessLists: [
+        { day_start_date: '2026-10-07', block_count: 1_000, p50_critical_path_share: 0.1 },
+        { day_start_date: '2026-10-08', block_count: 3_000, p50_critical_path_share: 0.02 },
+      ],
+    };
+    // 4,000 ÷ (0.1 × 1,000 + 0.02 × 3,000) = 4,000 ÷ 160 = 25
+    expect(metric('speedup').value(rows, span)).toBeCloseTo(25);
+    expect(metric('speedup').format(21.34)).toBe('21×');
+  });
+
+  it('averages contracts over 24 KiB over the days with rows', () => {
+    const rows = {
+      ...empty,
+      contractSizes: [
+        { day_start_date: '2026-10-07', above_24kib_count: 3 },
+        { day_start_date: '2026-10-08', above_24kib_count: 0 },
+      ],
+    };
+    expect(metric('large-contracts').value(rows, span)).toBe(1.5);
+    expect(metric('large-contracts').value(rows, { from: '2026-10-08', to: '2026-10-09' })).toBe(0);
+    expect(metric('large-contracts').format(1.5)).toBe('1.5');
+    expect(metric('large-contracts').format(307)).toBe('307');
+    expect(metric('large-contracts').format(0)).toBe('0');
+  });
+
+  it('has no week-before value for measures the fork introduced', () => {
+    expect(SCORECARD_METRICS.filter(m => !m.existsBeforeFork).map(m => m.id)).toEqual([
+      'empty-slots',
+      'state-gas',
+      'speedup',
+    ]);
   });
 
   it('weights state gas by the blocks with a gas split, leaving the rest out', () => {
@@ -114,5 +177,42 @@ describe('SCORECARD_METRICS', () => {
 
   it('has no value for a span without rows', () => {
     expect(metric('missed').value(empty, span)).toBeNull();
+  });
+});
+
+describe('metricDataStart', () => {
+  const days = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+  const before = { from: '2026-10-01', to: '2026-10-03' };
+
+  it('names the first day when a fetched day before it came back empty', () => {
+    const rows = {
+      ...empty,
+      blockSize: [
+        { day_start_date: '2026-12-06', total_size: 1, block_count: 1 },
+        { day_start_date: '2026-12-05', total_size: 1, block_count: 1 },
+      ],
+    };
+    expect(metricDataStart(metric('block-size'), rows, before, days)).toBe('2026-12-05');
+  });
+
+  it('names no day when the rows start on the first fetched day of a span', () => {
+    const rows = { ...empty, gasDimensions: [{ day_start_date: '2026-12-04', block_count: 1 }] };
+    expect(metricDataStart(metric('state-gas'), rows, before, days)).toBeNull();
+  });
+
+  it('names no day for a span that has rows, or for a table without any', () => {
+    const rows = { ...empty, blockSize: [{ day_start_date: '2026-10-02', block_count: 0 }] };
+    expect(metricDataStart(metric('block-size'), rows, before, days)).toBeNull();
+    expect(metricDataStart(metric('block-size'), empty, before, days)).toBeNull();
+  });
+
+  it('takes the latest first day of the tables a measure needs', () => {
+    const rows = {
+      ...empty,
+      gasUsed: [{ day_start_date: '2026-10-03' }, { day_start_date: '2026-12-04' }],
+      gasLimit: [{ day_start_date: '2026-12-05' }],
+    };
+    const span = { from: '2026-10-01', to: '2026-10-02' };
+    expect(metricDataStart(metric('gas-fill'), rows, span, days)).toBe('2026-12-05');
   });
 });

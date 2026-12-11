@@ -3,8 +3,9 @@ import { useQueries } from '@tanstack/react-query';
 import {
   fctBlobCountDailyServiceListOptions,
   fctBlockAccessListDailyServiceListOptions,
-  fctBlockPayloadStatusDailyServiceListOptions,
+  fctBlockProposalByClientDailyServiceListOptions,
   fctBuilderPerformanceDailyServiceListOptions,
+  fctContractDeploymentSizeDailyServiceListOptions,
   fctExecutionBlockSizeDailyServiceListOptions,
   fctExecutionGasDimensionDailyServiceListOptions,
   fctExecutionGasLimitDailyServiceListOptions,
@@ -45,10 +46,11 @@ export function useScorecardRows(days: string[]): {
     missedSlots,
     blobs,
     blockSize,
-    payloadStatus,
+    proposals,
     builders,
     accessLists,
     gasDimensions,
+    contractSizes,
   ] = useQueries({
     queries: [
       { ...fctExecutionGasUsedDailyServiceListOptions({ query }), ...options('gasUsed') },
@@ -57,10 +59,14 @@ export function useScorecardRows(days: string[]): {
       { ...fctMissedSlotRateDailyServiceListOptions({ query }), ...options('missedSlots') },
       { ...fctBlobCountDailyServiceListOptions({ query }), ...options('blobs') },
       { ...fctExecutionBlockSizeDailyServiceListOptions({ query }), ...options('blockSize') },
-      { ...fctBlockPayloadStatusDailyServiceListOptions({ query }), ...options('payloadStatus') },
+      {
+        ...fctBlockProposalByClientDailyServiceListOptions({ query: { ...query, layer_eq: 'consensus' } }),
+        ...options('proposals'),
+      },
       { ...fctBuilderPerformanceDailyServiceListOptions({ query }), ...options('builders') },
       { ...fctBlockAccessListDailyServiceListOptions({ query }), ...options('accessLists') },
       { ...fctExecutionGasDimensionDailyServiceListOptions({ query }), ...options('gasDimensions') },
+      { ...fctContractDeploymentSizeDailyServiceListOptions({ query }), ...options('contractSizes') },
     ],
   });
   const queries: Record<ScorecardSource, { isLoading: boolean; isError: boolean }> = {
@@ -70,10 +76,11 @@ export function useScorecardRows(days: string[]): {
     missedSlots,
     blobs,
     blockSize,
-    payloadStatus,
+    proposals,
     builders,
     accessLists,
     gasDimensions,
+    contractSizes,
   };
   const state = (key: ScorecardSource): ScorecardSourceState => {
     if (!has(key)) return 'missing';
@@ -89,10 +96,11 @@ export function useScorecardRows(days: string[]): {
       missedSlots: missedSlots.data?.fct_missed_slot_rate_daily ?? [],
       blobs: blobs.data?.fct_blob_count_daily ?? [],
       blockSize: blockSize.data?.fct_execution_block_size_daily ?? [],
-      payloadStatus: payloadStatus.data?.fct_block_payload_status_daily ?? [],
+      proposals: proposals.data?.fct_block_proposal_by_client_daily ?? [],
       builders: builders.data?.fct_builder_performance_daily ?? [],
       accessLists: accessLists.data?.fct_block_access_list_daily ?? [],
       gasDimensions: gasDimensions.data?.fct_execution_gas_dimension_daily ?? [],
+      contractSizes: contractSizes.data?.fct_contract_deployment_size_daily ?? [],
     },
     states: Object.fromEntries(
       (Object.keys(SCORECARD_TABLES) as ScorecardSource[]).map(key => [key, state(key)])
