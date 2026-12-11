@@ -33,28 +33,16 @@ import {
   pricedGrowthGib,
   splitBlocks,
   splitGaps,
+  splitGapsSentence,
+  splitGapsTitle,
+  DESIGN_TARGET_GIB,
   targetGrowthGib,
   utilisationPercent,
-  type SplitGaps,
 } from './utils/gas-dimensions';
-
-const blocks = (count: number): string => `${count.toLocaleString('en-US')} ${count === 1 ? 'block' : 'blocks'}`;
-
-/** What the blocks without a full gas split are, as one sentence; null when every block has one */
-function splitGapsSentence({ noSplit, incomplete, unreconciled }: SplitGaps): string | null {
-  const parts = [
-    noSplit && `${blocks(noSplit)} had no split from their tracing node`,
-    incomplete && `${blocks(incomplete)} had a split for only some of their transactions`,
-    unreconciled && `${blocks(unreconciled)} had a split whose larger dimension didn't match the block's gas used`,
-  ].filter((part): part is string => !!part);
-  if (!parts.length) return null;
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `${list}. Execution and state figures leave out blocks without a split, so those days may be off.`;
-}
 
 /**
  * EIP-8037's two gas dimensions since Glamsterdam: execution and state gas against the one gas target, how often
- * state sets a block's gas used, the state growth state gas paid for against the growth EIP-8037 prices for at the
+ * state sets a block's gas used, the state growth state gas paid for against EIP-8037's design target and what its price lets through at the
  * day's gas limit, and who paid the most state gas on the latest day.
  */
 export function IndexPage(): JSX.Element {
@@ -135,13 +123,7 @@ export function IndexPage(): JSX.Element {
 
       {!error && span && !isLoading && dimensions.length > 0 && (
         <div className="flex flex-col gap-4">
-          {gaps && (
-            <Alert
-              variant="warning"
-              title={`${blocks(gapCount)} in this range lack a full gas split`}
-              description={gaps}
-            />
-          )}
+          {gaps && <Alert variant="warning" title={splitGapsTitle(gapCount)} description={gaps} />}
 
           <PopoutCard
             title="Gas per block against the target"
@@ -238,11 +220,9 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="State growth"
-              subtitle="New state each day's state gas paid for, at a year's pace, against EIP-8037's target at that day's gas limit"
-              modalDescription={`EIP-8037 prices new state at 1,530 gas a byte so that state gas at the target grows the state 120 GiB a year at a 150M gas limit, and 160 GiB at 200M. The target line assumes a block every slot. ${
-                hasMeasured
-                  ? "Measured is the day's change in account, storage and code bytes, at a year's pace."
-                  : `Lab doesn't measure state size on ${networkName} yet, so only the paid-for growth shows.`
+              subtitle="New state each day's state gas paid for, at a year's pace, against EIP-8037's 120 GiB a year design target"
+              modalDescription={`EIP-8037 prices new state at 1,530 gas a byte, derived so that state gas at the gas target grows the state 120 GiB a year at a 150M gas limit, its design target. At a higher gas limit the same price lets more through: state gas at the gas target buys 160 GiB a year at 200M, assuming a block every slot.${
+                hasMeasured ? " Measured is the day's change in account, storage and code bytes, at a year's pace." : ''
               }`}
               anchorId="state-growth"
               modalSize="full"
@@ -261,10 +241,17 @@ export function IndexPage(): JSX.Element {
                         ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: sparse }]
                         : []),
                       {
-                        name: 'Target at the gas limit',
-                        data: series(r => targetGrowthGib(r?.avg_gas_limit)),
+                        name: 'Design target',
+                        data: days.map(() => DESIGN_TARGET_GIB),
                         color: themeColors.foreground,
                         lineStyle: 'dotted' as const,
+                        showSymbol: false,
+                      },
+                      {
+                        name: 'State gas at the gas target',
+                        data: series(r => targetGrowthGib(r?.avg_gas_limit)),
+                        color: themeColors.muted,
+                        lineStyle: 'dashed' as const,
                         showSymbol: sparse,
                       },
                     ]}

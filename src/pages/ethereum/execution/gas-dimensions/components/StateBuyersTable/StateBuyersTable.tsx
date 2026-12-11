@@ -7,8 +7,8 @@ import { Card } from '@/components/Layout/Card';
 import { RecipientCell } from '@/components/Ethereum/RecipientCell';
 import { useContractOwners } from '@/pages/ethereum/execution/gas-profiler/hooks/useContractOwners';
 import { formatDayLabel } from '@/utils/time';
-import { formatBytes } from '@/utils';
-import { formatGasCompact, shareLabel } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
+import { formatBytes, formatShare } from '@/utils';
+import { formatGasCompact } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 
@@ -81,13 +81,12 @@ export function StateBuyersTable({
   ];
 
   const top = buyers[0];
-  const topShare = top && shareLabel(top.state_gas_used, dayStateGas);
+  const topShare = top && dayStateGas ? formatShare((top.state_gas_used ?? 0) / dayStateGas, 0) : null;
   const topName = (address: string): ReactNode => {
-    if (!address) return 'Contract creations';
     const owner = owners[address];
     return (
       owner?.account_owner ||
-      owner?.contract_name || <span className="font-mono">{`${address.slice(0, 6)}…${address.slice(-4)}`}</span>
+      owner?.contract_name || <span className="font-mono">{`${address.slice(0, 10)}…${address.slice(-8)}`}</span>
     );
   };
 
@@ -97,7 +96,8 @@ export function StateBuyersTable({
       subtitle={
         top && topShare && !isLoading && !error ? (
           <>
-            {topName(top.to_address ?? '')} paid {topShare} of the day&apos;s state gas
+            {top.to_address ? <>Transactions to {topName(top.to_address)}</> : 'Contract creations'} paid {topShare} of
+            the day&apos;s state gas
           </>
         ) : undefined
       }

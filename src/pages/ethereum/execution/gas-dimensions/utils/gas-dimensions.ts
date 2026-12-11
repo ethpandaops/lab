@@ -43,19 +43,27 @@ export const splitGaps = (rows: (FctExecutionGasDimensionDaily | undefined)[]): 
     { noSplit: 0, incomplete: 0, unreconciled: 0 }
   );
 
-/** Gas in thousands (K), millions (M) or billions (G) to one decimal: 317415181590 is "317.4G" */
-export function formatGasCompact(gas: number): string {
-  if (gas >= 1e9) return `${(gas / 1e9).toFixed(1)}G`;
-  if (gas >= 1e6) return `${(gas / 1e6).toFixed(1)}M`;
-  if (gas >= 1e3) return `${(gas / 1e3).toFixed(1)}K`;
-  return gas.toLocaleString('en-US');
-}
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
-/** `part` of `whole` as a whole percent, "<1%" for a tiny non-zero share; null without a whole */
-export function shareLabel(part: number | undefined, whole: number | undefined): string | null {
-  if (!whole) return null;
-  const share = ((part ?? 0) / whole) * 100;
-  return share > 0 && share < 1 ? '<1%' : `${Math.round(share)}%`;
+/** Gas in the compact notation the chart axes use: 317415181590 is "317.4B" */
+export const formatGasCompact = (gas: number): string => compact.format(gas);
+
+const blocks = (count: number): string => `${count.toLocaleString('en-US')} ${count === 1 ? 'block' : 'blocks'}`;
+
+/** The alert title for blocks without a usable gas split, with the verb following the count */
+export const splitGapsTitle = (count: number): string =>
+  `${blocks(count)} in this range ${count === 1 ? "doesn't" : "don't"} have a usable gas split`;
+
+/** What the blocks without a usable gas split are, as one sentence; null when every block has one */
+export function splitGapsSentence({ noSplit, incomplete, unreconciled }: SplitGaps): string | null {
+  const parts = [
+    noSplit && `${blocks(noSplit)} had no split from the tracing node`,
+    incomplete && `${blocks(incomplete)} had a split for only some of their transactions`,
+    unreconciled && `${blocks(unreconciled)} had a split whose larger dimension didn't match the block's gas used`,
+  ].filter((part): part is string => !!part);
+  if (!parts.length) return null;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+  return `${list}. Execution and state figures leave out blocks without a split, so those days may be off.`;
 }
 
 /** New state the day's state gas paid for, at that day's rate for a year, in GiB; null without a gas split */
@@ -64,9 +72,12 @@ export const pricedGrowthGib = (row: FctExecutionGasDimensionDaily | undefined):
     ? null
     : Number((row.annualised_state_bytes / GIB).toFixed(1));
 
+/** EIP-8037's design target for state growth, which it derives its cost per state byte from at a 150M gas limit */
+export const DESIGN_TARGET_GIB = 120;
+
 /**
- * The yearly state growth EIP-8037 prices for at a gas limit: state gas at its target, half the limit, in every block
- * of a year. EIP-8037 derives its cost per state byte so this is 120 GiB at a 150M gas limit.
+ * The yearly state growth EIP-8037's price lets through at a gas limit: state gas at the gas target, half the limit,
+ * in every block of a year. EIP-8037 derives its cost per state byte so this is 120 GiB at a 150M gas limit.
  */
 export const targetGrowthGib = (gasLimit: number | undefined): number | null =>
   gasLimit ? Number((((gasLimit / 2) * BLOCKS_PER_YEAR) / COST_PER_STATE_BYTE / GIB).toFixed(1)) : null;

@@ -7,9 +7,10 @@ import {
   gasUsedPercent,
   measuredGrowthGib,
   pricedGrowthGib,
-  shareLabel,
   splitBlocks,
   splitGaps,
+  splitGapsSentence,
+  splitGapsTitle,
   targetGrowthGib,
   utilisationPercent,
 } from './gas-dimensions';
@@ -44,17 +45,32 @@ describe('gas dimension helpers', () => {
   });
 
   it('formats gas compactly', () => {
-    expect(formatGasCompact(317_415_181_590)).toBe('317.4G');
+    expect(formatGasCompact(317_415_181_590)).toBe('317.4B');
     expect(formatGasCompact(14_072_866)).toBe('14.1M');
-    expect(formatGasCompact(21_000)).toBe('21.0K');
+    expect(formatGasCompact(21_000)).toBe('21K');
     expect(formatGasCompact(512)).toBe('512');
   });
 
-  it('labels a share as a whole percent, tiny shares as under 1%', () => {
-    expect(shareLabel(317_415_181_590, 476_761_448_700)).toBe('67%');
-    expect(shareLabel(1, 1_000)).toBe('<1%');
-    expect(shareLabel(0, 1_000)).toBe('0%');
-    expect(shareLabel(1, undefined)).toBeNull();
+  it('titles the blocks without a usable split with a verb that follows the count', () => {
+    expect(splitGapsTitle(1)).toBe("1 block in this range doesn't have a usable gas split");
+    expect(splitGapsTitle(1_200)).toBe("1,200 blocks in this range don't have a usable gas split");
+  });
+
+  it('says why blocks lack a usable split, one clause per cause', () => {
+    const tail = '. Execution and state figures leave out blocks without a split, so those days may be off.';
+    expect(splitGapsSentence({ noSplit: 0, incomplete: 0, unreconciled: 0 })).toBeNull();
+    expect(splitGapsSentence({ noSplit: 1, incomplete: 0, unreconciled: 0 })).toBe(
+      `1 block had no split from the tracing node${tail}`
+    );
+    expect(splitGapsSentence({ noSplit: 0, incomplete: 2, unreconciled: 3 })).toBe(
+      "2 blocks had a split for only some of their transactions and 3 blocks had a split whose larger dimension didn't match the block's gas used" +
+        tail
+    );
+    expect(splitGapsSentence({ noSplit: 4, incomplete: 2, unreconciled: 1 })).toBe(
+      '4 blocks had no split from the tracing node, 2 blocks had a split for only some of their transactions and ' +
+        "1 block had a split whose larger dimension didn't match the block's gas used" +
+        tail
+    );
   });
 
   it('reads the annualised state bytes as GiB a year, and nothing for a day without a split', () => {
