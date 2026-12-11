@@ -1,6 +1,10 @@
-import type { FctTransactionFailureDaily, FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
+import type {
+  FctTransactionFailureDaily,
+  FctTransactionFailureHourly,
+  FctTransactionOutOfGasByAddressDaily,
+} from '@/api/types.gen';
 import type { RecipientsWindow, RepricingWindow } from '@/pages/ethereum/execution/repricing/constants';
-import { percentOf, shiftDay, spanDays, type DaySpan } from '@/utils/glamsterdam';
+import { percentOf, rowBucket, shiftDay, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
 /**
  * The recipients table's default window for the chart's: the fork week with the fork week, else the last 7 days, since
@@ -8,7 +12,7 @@ import { percentOf, shiftDay, spanDays, type DaySpan } from '@/utils/glamsterdam
  */
 export const recipientsWindowFor = (window: RepricingWindow): RecipientsWindow => (window === 'fork' ? 'fork' : '7d');
 
-/** One day's failure rates in percent, null on a day without a row or without transactions */
+/** One day's or hour's failure rates in percent, null on one without a row or without transactions */
 export interface FailureRates {
   failed: number | null;
   outOfGas: number | null;
@@ -16,9 +20,15 @@ export interface FailureRates {
   failed21k: number | null;
 }
 
-/** Each day's failed and out-of-gas share of all transactions, and the share of 21,000-gas transactions that failed */
-export function failureRates(rows: FctTransactionFailureDaily[], days: string[]): FailureRates[] {
-  const byDay = new Map(rows.map(r => [r.day_start_date ?? '', r]));
+/**
+ * Each day's or hour's failed and out-of-gas share of all transactions, and the share of 21,000-gas transactions
+ * that failed
+ */
+export function failureRates(
+  rows: (FctTransactionFailureDaily | FctTransactionFailureHourly)[],
+  days: string[]
+): FailureRates[] {
+  const byDay = new Map(rows.map(r => [rowBucket(r), r]));
   return days.map(day => {
     const row = byDay.get(day);
     return {

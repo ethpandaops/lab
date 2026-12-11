@@ -6,7 +6,7 @@ import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { RecipientCell } from '@/components/Ethereum/RecipientCell';
 import { useContractOwners } from '@/pages/ethereum/execution/gas-profiler/hooks/useContractOwners';
-import { formatDayLabel } from '@/utils/time';
+import { currentUtcDate, formatDayLabel } from '@/utils/time';
 import { formatBytes, formatShare } from '@/utils';
 import { formatGasCompact } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
 
@@ -92,7 +92,7 @@ export function StateBuyersTable({
 
   return (
     <Card
-      title={`Top state gas recipients, ${formatDayLabel(day)}`}
+      title={`Top state gas recipients, ${formatDayLabel(day)}${day === currentUtcDate() ? ' so far' : ''}`}
       subtitle={
         top && topShare && !isLoading && !error ? (
           <>

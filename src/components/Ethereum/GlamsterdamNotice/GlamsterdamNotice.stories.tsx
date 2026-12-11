@@ -30,13 +30,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The fork is scheduled but has no complete day after it */
+/** The fork is scheduled, or its first hour isn't over */
 export const Scheduled: Story = {
   args: { status: 'scheduled' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('Glamsterdam forks Hoodi on Dec 15, 2026, 7:12 PM UTC')).toBeInTheDocument();
-    await expect(canvas.getByText(/Charts start Dec 16 '26/)).toBeInTheDocument();
+    await expect(canvas.getByText('Glamsterdam forks Hoodi on Dec 15, 2026, 19:12 UTC')).toBeInTheDocument();
+    await expect(canvas.getByText(/Hourly charts start after Dec 15 20:00 UTC/)).toBeInTheDocument();
+    await expect(canvas.getByText(/daily charts on Dec 16 '26/)).toBeInTheDocument();
     await expect(canvas.getByRole('link', { name: 'Fork countdown' })).toBeInTheDocument();
     await expect(await canvas.findByRole('link', { name: /^See it on / })).toBeInTheDocument();
   },

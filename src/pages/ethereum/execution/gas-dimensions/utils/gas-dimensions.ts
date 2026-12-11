@@ -1,12 +1,19 @@
-import type { FctExecutionGasDimensionDaily, FctExecutionStateSizeDaily } from '@/api/types.gen';
+import type {
+  FctExecutionGasDimensionDaily,
+  FctExecutionGasDimensionHourly,
+  FctExecutionStateSizeDaily,
+} from '@/api/types.gen';
 import { shiftDay } from '@/utils/glamsterdam';
 
 import { BLOCKS_PER_YEAR, COST_PER_STATE_BYTE } from '@/pages/ethereum/execution/gas-dimensions/constants';
 
 const GIB = 2 ** 30;
 
+/** A day's or an hour's gas split */
+export type GasDimensionRow = FctExecutionGasDimensionDaily | FctExecutionGasDimensionHourly;
+
 /** Blocks whose transactions reported a gas split, the blocks every other figure of a row covers */
-export const splitBlocks = (row: FctExecutionGasDimensionDaily | undefined): number =>
+export const splitBlocks = (row: GasDimensionRow | undefined): number =>
   (row?.block_count ?? 0) - (row?.no_split_block_count ?? 0);
 
 /** A target utilisation (1 being at the gas target) as a percent */
@@ -14,15 +21,15 @@ export const utilisationPercent = (value: number | undefined): number | null =>
   value === undefined ? null : Number((value * 100).toFixed(1));
 
 /**
- * A day's gas used, the larger of execution and state gas in each block, as a percent of the gas target, half the
+ * A day's or hour's gas used, the larger of execution and state gas in each block, as a percent of the gas target, half the
  * gas limit, over every block: the figure the base fee follows. Null without blocks or a gas limit.
  */
-export const gasUsedPercent = (row: FctExecutionGasDimensionDaily | undefined): number | null => {
+export const gasUsedPercent = (row: GasDimensionRow | undefined): number | null => {
   const target = ((row?.block_count ?? 0) * (row?.avg_gas_limit ?? 0)) / 2;
   return target ? Number((((row?.gas_used ?? 0) / target) * 100).toFixed(1)) : null;
 };
 
-/** Blocks a day's gas split can't fully account for, summed over `rows` */
+/** Blocks a gas split can't fully account for, summed over `rows` */
 export interface SplitGaps {
   /** Blocks whose tracing node reported no split */
   noSplit: number;
@@ -33,7 +40,7 @@ export interface SplitGaps {
 }
 
 /** The blocks of `rows` without a full gas split, by why */
-export const splitGaps = (rows: (FctExecutionGasDimensionDaily | undefined)[]): SplitGaps =>
+export const splitGaps = (rows: (GasDimensionRow | undefined)[]): SplitGaps =>
   rows.reduce<SplitGaps>(
     (gaps, row) => ({
       noSplit: gaps.noSplit + (row?.no_split_block_count ?? 0),
@@ -55,7 +62,10 @@ export const splitGapsTitle = (count: number): string =>
   `${blocks(count)} in this range ${count === 1 ? "doesn't" : "don't"} have a usable gas split`;
 
 /** What the blocks without a usable gas split are, as one sentence; null when every block has one */
-export function splitGapsSentence({ noSplit, incomplete, unreconciled }: SplitGaps): string | null {
+export function splitGapsSentence(
+  { noSplit, incomplete, unreconciled }: SplitGaps,
+  period: 'day' | 'hour' = 'day'
+): string | null {
   const parts = [
     noSplit && `${blocks(noSplit)} had no split from the tracing node`,
     incomplete && `${blocks(incomplete)} had a split for only some of their transactions`,
@@ -63,11 +73,11 @@ export function splitGapsSentence({ noSplit, incomplete, unreconciled }: SplitGa
   ].filter((part): part is string => !!part);
   if (!parts.length) return null;
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `${list}. Execution and state figures leave out blocks without a split, so those days may be off.`;
+  return `${list}. Execution and state figures leave out blocks without a split, so those ${period}s may be off.`;
 }
 
-/** New state the day's state gas paid for, at that day's rate for a year, in GiB; null without a gas split */
-export const pricedGrowthGib = (row: FctExecutionGasDimensionDaily | undefined): number | null =>
+/** New state the day's or hour's state gas paid for, at its rate for a year, in GiB; null without a gas split */
+export const pricedGrowthGib = (row: GasDimensionRow | undefined): number | null =>
   !splitBlocks(row) || row?.annualised_state_bytes === undefined
     ? null
     : Number((row.annualised_state_bytes / GIB).toFixed(1));

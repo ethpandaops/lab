@@ -5,7 +5,13 @@ import { Alert } from '@/components/Feedback/Alert';
 import type { GlamsterdamStatus } from '@/hooks/useGlamsterdam';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
-import { firstForkDay, glamsterdamActivation, type GlamsterdamActivation } from '@/utils/glamsterdam';
+import {
+  bucketLabel,
+  firstForkDay,
+  glamsterdamActivation,
+  hourKey,
+  type GlamsterdamActivation,
+} from '@/utils/glamsterdam';
 import { currentUtcDate, formatDayLabel } from '@/utils/time';
 
 export interface GlamsterdamNoticeProps {
@@ -19,9 +25,12 @@ export interface GlamsterdamNoticeProps {
 }
 
 const forkTime = (timestamp: number): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
-    timestamp * 1000
-  );
+  new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  }).format(timestamp * 1000);
 
 const linkClass = 'font-medium text-primary hover:underline';
 
@@ -68,8 +77,8 @@ const withLinks = (text: string, countdown: boolean): ReactNode => (
 );
 
 /**
- * Why a Glamsterdam page has nothing to show yet: the network doesn't schedule the fork, the fork has no complete day
- * after it, or the page's tables have no rows. Before the fork it links to the page on a network that already forked.
+ * Why a Glamsterdam page has nothing to show yet: the network doesn't schedule the fork, the fork has no complete hour
+ * or day after it at the page's grain, or the page's tables have no rows. Before the fork it links to the page on a network that already forked.
  * Renders nothing once the page is ready or still loading.
  */
 export function GlamsterdamNotice({
@@ -94,7 +103,7 @@ export function GlamsterdamNotice({
         variant="info"
         title={`Glamsterdam forks ${networkName} on ${forkTime(activation.timestamp)} UTC`}
         description={withLinks(
-          `Charts start ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
+          `Hourly charts start after ${bucketLabel(hourKey(activation.timestamp + 3600))} UTC, once the fork's hour is in, and daily charts on ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
           true
         )}
       />

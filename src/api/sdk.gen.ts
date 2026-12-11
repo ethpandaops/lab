@@ -363,6 +363,12 @@ import type {
   FctBlockAccessListDailyServiceListData,
   FctBlockAccessListDailyServiceListErrors,
   FctBlockAccessListDailyServiceListResponses,
+  FctBlockAccessListHourlyServiceGetData,
+  FctBlockAccessListHourlyServiceGetErrors,
+  FctBlockAccessListHourlyServiceGetResponses,
+  FctBlockAccessListHourlyServiceListData,
+  FctBlockAccessListHourlyServiceListErrors,
+  FctBlockAccessListHourlyServiceListResponses,
   FctBlockBlobCountHeadServiceGetData,
   FctBlockBlobCountHeadServiceGetErrors,
   FctBlockBlobCountHeadServiceGetResponses,
@@ -729,12 +735,24 @@ import type {
   FctBuilderPerformanceDailyServiceListData,
   FctBuilderPerformanceDailyServiceListErrors,
   FctBuilderPerformanceDailyServiceListResponses,
+  FctBuilderPerformanceHourlyServiceGetData,
+  FctBuilderPerformanceHourlyServiceGetErrors,
+  FctBuilderPerformanceHourlyServiceGetResponses,
+  FctBuilderPerformanceHourlyServiceListData,
+  FctBuilderPerformanceHourlyServiceListErrors,
+  FctBuilderPerformanceHourlyServiceListResponses,
   FctBuilderRegistryDailyServiceGetData,
   FctBuilderRegistryDailyServiceGetErrors,
   FctBuilderRegistryDailyServiceGetResponses,
   FctBuilderRegistryDailyServiceListData,
   FctBuilderRegistryDailyServiceListErrors,
   FctBuilderRegistryDailyServiceListResponses,
+  FctBuilderRegistryHourlyServiceGetData,
+  FctBuilderRegistryHourlyServiceGetErrors,
+  FctBuilderRegistryHourlyServiceGetResponses,
+  FctBuilderRegistryHourlyServiceListData,
+  FctBuilderRegistryHourlyServiceListErrors,
+  FctBuilderRegistryHourlyServiceListResponses,
   FctChainlinkPriceDailyServiceGetData,
   FctChainlinkPriceDailyServiceGetErrors,
   FctChainlinkPriceDailyServiceGetResponses,
@@ -1749,6 +1767,12 @@ import type {
   FctTransactionFailureDailyServiceListData,
   FctTransactionFailureDailyServiceListErrors,
   FctTransactionFailureDailyServiceListResponses,
+  FctTransactionFailureHourlyServiceGetData,
+  FctTransactionFailureHourlyServiceGetErrors,
+  FctTransactionFailureHourlyServiceGetResponses,
+  FctTransactionFailureHourlyServiceListData,
+  FctTransactionFailureHourlyServiceListErrors,
+  FctTransactionFailureHourlyServiceListResponses,
   FctTransactionInclusionDailyServiceGetData,
   FctTransactionInclusionDailyServiceGetErrors,
   FctTransactionInclusionDailyServiceGetResponses,
@@ -2813,6 +2837,10 @@ import {
   zFctBlockAccessListDailyServiceGetResponse,
   zFctBlockAccessListDailyServiceListData,
   zFctBlockAccessListDailyServiceListResponse,
+  zFctBlockAccessListHourlyServiceGetData,
+  zFctBlockAccessListHourlyServiceGetResponse,
+  zFctBlockAccessListHourlyServiceListData,
+  zFctBlockAccessListHourlyServiceListResponse,
   zFctBlockBlobCountHeadServiceGetData,
   zFctBlockBlobCountHeadServiceGetResponse,
   zFctBlockBlobCountHeadServiceListData,
@@ -3057,10 +3085,18 @@ import {
   zFctBuilderPerformanceDailyServiceGetResponse,
   zFctBuilderPerformanceDailyServiceListData,
   zFctBuilderPerformanceDailyServiceListResponse,
+  zFctBuilderPerformanceHourlyServiceGetData,
+  zFctBuilderPerformanceHourlyServiceGetResponse,
+  zFctBuilderPerformanceHourlyServiceListData,
+  zFctBuilderPerformanceHourlyServiceListResponse,
   zFctBuilderRegistryDailyServiceGetData,
   zFctBuilderRegistryDailyServiceGetResponse,
   zFctBuilderRegistryDailyServiceListData,
   zFctBuilderRegistryDailyServiceListResponse,
+  zFctBuilderRegistryHourlyServiceGetData,
+  zFctBuilderRegistryHourlyServiceGetResponse,
+  zFctBuilderRegistryHourlyServiceListData,
+  zFctBuilderRegistryHourlyServiceListResponse,
   zFctChainlinkPriceDailyServiceGetData,
   zFctChainlinkPriceDailyServiceGetResponse,
   zFctChainlinkPriceDailyServiceListData,
@@ -3737,6 +3773,10 @@ import {
   zFctTransactionFailureDailyServiceGetResponse,
   zFctTransactionFailureDailyServiceListData,
   zFctTransactionFailureDailyServiceListResponse,
+  zFctTransactionFailureHourlyServiceGetData,
+  zFctTransactionFailureHourlyServiceGetResponse,
+  zFctTransactionFailureHourlyServiceListData,
+  zFctTransactionFailureHourlyServiceListResponse,
   zFctTransactionInclusionDailyServiceGetData,
   zFctTransactionInclusionDailyServiceGetResponse,
   zFctTransactionInclusionDailyServiceListData,
@@ -20508,5 +20548,157 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Hourly EIP-7928 block access list size against its cap, write conflicts and the critical path
+ */
+export const fctBlockAccessListHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockAccessListHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockAccessListHourlyServiceListResponses,
+    FctBlockAccessListHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockAccessListHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockAccessListHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_access_list_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBlockAccessListHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockAccessListHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockAccessListHourlyServiceGetResponses,
+    FctBlockAccessListHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockAccessListHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockAccessListHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_access_list_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): per hour and builder, blocks won, payloads delivered and bids paid
+ */
+export const fctBuilderPerformanceHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBuilderPerformanceHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBuilderPerformanceHourlyServiceListResponses,
+    FctBuilderPerformanceHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderPerformanceHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderPerformanceHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_performance_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBuilderPerformanceHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBuilderPerformanceHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBuilderPerformanceHourlyServiceGetResponses,
+    FctBuilderPerformanceHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderPerformanceHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderPerformanceHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_performance_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): hourly builder registry, builder deposits and exits, and bids won
+ */
+export const fctBuilderRegistryHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBuilderRegistryHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBuilderRegistryHourlyServiceListResponses,
+    FctBuilderRegistryHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderRegistryHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderRegistryHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_registry_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBuilderRegistryHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBuilderRegistryHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBuilderRegistryHourlyServiceGetResponses,
+    FctBuilderRegistryHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderRegistryHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderRegistryHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_registry_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Hourly failed and out-of-gas transactions across the network, with the 21,000-gas transfers
+ */
+export const fctTransactionFailureHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctTransactionFailureHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctTransactionFailureHourlyServiceListResponses,
+    FctTransactionFailureHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionFailureHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionFailureHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_failure_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionFailureHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctTransactionFailureHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctTransactionFailureHourlyServiceGetResponses,
+    FctTransactionFailureHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionFailureHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionFailureHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_failure_hourly/{hour_start_date_time}',
     ...options,
   });

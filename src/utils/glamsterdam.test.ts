@@ -3,13 +3,23 @@ import { describe, expect, it } from 'vitest';
 import type { Network } from '@/hooks/useConfig';
 import { NOW_MS } from '@/test-utils/time';
 import {
+  bucketAxis,
+  bucketLabel,
   glamsterdamActivation,
+  glamsterdamHourSpan,
   glamsterdamSpan,
+  hourBounds,
+  hourKey,
+  hourSpan,
   lastCompleteDays,
   percentOf,
+  rowBucket,
   shiftDay,
+  spanBuckets,
   spanDays,
+  spanLabel,
   tracedDays,
+  withoutNewestHour,
   type GlamsterdamActivation,
 } from './glamsterdam';
 
@@ -120,5 +130,67 @@ describe('tracedDays', () => {
   it('keeps a lone day and returns nothing without data', () => {
     expect(tracedDays(days, counts([['2026-10-20', 100]]))).toEqual(['2026-10-20']);
     expect(tracedDays(days, counts([]))).toEqual([]);
+  });
+});
+
+describe('hour buckets', () => {
+  // NOW_MS is 2026-09-26 12:00 UTC, so the last complete hour is 11:00
+  const at = (iso: string): number => Date.parse(iso) / 1000;
+
+  it("spans the complete hours from the fork's hour, at most a week of them", () => {
+    const fork = { epoch: 0, timestamp: at('2026-09-26T08:12:24Z'), day: '2026-09-26' };
+    expect(glamsterdamHourSpan(fork, NOW_MS)).toEqual({ from: '2026-09-26T08:00', to: '2026-09-26T11:00' });
+    const old = { ...fork, timestamp: at('2026-09-01T08:12:24Z'), day: '2026-09-01' };
+    const week = glamsterdamHourSpan(old, NOW_MS);
+    expect(week).toEqual({ from: '2026-09-19T12:00', to: '2026-09-26T11:00' });
+    expect(week && spanBuckets(week)).toHaveLength(168);
+  });
+
+  it('ends at the last complete hour and is null before one has ended', () => {
+    expect(hourSpan(at('2026-09-26T10:59:59Z'), at('2026-09-30T00:00:00Z'), NOW_MS)).toEqual({
+      from: '2026-09-26T10:00',
+      to: '2026-09-26T11:00',
+    });
+    expect(hourSpan(at('2026-09-26T12:00:00Z'), Infinity, NOW_MS)).toBeNull();
+  });
+
+  it('lists hours across midnight and labels hours and days apart', () => {
+    const span = { from: '2026-09-25T22:00', to: '2026-09-26T01:00' };
+    expect(spanBuckets(span)).toEqual(['2026-09-25T22:00', '2026-09-25T23:00', '2026-09-26T00:00', '2026-09-26T01:00']);
+    expect(spanBuckets({ from: '2026-09-25', to: '2026-09-26' })).toEqual(['2026-09-25', '2026-09-26']);
+    expect(bucketLabel('2026-09-26T01:00')).toBe('Sep 26 01:00');
+    expect(spanLabel(span)).toBe('Sep 25 22:00 to Sep 26 01:00 UTC');
+    expect(spanLabel({ from: '2026-09-26T01:00', to: '2026-09-26T01:00' })).toBe('Sep 26 01:00 UTC');
+    expect(spanLabel({ from: '2026-09-25', to: '2026-09-26' })).toBe("Sep 25 '26 to Sep 26 '26");
+  });
+
+  it('labels hours by their UTC day on the axis, so ticks fall on days, and names the hour in the tooltip', () => {
+    expect(bucketAxis(['2026-09-25T23:00', '2026-09-26T00:00'])).toEqual({
+      labels: ["Sep 25 '26", "Sep 26 '26"],
+      tooltipLabels: ['Sep 25 23:00 UTC', 'Sep 26 00:00 UTC'],
+    });
+    expect(bucketAxis(['2026-09-25'])).toEqual({ labels: ["Sep 25 '26"], tooltipLabels: undefined });
+  });
+
+  it('keys rows by day or by hour', () => {
+    expect(rowBucket({ day_start_date: '2026-09-25' })).toBe('2026-09-25');
+    expect(rowBucket({ hour_start_date_time: at('2026-09-25T23:00:00Z') })).toBe('2026-09-25T23:00');
+    expect(hourKey(at('2026-09-25T23:59:59Z'))).toBe('2026-09-25T23:00');
+  });
+
+  it("reads through the hour in progress and drops each table's newest hour, the one that can be short", () => {
+    const span = { from: '2026-09-26T09:00', to: '2026-09-26T11:00' };
+    expect(hourBounds(span)).toEqual({
+      hour_start_date_time_gte: at('2026-09-26T09:00:00Z'),
+      hour_start_date_time_lte: at('2026-09-26T12:00:00Z'),
+    });
+    const rows = ['09', '10', '11', '12'].map(h => ({ hour_start_date_time: at(`2026-09-26T${h}:00:00Z`) }));
+    expect(withoutNewestHour(rows).map(rowBucket)).toEqual([
+      '2026-09-26T09:00',
+      '2026-09-26T10:00',
+      '2026-09-26T11:00',
+    ]);
+    expect(withoutNewestHour(rows.slice(0, 2)).map(rowBucket)).toEqual(['2026-09-26T09:00']);
+    expect(withoutNewestHour([])).toEqual([]);
   });
 });

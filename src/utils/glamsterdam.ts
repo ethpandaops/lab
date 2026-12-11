@@ -87,8 +87,129 @@ export function tracedDays(days: string[], blocksByDay: ReadonlyMap<string, numb
   return days.slice(partial ? start + 1 : start);
 }
 
-/** "Oct 7 '26 to Oct 13 '26" */
-export const spanLabel = ({ from, to }: DaySpan): string => `${formatDayLabel(from)} to ${formatDayLabel(to)}`;
+const HOUR = 3_600;
+
+/** Whether a Glamsterdam page charts one row a UTC day, or one a UTC hour to watch a fork */
+export type GlamsterdamGrain = 'day' | 'hour';
+
+/**
+ * A chart bucket: a UTC day ("2026-12-15") or the start of a UTC hour ("2026-12-15T19:00"). Both sort as strings, and
+ * an hour compares with days as the day it falls in.
+ */
+export type BucketKey = string;
+
+/** A span of buckets, both ends included: days, or hours from `glamsterdamHourSpan` */
+export interface BucketSpan {
+  from: BucketKey;
+  to: BucketKey;
+}
+
+/** Hourly charts cover at most this many days */
+const HOURLY_DAYS = 7;
+
+/** The key of the UTC hour that holds `seconds` */
+export const hourKey = (seconds: number): BucketKey =>
+  new Date(Math.floor(seconds / HOUR) * HOUR * 1000).toISOString().slice(0, 16);
+
+/** Whether a bucket or span is hours rather than days */
+export const isHourly = (bucket: BucketKey | BucketSpan): boolean =>
+  (typeof bucket === 'string' ? bucket : bucket.from).length > 10;
+
+/** Unix seconds a bucket starts at */
+export const bucketSeconds = (bucket: BucketKey): number =>
+  Date.parse(isHourly(bucket) ? `${bucket}:00Z` : `${bucket}T00:00:00Z`) / 1000;
+
+/** The bucket of a daily or hourly rollup row */
+export const rowBucket = (row: { day_start_date?: string; hour_start_date_time?: number }): BucketKey =>
+  row.hour_start_date_time === undefined ? (row.day_start_date ?? '') : hourKey(row.hour_start_date_time);
+
+/** Every bucket of a span, oldest first */
+export function spanBuckets(span: BucketSpan): BucketKey[] {
+  if (!isHourly(span)) return spanDays(span);
+  const hours: BucketKey[] = [];
+  for (let start = bucketSeconds(span.from); start <= bucketSeconds(span.to); start += HOUR) hours.push(hourKey(start));
+  return hours;
+}
+
+/** "Dec 15 '26" for a day, "Dec 15 19:00" for an hour, in UTC */
+export function bucketLabel(bucket: BucketKey): string {
+  if (!isHourly(bucket)) return formatDayLabel(bucket);
+  const day = new Date(bucketSeconds(bucket) * 1000).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `${day} ${bucket.slice(11)}`;
+}
+
+/** Whether the fork activated less than a week ago, so every window covers the same hours since it */
+export const forkThisWeek = (activation: GlamsterdamActivation, nowMs: number): boolean =>
+  nowMs / 1000 >= activation.timestamp && nowMs / 1000 - activation.timestamp < HOURLY_DAYS * DAY;
+
+/**
+ * Whether a window can chart hours once the fork has activated: the 7-day window, or any window while the fork is
+ * under a week old
+ */
+export const hourlyWindow = (window: GlamsterdamWindow, activation: GlamsterdamActivation, nowMs: number): boolean =>
+  nowMs / 1000 >= activation.timestamp && (window === '7d' || forkThisWeek(activation, nowMs));
+
+/** The start of the first of the last 7 days of complete hours */
+const lastHoursFrom = (nowMs: number): number => completeBucketEnd('hour', nowMs) - HOURLY_DAYS * 24 * HOUR;
+
+/**
+ * The complete hours since the fork's hour, at most the last week of them. The fork's hour is partly before the fork,
+ * but the tables only have Glamsterdam rows from the fork on. Null until the fork's hour has ended.
+ */
+export function glamsterdamHourSpan(activation: GlamsterdamActivation, nowMs: number): BucketSpan | null {
+  return hourSpan(Math.max(activation.timestamp, lastHoursFrom(nowMs)), Infinity, nowMs);
+}
+
+/** The last 7 days of complete hours, 168 of them */
+export const lastWeekOfHours = (nowMs: number): BucketSpan | null => hourSpan(lastHoursFrom(nowMs), Infinity, nowMs);
+
+/** The complete hours from the one holding `from` to the one holding `to` (unix seconds); null when none has ended */
+export function hourSpan(from: number, to: number, nowMs: number): BucketSpan | null {
+  const first = Math.floor(from / HOUR) * HOUR;
+  const last = Math.min(Math.floor(to / HOUR) * HOUR, completeBucketEnd('hour', nowMs) - HOUR);
+  return first <= last ? { from: hourKey(first), to: hourKey(last) } : null;
+}
+
+/**
+ * Query bounds for a span of hours, through the hour in progress so that `withoutNewestHour` can tell a table's
+ * newest hour, which it drops, from a complete one.
+ */
+export const hourBounds = (
+  span: BucketSpan
+): { hour_start_date_time_gte: number; hour_start_date_time_lte: number } => ({
+  hour_start_date_time_gte: bucketSeconds(span.from),
+  hour_start_date_time_lte: bucketSeconds(span.to) + HOUR,
+});
+
+/**
+ * Hourly rows without the table's newest hour. A table fills in order, so only its newest hour can be short, and
+ * it stays short until the next hour's row is written.
+ */
+export function withoutNewestHour<T extends { day_start_date?: string; hour_start_date_time?: number }>(
+  rows: T[]
+): T[] {
+  const newest = Math.max(...rows.map(row => row.hour_start_date_time ?? -Infinity));
+  return rows.filter(row => row.hour_start_date_time !== newest);
+}
+
+/** "Oct 7 '26 to Oct 13 '26", "Dec 15 19:00 to Dec 16 08:00 UTC" for hours, or one bucket's label */
+export function spanLabel({ from, to }: BucketSpan): string {
+  const label = from === to ? bucketLabel(from) : `${bucketLabel(from)} to ${bucketLabel(to)}`;
+  return isHourly(from) ? `${label} UTC` : label;
+}
+
+/**
+ * Category axis labels for buckets: each bucket's UTC day, so hours tick on day boundaries like days do, and for hours
+ * a tooltip heading naming the hour ("Dec 15 19:00 UTC")
+ */
+export const bucketAxis = (buckets: BucketKey[]): { labels: string[]; tooltipLabels?: string[] } => ({
+  labels: buckets.map(bucket => formatDayLabel(bucket.slice(0, 10))),
+  tooltipLabels: buckets.some(isHourly) ? buckets.map(bucket => `${bucketLabel(bucket)} UTC`) : undefined,
+});
 
 /** `part` as a percent of `whole` to two decimals; null without a whole */
 export const percentOf = (part: number | undefined, whole: number | undefined): number | null =>
