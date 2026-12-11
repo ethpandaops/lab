@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import type { FctTransactionStateGasByAddressDaily } from '@/api/types.gen';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
@@ -8,20 +8,23 @@ import { RecipientCell } from '@/components/Ethereum/RecipientCell';
 import { useContractOwners } from '@/pages/ethereum/execution/gas-profiler/hooks/useContractOwners';
 import { formatDayLabel } from '@/utils/time';
 import { formatBytes } from '@/utils';
+import { formatGasCompact, shareLabel } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 
 /**
- * The recipients whose transactions paid the most state gas on one day: state gas, the bytes it paid for, and how
- * many of the transactions were plain transfers that created an account.
+ * The recipients whose transactions paid the most state gas on one day: state gas, the bytes it paid for, their
+ * transactions and senders, with the top recipient's share of `dayStateGas`, the state gas of every block that day.
  */
 export function StateBuyersTable({
   day,
+  dayStateGas,
   buyers,
   isLoading,
   error,
 }: {
   day: string;
+  dayStateGas: number | undefined;
   buyers: FctTransactionStateGasByAddressDaily[];
   isLoading: boolean;
   error: Error | null;
@@ -43,7 +46,11 @@ export function StateBuyersTable({
       id: 'state_gas',
       header: 'State gas',
       accessorKey: 'state_gas_used',
-      cell: ({ row }) => (row.original.state_gas_used ?? 0).toLocaleString(),
+      cell: ({ row }) => (
+        <span title={(row.original.state_gas_used ?? 0).toLocaleString('en-US')}>
+          {formatGasCompact(row.original.state_gas_used ?? 0)}
+        </span>
+      ),
       sortDescFirst: true,
       meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
     },
@@ -64,14 +71,6 @@ export function StateBuyersTable({
       meta: numeric,
     },
     {
-      id: 'plain',
-      header: 'New accounts by transfer',
-      accessorKey: 'plain_transfer_count',
-      cell: ({ row }) => (row.original.plain_transfer_count ?? 0).toLocaleString(),
-      sortDescFirst: true,
-      meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
-    },
-    {
       id: 'senders',
       header: 'Senders',
       accessorKey: 'sender_count',
@@ -81,8 +80,29 @@ export function StateBuyersTable({
     },
   ];
 
+  const top = buyers[0];
+  const topShare = top && shareLabel(top.state_gas_used, dayStateGas);
+  const topName = (address: string): ReactNode => {
+    if (!address) return 'Contract creations';
+    const owner = owners[address];
+    return (
+      owner?.account_owner ||
+      owner?.contract_name || <span className="font-mono">{`${address.slice(0, 6)}…${address.slice(-4)}`}</span>
+    );
+  };
+
   return (
-    <Card title={`Top state gas recipients, ${formatDayLabel(day)}`} allowContentOverflow>
+    <Card
+      title={`Top state gas recipients, ${formatDayLabel(day)}`}
+      subtitle={
+        top && topShare && !isLoading && !error ? (
+          <>
+            {topName(top.to_address ?? '')} paid {topShare} of the day&apos;s state gas
+          </>
+        ) : undefined
+      }
+      allowContentOverflow
+    >
       {error ? (
         <Alert variant="error" title="Could not load state gas by recipient" description={error.message} />
       ) : (

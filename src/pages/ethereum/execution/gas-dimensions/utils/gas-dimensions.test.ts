@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { FctExecutionStateSizeDaily } from '@/api/types.gen';
 
-import { measuredGrowthGib, pricedGrowthGib, splitBlocks, targetGrowthGib, utilisationPercent } from './gas-dimensions';
+import {
+  formatGasCompact,
+  gasUsedPercent,
+  measuredGrowthGib,
+  pricedGrowthGib,
+  shareLabel,
+  splitBlocks,
+  splitGaps,
+  targetGrowthGib,
+  utilisationPercent,
+} from './gas-dimensions';
 
 const GIB = 2 ** 30;
 
@@ -15,6 +25,36 @@ describe('gas dimension helpers', () => {
   it('counts only the blocks with a gas split', () => {
     expect(splitBlocks({ block_count: 7_200, no_split_block_count: 7_100 })).toBe(100);
     expect(splitBlocks(undefined)).toBe(0);
+  });
+
+  it('reads gas used against the gas target, half the gas limit, over every block', () => {
+    expect(gasUsedPercent({ block_count: 6_736, avg_gas_limit: 199_903_759, gas_used: 683_972_654_407 })).toBe(101.6);
+    expect(gasUsedPercent({ block_count: 0, avg_gas_limit: 200_000_000, gas_used: 0 })).toBeNull();
+    expect(gasUsedPercent(undefined)).toBeNull();
+  });
+
+  it('sums the blocks without a full gas split over the days', () => {
+    expect(
+      splitGaps([
+        { no_split_block_count: 2, incomplete_split_block_count: 0, unreconciled_block_count: 1 },
+        undefined,
+        { no_split_block_count: 3, incomplete_split_block_count: 4 },
+      ])
+    ).toEqual({ noSplit: 5, incomplete: 4, unreconciled: 1 });
+  });
+
+  it('formats gas compactly', () => {
+    expect(formatGasCompact(317_415_181_590)).toBe('317.4G');
+    expect(formatGasCompact(14_072_866)).toBe('14.1M');
+    expect(formatGasCompact(21_000)).toBe('21.0K');
+    expect(formatGasCompact(512)).toBe('512');
+  });
+
+  it('labels a share as a whole percent, tiny shares as under 1%', () => {
+    expect(shareLabel(317_415_181_590, 476_761_448_700)).toBe('67%');
+    expect(shareLabel(1, 1_000)).toBe('<1%');
+    expect(shareLabel(0, 1_000)).toBe('0%');
+    expect(shareLabel(1, undefined)).toBeNull();
   });
 
   it('reads the annualised state bytes as GiB a year, and nothing for a day without a split', () => {
