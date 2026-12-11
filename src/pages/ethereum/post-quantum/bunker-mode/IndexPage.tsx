@@ -19,6 +19,7 @@ import {
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { getDataVizColors } from '@/utils';
+import { completeUtcDays } from '@/utils/time';
 
 import { BunkerModeSkeleton } from './components/BunkerModeSkeleton';
 import { LargestAddressesTable } from './components/LargestAddressesTable';
@@ -290,6 +291,11 @@ export function IndexPage(): JSX.Element {
       </div>
 
       {error && <Alert variant="error" title="Could not load address balances" description={error.message} />}
+      {!error && !isLoading && last && last.day < (completeUtcDays(1)[0] ?? last.day) && (
+        <div className="mb-6">
+          <Alert variant="warning" title={`Balances are recorded up to ${formatDayLabel(last.day)}`} />
+        </div>
+      )}
       {!error && isLoading && <BunkerModeSkeleton />}
       {!error && !isLoading && (!first || !last) && (
         <Alert
