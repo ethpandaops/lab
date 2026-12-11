@@ -7,7 +7,7 @@ import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { MIN_SERIAL_BLOCK_TRANSACTIONS } from '@/pages/ethereum/execution/parallelism/constants';
 import { sharePercent } from '@/pages/ethereum/execution/parallelism/utils/parallelism';
-import { formatDayLabel } from '@/utils/time';
+import { currentUtcDate, formatDayLabel } from '@/utils/time';
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 const percent = (value: number | undefined): string => `${(sharePercent(value) ?? 0).toFixed(1)}%`;
@@ -87,7 +87,10 @@ export function SerialBlocksTable({
   error: Error | null;
 }): JSX.Element {
   return (
-    <Card title={`Most serial blocks, ${formatDayLabel(day)}`} allowContentOverflow>
+    <Card
+      title={`Most serial blocks, ${formatDayLabel(day)}${day === currentUtcDate() ? ' so far' : ''}`}
+      allowContentOverflow
+    >
       {error ? (
         <Alert variant="error" title="Could not load the most serial blocks" description={error.message} />
       ) : (

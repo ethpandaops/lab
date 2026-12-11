@@ -2,17 +2,17 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
-import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
-import { bucketLabel, rowBucket, spanBuckets, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
-import { GLAMSTERDAM_GRAIN_OPTIONS, GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
+import { bucketAxis, rowBucket, spanBuckets, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { BuilderLedgerTable } from './components/BuilderLedgerTable';
 import { BuildersSkeleton } from './components/BuildersSkeleton';
@@ -41,8 +41,7 @@ export function IndexPage(): JSX.Element {
   const byOperator = builders.length > 0;
 
   const dayList = span ? spanBuckets(span) : [];
-  const labels = dayList.map(bucketLabel);
-  const period = grain === 'hour' ? 'hour' : 'day';
+  const axis = bucketAxis(dayList);
   const shares = dailyShares(performance, dayList, operatorOf);
   const ledger = builderLedger(performance, operatorOf);
   const effective = effectiveBuilders(performance, dayList, operatorOf);
@@ -70,43 +69,21 @@ export function IndexPage(): JSX.Element {
       />
 
       {(status === 'ready' || (hourly && status !== 'loading')) && (
-        <div className="mb-6 flex flex-wrap gap-3">
-          <SegmentedControl
-            options={GLAMSTERDAM_WINDOW_OPTIONS}
-            value={window}
-            onChange={value =>
-              navigate({
-                to: '/ethereum/consensus/builders',
-                search: prev => ({ ...prev, t: value }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
-            ariaLabel="Time range"
-          />
-          {hourly && (
-            <SegmentedControl
-              options={GLAMSTERDAM_GRAIN_OPTIONS}
-              value={grain}
-              onChange={value =>
-                navigate({
-                  to: '/ethereum/consensus/builders',
-                  search: prev => ({ ...prev, g: value }),
-                  replace: true,
-                  resetScroll: false,
-                })
-              }
-              ariaLabel="Rows per day or hour"
-            />
-          )}
-        </div>
+        <GlamsterdamControls
+          windowOptions={GLAMSTERDAM_WINDOW_OPTIONS}
+          window={window}
+          onWindow={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+          grain={grain}
+          hourly={hourly}
+          onGrain={value => navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })}
+          className="mb-6"
+        />
       )}
 
       <GlamsterdamNotice
         status={status}
         networkName={network?.display_name ?? ''}
         activation={activation}
-        grain={grain}
         unscheduled="Builders bid for payloads from the Glamsterdam fork on."
         pending={{
           title: 'No builder data yet',
@@ -127,7 +104,7 @@ export function IndexPage(): JSX.Element {
         <div className="flex flex-col gap-4">
           <PopoutCard
             title={byOperator ? 'Blocks by operator' : 'Blocks by builder'}
-            subtitle={`Share of each ${period}'s beacon blocks by who built the payload; missed slots aren't counted`}
+            subtitle={`Share of each ${grain}'s beacon blocks by who built the payload; missed slots aren't counted`}
             anchorId="blocks-by-builder"
             modalSize="full"
           >
@@ -140,7 +117,7 @@ export function IndexPage(): JSX.Element {
                   seriesType: 'bar',
                   stack: 'share',
                 }))}
-                xAxis={{ type: 'category', labels }}
+                xAxis={{ type: 'category', ...axis }}
                 yAxis={{ name: '% of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
                 height={inModal ? 600 : 340}
                 showLegend
@@ -153,8 +130,8 @@ export function IndexPage(): JSX.Element {
 
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
-              title={`Bids paid per ${period}`}
-              subtitle={`ETH the chain paid proposers for winning bids each ${period}, bids it left unpaid, and payments builders promised outside the protocol`}
+              title={`Bids paid per ${grain}`}
+              subtitle={`ETH the chain paid proposers for winning bids each ${grain}, bids it left unpaid, and payments builders promised outside the protocol`}
               modalDescription="An unpaid bid is one whose payload didn't land and whose slot's attesters stayed below the builder-payment quorum (EIP-7732). A trusted payment is one a builder promised to pay the proposer itself, outside the protocol; the chain doesn't enforce it."
               anchorId="bids-paid"
               modalSize="full"
@@ -184,7 +161,7 @@ export function IndexPage(): JSX.Element {
                       stack: 'value',
                     },
                   ]}
-                  xAxis={{ type: 'category', labels }}
+                  xAxis={{ type: 'category', ...axis }}
                   yAxis={{ name: 'ETH', min: 0, valueDecimals: 1 }}
                   height={inModal ? 600 : 300}
                   showLegend
@@ -197,10 +174,10 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="Builder deposits and balance"
-              subtitle={`ETH builders deposited and paid in bids each ${period}, and the balance they pay bids from`}
+              subtitle={`ETH builders deposited and paid in bids each ${grain}, and the balance they pay bids from`}
               modalDescription={
                 grain === 'hour'
-                  ? "Deposits are the ETH builders added to the registry each hour, bids paid the ETH the chain moved from builders to proposers, and the balance what active builders held at each hour's end."
+                  ? "Deposits are the ETH builders added to the registry each hour, bids paid the ETH the chain moved from builders to proposers, and the balance what active builders held at the end of each hour's last epoch."
                   : "Deposits are the ETH builders added to the registry each day, bids paid the ETH the chain moved from builders to proposers, and the balance what active builders held at each day's last epoch."
               }
               anchorId="deposits"
@@ -213,22 +190,22 @@ export function IndexPage(): JSX.Element {
                       name: 'Deposits',
                       data: byDay(d => gweiToEth(registryByDay.get(d)?.deposit_amount)),
                       color: palette[0],
-                      seriesType: 'bar',
+                      seriesType: grain === 'hour' ? 'line' : 'bar',
                     },
                     {
                       name: 'Bids paid',
                       data: byDay(d => sumDay(d, r => weiToEth(r.paid_value))),
                       color: palette[1],
-                      seriesType: 'bar',
+                      seriesType: grain === 'hour' ? 'line' : 'bar',
                     },
                     {
-                      name: `Balance at ${period} end`,
+                      name: `Balance at ${grain} end`,
                       data: byDay(d => gweiToEth(registryByDay.get(d)?.active_balance)),
                       color: themeColors.foreground,
                       showSymbol: false,
                     },
                   ]}
-                  xAxis={{ type: 'category', labels }}
+                  xAxis={{ type: 'category', ...axis }}
                   yAxis={{ name: 'ETH', min: 0, valueDecimals: 1 }}
                   height={inModal ? 600 : 300}
                   showLegend
@@ -242,8 +219,8 @@ export function IndexPage(): JSX.Element {
 
           <PopoutCard
             title="Builder registry"
-            subtitle={`Builders in the registry, those that won a block, and the effective number of operators each ${period}`}
-            modalDescription={`Active builders are those in the registry at ${grain === 'hour' ? "each hour's end" : "each day's last epoch"}${
+            subtitle={`Builders in the registry, those that won a block, and the effective number of operators each ${grain}`}
+            modalDescription={`Active builders are those in the registry at ${grain === 'hour' ? "the end of each hour's last epoch" : "each day's last epoch"}${
               byOperator
                 ? ", and each builder index that won a block counts once. Effective operators is 1 ÷ HHI of the external operators' block shares, where builders sharing an execution address are one operator."
                 : ". Effective builders is 1 ÷ HHI of the builders' block shares."
@@ -274,7 +251,7 @@ export function IndexPage(): JSX.Element {
                     showSymbol: false,
                   },
                 ]}
-                xAxis={{ type: 'category', labels }}
+                xAxis={{ type: 'category', ...axis }}
                 yAxis={{ name: 'Builders', min: 0, minInterval: 1 }}
                 height={inModal ? 600 : 300}
                 showLegend

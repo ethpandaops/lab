@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Network } from '@/hooks/useConfig';
 import { NOW_MS } from '@/test-utils/time';
 import {
+  bucketAxis,
   bucketLabel,
   glamsterdamActivation,
   glamsterdamHourSpan,
@@ -158,8 +159,17 @@ describe('hour buckets', () => {
     expect(spanBuckets(span)).toEqual(['2026-09-25T22:00', '2026-09-25T23:00', '2026-09-26T00:00', '2026-09-26T01:00']);
     expect(spanBuckets({ from: '2026-09-25', to: '2026-09-26' })).toEqual(['2026-09-25', '2026-09-26']);
     expect(bucketLabel('2026-09-26T01:00')).toBe('Sep 26 01:00');
-    expect(spanLabel(span)).toBe('Sep 25 22:00 to Sep 26 01:00');
+    expect(spanLabel(span)).toBe('Sep 25 22:00 to Sep 26 01:00 UTC');
+    expect(spanLabel({ from: '2026-09-26T01:00', to: '2026-09-26T01:00' })).toBe('Sep 26 01:00 UTC');
     expect(spanLabel({ from: '2026-09-25', to: '2026-09-26' })).toBe("Sep 25 '26 to Sep 26 '26");
+  });
+
+  it('labels hours by their UTC day on the axis, so ticks fall on days, and names the hour in the tooltip', () => {
+    expect(bucketAxis(['2026-09-25T23:00', '2026-09-26T00:00'])).toEqual({
+      labels: ["Sep 25 '26", "Sep 26 '26"],
+      tooltipLabels: ['Sep 25 23:00 UTC', 'Sep 26 00:00 UTC'],
+    });
+    expect(bucketAxis(['2026-09-25'])).toEqual({ labels: ["Sep 25 '26"], tooltipLabels: undefined });
   });
 
   it('keys rows by day or by hour', () => {

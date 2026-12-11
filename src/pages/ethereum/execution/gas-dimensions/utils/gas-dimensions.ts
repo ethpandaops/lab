@@ -62,7 +62,10 @@ export const splitGapsTitle = (count: number): string =>
   `${blocks(count)} in this range ${count === 1 ? "doesn't" : "don't"} have a usable gas split`;
 
 /** What the blocks without a usable gas split are, as one sentence; null when every block has one */
-export function splitGapsSentence({ noSplit, incomplete, unreconciled }: SplitGaps): string | null {
+export function splitGapsSentence(
+  { noSplit, incomplete, unreconciled }: SplitGaps,
+  period: 'day' | 'hour' = 'day'
+): string | null {
   const parts = [
     noSplit && `${blocks(noSplit)} had no split from the tracing node`,
     incomplete && `${blocks(incomplete)} had a split for only some of their transactions`,
@@ -70,7 +73,7 @@ export function splitGapsSentence({ noSplit, incomplete, unreconciled }: SplitGa
   ].filter((part): part is string => !!part);
   if (!parts.length) return null;
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `${list}. Execution and state figures leave out blocks without a split, so those days or hours may be off.`;
+  return `${list}. Execution and state figures leave out blocks without a split, so those ${period}s may be off.`;
 }
 
 /** New state the day's or hour's state gas paid for, at its rate for a year, in GiB; null without a gas split */

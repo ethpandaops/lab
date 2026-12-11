@@ -2,23 +2,16 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
-import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { getDataVizColors } from '@/utils';
-import {
-  bucketLabel,
-  rowBucket,
-  spanBuckets,
-  spanLabel,
-  tracedDays,
-  type GlamsterdamWindow,
-} from '@/utils/glamsterdam';
-import { GLAMSTERDAM_GRAIN_OPTIONS, GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
+import { bucketAxis, rowBucket, spanBuckets, spanLabel, tracedDays, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { ParallelismSkeleton } from './components/ParallelismSkeleton';
 import { SerialBlocksTable } from './components/SerialBlocksTable';
@@ -52,7 +45,7 @@ export function IndexPage(): JSX.Element {
 
   const byDay = new Map(rows.map(r => [rowBucket(r), r]));
   const days = span ? tracedDays(spanBuckets(span), new Map(rows.map(r => [rowBucket(r), r.block_count ?? 0]))) : [];
-  const labels = days.map(bucketLabel);
+  const axis = bucketAxis(days);
   const series = (f: (row: (typeof rows)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
   const sparse = days.length < 2;
@@ -65,43 +58,21 @@ export function IndexPage(): JSX.Element {
       />
 
       {(status === 'ready' || (hourly && status !== 'loading')) && (
-        <div className="mb-6 flex flex-wrap gap-3">
-          <SegmentedControl
-            options={GLAMSTERDAM_WINDOW_OPTIONS}
-            value={window}
-            onChange={value =>
-              navigate({
-                to: '/ethereum/execution/parallelism',
-                search: prev => ({ ...prev, t: value }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
-            ariaLabel="Time range"
-          />
-          {hourly && (
-            <SegmentedControl
-              options={GLAMSTERDAM_GRAIN_OPTIONS}
-              value={grain}
-              onChange={value =>
-                navigate({
-                  to: '/ethereum/execution/parallelism',
-                  search: prev => ({ ...prev, g: value }),
-                  replace: true,
-                  resetScroll: false,
-                })
-              }
-              ariaLabel="Rows per day or hour"
-            />
-          )}
-        </div>
+        <GlamsterdamControls
+          windowOptions={GLAMSTERDAM_WINDOW_OPTIONS}
+          window={window}
+          onWindow={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+          grain={grain}
+          hourly={hourly}
+          onGrain={value => navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })}
+          className="mb-6"
+        />
       )}
 
       <GlamsterdamNotice
         status={status}
         networkName={network?.display_name ?? ''}
         activation={activation}
-        grain={grain}
         unscheduled="Blocks carry access lists from the Glamsterdam fork on."
         pending={{
           title: 'No block access lists yet',
@@ -144,7 +115,7 @@ export function IndexPage(): JSX.Element {
                     showSymbol: sparse,
                   },
                 ]}
-                xAxis={{ type: 'category', labels }}
+                xAxis={{ type: 'category', ...axis }}
                 yAxis={{ name: 'Speedup', min: 0, formatter: v => `${v}×`, valueDecimals: 1 }}
                 height={inModal ? 600 : 340}
                 showLegend
@@ -187,7 +158,7 @@ export function IndexPage(): JSX.Element {
                       showSymbol: sparse,
                     },
                   ]}
-                  xAxis={{ type: 'category', labels }}
+                  xAxis={{ type: 'category', ...axis }}
                   yAxis={{ name: '% of transactions', min: 0, max: 100, formatter: v => `${v}%` }}
                   height={inModal ? 600 : 300}
                   showLegend
@@ -201,7 +172,7 @@ export function IndexPage(): JSX.Element {
             <PopoutCard
               title="Access list size"
               subtitle="Addresses plus storage keys per block, as a share of the block's item cap"
-              modalDescription="EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each day's or hour's cap is worked back from its largest access list and the share of the cap that list used. Largest 5% is the 95th percentile: 5% of blocks have a larger list."
+              modalDescription={`EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each ${grain}'s cap is worked back from its largest access list and the share of the cap that list used. Largest 5% is the 95th percentile: 5% of blocks have a larger list.`}
               anchorId="access-list-size"
               modalSize="full"
             >
@@ -228,7 +199,7 @@ export function IndexPage(): JSX.Element {
                       showSymbol: sparse,
                     },
                   ]}
-                  xAxis={{ type: 'category', labels }}
+                  xAxis={{ type: 'category', ...axis }}
                   yAxis={{ name: '% of cap', min: 0, formatter: v => `${v}%`, valueDecimals: 1 }}
                   height={inModal ? 600 : 300}
                   showLegend

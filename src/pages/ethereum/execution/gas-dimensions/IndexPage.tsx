@@ -2,9 +2,9 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
-import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
@@ -12,7 +12,8 @@ import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
 import {
-  bucketLabel,
+  bucketAxis,
+  hourKey,
   percentOf,
   rowBucket,
   spanBuckets,
@@ -20,7 +21,7 @@ import {
   tracedDays,
   type GlamsterdamWindow,
 } from '@/utils/glamsterdam';
-import { GLAMSTERDAM_GRAIN_OPTIONS, GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
+import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { GasDimensionsSkeleton } from './components/GasDimensionsSkeleton';
 import { StateBuyersTable } from './components/StateBuyersTable';
@@ -64,14 +65,15 @@ export function IndexPage(): JSX.Element {
     span ? spanBuckets(span) : [],
     new Map(dimensions.map(d => [rowBucket(d), d.block_count ?? 0]))
   );
-  const labels = days.map(bucketLabel);
-  const period = grain === 'hour' ? 'hour' : 'day';
+  const axis = bucketAxis(days);
   const series = (f: (row: (typeof dimensions)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
   const measured = grain === 'day' ? measuredGrowthGib(stateSizes, days) : days.map(() => null);
   const hasMeasured = measured.some(v => v !== null);
-  const gapCounts = splitGaps(days.map(day => byDay.get(day)));
-  const gaps = splitGapsSentence(gapCounts);
+  // The fork's hour has blocks from before the fork, which have no split
+  const forkHour = activation ? hourKey(activation.timestamp) : null;
+  const gapCounts = splitGaps(days.filter(day => day !== forkHour).map(day => byDay.get(day)));
+  const gaps = splitGapsSentence(gapCounts, grain);
   const gapCount = gapCounts.noSplit + gapCounts.incomplete + gapCounts.unreconciled;
   const sparse = days.length < 2;
   const execution = palette[0];
@@ -86,43 +88,21 @@ export function IndexPage(): JSX.Element {
       />
 
       {(status === 'ready' || (hourly && status !== 'loading')) && (
-        <div className="mb-6 flex flex-wrap gap-3">
-          <SegmentedControl
-            options={GLAMSTERDAM_WINDOW_OPTIONS}
-            value={window}
-            onChange={value =>
-              navigate({
-                to: '/ethereum/execution/gas-dimensions',
-                search: prev => ({ ...prev, t: value }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
-            ariaLabel="Time range"
-          />
-          {hourly && (
-            <SegmentedControl
-              options={GLAMSTERDAM_GRAIN_OPTIONS}
-              value={grain}
-              onChange={value =>
-                navigate({
-                  to: '/ethereum/execution/gas-dimensions',
-                  search: prev => ({ ...prev, g: value }),
-                  replace: true,
-                  resetScroll: false,
-                })
-              }
-              ariaLabel="Rows per day or hour"
-            />
-          )}
-        </div>
+        <GlamsterdamControls
+          windowOptions={GLAMSTERDAM_WINDOW_OPTIONS}
+          window={window}
+          onWindow={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+          grain={grain}
+          hourly={hourly}
+          onGrain={value => navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })}
+          className="mb-6"
+        />
       )}
 
       <GlamsterdamNotice
         status={status}
         networkName={networkName}
         activation={activation}
-        grain={grain}
         unscheduled="Blocks meter execution and state gas apart from the Glamsterdam fork on."
         pending={{
           title: 'No gas split yet',
@@ -146,7 +126,7 @@ export function IndexPage(): JSX.Element {
           <PopoutCard
             title="Gas per block against the target"
             subtitle="Execution and state gas per block as a share of the gas target, half the gas limit"
-            modalDescription={`EIP-8037 meters execution gas and state gas apart, and bounds each by the gas limit. A block's gas used is the larger of the two, and the base fee moves on gas used against the one gas target. P95 is the ${period}'s 95th percentile block.`}
+            modalDescription={`EIP-8037 meters execution gas and state gas apart, and bounds each by the gas limit. A block's gas used is the larger of the two, and the base fee moves on gas used against the one gas target. P95 is the ${grain}'s 95th percentile block.`}
             anchorId="gas-against-target"
             modalSize="full"
           >
@@ -198,7 +178,7 @@ export function IndexPage(): JSX.Element {
                     showSymbol: false,
                   },
                 ]}
-                xAxis={{ type: 'category', labels }}
+                xAxis={{ type: 'category', ...axis }}
                 yAxis={{ name: '% of target', min: 0, formatter: v => `${v}%` }}
                 height={inModal ? 600 : 340}
                 showLegend
@@ -212,7 +192,7 @@ export function IndexPage(): JSX.Element {
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
               title="Blocks where state gas set gas used"
-              subtitle={`Share of each ${period}'s blocks whose state gas exceeded their execution gas, whether or not the block was full`}
+              subtitle={`Share of each ${grain}'s blocks whose state gas exceeded their execution gas, whether or not the block was full`}
               modalDescription="Counts the blocks with a gas split. A block's gas used is the larger of its execution and state gas, so in these blocks state gas is what the base fee followed."
               anchorId="state-bound"
               modalSize="full"
@@ -224,10 +204,10 @@ export function IndexPage(): JSX.Element {
                       name: 'State gas set gas used',
                       data: series(r => percentOf(r?.state_bottleneck_block_count, splitBlocks(r))),
                       color: state,
-                      seriesType: 'bar',
+                      seriesType: grain === 'hour' ? 'line' : 'bar',
                     },
                   ]}
-                  xAxis={{ type: 'category', labels }}
+                  xAxis={{ type: 'category', ...axis }}
                   yAxis={{ name: '% of blocks', min: 0, formatter: v => `${v}%` }}
                   height={inModal ? 600 : 300}
                   enableDataZoom
@@ -238,7 +218,7 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="State growth"
-              subtitle={`New state each ${period}'s state gas paid for, at a year's pace, against EIP-8037's 120 GiB a year design target`}
+              subtitle={`New state each ${grain}'s state gas paid for, at a year's pace, against EIP-8037's 120 GiB a year design target`}
               modalDescription={`EIP-8037 prices new state at 1,530 gas a byte, derived so that state gas at the gas target grows the state 120 GiB a year at a 150M gas limit, its design target. At a higher gas limit the same price lets more through: state gas at the gas target buys 160 GiB a year at 200M, assuming a block every slot.${
                 hasMeasured ? " Measured is the day's change in account, storage and code bytes, at a year's pace." : ''
               }`}
@@ -253,7 +233,7 @@ export function IndexPage(): JSX.Element {
                         name: 'Paid for',
                         data: series(r => pricedGrowthGib(r)),
                         color: state,
-                        seriesType: 'bar',
+                        seriesType: grain === 'hour' ? 'line' : 'bar',
                       },
                       ...(hasMeasured
                         ? [{ name: 'Measured', data: measured, color: palette[2], showSymbol: sparse }]
@@ -273,7 +253,7 @@ export function IndexPage(): JSX.Element {
                         showSymbol: sparse,
                       },
                     ]}
-                    xAxis={{ type: 'category', labels }}
+                    xAxis={{ type: 'category', ...axis }}
                     yAxis={{ name: 'GiB a year', min: 0 }}
                     height={inModal ? 600 : 300}
                     showLegend

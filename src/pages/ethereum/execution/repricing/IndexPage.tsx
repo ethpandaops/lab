@@ -2,6 +2,7 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { createForkMarkLines, MultiLineChart } from '@/components/Charts/MultiLine';
+import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
@@ -14,14 +15,14 @@ import { useNow } from '@/hooks/useNow';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
 import {
-  bucketLabel,
+  bucketAxis,
   bucketSeconds,
   forkThisWeek,
   glamsterdamActivation,
   hourKey,
   hourSpan,
-  isHourly,
   lastCompleteDays,
+  lastWeekOfHours,
   rowBucket,
   shiftDay,
   spanBuckets,
@@ -32,7 +33,6 @@ import {
   type GlamsterdamActivation,
   type GlamsterdamGrain,
 } from '@/utils/glamsterdam';
-import { GLAMSTERDAM_GRAIN_OPTIONS } from '@/utils/glamsterdam-search';
 import { currentUtcDate, formatDayLabel } from '@/utils/time';
 
 import { FailingRecipientsTable } from './components/FailingRecipientsTable';
@@ -89,28 +89,30 @@ export function IndexPage(): JSX.Element {
   const fork = activation && activation.day < today ? activation : null;
   const started = activation && nowMs / 1000 >= activation.timestamp ? activation : null;
   const hasHours = !!bounds.data?.[FAILURE_TABLE.hour];
-  const askedGrain: GlamsterdamGrain = hasHours
-    ? (search.g ?? (started && forkThisWeek(started, nowMs) ? 'hour' : 'day'))
-    : 'day';
-  const forkWindow = askedGrain === 'hour' ? started : fork;
+  // By the hour the fork week opens once the fork activates; by the day, once the fork day is over
+  const forkWindow = hasHours ? started : fork;
   const pick = <T extends string>(value: T | undefined, fallback: T): T =>
     value === 'fork' && !forkWindow ? fallback : (value ?? (forkWindow ? ('fork' as T) : fallback));
   const window: RepricingWindow = pick(search.t, '30d');
+  const hourlyOnly = window === 'fork' && !fork;
   const hourly = hasHours && (window === '7d' || (window === 'fork' && !!started));
-  const grain: GlamsterdamGrain = hourly ? askedGrain : 'day';
+  const grain: GlamsterdamGrain = hourlyOnly
+    ? 'hour'
+    : hourly
+      ? (search.g ?? (started && forkThisWeek(started, nowMs) ? 'hour' : 'day'))
+      : 'day';
   const recipientsWindow: RecipientsWindow =
-    search.r && !(search.r === 'fork' && !fork) ? search.r : recipientsWindowFor(window);
+    search.r && !(search.r === 'fork' && !fork) ? search.r : recipientsWindowFor(hourlyOnly ? '7d' : window);
 
   const hasFailures = !!bounds.data?.[FAILURE_TABLE[grain]];
   const hasRecipients = !!bounds.data?.[RECIPIENT_TABLE];
-  const lastHour = Math.floor(nowMs / 1000 / 3600) * 3600 - 3600;
   const chartSpan: BucketSpan | 'all' | null =
     !network || !hasFailures
       ? null
       : grain === 'hour'
         ? window === 'fork' && started
           ? forkWeekHours(started, nowMs)
-          : hourSpan(lastHour - (WINDOW_DAYS['7d'] * 24 - 1) * 3600, lastHour, nowMs)
+          : lastWeekOfHours(nowMs)
         : window === 'all'
           ? 'all'
           : window === 'fork' && fork
@@ -135,45 +137,21 @@ export function IndexPage(): JSX.Element {
       : chartSpan
         ? spanBuckets(first && first > chartSpan.from ? { ...chartSpan, from: first } : chartSpan)
         : [];
-  const labels = days.map(bucketLabel);
+  const axis = bucketAxis(days);
   const rates = failureRates(failures.rows, days);
   const sides = fork && recipientsSpan ? forkSides(recipientsSpan, fork.day) : null;
   const recipients = failingRecipients(recipientRows.rows, sides);
   const markLines = network
     ? createForkMarkLines({
         forks: allForks,
-        labels,
+        labels: axis.labels,
         genesisTime: network.genesis_time,
-        labelOf: chartSpan && chartSpan !== 'all' && isHourly(chartSpan) ? t => bucketLabel(hourKey(t)) : undefined,
+        indexOf: grain === 'hour' ? t => days.indexOf(hourKey(t)) : undefined,
       })
     : [];
-  const period = grain === 'hour' ? 'hour' : 'day';
 
   const loading = !network || bounds.isPending;
-  const rangeControl = (
-    <SegmentedControl
-      options={[
-        { value: 'fork' as const, label: 'Fork week', disabled: !forkWindow },
-        { value: '7d' as const, label: '7d' },
-        { value: '30d' as const, label: '30d' },
-        { value: '90d' as const, label: '90d' },
-        { value: '1y' as const, label: '1y' },
-        { value: 'all' as const, label: 'All' },
-      ]}
-      value={window}
-      onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
-      ariaLabel="Chart range"
-    />
-  );
-  const grainControl = hourly && (
-    <SegmentedControl
-      options={GLAMSTERDAM_GRAIN_OPTIONS}
-      value={grain}
-      onChange={value => navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })}
-      ariaLabel="Rows per day or hour"
-    />
-  );
-  const preFork = fork
+  const preFork = started
     ? null
     : activation
       ? `Glamsterdam forks ${network?.display_name} on ${formatDayLabel(activation.day)}; until then this is the baseline before the fork.`
@@ -198,28 +176,49 @@ export function IndexPage(): JSX.Element {
             />
           )}
           {hasFailures && failures.error && (
-            <Alert variant="error" title="Could not load daily failures" description={failures.error.message} />
+            <Alert
+              variant="error"
+              title={`Could not load ${grain === 'hour' ? 'hourly' : 'daily'} failures`}
+              description={failures.error.message}
+            />
           )}
           {hasFailures && !failures.error && (
             <>
               {preFork && <Alert variant="info" description={preFork} />}
-              <div className="flex flex-wrap gap-3 self-start">
-                {rangeControl}
-                {grainControl}
-              </div>
+              <GlamsterdamControls
+                windowOptions={[
+                  { value: 'fork' as const, label: 'Fork week', disabled: !forkWindow },
+                  { value: '7d' as const, label: '7d' },
+                  { value: '30d' as const, label: '30d' },
+                  { value: '90d' as const, label: '90d' },
+                  { value: '1y' as const, label: '1y' },
+                  { value: 'all' as const, label: 'All' },
+                ]}
+                window={window}
+                onWindow={value =>
+                  navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })
+                }
+                grain={grain}
+                hourly={hourly}
+                hoursOnly={hourlyOnly}
+                onGrain={value =>
+                  navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })
+                }
+                className="self-start"
+              />
               {failures.isLoading ? (
                 <RepricingSkeleton chartOnly />
               ) : failures.rows.length === 0 ? (
                 <Alert
                   variant="info"
                   title={`No ${grain === 'hour' ? 'hourly' : 'daily'} failure totals in this range`}
-                  description={`Lab hasn't counted these ${period}s yet.`}
+                  description={`Lab hasn't counted these ${grain}s yet.`}
                 />
               ) : (
                 <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
                   <PopoutCard
                     title="Failed transactions"
-                    subtitle={`Share of each ${period}'s transactions that failed, and those that ran out of gas`}
+                    subtitle={`Share of each ${grain}'s transactions that failed, and those that ran out of gas`}
                     modalDescription="Out of gas is a failure that used at least 98% of the gas it could spend: the lower of its gas limit and EIP-7825's cap of 2^24, which Glamsterdam keeps for execution gas only. A failure inside a call with fixed gas counts only as failed."
                     anchorId="failed-transactions"
                     modalSize="full"
@@ -240,7 +239,7 @@ export function IndexPage(): JSX.Element {
                             showSymbol: false,
                           },
                         ]}
-                        xAxis={{ type: 'category', labels }}
+                        xAxis={{ type: 'category', ...axis }}
                         yAxis={{ name: '% of transactions', min: 0, formatter: v => `${v}%` }}
                         height={inModal ? 600 : 320}
                         showLegend
@@ -268,7 +267,7 @@ export function IndexPage(): JSX.Element {
                             showSymbol: false,
                           },
                         ]}
-                        xAxis={{ type: 'category', labels }}
+                        xAxis={{ type: 'category', ...axis }}
                         yAxis={{ name: '% of 21,000-gas transactions', min: 0, formatter: v => `${v}%` }}
                         height={inModal ? 600 : 320}
                         enableDataZoom

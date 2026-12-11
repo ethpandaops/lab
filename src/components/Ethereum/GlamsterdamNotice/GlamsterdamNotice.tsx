@@ -6,10 +6,11 @@ import type { GlamsterdamStatus } from '@/hooks/useGlamsterdam';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import {
+  bucketLabel,
   firstForkDay,
   glamsterdamActivation,
+  hourKey,
   type GlamsterdamActivation,
-  type GlamsterdamGrain,
 } from '@/utils/glamsterdam';
 import { currentUtcDate, formatDayLabel } from '@/utils/time';
 
@@ -17,8 +18,6 @@ export interface GlamsterdamNoticeProps {
   status: GlamsterdamStatus;
   networkName: string;
   activation: GlamsterdamActivation | null;
-  /** The grain the page charts, which sets when its charts start */
-  grain: GlamsterdamGrain;
   /** What the page shows from the fork on, for a network that hasn't scheduled it */
   unscheduled: string;
   /** Title and description for a scheduled fork whose tables have no rows yet */
@@ -26,9 +25,12 @@ export interface GlamsterdamNoticeProps {
 }
 
 const forkTime = (timestamp: number): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
-    timestamp * 1000
-  );
+  new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  }).format(timestamp * 1000);
 
 const linkClass = 'font-medium text-primary hover:underline';
 
@@ -75,15 +77,14 @@ const withLinks = (text: string, countdown: boolean): ReactNode => (
 );
 
 /**
- * Why a Glamsterdam page has nothing to show yet: the network doesn't schedule the fork, the fork has no complete day
- * after it, or the page's tables have no rows. Before the fork it links to the page on a network that already forked.
+ * Why a Glamsterdam page has nothing to show yet: the network doesn't schedule the fork, the fork has no complete hour
+ * or day after it at the page's grain, or the page's tables have no rows. Before the fork it links to the page on a network that already forked.
  * Renders nothing once the page is ready or still loading.
  */
 export function GlamsterdamNotice({
   status,
   networkName,
   activation,
-  grain,
   unscheduled,
   pending,
 }: GlamsterdamNoticeProps): JSX.Element | null {
@@ -102,9 +103,7 @@ export function GlamsterdamNotice({
         variant="info"
         title={`Glamsterdam forks ${networkName} on ${forkTime(activation.timestamp)} UTC`}
         description={withLinks(
-          grain === 'hour'
-            ? `Hourly charts start at ${forkTime(Math.ceil(activation.timestamp / 3600) * 3600)} UTC, when the fork's hour ends.`
-            : `Charts start ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
+          `Hourly charts start after ${bucketLabel(hourKey(activation.timestamp + 3600))} UTC, once the fork's hour is in, and daily charts on ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
           true
         )}
       />

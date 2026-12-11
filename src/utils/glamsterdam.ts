@@ -153,14 +153,19 @@ export const forkThisWeek = (activation: GlamsterdamActivation, nowMs: number): 
 export const hourlyWindow = (window: GlamsterdamWindow, activation: GlamsterdamActivation, nowMs: number): boolean =>
   nowMs / 1000 >= activation.timestamp && (window === '7d' || forkThisWeek(activation, nowMs));
 
+/** The start of the first of the last 7 days of complete hours */
+const lastHoursFrom = (nowMs: number): number => completeBucketEnd('hour', nowMs) - HOURLY_DAYS * 24 * HOUR;
+
 /**
  * The complete hours since the fork's hour, at most the last week of them. The fork's hour is partly before the fork,
  * but the tables only have Glamsterdam rows from the fork on. Null until the fork's hour has ended.
  */
 export function glamsterdamHourSpan(activation: GlamsterdamActivation, nowMs: number): BucketSpan | null {
-  const last = completeBucketEnd('hour', nowMs) - HOUR;
-  return hourSpan(Math.max(activation.timestamp, last - (HOURLY_DAYS * 24 - 1) * HOUR), last, nowMs);
+  return hourSpan(Math.max(activation.timestamp, lastHoursFrom(nowMs)), Infinity, nowMs);
 }
+
+/** The last 7 days of complete hours, 168 of them */
+export const lastWeekOfHours = (nowMs: number): BucketSpan | null => hourSpan(lastHoursFrom(nowMs), Infinity, nowMs);
 
 /** The complete hours from the one holding `from` to the one holding `to` (unix seconds); null when none has ended */
 export function hourSpan(from: number, to: number, nowMs: number): BucketSpan | null {
@@ -191,8 +196,20 @@ export function withoutNewestHour<T extends { day_start_date?: string; hour_star
   return rows.filter(row => row.hour_start_date_time !== newest);
 }
 
-/** "Oct 7 '26 to Oct 13 '26", or "Dec 15 19:00 to Dec 16 08:00" for hours */
-export const spanLabel = ({ from, to }: BucketSpan): string => `${bucketLabel(from)} to ${bucketLabel(to)}`;
+/** "Oct 7 '26 to Oct 13 '26", "Dec 15 19:00 to Dec 16 08:00 UTC" for hours, or one bucket's label */
+export function spanLabel({ from, to }: BucketSpan): string {
+  const label = from === to ? bucketLabel(from) : `${bucketLabel(from)} to ${bucketLabel(to)}`;
+  return isHourly(from) ? `${label} UTC` : label;
+}
+
+/**
+ * Category axis labels for buckets: each bucket's UTC day, so hours tick on day boundaries like days do, and for hours
+ * a tooltip heading naming the hour ("Dec 15 19:00 UTC")
+ */
+export const bucketAxis = (buckets: BucketKey[]): { labels: string[]; tooltipLabels?: string[] } => ({
+  labels: buckets.map(bucket => formatDayLabel(bucket.slice(0, 10))),
+  tooltipLabels: buckets.some(isHourly) ? buckets.map(bucket => `${bucketLabel(bucket)} UTC`) : undefined,
+});
 
 /** `part` as a percent of `whole` to two decimals; null without a whole */
 export const percentOf = (part: number | undefined, whole: number | undefined): number | null =>
