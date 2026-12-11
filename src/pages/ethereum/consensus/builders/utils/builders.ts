@@ -9,6 +9,10 @@ export function weiToEth(wei: string | undefined): number {
   return Number(BigInt(wei) / 1_000_000_000n) / 1e9;
 }
 
+const SELF_BUILT = 'Self-built';
+const OTHER_BUILDERS = 'Other builders';
+const OTHER_OPERATORS = 'Other operators';
+
 /**
  * Who built a block. Builders sharing an execution address are one operator, keyed by the address and named by
  * `dim_builder`; a builder index `dim_builder` doesn't know is its own operator, named by its index.
@@ -18,59 +22,73 @@ export interface BuilderOperator {
   name: string;
   /** The execution address; null for an index `dim_builder` doesn't know */
   address: string | null;
+  /** The lowest builder index the operator runs, which keeps its colour the same across ranges */
+  lowestIndex: number;
 }
 
 /** The operator that built a record's blocks, or null for the proposers' self-builds */
 export type OperatorOf = (row: FctBuilderPerformanceDaily) => BuilderOperator | null;
 
+const builderNamed = (index: number): string => `Builder ${index}`;
+
+/** Labels the page already uses for something else; `extra_data` is self-declared, so a builder can claim one */
+const isReserved = (label: string): boolean =>
+  label === SELF_BUILT || label === OTHER_BUILDERS || label === OTHER_OPERATORS || /^Builder \d+/.test(label);
+
 /**
  * Maps each record to its operator. The registry reuses an exited builder's index, so a record's day takes the
- * builder at its index with the latest deposit at or before that day. An unlabelled operator shows its shortened
- * address, and operators that claim the same label show their address after it.
+ * builder at its index with the latest deposit at or before that day; a day before every deposit `dim_builder` has
+ * for the index belongs to an earlier registration it doesn't have. An unlabelled operator shows its shortened
+ * address, and a label that another operator or the page itself also uses gets the address after it.
  */
 export function operatorsOf(builders: DimBuilder[], genesisTime: number): OperatorOf {
-  const named = new Map<string, { address: string; label: string }>();
+  const named = new Map<string, { label: string; lowestIndex: number }>();
   for (const b of builders) {
     const address = (b.execution_address ?? '').toLowerCase();
-    if (!address) continue;
+    if (!address || b.builder_index == null) continue;
     const operator = b.operator ?? '';
+    const lowestIndex = Math.min(named.get(address)?.lowestIndex ?? Infinity, b.builder_index);
     named.set(address, {
-      address,
       label: !operator || operator.toLowerCase() === address ? truncateAddress(address) : operator,
+      lowestIndex,
     });
   }
   const labelCount = new Map<string, number>();
   for (const { label } of named.values()) labelCount.set(label, (labelCount.get(label) ?? 0) + 1);
   const operators = new Map<string, BuilderOperator>(
-    [...named.values()].map(({ address, label }) => [
+    [...named].map(([address, { label, lowestIndex }]) => [
       address,
       {
         key: address,
-        name: (labelCount.get(label) ?? 0) > 1 ? `${label} (${truncateAddress(address)})` : label,
+        name: (labelCount.get(label) ?? 0) > 1 || isReserved(label) ? `${label} (${truncateAddress(address)})` : label,
         address,
+        lowestIndex,
       },
     ])
   );
 
-  const byIndex = new Map<number, { from: string; operator: BuilderOperator }[]>();
+  const byIndex = new Map<number, { epoch: number; from: string; operator: BuilderOperator }[]>();
   for (const b of builders) {
     const operator = operators.get((b.execution_address ?? '').toLowerCase());
     if (b.builder_index == null || !operator) continue;
-    const from = toUtcDate(epochToTimestamp(b.deposit_epoch ?? 0, genesisTime));
-    byIndex.set(b.builder_index, [...(byIndex.get(b.builder_index) ?? []), { from, operator }]);
+    const epoch = b.deposit_epoch ?? 0;
+    const from = toUtcDate(epochToTimestamp(epoch, genesisTime));
+    byIndex.set(b.builder_index, [...(byIndex.get(b.builder_index) ?? []), { epoch, from, operator }]);
   }
-  for (const tenures of byIndex.values()) tenures.sort((a, b) => (a.from < b.from ? 1 : -1));
+  for (const tenures of byIndex.values()) tenures.sort((a, b) => b.epoch - a.epoch);
 
-  const unknown = new Map<number, BuilderOperator>();
   return row => {
     if (row.is_self_build || row.builder_index == null) return null;
     const index = row.builder_index;
-    const day = row.day_start_date ?? '';
-    const known = byIndex.get(index)?.find(t => t.from <= day)?.operator;
+    const tenures = byIndex.get(index);
+    const known = tenures?.find(t => t.from <= (row.day_start_date ?? ''))?.operator;
     if (known) return known;
-    const fallback = unknown.get(index) ?? { key: `index:${index}`, name: `Builder ${index}`, address: null };
-    unknown.set(index, fallback);
-    return fallback;
+    return {
+      key: `index:${index}`,
+      name: tenures ? `${builderNamed(index)} (earlier registration)` : builderNamed(index),
+      address: null,
+      lowestIndex: index,
+    };
   };
 }
 
@@ -147,22 +165,22 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[], operatorOf: Op
     });
 }
 
-const SELF_BUILT = 'Self-built';
-const OTHER_BUILDERS = 'Other builders';
-
 export const operatorName = (operator: BuilderOperator | null): string => operator?.name ?? SELF_BUILT;
 
 /** One stacked layer of the daily share chart; `key` is an operator's, 'other' or null for self-builds */
 export interface ShareSeries {
   name: string;
-  key: string | null | 'other';
+  key: string | null;
+  /** The operator's lowest builder index; null for the rest and self-builds */
+  lowestIndex: number | null;
   /** Percent of the day's canonical blocks with a bid; null on a day without any */
   values: (number | null)[];
 }
 
 /**
  * Each day's blocks by operator, as a percent of that day's blocks with a winning bid: the `top` operators with the
- * most blocks over the range first, the rest as one layer, and self-builds on top
+ * most blocks over the range first, the rest as one layer, and self-builds on top. The rest are other operators once
+ * any builder has a known operator, else other builders.
  */
 export function dailyShares(
   rows: FctBuilderPerformanceDaily[],
@@ -170,19 +188,19 @@ export function dailyShares(
   operatorOf: OperatorOf,
   top = 6
 ): ShareSeries[] {
-  const leaders = builderLedger(rows, operatorOf)
-    .flatMap(r => (r.operator ? [r.operator] : []))
-    .slice(0, top);
+  const operators = builderLedger(rows, operatorOf).flatMap(r => (r.operator ? [r.operator] : []));
+  const leaders = operators.slice(0, top);
   const leaderKeys = new Set(leaders.map(o => o.key));
   const dayIndex = new Map(days.map((d, i) => [d, i]));
   const totals = days.map(() => 0);
-  const layers = new Map<string | null, { name: string; values: number[] }>();
-  for (const [key, name] of [
-    ...leaders.map(o => [o.key, o.name] as const),
-    ['other', OTHER_BUILDERS] as const,
-    [null, SELF_BUILT] as const,
-  ])
-    layers.set(key, { name, values: days.map(() => 0) });
+  const layers = new Map<string | null, Omit<ShareSeries, 'key' | 'values'> & { values: number[] }>();
+  for (const o of leaders) layers.set(o.key, { name: o.name, lowestIndex: o.lowestIndex, values: days.map(() => 0) });
+  layers.set('other', {
+    name: operators.some(o => o.address) ? OTHER_OPERATORS : OTHER_BUILDERS,
+    lowestIndex: null,
+    values: days.map(() => 0),
+  });
+  layers.set(null, { name: SELF_BUILT, lowestIndex: null, values: days.map(() => 0) });
   for (const row of rows) {
     const i = dayIndex.get(row.day_start_date ?? '');
     if (i === undefined) continue;
@@ -195,8 +213,8 @@ export function dailyShares(
   }
   return [...layers.entries()]
     .filter(([key, { values }]) => key !== 'other' || values.some(v => v > 0))
-    .map(([key, { name, values }]) => ({
-      name,
+    .map(([key, { values, ...layer }]) => ({
+      ...layer,
       key,
       values: values.map((v, i) => (totals[i] ? Number(((v / totals[i]) * 100).toFixed(2)) : null)),
     }));

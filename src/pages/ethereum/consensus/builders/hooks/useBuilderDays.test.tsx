@@ -4,7 +4,7 @@ import type { JSX, ReactNode } from 'react';
 
 import { NetworkContext } from '@/contexts/NetworkContext';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
-import { renderHook, server, waitFor } from '@/test-utils';
+import { act, renderHook, server, waitFor } from '@/test-utils';
 import { createQueryClient } from '@/utils/query-client';
 
 import { useBuilderDays } from './useBuilderDays';
@@ -68,12 +68,16 @@ describe('useBuilderDays', () => {
   });
 
   it('names builders by index without an error when the API does not serve dim_builder', async () => {
+    let calls = 0;
     server.use(
       http.get('*/fct_builder_performance_daily', () =>
         HttpResponse.json({ fct_builder_performance_daily: [{ day_start_date: '2026-09-20', builder_index: 1 }] })
       ),
       http.get('*/fct_builder_registry_daily', () => HttpResponse.json({ fct_builder_registry_daily: [] })),
-      http.get('*/dim_builder', () => new HttpResponse(null, { status: 404 }))
+      http.get('*/dim_builder', () => {
+        calls++;
+        return calls > 2 ? new Promise<never>(() => {}) : new HttpResponse(null, { status: 404 });
+      })
     );
 
     const client = createQueryClient({ retry: false, retryDelay: 0 });
@@ -82,6 +86,25 @@ describe('useBuilderDays', () => {
     expect(result.current.performance).toHaveLength(1);
     expect(result.current.builders).toEqual([]);
     expect(result.current.error).toBeNull();
+    expect(calls).toBe(2);
+
+    act(() => void client.refetchQueries({ queryKey: ['builders', 'operators'] }));
+    await waitFor(() => expect(calls).toBe(3));
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('waits for dim_builder, so builders never show by index before their operators', async () => {
+    server.use(
+      http.get('*/fct_builder_performance_daily', () =>
+        HttpResponse.json({ fct_builder_performance_daily: [{ day_start_date: '2026-09-20', builder_index: 1 }] })
+      ),
+      http.get('*/fct_builder_registry_daily', () => HttpResponse.json({ fct_builder_registry_daily: [] })),
+      http.get('*/dim_builder', () => new Promise<never>(() => {}))
+    );
+
+    const { result } = renderHook(() => useBuilderDays(span), { wrapper });
+    await waitFor(() => expect(result.current.performance).toHaveLength(1));
+    expect(result.current.isLoading).toBe(true);
   });
 
   it('gives up after a few retries when the API does not serve the table', async () => {

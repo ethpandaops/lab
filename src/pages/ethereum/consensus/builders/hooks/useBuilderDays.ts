@@ -10,8 +10,9 @@ import { GLAMSTERDAM_RETRY, spanDays, type DaySpan } from '@/utils/glamsterdam';
 /**
  * Every builder's daily record and the daily builder registry over `span`, oldest first, and every builder's operator
  * from `dim_builder`. The record has a row per builder a day, so it reads every page. Disabled without a span; keeps
- * the previous range on screen while the next loads. `builders` is empty while `dim_builder` has no rows on the
- * network or can't be read, so the page names builders by index instead of failing.
+ * the previous range on screen while the next loads, but never another network's records. `builders` is empty while
+ * `dim_builder` has no rows on the network or can't be read, so the page names builders by index instead of failing,
+ * and once it has failed the page stops waiting for it.
  */
 export function useBuilderDays(span: DaySpan | null): {
   performance: FctBuilderPerformanceDaily[];
@@ -38,7 +39,8 @@ export function useBuilderDays(span: DaySpan | null): {
         signal
       ),
     enabled: !!span && !!currentNetwork,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === currentNetwork?.name ? previous : undefined,
     retry: GLAMSTERDAM_RETRY,
   });
   const registry = useQuery({
@@ -59,14 +61,14 @@ export function useBuilderDays(span: DaySpan | null): {
         signal
       ),
     enabled: !!span && !!currentNetwork,
-    retry: GLAMSTERDAM_RETRY,
+    retry: 1,
   });
 
   return {
     performance: performance.data ?? [],
     registry: registry.data?.fct_builder_registry_daily ?? [],
     builders: builders.data ?? [],
-    isLoading: performance.isLoading || registry.isLoading || builders.isLoading,
+    isLoading: performance.isLoading || registry.isLoading || (builders.isLoading && !builders.errorUpdateCount),
     error: (performance.error ?? registry.error) as Error | null,
   };
 }

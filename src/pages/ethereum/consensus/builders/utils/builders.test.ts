@@ -88,7 +88,11 @@ describe('operatorsOf', () => {
 
   it('groups indexes sharing an execution address into one operator, whatever its case', () => {
     expect(operatorOf(row({ builder_index: 7 }))).toEqual(operatorOf(row({ builder_index: 0 })));
-    expect(operatorOf(row({ builder_index: 7 }))).toMatchObject({ name: 'builder.nflaig.eth', address: NFLAIG });
+    expect(operatorOf(row({ builder_index: 7 }))).toMatchObject({
+      name: 'builder.nflaig.eth',
+      address: NFLAIG,
+      lowestIndex: 0,
+    });
     expect(operatorOf(row({ builder_index: 12 }))?.name).toBe('rbuilder.migalabs.eth');
   });
 
@@ -97,7 +101,11 @@ describe('operatorsOf', () => {
   });
 
   it('names an index dim_builder does not know by its index', () => {
-    expect(operatorOf(row({ builder_index: 15 }))).toEqual({ key: 'index:15', name: 'Builder 15', address: null });
+    expect(operatorOf(row({ builder_index: 15 }))).toMatchObject({
+      name: 'Builder 15',
+      address: null,
+      lowestIndex: 15,
+    });
     expect(byIndex(row({ builder_index: 12 }))?.name).toBe('Builder 12');
   });
 
@@ -114,6 +122,13 @@ describe('operatorsOf', () => {
     expect(names(row({ builder_index: 3 }))?.name).toBe('rbuilder.migalabs.eth (0xa214...9d1c)');
   });
 
+  it('adds the address to a label the page already uses for something else', () => {
+    for (const label of ['Self-built', 'Other operators', 'Builder 3']) {
+      const claimed = [builder({ builder_index: 1, execution_address: UNLABELLED, operator: label })];
+      expect(at(claimed, { builder_index: 1 })).toBe(`${label} (0xa214...9d1c)`);
+    }
+  });
+
   it('gives a reused index to the builder deposited at or before the day', () => {
     const reused = [
       builder({ builder_index: 4, execution_address: NFLAIG, operator: 'builder.nflaig.eth' }),
@@ -126,6 +141,14 @@ describe('operatorsOf', () => {
     ];
     expect(at(reused, { builder_index: 4, day_start_date: '2026-12-07' })).toBe('builder.nflaig.eth');
     expect(at(reused, { builder_index: 4, day_start_date: '2026-12-08' })).toBe('rbuilder.migalabs.eth');
+  });
+
+  it('keeps the days before every registration dim_builder has for an index apart', () => {
+    const late = [builder({ builder_index: 4, execution_address: NFLAIG, deposit_epoch: epochOf('2026-12-08') })];
+    expect(operatorsOf(late, GENESIS)(row({ builder_index: 4, day_start_date: '2026-12-07' }))).toMatchObject({
+      name: 'Builder 4 (earlier registration)',
+      address: null,
+    });
   });
 });
 
@@ -170,16 +193,21 @@ describe('builderLedger', () => {
 describe('dailyShares', () => {
   it('splits each day into the top operators, the rest and self-builds', () => {
     const shares = dailyShares(rows, ['2026-12-07', '2026-12-08', '2026-12-09'], operatorOf, 1);
-    expect(shares.map(s => [s.name, s.key])).toEqual([
-      ['builder.nflaig.eth', NFLAIG],
-      ['Other builders', 'other'],
-      ['Self-built', null],
+    expect(shares.map(s => [s.name, s.key, s.lowestIndex])).toEqual([
+      ['builder.nflaig.eth', NFLAIG, 0],
+      ['Other operators', 'other', null],
+      ['Self-built', null, null],
     ]);
     expect(shares.map(s => s.values)).toEqual([
       [16.67, 75, null],
       [50, 25, null],
       [33.33, 0, null],
     ]);
+  });
+
+  it('calls the rest other builders without dim_builder', () => {
+    const shares = dailyShares(rows, ['2026-12-07'], byIndex, 1);
+    expect(shares.find(s => s.key === 'other')?.name).toBe('Other builders');
   });
 });
 

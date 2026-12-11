@@ -52,8 +52,12 @@ export function IndexPage(): JSX.Element {
     return rows.length ? Number(rows.reduce((a, r) => a + f(r), 0).toFixed(digits)) : null;
   };
   const registryByDay = new Map(registry.map(r => [r.day_start_date ?? '', r]));
-  const layerColor = (key: string | null, rank: number): string =>
-    key === null ? themeColors.muted : key === 'other' ? DATA_COLORS.slate : (palette[rank % palette.length] as string);
+  const layerColor = (key: string | null, lowestIndex: number | null): string =>
+    key === null
+      ? themeColors.muted
+      : lowestIndex === null
+        ? DATA_COLORS.slate
+        : (palette[lowestIndex % palette.length] as string);
 
   return (
     <Container>
@@ -95,17 +99,17 @@ export function IndexPage(): JSX.Element {
       {!error && span && !isLoading && performance.length > 0 && (
         <div className="flex flex-col gap-4">
           <PopoutCard
-            title="Blocks by builder"
+            title={byOperator ? 'Blocks by operator' : 'Blocks by builder'}
             subtitle="Share of each day's blocks with a winning bid"
             anchorId="blocks-by-builder"
             modalSize="full"
           >
             {({ inModal }) => (
               <MultiLineChart
-                series={shares.map((layer, rank) => ({
+                series={shares.map(layer => ({
                   name: layer.name,
                   data: layer.values,
-                  color: layerColor(layer.key, rank),
+                  color: layerColor(layer.key, layer.lowestIndex),
                   seriesType: 'bar',
                   stack: 'share',
                 }))}
@@ -175,7 +179,7 @@ export function IndexPage(): JSX.Element {
               title="Builder registry"
               subtitle={
                 byOperator
-                  ? "Builders at each day's last epoch, those that won a block, and the effective number of operators by block share (1 ÷ HHI). Builders sharing an execution address count as one operator"
+                  ? "Builders in the registry at each day's last epoch and those that won a block, each builder index counted once, and the effective number of external operators by block share (1 ÷ HHI), where builders sharing an execution address are one operator"
                   : "Builders at each day's last epoch, those that won a block, and the effective number by block share (1 ÷ HHI)"
               }
               anchorId="registry"

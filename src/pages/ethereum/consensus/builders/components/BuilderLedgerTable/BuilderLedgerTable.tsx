@@ -14,29 +14,33 @@ const count = (value: number, danger = false): JSX.Element | string =>
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 
-const indexList = (indexes: number[]): string => `${indexes.length > 1 ? 'Builders' : 'Builder'} ${indexes.join(', ')}`;
+const byName = (a: BuilderLedgerRow, b: BuilderLedgerRow): number => {
+  if ((a.operator === null) !== (b.operator === null)) return a.operator ? -1 : 1;
+  return operatorName(a.operator).localeCompare(operatorName(b.operator), 'en', { numeric: true });
+};
 
 const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
   {
     id: 'builder',
     header: byOperator ? 'Operator' : 'Builder',
     accessorFn: row => operatorName(row.operator),
-    sortingFn: (a, b) => {
-      if ((a.original.operator === null) !== (b.original.operator === null)) return a.original.operator ? -1 : 1;
-      return operatorName(a.original.operator).localeCompare(operatorName(b.original.operator));
-    },
-    cell: ({ row }) => {
-      const { operator, builderIndexes } = row.original;
-      if (!operator?.address) return operatorName(operator);
-      return (
-        <span className="flex flex-col" title={operator.address}>
-          <span>{operator.name}</span>
-          <span className="text-xs text-muted">{indexList(builderIndexes)}</span>
-        </span>
-      );
-    },
+    sortingFn: (a, b) => byName(a.original, b.original),
+    cell: ({ row }) => (
+      <span title={row.original.operator?.address ?? undefined}>{operatorName(row.original.operator)}</span>
+    ),
     meta: { cellClassName: 'text-foreground whitespace-nowrap' },
   },
+  ...(byOperator
+    ? [
+        {
+          id: 'indexes',
+          header: 'Builder indexes',
+          accessorFn: (row: BuilderLedgerRow) => row.builderIndexes.join(', '),
+          sortingFn: (a, b) => (a.original.builderIndexes[0] ?? Infinity) - (b.original.builderIndexes[0] ?? Infinity),
+          meta: numeric,
+        } satisfies DataTableColumn<BuilderLedgerRow>,
+      ]
+    : []),
   {
     id: 'blocks',
     header: 'Blocks',
