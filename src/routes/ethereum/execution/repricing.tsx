@@ -15,7 +15,7 @@ export const Route = createFileRoute('/ethereum/execution/repricing')({
       {
         name: 'description',
         content:
-          'Transactions that run out of gas since Glamsterdam repriced gas, observed on chain: daily failed and out-of-gas rates, fixed 21,000-gas transfers that fail and the recipients behind them.',
+          'Transactions that fail or run out of gas since Glamsterdam repriced gas, observed on chain: daily failed and out-of-gas rates, 21,000-gas transactions that fail and the recipients behind them.',
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/execution/repricing` },
       { property: 'og:type', content: 'website' },
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/ethereum/execution/repricing')({
       {
         property: 'og:description',
         content:
-          'Transactions that run out of gas since Glamsterdam repriced gas, observed on chain: daily failed and out-of-gas rates, fixed 21,000-gas transfers that fail and the recipients behind them.',
+          'Transactions that fail or run out of gas since Glamsterdam repriced gas, observed on chain: daily failed and out-of-gas rates, 21,000-gas transactions that fail and the recipients behind them.',
       },
       {
         property: 'og:image',
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/ethereum/execution/repricing')({
       {
         name: 'twitter:description',
         content:
-          'Transactions that run out of gas since Glamsterdam repriced gas, observed on chain: daily failed and out-of-gas rates, fixed 21,000-gas transfers that fail and the recipients behind them.',
+          'Transactions that fail or run out of gas since Glamsterdam repriced gas, observed on chain: daily failed and out-of-gas rates, 21,000-gas transactions that fail and the recipients behind them.',
       },
       {
         name: 'twitter:image',

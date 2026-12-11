@@ -55,10 +55,15 @@ describe('failureRates', () => {
 });
 
 describe('recipientsWindowFor', () => {
-  it("follows the chart's range, capped at the table's longest window", () => {
+  it('opens on the fork week with the fork week, else on the last 7 days', () => {
     expect(recipientsWindowFor('fork')).toBe('fork');
-    expect(recipientsWindowFor('7d')).toBe('7d');
-    expect((['30d', '90d', '1y', 'all'] as const).map(recipientsWindowFor)).toEqual(['30d', '30d', '30d', '30d']);
+    expect((['7d', '30d', '90d', '1y', 'all'] as const).map(recipientsWindowFor)).toEqual([
+      '7d',
+      '7d',
+      '7d',
+      '7d',
+      '7d',
+    ]);
   });
 });
 

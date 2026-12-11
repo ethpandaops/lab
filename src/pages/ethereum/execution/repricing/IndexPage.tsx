@@ -100,9 +100,7 @@ export function IndexPage(): JSX.Element {
         ? spanDays({ from: firstDay, to: yesterday })
         : []
       : chartSpan
-        ? spanDays(
-            window === '1y' && firstDay && firstDay > chartSpan.from ? { ...chartSpan, from: firstDay } : chartSpan
-          )
+        ? spanDays(firstDay && firstDay > chartSpan.from ? { ...chartSpan, from: firstDay } : chartSpan)
         : [];
   const labels = days.map(formatDayLabel);
   const rates = failureRates(failures.rows, days);
@@ -203,9 +201,9 @@ export function IndexPage(): JSX.Element {
                     )}
                   </PopoutCard>
                   <PopoutCard
-                    title="21,000-gas transfers that failed"
-                    subtitle="After Glamsterdam a 21,000-gas transfer fails when it creates its recipient's account or the recipient is delegated"
-                    modalDescription="The share of transactions sent with exactly 21,000 gas that failed. Under EIP-2780 and EIP-8037 a transfer to an existing account still costs 21,000 gas, but one that creates the account costs 204,600: 183,600 of state gas for its 120 new bytes."
+                    title="21,000-gas transactions that failed"
+                    subtitle="Glamsterdam adds two ways a 21,000-gas transaction fails: creating its recipient's account, and resolving a delegated recipient"
+                    modalDescription="The share of transactions sent with exactly 21,000 gas that failed. Under EIP-2780 and EIP-8037 a transfer to an existing account still costs 21,000 gas, but one that creates the account costs 204,600 (183,600 of state gas for its 120 new bytes), and one to an EIP-7702 delegated account pays 3,000 more to resolve the delegation. A 21,000-gas send into delegated code could already fail before the fork."
                     anchorId="failed-21000-gas"
                     modalSize="full"
                   >
@@ -220,7 +218,7 @@ export function IndexPage(): JSX.Element {
                           },
                         ]}
                         xAxis={{ type: 'category', labels }}
-                        yAxis={{ name: '% of transfers', min: 0, formatter: v => `${v}%` }}
+                        yAxis={{ name: '% of 21,000-gas transactions', min: 0, formatter: v => `${v}%` }}
                         height={inModal ? 600 : 320}
                         enableDataZoom
                         markLines={markLines}

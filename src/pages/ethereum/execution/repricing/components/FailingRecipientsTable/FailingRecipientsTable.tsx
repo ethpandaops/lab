@@ -53,7 +53,7 @@ export function FailingRecipientsTable({
       ? [
           {
             id: 'added',
-            header: 'Change per day',
+            header: 'Out-of-gas change per day',
             accessorFn: row => row.addedPerDay ?? 0,
             cell: ({ row }) => {
               const added = row.original.addedPerDay ?? 0;
