@@ -124,6 +124,8 @@ import {
   fctBlobFeeDailyServiceList,
   fctBlockAccessListDailyServiceGet,
   fctBlockAccessListDailyServiceList,
+  fctBlockAccessListHourlyServiceGet,
+  fctBlockAccessListHourlyServiceList,
   fctBlockBlobCountHeadServiceGet,
   fctBlockBlobCountHeadServiceList,
   fctBlockBlobCountServiceGet,
@@ -246,8 +248,12 @@ import {
   fctBlockServiceList,
   fctBuilderPerformanceDailyServiceGet,
   fctBuilderPerformanceDailyServiceList,
+  fctBuilderPerformanceHourlyServiceGet,
+  fctBuilderPerformanceHourlyServiceList,
   fctBuilderRegistryDailyServiceGet,
   fctBuilderRegistryDailyServiceList,
+  fctBuilderRegistryHourlyServiceGet,
+  fctBuilderRegistryHourlyServiceList,
   fctChainlinkPriceDailyServiceGet,
   fctChainlinkPriceDailyServiceList,
   fctContractDeploymentSizeDailyServiceGet,
@@ -586,6 +592,8 @@ import {
   fctTransactionBlobAnnouncementByElClientHourlyServiceList,
   fctTransactionFailureDailyServiceGet,
   fctTransactionFailureDailyServiceList,
+  fctTransactionFailureHourlyServiceGet,
+  fctTransactionFailureHourlyServiceList,
   fctTransactionInclusionDailyServiceGet,
   fctTransactionInclusionDailyServiceList,
   fctTransactionInclusionHourlyServiceGet,
@@ -1223,6 +1231,12 @@ import type {
   FctBlockAccessListDailyServiceListData,
   FctBlockAccessListDailyServiceListError,
   FctBlockAccessListDailyServiceListResponse,
+  FctBlockAccessListHourlyServiceGetData,
+  FctBlockAccessListHourlyServiceGetError,
+  FctBlockAccessListHourlyServiceGetResponse,
+  FctBlockAccessListHourlyServiceListData,
+  FctBlockAccessListHourlyServiceListError,
+  FctBlockAccessListHourlyServiceListResponse,
   FctBlockBlobCountHeadServiceGetData,
   FctBlockBlobCountHeadServiceGetError,
   FctBlockBlobCountHeadServiceGetResponse,
@@ -1589,12 +1603,24 @@ import type {
   FctBuilderPerformanceDailyServiceListData,
   FctBuilderPerformanceDailyServiceListError,
   FctBuilderPerformanceDailyServiceListResponse,
+  FctBuilderPerformanceHourlyServiceGetData,
+  FctBuilderPerformanceHourlyServiceGetError,
+  FctBuilderPerformanceHourlyServiceGetResponse,
+  FctBuilderPerformanceHourlyServiceListData,
+  FctBuilderPerformanceHourlyServiceListError,
+  FctBuilderPerformanceHourlyServiceListResponse,
   FctBuilderRegistryDailyServiceGetData,
   FctBuilderRegistryDailyServiceGetError,
   FctBuilderRegistryDailyServiceGetResponse,
   FctBuilderRegistryDailyServiceListData,
   FctBuilderRegistryDailyServiceListError,
   FctBuilderRegistryDailyServiceListResponse,
+  FctBuilderRegistryHourlyServiceGetData,
+  FctBuilderRegistryHourlyServiceGetError,
+  FctBuilderRegistryHourlyServiceGetResponse,
+  FctBuilderRegistryHourlyServiceListData,
+  FctBuilderRegistryHourlyServiceListError,
+  FctBuilderRegistryHourlyServiceListResponse,
   FctChainlinkPriceDailyServiceGetData,
   FctChainlinkPriceDailyServiceGetError,
   FctChainlinkPriceDailyServiceGetResponse,
@@ -2609,6 +2635,12 @@ import type {
   FctTransactionFailureDailyServiceListData,
   FctTransactionFailureDailyServiceListError,
   FctTransactionFailureDailyServiceListResponse,
+  FctTransactionFailureHourlyServiceGetData,
+  FctTransactionFailureHourlyServiceGetError,
+  FctTransactionFailureHourlyServiceGetResponse,
+  FctTransactionFailureHourlyServiceListData,
+  FctTransactionFailureHourlyServiceListError,
+  FctTransactionFailureHourlyServiceListResponse,
   FctTransactionInclusionDailyServiceGetData,
   FctTransactionInclusionDailyServiceGetError,
   FctTransactionInclusionDailyServiceGetResponse,
@@ -28404,4 +28436,238 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
+  });
+
+export const fctBlockAccessListHourlyServiceListQueryKey = (
+  options?: Options<FctBlockAccessListHourlyServiceListData>
+) => createQueryKey('fctBlockAccessListHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly EIP-7928 block access list size against its cap, write conflicts and the critical path
+ */
+export const fctBlockAccessListHourlyServiceListOptions = (
+  options?: Options<FctBlockAccessListHourlyServiceListData>
+) =>
+  queryOptions<
+    FctBlockAccessListHourlyServiceListResponse,
+    FctBlockAccessListHourlyServiceListError,
+    FctBlockAccessListHourlyServiceListResponse,
+    ReturnType<typeof fctBlockAccessListHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockAccessListHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockAccessListHourlyServiceListQueryKey(options),
+  });
+
+export const fctBlockAccessListHourlyServiceGetQueryKey = (options: Options<FctBlockAccessListHourlyServiceGetData>) =>
+  createQueryKey('fctBlockAccessListHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBlockAccessListHourlyServiceGetOptions = (options: Options<FctBlockAccessListHourlyServiceGetData>) =>
+  queryOptions<
+    FctBlockAccessListHourlyServiceGetResponse,
+    FctBlockAccessListHourlyServiceGetError,
+    FctBlockAccessListHourlyServiceGetResponse,
+    ReturnType<typeof fctBlockAccessListHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockAccessListHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockAccessListHourlyServiceGetQueryKey(options),
+  });
+
+export const fctBuilderPerformanceHourlyServiceListQueryKey = (
+  options?: Options<FctBuilderPerformanceHourlyServiceListData>
+) => createQueryKey('fctBuilderPerformanceHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): per hour and builder, blocks won, payloads delivered and bids paid
+ */
+export const fctBuilderPerformanceHourlyServiceListOptions = (
+  options?: Options<FctBuilderPerformanceHourlyServiceListData>
+) =>
+  queryOptions<
+    FctBuilderPerformanceHourlyServiceListResponse,
+    FctBuilderPerformanceHourlyServiceListError,
+    FctBuilderPerformanceHourlyServiceListResponse,
+    ReturnType<typeof fctBuilderPerformanceHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderPerformanceHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderPerformanceHourlyServiceListQueryKey(options),
+  });
+
+export const fctBuilderPerformanceHourlyServiceGetQueryKey = (
+  options: Options<FctBuilderPerformanceHourlyServiceGetData>
+) => createQueryKey('fctBuilderPerformanceHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBuilderPerformanceHourlyServiceGetOptions = (
+  options: Options<FctBuilderPerformanceHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctBuilderPerformanceHourlyServiceGetResponse,
+    FctBuilderPerformanceHourlyServiceGetError,
+    FctBuilderPerformanceHourlyServiceGetResponse,
+    ReturnType<typeof fctBuilderPerformanceHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderPerformanceHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderPerformanceHourlyServiceGetQueryKey(options),
+  });
+
+export const fctBuilderRegistryHourlyServiceListQueryKey = (
+  options?: Options<FctBuilderRegistryHourlyServiceListData>
+) => createQueryKey('fctBuilderRegistryHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): hourly builder registry, builder deposits and exits, and bids won
+ */
+export const fctBuilderRegistryHourlyServiceListOptions = (
+  options?: Options<FctBuilderRegistryHourlyServiceListData>
+) =>
+  queryOptions<
+    FctBuilderRegistryHourlyServiceListResponse,
+    FctBuilderRegistryHourlyServiceListError,
+    FctBuilderRegistryHourlyServiceListResponse,
+    ReturnType<typeof fctBuilderRegistryHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderRegistryHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderRegistryHourlyServiceListQueryKey(options),
+  });
+
+export const fctBuilderRegistryHourlyServiceGetQueryKey = (options: Options<FctBuilderRegistryHourlyServiceGetData>) =>
+  createQueryKey('fctBuilderRegistryHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBuilderRegistryHourlyServiceGetOptions = (options: Options<FctBuilderRegistryHourlyServiceGetData>) =>
+  queryOptions<
+    FctBuilderRegistryHourlyServiceGetResponse,
+    FctBuilderRegistryHourlyServiceGetError,
+    FctBuilderRegistryHourlyServiceGetResponse,
+    ReturnType<typeof fctBuilderRegistryHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBuilderRegistryHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBuilderRegistryHourlyServiceGetQueryKey(options),
+  });
+
+export const fctTransactionFailureHourlyServiceListQueryKey = (
+  options?: Options<FctTransactionFailureHourlyServiceListData>
+) => createQueryKey('fctTransactionFailureHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly failed and out-of-gas transactions across the network, with the 21,000-gas transfers
+ */
+export const fctTransactionFailureHourlyServiceListOptions = (
+  options?: Options<FctTransactionFailureHourlyServiceListData>
+) =>
+  queryOptions<
+    FctTransactionFailureHourlyServiceListResponse,
+    FctTransactionFailureHourlyServiceListError,
+    FctTransactionFailureHourlyServiceListResponse,
+    ReturnType<typeof fctTransactionFailureHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionFailureHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionFailureHourlyServiceListQueryKey(options),
+  });
+
+export const fctTransactionFailureHourlyServiceGetQueryKey = (
+  options: Options<FctTransactionFailureHourlyServiceGetData>
+) => createQueryKey('fctTransactionFailureHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionFailureHourlyServiceGetOptions = (
+  options: Options<FctTransactionFailureHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctTransactionFailureHourlyServiceGetResponse,
+    FctTransactionFailureHourlyServiceGetError,
+    FctTransactionFailureHourlyServiceGetResponse,
+    ReturnType<typeof fctTransactionFailureHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctTransactionFailureHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctTransactionFailureHourlyServiceGetQueryKey(options),
   });
