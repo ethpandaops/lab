@@ -18,7 +18,8 @@ const dailyCount = (value: number | null): JSX.Element | string => (!value ? DAS
 /**
  * The recipients whose transactions failed in the table's own window. With the fork in the window they rank by the
  * daily out-of-gas failures added since it, averaged over each side's days so sides of different lengths compare;
- * otherwise by out-of-gas failures. Searchable by address.
+ * otherwise by out-of-gas failures. Searchable by address; the 21,000-gas column shows only when a recipient in view
+ * has a failure at 21,000 gas.
  */
 export function FailingRecipientsTable({
   recipients,
@@ -52,7 +53,7 @@ export function FailingRecipientsTable({
       ? [
           {
             id: 'added',
-            header: 'Out of gas added a day',
+            header: 'Change per day',
             accessorFn: row => row.addedPerDay ?? 0,
             cell: ({ row }) => {
               const added = row.original.addedPerDay ?? 0;
@@ -68,7 +69,7 @@ export function FailingRecipientsTable({
           } satisfies DataTableColumn<FailingRecipient>,
           {
             id: 'before',
-            header: 'A day before',
+            header: 'Out of gas per day, before',
             accessorFn: row => row.outOfGasPerDayBefore ?? 0,
             cell: ({ row }) => dailyCount(row.original.outOfGasPerDayBefore),
             sortDescFirst: true,
@@ -76,7 +77,7 @@ export function FailingRecipientsTable({
           } satisfies DataTableColumn<FailingRecipient>,
           {
             id: 'after',
-            header: 'A day after',
+            header: 'Out of gas per day, after',
             accessorFn: row => row.outOfGasPerDayAfter ?? 0,
             cell: ({ row }) => dailyCount(row.original.outOfGasPerDayAfter),
             sortDescFirst: true,
@@ -95,20 +96,24 @@ export function FailingRecipientsTable({
         ]),
     {
       id: 'failed',
-      header: 'Failed',
+      header: 'Failed in range',
       accessorKey: 'failed',
       cell: ({ row }) => count(row.original.failed),
       sortDescFirst: true,
       meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
     },
-    {
-      id: 'failed21k',
-      header: 'Failed at 21,000 gas',
-      accessorKey: 'failed21k',
-      cell: ({ row }) => count(row.original.failed21k),
-      sortDescFirst: true,
-      meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
-    },
+    ...(rows.some(r => r.failed21k > 0)
+      ? [
+          {
+            id: 'failed21k',
+            header: 'Failed at 21,000 gas',
+            accessorKey: 'failed21k',
+            cell: ({ row }) => count(row.original.failed21k),
+            sortDescFirst: true,
+            meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
+          } satisfies DataTableColumn<FailingRecipient>,
+        ]
+      : []),
   ];
 
   return (
