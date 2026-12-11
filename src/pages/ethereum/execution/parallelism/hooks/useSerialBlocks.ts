@@ -10,7 +10,7 @@ const MICROS = 1_000_000;
 const SLOT_SECONDS = 12;
 
 /**
- * The 20 blocks of UTC `day` with the smallest share of conflict-free transactions, among blocks with at least
+ * The 20 blocks of UTC `day` with the smallest share of write-independent transactions, among blocks with at least
  * MIN_SERIAL_BLOCK_TRANSACTIONS transactions. The API needs a block number filter, and the table's bounds are block
  * numbers: each block takes at least one slot, so no block of the day is further below the latest one than the slots
  * since the day began. Disabled without a day or bounds.

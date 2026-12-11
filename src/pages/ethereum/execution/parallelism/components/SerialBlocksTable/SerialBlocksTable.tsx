@@ -33,14 +33,14 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
   },
   {
     id: 'independent',
-    header: 'Conflict-free',
+    header: 'Write-independent',
     accessorKey: 'independent_transaction_share',
     cell: ({ row }) => percent(row.original.independent_transaction_share),
     meta: { cellClassName: 'text-foreground tabular-nums' },
   },
   {
     id: 'hottest',
-    header: 'Writers of the hottest key',
+    header: 'Txs writing the hottest key',
     accessorKey: 'hottest_key_writer_count',
     sortDescFirst: true,
     meta: numeric,
@@ -72,7 +72,7 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
 ];
 
 /**
- * One day's blocks with the smallest share of transactions free of write conflicts, with the key most of their
+ * One day's blocks with the smallest share of write-independent transactions, with the key most of their
  * transactions wrote, their largest transaction's share of execution gas and their access list against its item cap.
  */
 export function SerialBlocksTable({

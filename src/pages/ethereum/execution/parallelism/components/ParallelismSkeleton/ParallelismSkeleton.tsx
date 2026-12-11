@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 
-/** Loading skeleton for the parallelism page: the conflict chart, two charts side by side and the serial blocks table */
+/** Loading skeleton for the parallelism page: the speedup chart, two charts side by side and the serial blocks table */
 export function ParallelismSkeleton(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">

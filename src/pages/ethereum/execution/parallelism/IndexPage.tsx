@@ -11,7 +11,7 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { formatDayLabel } from '@/utils/time';
 import { getDataVizColors } from '@/utils';
-import { glamsterdamSpan, spanDays, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import { glamsterdamSpan, spanDays, spanLabel, tracedDays, type GlamsterdamWindow } from '@/utils/glamsterdam';
 import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { ParallelismSkeleton } from './components/ParallelismSkeleton';
@@ -19,12 +19,12 @@ import { SerialBlocksTable } from './components/SerialBlocksTable';
 import { PARALLELISM_TABLES } from './constants';
 import { useAccessListDays } from './hooks/useAccessListDays';
 import { useSerialBlocks } from './hooks/useSerialBlocks';
-import { sharePercent } from './utils/parallelism';
+import { capPercent, itemCap, sharePercent, speedupCeiling } from './utils/parallelism';
 
 /**
- * How parallel Glamsterdam's blocks are, read from their EIP-7928 block access lists: the share of transactions
- * that write nothing an earlier one wrote, the largest transaction's share of execution gas, access list size against its
- * item cap, and the latest day's most serial blocks.
+ * How parallel Glamsterdam's blocks are, read from their EIP-7928 block access lists: the speedup the largest
+ * transaction allows, the share of transactions that write nothing an earlier one wrote, access list size against
+ * its item cap, and the latest day's most serial blocks. Days start at the first fully traced one.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
@@ -39,30 +39,33 @@ export function IndexPage(): JSX.Element {
   const latestDay = rows.at(-1)?.day_start_date ?? null;
   const serial = useSerialBlocks(latestDay, nowMs);
 
-  const days = span ? spanDays(span) : [];
-  const labels = days.map(formatDayLabel);
   const byDay = new Map(rows.map(r => [r.day_start_date ?? '', r]));
+  const days = span
+    ? tracedDays(spanDays(span), new Map(rows.map(r => [r.day_start_date ?? '', r.block_count ?? 0])))
+    : [];
+  const labels = days.map(formatDayLabel);
   const series = (f: (row: (typeof rows)[number] | undefined) => number | null): (number | null)[] =>
     days.map(day => f(byDay.get(day)));
-  const sparse = rows.length < 2;
-  const maxCapShare = sharePercent(Math.max(0, ...rows.map(r => r.max_bal_item_limit_used ?? 0)));
+  const sparse = days.length < 2;
 
   return (
     <Container>
       <Header
         title="Parallelism"
-        description="How much of each block could run in parallel, from the block access lists Glamsterdam added"
+        description="How far each block could run in parallel, from the block access lists Glamsterdam added (EIP-7928)"
       />
 
-      <SegmentedControl
-        options={GLAMSTERDAM_WINDOW_OPTIONS}
-        value={window}
-        onChange={value =>
-          navigate({ to: '/ethereum/execution/parallelism', search: { t: value }, replace: true, resetScroll: false })
-        }
-        ariaLabel="Time range"
-        className="mb-6"
-      />
+      {status === 'ready' && (
+        <SegmentedControl
+          options={GLAMSTERDAM_WINDOW_OPTIONS}
+          value={window}
+          onChange={value =>
+            navigate({ to: '/ethereum/execution/parallelism', search: { t: value }, replace: true, resetScroll: false })
+          }
+          ariaLabel="Time range"
+          className="mb-6"
+        />
+      )}
 
       <GlamsterdamNotice
         status={status}
@@ -76,7 +79,7 @@ export function IndexPage(): JSX.Element {
       />
       {error && <Alert variant="error" title="Could not load block access lists" description={error.message} />}
       {!error && (status === 'loading' || (status === 'ready' && isLoading)) && <ParallelismSkeleton />}
-      {!error && span && !isLoading && rows.length === 0 && (
+      {!error && span && !isLoading && days.length === 0 && (
         <Alert
           variant="info"
           title="No block access lists in this range"
@@ -84,46 +87,34 @@ export function IndexPage(): JSX.Element {
         />
       )}
 
-      {!error && span && !isLoading && rows.length > 0 && (
+      {!error && span && !isLoading && days.length > 0 && (
         <div className="flex flex-col gap-4">
           <PopoutCard
-            title="Conflict-free transactions"
-            subtitle="Share of a block's transactions that write no key an earlier transaction wrote, and the median when a sender's own nonce and balance writes are left out; reads aren't counted, so these are upper bounds"
-            anchorId="conflict-free"
+            title="Speedup ceiling"
+            subtitle="How many times faster a block could run on unlimited cores: one ÷ its largest transaction's share of execution gas"
+            modalDescription="Block access lists carry each transaction's post-transaction values, so clients can run dependent transactions in parallel too. The largest transaction still has to run start to finish, which caps the speedup however many cores a client has (EIP-7928). Most serial 5% is the 5th percentile: 5% of blocks have a lower ceiling."
+            anchorId="speedup-ceiling"
             modalSize="full"
           >
             {({ inModal }) => (
               <MultiLineChart
                 series={[
                   {
-                    name: 'Average',
-                    data: series(r => sharePercent(r?.avg_independent_transaction_share)),
+                    name: 'Median block',
+                    data: series(r => speedupCeiling(r?.p50_critical_path_share)),
                     color: palette[0],
                     showSymbol: sparse,
                   },
                   {
-                    name: 'Median',
-                    data: series(r => sharePercent(r?.p50_independent_transaction_share)),
-                    color: palette[1],
-                    showSymbol: sparse,
-                  },
-                  {
-                    name: 'Median across senders',
-                    data: series(r => sharePercent(r?.p50_cross_sender_independent_transaction_share)),
-                    color: palette[1],
-                    lineStyle: 'dotted',
-                    showSymbol: sparse,
-                  },
-                  {
-                    name: 'P5',
-                    data: series(r => sharePercent(r?.p05_independent_transaction_share)),
-                    color: palette[2],
+                    name: 'Most serial 5%',
+                    data: series(r => speedupCeiling(r?.p95_critical_path_share)),
+                    color: palette[0],
                     lineStyle: 'dashed',
                     showSymbol: sparse,
                   },
                 ]}
                 xAxis={{ type: 'category', labels }}
-                yAxis={{ name: 'Of transactions', min: 0, max: 100, formatter: v => `${v}%` }}
+                yAxis={{ name: '×', min: 0, formatter: v => `${v}×`, valueDecimals: 1 }}
                 height={inModal ? 600 : 340}
                 showLegend
                 legendPosition="top"
@@ -135,30 +126,38 @@ export function IndexPage(): JSX.Element {
 
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
-              title="Largest transaction"
-              subtitle="Its share of the block's execution gas"
-              anchorId="critical-path"
+              title="Write-independent transactions"
+              subtitle="Share of a block's transactions that write no key an earlier transaction wrote. An upper bound: BALs don't attribute reads"
+              modalDescription="This measures how far a scheduler without a block access list could go; validating a block with one doesn't need write independence. Median across senders leaves out each transaction's writes to its own sender's nonce and balance. Most serial 5% is the 5th percentile: 5% of blocks have a smaller share."
+              anchorId="write-independent"
               modalSize="full"
             >
               {({ inModal }) => (
                 <MultiLineChart
                   series={[
                     {
-                      name: 'Median share',
-                      data: series(r => sharePercent(r?.p50_critical_path_share)),
-                      color: palette[0],
+                      name: 'Median',
+                      data: series(r => sharePercent(r?.p50_independent_transaction_share)),
+                      color: palette[1],
                       showSymbol: sparse,
                     },
                     {
-                      name: 'P95 share',
-                      data: series(r => sharePercent(r?.p95_critical_path_share)),
-                      color: palette[0],
+                      name: 'Median across senders',
+                      data: series(r => sharePercent(r?.p50_cross_sender_independent_transaction_share)),
+                      color: palette[1],
+                      lineStyle: 'dotted',
+                      showSymbol: sparse,
+                    },
+                    {
+                      name: 'Most serial 5%',
+                      data: series(r => sharePercent(r?.p05_independent_transaction_share)),
+                      color: palette[2],
                       lineStyle: 'dashed',
                       showSymbol: sparse,
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}
-                  yAxis={{ name: 'Of execution gas', min: 0, formatter: v => `${v}%` }}
+                  yAxis={{ name: '% of transactions', min: 0, max: 100, formatter: v => `${v}%` }}
                   height={inModal ? 600 : 300}
                   showLegend
                   legendPosition="top"
@@ -170,7 +169,8 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="Access list size"
-              subtitle={`Addresses plus storage keys per block, against a cap of the gas limit ÷ 2,000. The largest block in the range used ${maxCapShare}% of its cap`}
+              subtitle="Addresses plus storage keys per block, as a share of the block's item cap"
+              modalDescription="EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each day's cap is worked back from its largest access list and the share of the cap that list used."
               anchorId="access-list-size"
               modalSize="full"
             >
@@ -179,26 +179,26 @@ export function IndexPage(): JSX.Element {
                   series={[
                     {
                       name: 'Median',
-                      data: series(r => r?.p50_bal_items ?? null),
+                      data: series(r => capPercent(r?.p50_bal_items, itemCap(r))),
                       color: palette[1],
                       showSymbol: sparse,
                     },
                     {
                       name: 'P95',
-                      data: series(r => r?.p95_bal_items ?? null),
+                      data: series(r => capPercent(r?.p95_bal_items, itemCap(r))),
                       color: palette[1],
                       lineStyle: 'dashed',
                       showSymbol: sparse,
                     },
                     {
                       name: 'Largest',
-                      data: series(r => r?.max_bal_items ?? null),
+                      data: series(r => capPercent(r?.max_bal_items, itemCap(r))),
                       color: palette[2],
                       showSymbol: sparse,
                     },
                   ]}
                   xAxis={{ type: 'category', labels }}
-                  yAxis={{ name: 'Items', min: 0 }}
+                  yAxis={{ name: '% of cap', min: 0, formatter: v => `${v}%`, valueDecimals: 1 }}
                   height={inModal ? 600 : 300}
                   showLegend
                   legendPosition="top"
