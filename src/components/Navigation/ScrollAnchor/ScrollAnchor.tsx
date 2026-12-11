@@ -86,7 +86,11 @@ export function ScrollAnchor({
   }, [id, scrollOffset]);
 
   return (
-    <div id={id} className={clsx('group inline-flex items-start gap-2', className)}>
+    <div
+      id={id}
+      className={clsx('group inline-flex items-start gap-2', className)}
+      style={{ scrollMarginTop: scrollOffset }}
+    >
       {/* Clickable wrapper */}
       <div
         onClick={handleClick}
