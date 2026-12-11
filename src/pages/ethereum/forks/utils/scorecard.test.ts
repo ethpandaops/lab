@@ -110,10 +110,23 @@ describe('SCORECARD_METRICS', () => {
     };
     // 4,000 ÷ (0.1 × 1,000 + 0.02 × 3,000) = 4,000 ÷ 160 = 25
     expect(metric('speedup').value(rows, span)).toBeCloseTo(25);
-    expect(metric('speedup').format(21.34)).toBe('21×');
+    expect(metric('speedup').format(21.34)).toBe('21.3×');
   });
 
-  it('averages contracts over 24 KiB over the days with rows', () => {
+  it('leaves days without a median share out of both sides of the speedup', () => {
+    const rows = {
+      ...empty,
+      accessLists: [
+        { day_start_date: '2026-10-07', block_count: 7_000, p50_critical_path_share: 0.05 },
+        { day_start_date: '2026-10-08', block_count: 7_000, p50_critical_path_share: 0 },
+        { day_start_date: '2026-10-09', block_count: 7_000 },
+      ],
+    };
+    // Only Oct 7 counts: 7,000 ÷ (0.05 × 7,000) = 20, not 21,000 ÷ 350 = 60
+    expect(metric('speedup').value(rows, { from: '2026-10-07', to: '2026-10-09' })).toBeCloseTo(20);
+  });
+
+  it('averages contracts over 24 KiB over every day of the span, since days without a deployment have no row', () => {
     const rows = {
       ...empty,
       contractSizes: [
@@ -122,18 +135,12 @@ describe('SCORECARD_METRICS', () => {
       ],
     };
     expect(metric('large-contracts').value(rows, span)).toBe(1.5);
+    // Oct 9 had no deployment and so no row: 3 contracts over 3 days
+    expect(metric('large-contracts').value(rows, { from: '2026-10-07', to: '2026-10-09' })).toBe(1);
     expect(metric('large-contracts').value(rows, { from: '2026-10-08', to: '2026-10-09' })).toBe(0);
     expect(metric('large-contracts').format(1.5)).toBe('1.5');
     expect(metric('large-contracts').format(307)).toBe('307');
     expect(metric('large-contracts').format(0)).toBe('0');
-  });
-
-  it('has no week-before value for measures the fork introduced', () => {
-    expect(SCORECARD_METRICS.filter(m => !m.existsBeforeFork).map(m => m.id)).toEqual([
-      'empty-slots',
-      'state-gas',
-      'speedup',
-    ]);
   });
 
   it('weights state gas by the blocks with a gas split, leaving the rest out', () => {

@@ -12,6 +12,7 @@ import type {
   FctMissedSlotRateDaily,
 } from '@/api/types.gen';
 import { splitBlocks } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
+import { formatShare } from '@/utils';
 import {
   firstForkDay,
   lastCompleteDays,
@@ -152,10 +153,6 @@ export function metricDataStart(
 const percent = (value: number): string => `${(value * 100).toFixed(1)}%`;
 const fixed = (digits: number) => (value: number) => value.toFixed(digits);
 
-/** A share to two decimals, "<0.01%" when it rounds to zero but isn't */
-const finePercent = (value: number): string =>
-  value > 0 && value < 0.0001 ? '<0.01%' : `${(value * 100).toFixed(2)}%`;
-
 const GAS_USED_NOTE = 'Counts the larger of execution and state gas after the fork, without refunds';
 
 export const SCORECARD_METRICS: ScorecardMetric[] = [
@@ -273,12 +270,12 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
         r => r.withheld_count,
         r => r.blocks_won
       ),
-    format: finePercent,
+    format: value => formatShare(value, 2),
   },
   {
     id: 'self-built',
     label: 'Self-built blocks',
-    note: "Before the fork, blocks no MEV-Boost relay delivered; after it, blocks with no external builder's bid",
+    note: "Before the fork, blocks no relay Lab tracks delivered; after it, blocks with no external builder's bid",
     existsBeforeFork: true,
     link: '/ethereum/consensus/builders',
     sources: ['proposals'],
@@ -296,6 +293,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
   {
     id: 'state-gas',
     label: 'State gas of target',
+    note: 'Average state gas per block over the gas target, half the limit; can exceed 100%',
     existsBeforeFork: false,
     link: '/ethereum/execution/gas-dimensions',
     sources: ['gasDimensions'],
@@ -314,10 +312,10 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
       ratio(
         rows.accessLists,
         span,
-        r => r.block_count,
+        r => (r.p50_critical_path_share ? r.block_count : 0),
         r => (r.p50_critical_path_share ?? 0) * (r.block_count ?? 0)
       ),
-    format: value => `${value.toFixed(0)}×`,
+    format: value => `${value.toFixed(1)}×`,
   },
   {
     id: 'large-contracts',
@@ -325,9 +323,10 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
     note: 'EIP-7954 raised the limit from 24 KiB to 64 KiB',
     existsBeforeFork: true,
     sources: ['contractSizes'],
+    // The table has a row only for a day with a deployment, so the average is over every day of the span
     value: (rows, span) => {
       const days = within(rows.contractSizes, span);
-      return days.length ? sum(days, r => r.above_24kib_count) / days.length : null;
+      return days.length ? sum(days, r => r.above_24kib_count) / spanDays(span).length : null;
     },
     format: value => (value === 0 ? '0' : value.toFixed(value < 10 ? 1 : 0)),
   },

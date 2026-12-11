@@ -52,8 +52,9 @@ export function GlamsterdamScorecard({
     if (value !== null) return metric.format(value);
     const start = metricDataStart(metric, rows, spans[column], days);
     return (
-      <span className="whitespace-normal text-muted" title={start ? `Data starts ${formatDayLabel(start)}` : undefined}>
+      <span className="flex flex-col whitespace-normal text-muted">
         No data yet
+        {start && <span className="text-xs">From {formatDayLabel(start)}</span>}
       </span>
     );
   };

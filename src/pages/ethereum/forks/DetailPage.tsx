@@ -1,5 +1,5 @@
 import { useParams, useNavigate, Link } from '@tanstack/react-router';
-import { useMemo, useEffect, Fragment, type ReactNode } from 'react';
+import { useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -393,15 +393,12 @@ const GLAMSTERDAM_PAGES = [
 /** One line under Glamsterdam's countdown linking to the pages that follow it after the fork */
 function GlamsterdamPagesLine(): React.JSX.Element {
   return (
-    <div className="mt-2 px-4 text-center text-sm text-muted">
-      After the fork, see{' '}
-      {GLAMSTERDAM_PAGES.map((page, index) => (
-        <Fragment key={page.to}>
-          {index > 0 && ' · '}
-          <Link to={page.to} className="text-primary hover:underline">
-            {page.label}
-          </Link>
-        </Fragment>
+    <div className="mt-2 flex flex-wrap justify-center gap-x-4 px-4 text-sm text-muted">
+      <span>After the fork, see</span>
+      {GLAMSTERDAM_PAGES.map(page => (
+        <Link key={page.to} to={page.to} className="text-primary hover:underline">
+          {page.label}
+        </Link>
       ))}
     </div>
   );
