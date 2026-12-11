@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
-import { adoptionByDay, countVersionsByDay } from './client-versions';
+import { adoptionByDay, countVersionsByDay, formatShareRange } from './client-versions';
 import {
   censusVersionCounts,
   censusVersions,
@@ -63,9 +63,28 @@ describe('censusVersionCounts', () => {
     const counts = censusVersionCounts(rows, row => row.peer_count);
     expect(counts.filter(row => row.stated === 'v1.16.7').map(row => row.count)).toEqual([900]);
     const [day] = adoptionByDay(countVersionsByDay(counts), 'v1.16.7');
-    // 40 of the 100 resolved peers, not 940 of 1000
-    expect(day?.exact).toBeCloseTo(40);
-    expect(day?.atLeast).toBeCloseTo(100);
+    expect(day?.exact).toBeCloseTo((40 / 600) * 100);
+    expect(day?.exactMax).toBeCloseTo(90);
+    expect(day?.atLeast).toBeCloseTo((100 / 600) * 100);
+    expect(day?.atLeastMax).toBeCloseTo(100);
+  });
+
+  it('should leave shares without a range when every peer advertises a version', () => {
+    const rows = [
+      { day_start_date: '2026-11-02', version: 'v1.16.7', release_status: 'commit_match', peer_count: 30 },
+      { day_start_date: '2026-11-02', version: 'v1.17.10', release_status: 'commit_match', peer_count: 10 },
+    ];
+    const [day] = adoptionByDay(countVersionsByDay(censusVersionCounts(rows, row => row.peer_count)), 'v1.17.10');
+    expect(day).toEqual({ day: '2026-11-02', exact: 25, atLeast: 25 });
+  });
+});
+
+describe('formatShareRange', () => {
+  it('should show a range only when its ends differ at one decimal', () => {
+    expect(formatShareRange((100 / 600) * 100, 100)).toBe('16.7–100.0%');
+    expect(formatShareRange(12.34, 12.3449)).toBe('12.3%');
+    expect(formatShareRange(0)).toBe('0.0%');
+    expect(formatShareRange(null, 50)).toBe('-');
   });
 });
 

@@ -676,6 +676,10 @@ export function VersionPeers({ client, layer, version, children }: VersionPeersP
     layer === 'consensus' ? { client_eq: client } : null
   );
   const rows = own.latest.filter(row => row.version === version && RESOLVED_STATUSES.has(row.release_status ?? ''));
+  const hidden = sum(
+    own.latest.filter(row => !row.version),
+    row => row.peer_count
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -688,17 +692,27 @@ export function VersionPeers({ client, layer, version, children }: VersionPeersP
           >
             {own.isLoading ? (
               <LoadingContainer className="h-40 rounded-sm" />
-            ) : rows.length === 0 ? (
-              <p className="text-sm text-muted">No P2P peer {PEER_SOURCE.consensus} runs this version.</p>
             ) : (
               <div className="flex flex-col gap-4">
-                <dl>
-                  <dt className="text-xs/5 text-muted">P2P peers</dt>
-                  <dd className="text-sm/6 font-semibold text-foreground tabular-nums">
-                    {sum(rows, row => row.peer_count).toLocaleString()}
-                  </dd>
-                </dl>
-                <CustodyBuckets client={client} rows={rows} />
+                {rows.length === 0 ? (
+                  <p className="text-sm text-muted">No P2P peer {PEER_SOURCE.consensus} advertises this version.</p>
+                ) : (
+                  <>
+                    <dl>
+                      <dt className="text-xs/5 text-muted">P2P peers</dt>
+                      <dd className="text-sm/6 font-semibold text-foreground tabular-nums">
+                        {sum(rows, row => row.peer_count).toLocaleString()}
+                      </dd>
+                    </dl>
+                    <CustodyBuckets client={client} rows={rows} />
+                  </>
+                )}
+                {hidden > 0 && (
+                  <p className="text-sm/6 text-muted">
+                    {hidden.toLocaleString()} {formatClientName(client)}{' '}
+                    {hidden === 1 ? 'P2P peer advertises' : 'P2P peers advertise'} no version and could run this one.
+                  </p>
+                )}
               </div>
             )}
           </Card>
