@@ -15,7 +15,7 @@ export const Route = createFileRoute('/ethereum/consensus/builders')({
       {
         name: 'description',
         content:
-          "Ethereum block builders since enshrined proposer-builder separation: blocks won by builder, bids paid to proposers, withheld payloads, the builder registry and each builder's ledger.",
+          "Ethereum block builders since enshrined proposer-builder separation: blocks won by operator, bids paid to proposers, builder deposits and balance, the builder registry and each operator's ledger with its Empty slots.",
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/consensus/builders` },
       { property: 'og:type', content: 'website' },
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/ethereum/consensus/builders')({
       {
         property: 'og:description',
         content:
-          "Ethereum block builders since enshrined proposer-builder separation: blocks won by builder, bids paid to proposers, withheld payloads, the builder registry and each builder's ledger.",
+          "Ethereum block builders since enshrined proposer-builder separation: blocks won by operator, bids paid to proposers, builder deposits and balance, the builder registry and each operator's ledger with its Empty slots.",
       },
       {
         property: 'og:image',
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/ethereum/consensus/builders')({
       {
         name: 'twitter:description',
         content:
-          "Ethereum block builders since enshrined proposer-builder separation: blocks won by builder, bids paid to proposers, withheld payloads, the builder registry and each builder's ledger.",
+          "Ethereum block builders since enshrined proposer-builder separation: blocks won by operator, bids paid to proposers, builder deposits and balance, the builder registry and each operator's ledger with its Empty slots.",
       },
       {
         name: 'twitter:image',

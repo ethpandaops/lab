@@ -19,7 +19,7 @@ import { BuilderLedgerTable } from './components/BuilderLedgerTable';
 import { BuildersSkeleton } from './components/BuildersSkeleton';
 import { BUILDERS_TABLES } from './constants';
 import { useBuilderDays } from './hooks/useBuilderDays';
-import { builderLedger, dailyShares, effectiveBuilders, operatorsOf, weiToEth } from './utils/builders';
+import { builderLedger, dailyShares, effectiveBuilders, operatorSlots, operatorsOf, weiToEth } from './utils/builders';
 
 const GWEI_PER_ETH = 1e9;
 
@@ -52,8 +52,13 @@ export function IndexPage(): JSX.Element {
     return rows.length ? Number(rows.reduce((a, r) => a + f(r), 0).toFixed(3)) : null;
   };
   const registryByDay = new Map(registry.map(r => [r.day_start_date ?? '', r]));
-  const layerColor = (key: string | null, rank: number | null): string =>
-    key === null ? themeColors.muted : rank === null ? DATA_COLORS.slate : (palette[rank % palette.length] as string);
+  const slots = operatorSlots(builders);
+  const layerColor = (key: string | null, rank: number | null): string => {
+    if (key === null) return themeColors.muted;
+    if (rank === null) return DATA_COLORS.slate;
+    const slot = slots.get(key) ?? slots.size + rank;
+    return palette[slot % palette.length] as string;
+  };
   const gweiToEth = (gwei: number | undefined): number | null =>
     gwei === undefined ? null : Number((gwei / GWEI_PER_ETH).toFixed(3));
 
@@ -170,7 +175,7 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="Builder deposits and balance"
-              subtitle="Builders pay bids from their balance, so they top it up about as fast as they pay out"
+              subtitle="ETH builders deposited and paid in bids each day, and the balance they pay bids from"
               modalDescription="Deposits are the ETH builders added to the registry each day, bids paid the ETH the chain moved from builders to proposers, and the balance what active builders held at each day's last epoch."
               anchorId="deposits"
               modalSize="full"

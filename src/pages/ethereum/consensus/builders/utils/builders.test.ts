@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DimBuilder, FctBuilderPerformanceDaily } from '@/api/types.gen';
-import { builderLedger, dailyShares, effectiveBuilders, operatorsOf, weiToEth } from './builders';
+import { builderLedger, dailyShares, effectiveBuilders, operatorSlots, operatorsOf, weiToEth } from './builders';
 
 const GWEI = 1_000_000_000n;
 const eth = (value: number): string => (BigInt(Math.round(value * 1e9)) * GWEI).toString();
@@ -171,8 +171,8 @@ describe('builderLedger', () => {
   });
 
   it('keeps paid, unpaid and in-payload payments apart', () => {
-    expect(ledger[0]).toMatchObject({ unpaid: 1, withheld: 1, paidEth: 0.6 });
-    expect(ledger[2]?.promisedEth).toBe(0.25);
+    expect(ledger[0]).toMatchObject({ unpaid: 1, emptySlots: 1, paidEth: 0.6 });
+    expect(ledger[2]?.trustedPaymentEth).toBe(0.25);
   });
 
   it('has a row per index without dim_builder', () => {
@@ -216,6 +216,22 @@ describe('dailyShares', () => {
   it('calls the rest other builders without dim_builder', () => {
     const shares = dailyShares(rows, ['2026-12-07'], byIndex, 1);
     expect(shares.find(s => s.key === 'other')?.name).toBe('Other builders');
+  });
+});
+
+describe('operatorSlots', () => {
+  it('gives each execution address one slot, in the order of its lowest builder index', () => {
+    // Listed out of order: MIGALABS at 12, NFLAIG at 7 and 0 (one address in two cases), UNLABELLED at 1
+    const slots = operatorSlots([
+      builder({ builder_index: 12, execution_address: MIGALABS }),
+      ...builders.slice(0, 2).reverse(),
+      builder({ builder_index: 1, execution_address: UNLABELLED }),
+    ]);
+    expect([...slots]).toEqual([
+      [NFLAIG, 0],
+      [UNLABELLED, 1],
+      [MIGALABS, 2],
+    ]);
   });
 });
 
