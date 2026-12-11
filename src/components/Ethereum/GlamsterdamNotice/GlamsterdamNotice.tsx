@@ -47,7 +47,7 @@ function Elsewhere({ countdown }: { countdown: boolean }): JSX.Element | null {
   return (
     <span className="mt-1 flex flex-wrap gap-x-4">
       {live && (
-        <Link to={pathname} search={{ network: live.name }} className={linkClass}>
+        <Link to={pathname} search={prev => ({ ...prev, network: live.name })} className={linkClass}>
           See it on {live.display_name}
         </Link>
       )}

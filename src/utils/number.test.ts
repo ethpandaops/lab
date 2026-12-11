@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { formatSmartDecimal, formatSlot, formatEpoch } from './number';
+import { formatSmartDecimal, formatSlot, formatEpoch, formatShare } from './number';
 
 describe('formatSmartDecimal', () => {
   it('should format whole numbers without decimals', () => {
@@ -75,5 +75,18 @@ describe('formatEpoch', () => {
   it('should handle small epoch numbers', () => {
     expect(formatEpoch(1)).toBe('1');
     expect(formatEpoch(42)).toBe('42');
+  });
+});
+
+describe('formatShare', () => {
+  it('rounds to the given decimals and marks a non-zero share that would round to zero', () => {
+    expect(formatShare(0.38234)).toBe('38.2%');
+    expect(formatShare(0.0004)).toBe('<0.1%');
+    expect(formatShare(0.0006)).toBe('0.1%');
+    expect(formatShare(0.0002, 2)).toBe('0.02%');
+    expect(formatShare(0.00001, 2)).toBe('<0.01%');
+    expect(formatShare(0.004, 0)).toBe('<1%');
+    expect(formatShare(0.666, 0)).toBe('67%');
+    expect(formatShare(0)).toBe('0.0%');
   });
 });

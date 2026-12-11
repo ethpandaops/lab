@@ -71,3 +71,20 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
+
+/**
+ * A fraction as a percent to `digits` decimals, with "<" the smallest step for a share that isn't zero but rounds to
+ * it, so a rare event never reads as none.
+ *
+ * @example
+ * formatShare(0.38234)      // "38.2%"
+ * formatShare(0.0002, 1)    // "<0.1%"
+ * formatShare(0.0002, 2)    // "0.02%"
+ * formatShare(0.004, 0)     // "<1%"
+ * formatShare(0)            // "0.0%"
+ */
+export function formatShare(fraction: number, digits: number = 1): string {
+  const percent = fraction * 100;
+  const step = 10 ** -digits;
+  return percent > 0 && percent < step / 2 ? `<${step.toFixed(digits)}%` : `${percent.toFixed(digits)}%`;
+}

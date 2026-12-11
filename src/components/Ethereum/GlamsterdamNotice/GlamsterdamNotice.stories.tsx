@@ -37,6 +37,8 @@ export const Scheduled: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Glamsterdam forks Hoodi on Dec 15, 2026, 7:12 PM UTC')).toBeInTheDocument();
     await expect(canvas.getByText(/Charts start Dec 16 '26/)).toBeInTheDocument();
+    await expect(canvas.getByRole('link', { name: 'Fork countdown' })).toBeInTheDocument();
+    await expect(await canvas.findByRole('link', { name: /^See it on / })).toBeInTheDocument();
   },
 };
 
@@ -44,7 +46,10 @@ export const Scheduled: Story = {
 export const Unscheduled: Story = {
   args: { status: 'unscheduled', networkName: 'Mainnet', activation: null },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Glamsterdam isn't scheduled on Mainnet yet")).toBeInTheDocument();
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Glamsterdam isn't scheduled on Mainnet yet")).toBeInTheDocument();
+    await expect(await canvas.findByRole('link', { name: /^See it on / })).toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: 'Fork countdown' })).not.toBeInTheDocument();
   },
 };
 
