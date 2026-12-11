@@ -19,7 +19,7 @@ import { fetchAllPages } from '@/utils/api-pagination';
 import { completeUtcDays, currentUtcDate } from '@/utils/time';
 
 export interface BunkerModeData {
-  /** Every complete day of the range with holders recorded, oldest first */
+  /** Every day of the range with holders recorded, oldest first. The range ends on the latest day recorded */
   days: ExposureDay[];
   /** The same days' new never-signed holders and never-signed holders that signed, at `minEthTier`'s band or above */
   flows: FlowDay[];
@@ -27,39 +27,55 @@ export interface BunkerModeData {
   error: Error | null;
 }
 
-const dayFilter = (range: BunkerRange): Record<string, string> => {
+const DAY_MS = 86_400_000;
+
+const dayFilter = (range: BunkerRange, latestDay: string): Record<string, string> => {
   const days = BUNKER_RANGE_DAYS[range];
   return days === null
     ? { day_start_date_ne: currentUtcDate() }
-    : { day_start_date_in_values: completeUtcDays(days).join(',') };
+    : { day_start_date_in_values: completeUtcDays(days, Date.parse(`${latestDay}T00:00:00Z`) + DAY_MS).join(',') };
 };
 
 /**
  * Holders at the cutoff or above by key exposure and balance band, and the addresses at `minEthTier`'s ETH band or above
- * that became or stopped being never-signed holders, on each day of the range. Keeps the previous range on screen while
- * the next loads.
+ * that became or stopped being never-signed holders, on each day of the range. The range ends on the latest day
+ * recorded, so it has data while the tables trail the chain. Keeps the previous range on screen while the next loads.
  */
 export function useBunkerModeData(range: BunkerRange, minEthTier: number): BunkerModeData {
   const { currentNetwork } = useNetwork();
   const network = currentNetwork?.name;
 
+  const latest = useQuery({
+    queryKey: ['bunker-mode', 'latest-day', network],
+    queryFn: async ({ signal }) => {
+      const { data } = await fctAddressEthBalanceByKeyExposureDailyServiceList({
+        query: { day_start_date_ne: currentUtcDate(), order_by: 'day_start_date desc', page_size: 1 },
+        signal,
+        throwOnError: true,
+      });
+      return data.fct_address_eth_balance_by_key_exposure_daily?.[0]?.day_start_date ?? null;
+    },
+    enabled: !!network,
+  });
+  const latestDay = latest.data ?? null;
+
   const holders = useQuery({
-    queryKey: ['bunker-mode', 'holders', network, range],
+    queryKey: ['bunker-mode', 'holders', network, range, latestDay],
     queryFn: ({ signal }) =>
       fetchAllPages<FctAddressEthBalanceByKeyExposureDaily>(
         fctAddressEthBalanceByKeyExposureDailyServiceList,
-        { query: { ...dayFilter(range), page_size: 10_000 } },
+        { query: { ...dayFilter(range, latestDay ?? ''), page_size: 10_000 } },
         'fct_address_eth_balance_by_key_exposure_daily',
         signal
       ),
-    enabled: !!network,
+    enabled: !!network && !!latestDay,
     placeholderData: keepPreviousData,
   });
 
   const transitions = useQuery({
-    queryKey: ['bunker-mode', 'transitions', network, range],
+    queryKey: ['bunker-mode', 'transitions', network, range, latestDay],
     queryFn: async ({ signal }) => {
-      const filter = dayFilter(range);
+      const filter = dayFilter(range, latestDay ?? '');
       const [arrived, signed] = await Promise.all([
         fetchAllPages<FctAddressKeyExposureTransitionDaily>(
           fctAddressKeyExposureTransitionDailyServiceList,
@@ -90,7 +106,7 @@ export function useBunkerModeData(range: BunkerRange, minEthTier: number): Bunke
       ]);
       return [...arrived, ...signed];
     },
-    enabled: !!network,
+    enabled: !!network && !!latestDay,
     placeholderData: keepPreviousData,
   });
 
@@ -108,7 +124,7 @@ export function useBunkerModeData(range: BunkerRange, minEthTier: number): Bunke
   return {
     days,
     flows,
-    isLoading: !network || holders.isLoading || transitions.isLoading,
-    error: (holders.error ?? transitions.error) as Error | null,
+    isLoading: !network || latest.isLoading || holders.isLoading || transitions.isLoading,
+    error: (latest.error ?? holders.error ?? transitions.error) as Error | null,
   };
 }

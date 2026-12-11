@@ -24,8 +24,6 @@ import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 
 import type { LargestAddressesTableProps } from './LargestAddressesTable.types';
 
-type Filter = KeyExposure | 'all';
-
 const EXPOSURE_BADGE: Record<KeyExposure, BadgeColor> = {
   never_signed: 'green',
   signed: 'orange',
@@ -47,10 +45,16 @@ const total = (holders: ByExposure): number => KEY_EXPOSURES.reduce((sum, e) => 
  * The largest balances on the range's last day, of every key exposure or one, with what each held on the range's
  * first day. Lists 100 at first and 100 more on request.
  */
-export function LargestAddressesTable({ day, fromDay, holders, price }: LargestAddressesTableProps): JSX.Element {
+export function LargestAddressesTable({
+  day,
+  fromDay,
+  holders,
+  price,
+  filter,
+  onFilterChange,
+}: LargestAddressesTableProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const explorer = currentNetwork?.service_urls?.explorer;
-  const [filter, setFilter] = useState<Filter>('all');
   const [limit, setLimit] = useState(LARGEST_PAGE);
   const { rows, isLoading, isFetching, error } = useLargestAddresses(day, fromDay, filter, limit);
   const available = filter === 'all' ? total(holders) : holders[filter].count;
@@ -70,7 +74,7 @@ export function LargestAddressesTable({ day, fromDay, holders, price }: LargestA
           })}
           value={filter}
           onChange={value => {
-            setFilter(value);
+            onFilterChange(value);
             setLimit(LARGEST_PAGE);
           }}
           ariaLabel="Key exposure"

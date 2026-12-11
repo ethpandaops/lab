@@ -19,6 +19,7 @@ import {
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { getDataVizColors } from '@/utils';
+import { completeUtcDays } from '@/utils/time';
 
 import { BunkerModeSkeleton } from './components/BunkerModeSkeleton';
 import { LargestAddressesTable } from './components/LargestAddressesTable';
@@ -30,6 +31,7 @@ import {
   DEFAULT_BUNKER_RANGE,
   DEFAULT_HOLDERS,
   HOLDER_OPTIONS,
+  LARGEST_ANCHOR,
   PQAI_2_URL,
   REACTION_DAYS,
   WAR_MODE_POST_URL,
@@ -116,10 +118,12 @@ export function IndexPage(): JSX.Element {
   const verdict = useMemo(() => bunkerVerdict(days, filter), [days, filter]);
   const reacted = useMemo(() => reactions(flows, BUNKER_EVENTS, REACTION_DAYS), [flows]);
 
-  const setSearch = (patch: Partial<typeof search>): void => {
+  const setSearch = (patch: Partial<typeof search>, hash?: string): void => {
     navigate({
       to: '/ethereum/post-quantum/bunker-mode',
       search: { ...search, ...patch },
+      hash,
+      hashScrollIntoView: false,
       replace: true,
       resetScroll: false,
     });
@@ -287,6 +291,11 @@ export function IndexPage(): JSX.Element {
       </div>
 
       {error && <Alert variant="error" title="Could not load address balances" description={error.message} />}
+      {!error && !isLoading && last && last.day < (completeUtcDays(1)[0] ?? last.day) && (
+        <div className="mb-6">
+          <Alert variant="warning" title={`Balances are recorded up to ${formatDayLabel(last.day)}`} />
+        </div>
+      )}
       {!error && isLoading && <BunkerModeSkeleton />}
       {!error && !isLoading && (!first || !last) && (
         <Alert
@@ -403,12 +412,14 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <InspectSection title="Largest addresses" meta={formatDayLabel(last.day)}>
+          <InspectSection title="Largest addresses" anchorId={LARGEST_ANCHOR} meta={formatDayLabel(last.day)}>
             <LargestAddressesTable
               day={last.day}
               fromDay={first.day}
               holders={holdersOf(last, () => true)}
               price={last.price}
+              filter={search.largest ?? 'all'}
+              onFilterChange={value => setSearch({ largest: value === 'all' ? undefined : value }, LARGEST_ANCHOR)}
             />
           </InspectSection>
         </div>
