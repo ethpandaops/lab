@@ -15,7 +15,7 @@ export const Route = createFileRoute('/ethereum/execution/parallelism')({
       {
         name: 'description',
         content:
-          "How parallel Ethereum blocks are since Glamsterdam's block access lists: transactions free of write conflicts, the largest transaction's share of gas, access list size against its cap and the most serial blocks.",
+          "How far Ethereum blocks could run in parallel since Glamsterdam's block access lists: the speedup ceiling set by each block's largest transaction, write-independent transactions, access list size against its cap and the most serial blocks.",
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/execution/parallelism` },
       { property: 'og:type', content: 'website' },
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/ethereum/execution/parallelism')({
       {
         property: 'og:description',
         content:
-          "How parallel Ethereum blocks are since Glamsterdam's block access lists: transactions free of write conflicts, the largest transaction's share of gas, access list size against its cap and the most serial blocks.",
+          "How far Ethereum blocks could run in parallel since Glamsterdam's block access lists: the speedup ceiling set by each block's largest transaction, write-independent transactions, access list size against its cap and the most serial blocks.",
       },
       {
         property: 'og:image',
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/ethereum/execution/parallelism')({
       {
         name: 'twitter:description',
         content:
-          "How parallel Ethereum blocks are since Glamsterdam's block access lists: transactions free of write conflicts, the largest transaction's share of gas, access list size against its cap and the most serial blocks.",
+          "How far Ethereum blocks could run in parallel since Glamsterdam's block access lists: the speedup ceiling set by each block's largest transaction, write-independent transactions, access list size against its cap and the most serial blocks.",
       },
       {
         name: 'twitter:image',

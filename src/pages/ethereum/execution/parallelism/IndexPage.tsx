@@ -91,8 +91,8 @@ export function IndexPage(): JSX.Element {
         <div className="flex flex-col gap-4">
           <PopoutCard
             title="Speedup ceiling"
-            subtitle="How many times faster a block could run on unlimited cores: one ÷ its largest transaction's share of execution gas"
-            modalDescription="Block access lists carry each transaction's post-transaction values, so clients can run dependent transactions in parallel too. The largest transaction still has to run start to finish, which caps the speedup however many cores a client has (EIP-7928). Most serial 5% is the 5th percentile: 5% of blocks have a lower ceiling."
+            subtitle="At most how many times faster a block could run on unlimited cores: one ÷ its largest transaction's share of its execution gas"
+            modalDescription="Block access lists (EIP-7928) carry each transaction's post-transaction values, so clients can run dependent transactions in parallel too. The largest transaction still has to run start to finish, which caps the speedup however many cores a client has. The ceiling is against each block's own execution gas, so light blocks read low. EIP-7825 caps a transaction at 2^24 execution gas, so a block with 200M of execution gas could always reach about 12×. Most serial 5% is the 5th percentile: 5% of blocks have a lower ceiling."
             anchorId="speedup-ceiling"
             modalSize="full"
           >
@@ -114,7 +114,7 @@ export function IndexPage(): JSX.Element {
                   },
                 ]}
                 xAxis={{ type: 'category', labels }}
-                yAxis={{ name: '×', min: 0, formatter: v => `${v}×`, valueDecimals: 1 }}
+                yAxis={{ name: 'Speedup', min: 0, formatter: v => `${v}×`, valueDecimals: 1 }}
                 height={inModal ? 600 : 340}
                 showLegend
                 legendPosition="top"
@@ -127,8 +127,8 @@ export function IndexPage(): JSX.Element {
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard
               title="Write-independent transactions"
-              subtitle="Share of a block's transactions that write no key an earlier transaction wrote. An upper bound: BALs don't attribute reads"
-              modalDescription="This measures how far a scheduler without a block access list could go; validating a block with one doesn't need write independence. Median across senders leaves out each transaction's writes to its own sender's nonce and balance. Most serial 5% is the 5th percentile: 5% of blocks have a smaller share."
+              subtitle="Share of a block's transactions that write no key an earlier transaction wrote, an upper bound since block access lists don't attribute reads"
+              modalDescription="This measures how far a scheduler without a block access list could go; validating a block with one doesn't need write independence. Writes to the block's fee recipient are left out, since every transaction credits it. Median across senders also leaves out each transaction's writes to its own sender's nonce and balance. Most serial 5% is the 5th percentile: 5% of blocks have a smaller share."
               anchorId="write-independent"
               modalSize="full"
             >
@@ -170,7 +170,7 @@ export function IndexPage(): JSX.Element {
             <PopoutCard
               title="Access list size"
               subtitle="Addresses plus storage keys per block, as a share of the block's item cap"
-              modalDescription="EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each day's cap is worked back from its largest access list and the share of the cap that list used."
+              modalDescription="EIP-7928 caps a block access list at the gas limit ÷ 2,000 items (ITEM_COST). Each day's cap is worked back from its largest access list and the share of the cap that list used. Largest 5% is the 95th percentile: 5% of blocks have a larger list."
               anchorId="access-list-size"
               modalSize="full"
             >
@@ -184,7 +184,7 @@ export function IndexPage(): JSX.Element {
                       showSymbol: sparse,
                     },
                     {
-                      name: 'P95',
+                      name: 'Largest 5%',
                       data: series(r => capPercent(r?.p95_bal_items, itemCap(r))),
                       color: palette[1],
                       lineStyle: 'dashed',

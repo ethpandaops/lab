@@ -40,7 +40,7 @@ const columns: DataTableColumn<IntBlockAccessListParallelism>[] = [
   },
   {
     id: 'hottest',
-    header: 'Txs writing the hottest key',
+    header: 'Transactions writing the hottest key',
     accessorKey: 'hottest_key_writer_count',
     sortDescFirst: true,
     meta: numeric,
