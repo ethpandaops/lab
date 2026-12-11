@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
-import { builderName, type BuilderLedgerRow } from '@/pages/ethereum/consensus/builders/utils/builders';
+import { operatorName, type BuilderLedgerRow } from '@/pages/ethereum/consensus/builders/utils/builders';
 
 const DASH = <span className="text-muted">-</span>;
 
@@ -14,14 +14,33 @@ const count = (value: number, danger = false): JSX.Element | string =>
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 
-const columns: DataTableColumn<BuilderLedgerRow>[] = [
+const byName = (a: BuilderLedgerRow, b: BuilderLedgerRow): number => {
+  if ((a.operator === null) !== (b.operator === null)) return a.operator ? -1 : 1;
+  return operatorName(a.operator).localeCompare(operatorName(b.operator), 'en', { numeric: true });
+};
+
+const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
   {
     id: 'builder',
-    header: 'Builder',
-    accessorFn: row => builderName(row.builderIndex),
-    sortingFn: (a, b) => (a.original.builderIndex ?? Infinity) - (b.original.builderIndex ?? Infinity),
+    header: byOperator ? 'Operator' : 'Builder',
+    accessorFn: row => operatorName(row.operator),
+    sortingFn: (a, b) => byName(a.original, b.original),
+    cell: ({ row }) => (
+      <span title={row.original.operator?.address ?? undefined}>{operatorName(row.original.operator)}</span>
+    ),
     meta: { cellClassName: 'text-foreground whitespace-nowrap' },
   },
+  ...(byOperator
+    ? [
+        {
+          id: 'indexes',
+          header: 'Builder indexes',
+          accessorFn: (row: BuilderLedgerRow) => row.builderIndexes.join(', '),
+          sortingFn: (a, b) => (a.original.builderIndexes[0] ?? Infinity) - (b.original.builderIndexes[0] ?? Infinity),
+          meta: numeric,
+        } satisfies DataTableColumn<BuilderLedgerRow>,
+      ]
+    : []),
   {
     id: 'blocks',
     header: 'Blocks',
@@ -90,19 +109,26 @@ const columns: DataTableColumn<BuilderLedgerRow>[] = [
 ];
 
 /**
- * Each builder's record over the range: blocks won, payloads withheld, bids the chain paid or left unpaid, payments
- * promised inside the payload and how many slots payment took. Self-builds sit last.
+ * Each operator's record over the range: blocks won, payloads withheld, bids the chain paid or left unpaid, payments
+ * promised inside the payload and how many slots payment took. Self-builds sit last. With `byOperator`, a row is an
+ * operator with the builder indexes it ran; without it, each row is one builder index.
  */
-export function BuilderLedgerTable({ rows }: { rows: BuilderLedgerRow[] }): JSX.Element {
+export function BuilderLedgerTable({
+  rows,
+  byOperator,
+}: {
+  rows: BuilderLedgerRow[];
+  byOperator: boolean;
+}): JSX.Element {
   return (
     <Card title="Builder ledger" allowContentOverflow>
       <DataTable
         data={rows}
-        columns={columns}
+        columns={columns(byOperator)}
         pageSize={25}
         hideGlobalFilter
         hideColumnVisibility
-        getRowId={row => builderName(row.builderIndex)}
+        getRowId={row => row.operator?.key ?? 'self-built'}
         emptyMessage="No blocks with a winning bid in this range"
       />
     </Card>
