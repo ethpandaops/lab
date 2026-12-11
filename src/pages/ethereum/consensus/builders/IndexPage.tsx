@@ -19,7 +19,7 @@ import { BuilderLedgerTable } from './components/BuilderLedgerTable';
 import { BuildersSkeleton } from './components/BuildersSkeleton';
 import { BUILDERS_TABLES } from './constants';
 import { useBuilderDays } from './hooks/useBuilderDays';
-import { builderLedger, dailyShares, effectiveBuilders, weiToEth } from './utils/builders';
+import { builderLedger, dailyShares, effectiveBuilders, operatorsOf, weiToEth } from './utils/builders';
 
 const GWEI_PER_ETH = 1e9;
 
@@ -37,21 +37,23 @@ export function IndexPage(): JSX.Element {
   const { network, activation, status, nowMs } = useGlamsterdam(BUILDERS_TABLES);
 
   const span = activation && status === 'ready' ? glamsterdamSpan(window, activation, nowMs) : null;
-  const { performance, registry, isLoading, error } = useBuilderDays(span);
+  const { performance, registry, builders, isLoading, error } = useBuilderDays(span);
+  const operatorOf = operatorsOf(builders, network?.genesis_time ?? 0);
+  const byOperator = builders.length > 0;
 
   const dayList = span ? spanDays(span) : [];
   const labels = dayList.map(formatDayLabel);
-  const shares = dailyShares(performance, dayList);
-  const ledger = builderLedger(performance);
-  const effective = effectiveBuilders(performance, dayList);
+  const shares = dailyShares(performance, dayList, operatorOf);
+  const ledger = builderLedger(performance, operatorOf);
+  const effective = effectiveBuilders(performance, dayList, operatorOf);
   const byDay = (field: (d: string) => number | null): (number | null)[] => dayList.map(field);
   const sumDay = (day: string, f: (r: (typeof performance)[number]) => number, digits = 3): number | null => {
     const rows = performance.filter(r => r.day_start_date === day);
     return rows.length ? Number(rows.reduce((a, r) => a + f(r), 0).toFixed(digits)) : null;
   };
   const registryByDay = new Map(registry.map(r => [r.day_start_date ?? '', r]));
-  const layerColor = (key: number | null | 'other'): string =>
-    key === null ? themeColors.muted : key === 'other' ? DATA_COLORS.slate : (palette[key % palette.length] as string);
+  const layerColor = (key: string | null, rank: number): string =>
+    key === null ? themeColors.muted : key === 'other' ? DATA_COLORS.slate : (palette[rank % palette.length] as string);
 
   return (
     <Container>
@@ -100,10 +102,10 @@ export function IndexPage(): JSX.Element {
           >
             {({ inModal }) => (
               <MultiLineChart
-                series={shares.map(layer => ({
+                series={shares.map((layer, rank) => ({
                   name: layer.name,
                   data: layer.values,
-                  color: layerColor(layer.builderIndex),
+                  color: layerColor(layer.key, rank),
                   seriesType: 'bar',
                   stack: 'share',
                 }))}
@@ -171,7 +173,11 @@ export function IndexPage(): JSX.Element {
 
             <PopoutCard
               title="Builder registry"
-              subtitle="Builders at each day's last epoch, those that won a block, and the effective number by block share (1 ÷ HHI)"
+              subtitle={
+                byOperator
+                  ? "Builders at each day's last epoch, those that won a block, and the effective number of operators by block share (1 ÷ HHI). Builders sharing an execution address count as one operator"
+                  : "Builders at each day's last epoch, those that won a block, and the effective number by block share (1 ÷ HHI)"
+              }
               anchorId="registry"
               modalSize="full"
             >
@@ -191,7 +197,7 @@ export function IndexPage(): JSX.Element {
                       showSymbol: false,
                     },
                     {
-                      name: 'Effective builders',
+                      name: byOperator ? 'Effective operators' : 'Effective builders',
                       data: effective,
                       color: palette[2],
                       lineStyle: 'dashed',
@@ -221,7 +227,7 @@ export function IndexPage(): JSX.Element {
             </PopoutCard>
           </div>
 
-          <BuilderLedgerTable rows={ledger} />
+          <BuilderLedgerTable rows={ledger} byOperator={byOperator} />
         </div>
       )}
     </Container>

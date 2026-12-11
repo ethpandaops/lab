@@ -50,7 +50,10 @@ describe('useBuilderDays', () => {
       http.get('*/fct_builder_registry_daily', ({ request }) => {
         registryDays = new URL(request.url).searchParams.get('day_start_date_in_values');
         return HttpResponse.json({ fct_builder_registry_daily: [{ day_start_date: '2026-09-20' }] });
-      })
+      }),
+      http.get('*/dim_builder', () =>
+        HttpResponse.json({ dim_builder: [{ builder_index: 12, operator: 'rbuilder.migalabs.eth' }] })
+      )
     );
 
     const { result } = renderHook(() => useBuilderDays(span), { wrapper });
@@ -60,6 +63,24 @@ describe('useBuilderDays', () => {
     expect(result.current.performance.map(r => r.builder_index)).toEqual([1, 2]);
     expect(registryDays).toBe('2026-09-20,2026-09-21,2026-09-22');
     expect(result.current.registry).toHaveLength(1);
+    expect(result.current.builders.map(b => b.operator)).toEqual(['rbuilder.migalabs.eth']);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('names builders by index without an error when the API does not serve dim_builder', async () => {
+    server.use(
+      http.get('*/fct_builder_performance_daily', () =>
+        HttpResponse.json({ fct_builder_performance_daily: [{ day_start_date: '2026-09-20', builder_index: 1 }] })
+      ),
+      http.get('*/fct_builder_registry_daily', () => HttpResponse.json({ fct_builder_registry_daily: [] })),
+      http.get('*/dim_builder', () => new HttpResponse(null, { status: 404 }))
+    );
+
+    const client = createQueryClient({ retry: false, retryDelay: 0 });
+    const { result } = renderHook(() => useBuilderDays(span), { wrapper, client });
+    await waitFor(() => expect(result.current.isLoading).toBe(false), { timeout: 5_000 });
+    expect(result.current.performance).toHaveLength(1);
+    expect(result.current.builders).toEqual([]);
     expect(result.current.error).toBeNull();
   });
 
@@ -70,7 +91,8 @@ describe('useBuilderDays', () => {
         calls++;
         return new HttpResponse(null, { status: 404 });
       }),
-      http.get('*/fct_builder_registry_daily', () => HttpResponse.json({ fct_builder_registry_daily: [] }))
+      http.get('*/fct_builder_registry_daily', () => HttpResponse.json({ fct_builder_registry_daily: [] })),
+      http.get('*/dim_builder', () => HttpResponse.json({}))
     );
 
     const client = createQueryClient({ retry: false, retryDelay: 0 });

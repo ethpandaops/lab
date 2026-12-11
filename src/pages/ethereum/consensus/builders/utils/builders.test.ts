@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FctBuilderPerformanceDaily } from '@/api/types.gen';
-import { builderLedger, dailyShares, effectiveBuilders, weiToEth } from './builders';
+import type { DimBuilder, FctBuilderPerformanceDaily } from '@/api/types.gen';
+import { builderLedger, dailyShares, effectiveBuilders, operatorsOf, weiToEth } from './builders';
 
 const GWEI = 1_000_000_000n;
 const eth = (value: number): string => (BigInt(Math.round(value * 1e9)) * GWEI).toString();
@@ -41,13 +41,14 @@ const rows = [
   row({
     day_start_date: '2026-12-08',
     builder_index: 0,
-    blocks_won: 30,
+    blocks_won: 20,
     paid_count: 2,
     value: eth(0.1),
     paid_value: eth(0.1),
     avg_settlement_delay_slots: 4,
     max_settlement_delay_slots: 7,
   }),
+  row({ day_start_date: '2026-12-08', builder_index: 7, blocks_won: 10 }),
   row({ day_start_date: '2026-12-08', builder_index: 5, blocks_won: 10, execution_payment: eth(0.25) }),
 ];
 
@@ -59,15 +60,84 @@ describe('weiToEth', () => {
   });
 });
 
-describe('builderLedger', () => {
-  const ledger = builderLedger(rows);
+const GENESIS = 1655733600;
+/** The first epoch of a UTC day */
+const epochOf = (day: string): number => Math.ceil((Date.parse(`${day}T00:00:00Z`) / 1000 - GENESIS) / 384);
 
-  it('sums a builder across days apart from the self-builds that share its index 0, self-builds last', () => {
-    expect(ledger.map(r => [r.builderIndex, r.blocks])).toEqual([
-      [0, 40],
-      [12, 30],
-      [5, 10],
-      [null, 20],
+const NFLAIG = '0x8f614cdb61e37b6f18d9705942c93fa86b04d711';
+const MIGALABS = '0x86f57a9a5eb730037365c4edff2d4fca77343def';
+const UNLABELLED = '0xa214fd87626b00349f457154382c6ec6a2659d1c';
+
+const builder = (overrides: Partial<DimBuilder>): DimBuilder => ({ deposit_epoch: 0, label: '', ...overrides });
+
+const builders = [
+  builder({ builder_index: 0, execution_address: NFLAIG, operator: 'builder.nflaig.eth' }),
+  builder({
+    builder_index: 7,
+    execution_address: NFLAIG.toUpperCase().replace('0X', '0x'),
+    operator: 'builder.nflaig.eth',
+  }),
+  builder({ builder_index: 12, execution_address: MIGALABS, operator: 'rbuilder.migalabs.eth' }),
+];
+const operatorOf = operatorsOf(builders, GENESIS);
+const byIndex = operatorsOf([], GENESIS);
+
+describe('operatorsOf', () => {
+  const at = (list: DimBuilder[], overrides: Partial<FctBuilderPerformanceDaily>): string | undefined =>
+    operatorsOf(list, GENESIS)(row(overrides))?.name;
+
+  it('groups indexes sharing an execution address into one operator, whatever its case', () => {
+    expect(operatorOf(row({ builder_index: 7 }))).toEqual(operatorOf(row({ builder_index: 0 })));
+    expect(operatorOf(row({ builder_index: 7 }))).toMatchObject({ name: 'builder.nflaig.eth', address: NFLAIG });
+    expect(operatorOf(row({ builder_index: 12 }))?.name).toBe('rbuilder.migalabs.eth');
+  });
+
+  it('keeps self-builds apart from builder 0, whose index they share', () => {
+    expect(operatorOf(row({ builder_index: 0, is_self_build: true }))).toBeNull();
+  });
+
+  it('names an index dim_builder does not know by its index', () => {
+    expect(operatorOf(row({ builder_index: 15 }))).toEqual({ key: 'index:15', name: 'Builder 15', address: null });
+    expect(byIndex(row({ builder_index: 12 }))?.name).toBe('Builder 12');
+  });
+
+  it('shows the shortened address of an operator without a label', () => {
+    expect(
+      at([builder({ builder_index: 1, execution_address: UNLABELLED, operator: UNLABELLED })], { builder_index: 1 })
+    ).toBe('0xa214...9d1c');
+  });
+
+  it('tells apart operators that claim the same label by their address', () => {
+    const impostor = builder({ builder_index: 3, execution_address: UNLABELLED, operator: 'rbuilder.migalabs.eth' });
+    const names = operatorsOf([...builders, impostor], GENESIS);
+    expect(names(row({ builder_index: 12 }))?.name).toBe('rbuilder.migalabs.eth (0x86f5...3def)');
+    expect(names(row({ builder_index: 3 }))?.name).toBe('rbuilder.migalabs.eth (0xa214...9d1c)');
+  });
+
+  it('gives a reused index to the builder deposited at or before the day', () => {
+    const reused = [
+      builder({ builder_index: 4, execution_address: NFLAIG, operator: 'builder.nflaig.eth' }),
+      builder({
+        builder_index: 4,
+        execution_address: MIGALABS,
+        operator: 'rbuilder.migalabs.eth',
+        deposit_epoch: epochOf('2026-12-08'),
+      }),
+    ];
+    expect(at(reused, { builder_index: 4, day_start_date: '2026-12-07' })).toBe('builder.nflaig.eth');
+    expect(at(reused, { builder_index: 4, day_start_date: '2026-12-08' })).toBe('rbuilder.migalabs.eth');
+  });
+});
+
+describe('builderLedger', () => {
+  const ledger = builderLedger(rows, operatorOf);
+
+  it('sums an operator across days and indexes apart from self-builds, self-builds last', () => {
+    expect(ledger.map(r => [r.operator?.name ?? null, r.builderIndexes, r.blocks])).toEqual([
+      ['builder.nflaig.eth', [0, 7], 40],
+      ['rbuilder.migalabs.eth', [12], 30],
+      ['Builder 5', [5], 10],
+      [null, [], 20],
     ]);
     expect(ledger[0]?.share).toBe(0.4);
   });
@@ -83,12 +153,28 @@ describe('builderLedger', () => {
     expect(ledger[0]).toMatchObject({ unpaid: 1, withheld: 1, paidEth: 0.6 });
     expect(ledger[2]?.promisedEth).toBe(0.25);
   });
+
+  it('has a row per index without dim_builder', () => {
+    expect(new Map(builderLedger(rows, byIndex).map(r => [r.operator?.name ?? null, r.blocks]))).toEqual(
+      new Map([
+        ['Builder 0', 30],
+        ['Builder 12', 30],
+        ['Builder 7', 10],
+        ['Builder 5', 10],
+        [null, 20],
+      ])
+    );
+  });
 });
 
 describe('dailyShares', () => {
-  it('splits each day into the top builders, the rest and self-builds', () => {
-    const shares = dailyShares(rows, ['2026-12-07', '2026-12-08', '2026-12-09'], 1);
-    expect(shares.map(s => s.name)).toEqual(['Builder 0', 'Other builders', 'Self-built']);
+  it('splits each day into the top operators, the rest and self-builds', () => {
+    const shares = dailyShares(rows, ['2026-12-07', '2026-12-08', '2026-12-09'], operatorOf, 1);
+    expect(shares.map(s => [s.name, s.key])).toEqual([
+      ['builder.nflaig.eth', NFLAIG],
+      ['Other builders', 'other'],
+      ['Self-built', null],
+    ]);
     expect(shares.map(s => s.values)).toEqual([
       [16.67, 75, null],
       [50, 25, null],
@@ -98,8 +184,15 @@ describe('dailyShares', () => {
 });
 
 describe('effectiveBuilders', () => {
-  it('is 1 / HHI of external builders by index, leaving self-builds out', () => {
-    // Dec 7: 30 and 10 blocks, so HHI 0.625 and 1.6 builders; Dec 8: 30 and 10 again
-    expect(effectiveBuilders(rows, ['2026-12-07', '2026-12-08', '2026-12-09'])).toEqual([1.6, 1.6, null]);
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09'];
+
+  it('is 1 / HHI of external operators, leaving self-builds out', () => {
+    // Dec 7: 30 and 10 blocks, so 1.6; Dec 8: builder.nflaig.eth's 20 and 10 on two indexes are one operator of 30
+    expect(effectiveBuilders(rows, days, operatorOf)).toEqual([1.6, 1.6, null]);
+  });
+
+  it('counts indexes without dim_builder', () => {
+    // Dec 8: 20, 10 and 10 blocks on three indexes, so HHI 0.375 and 2.67 builders
+    expect(effectiveBuilders(rows, days, byIndex)).toEqual([1.6, 2.67, null]);
   });
 });

@@ -1,4 +1,7 @@
-import type { FctBuilderPerformanceDaily } from '@/api/types.gen';
+import type { DimBuilder, FctBuilderPerformanceDaily } from '@/api/types.gen';
+import { epochToTimestamp } from '@/utils/beacon';
+import { truncateAddress } from '@/utils/ethereum';
+import { toUtcDate } from '@/utils/time';
 
 /** Wei as ETH, exact to the gwei; the API sends UInt128 amounts as decimal strings */
 export function weiToEth(wei: string | undefined): number {
@@ -6,9 +9,76 @@ export function weiToEth(wei: string | undefined): number {
   return Number(BigInt(wei) / 1_000_000_000n) / 1e9;
 }
 
-/** One builder's record over a range; `builderIndex` is null for the proposers' self-builds */
+/**
+ * Who built a block. Builders sharing an execution address are one operator, keyed by the address and named by
+ * `dim_builder`; a builder index `dim_builder` doesn't know is its own operator, named by its index.
+ */
+export interface BuilderOperator {
+  key: string;
+  name: string;
+  /** The execution address; null for an index `dim_builder` doesn't know */
+  address: string | null;
+}
+
+/** The operator that built a record's blocks, or null for the proposers' self-builds */
+export type OperatorOf = (row: FctBuilderPerformanceDaily) => BuilderOperator | null;
+
+/**
+ * Maps each record to its operator. The registry reuses an exited builder's index, so a record's day takes the
+ * builder at its index with the latest deposit at or before that day. An unlabelled operator shows its shortened
+ * address, and operators that claim the same label show their address after it.
+ */
+export function operatorsOf(builders: DimBuilder[], genesisTime: number): OperatorOf {
+  const named = new Map<string, { address: string; label: string }>();
+  for (const b of builders) {
+    const address = (b.execution_address ?? '').toLowerCase();
+    if (!address) continue;
+    const operator = b.operator ?? '';
+    named.set(address, {
+      address,
+      label: !operator || operator.toLowerCase() === address ? truncateAddress(address) : operator,
+    });
+  }
+  const labelCount = new Map<string, number>();
+  for (const { label } of named.values()) labelCount.set(label, (labelCount.get(label) ?? 0) + 1);
+  const operators = new Map<string, BuilderOperator>(
+    [...named.values()].map(({ address, label }) => [
+      address,
+      {
+        key: address,
+        name: (labelCount.get(label) ?? 0) > 1 ? `${label} (${truncateAddress(address)})` : label,
+        address,
+      },
+    ])
+  );
+
+  const byIndex = new Map<number, { from: string; operator: BuilderOperator }[]>();
+  for (const b of builders) {
+    const operator = operators.get((b.execution_address ?? '').toLowerCase());
+    if (b.builder_index == null || !operator) continue;
+    const from = toUtcDate(epochToTimestamp(b.deposit_epoch ?? 0, genesisTime));
+    byIndex.set(b.builder_index, [...(byIndex.get(b.builder_index) ?? []), { from, operator }]);
+  }
+  for (const tenures of byIndex.values()) tenures.sort((a, b) => (a.from < b.from ? 1 : -1));
+
+  const unknown = new Map<number, BuilderOperator>();
+  return row => {
+    if (row.is_self_build || row.builder_index == null) return null;
+    const index = row.builder_index;
+    const day = row.day_start_date ?? '';
+    const known = byIndex.get(index)?.find(t => t.from <= day)?.operator;
+    if (known) return known;
+    const fallback = unknown.get(index) ?? { key: `index:${index}`, name: `Builder ${index}`, address: null };
+    unknown.set(index, fallback);
+    return fallback;
+  };
+}
+
+/** One operator's record over a range; `operator` is null for the proposers' self-builds */
 export interface BuilderLedgerRow {
-  builderIndex: number | null;
+  operator: BuilderOperator | null;
+  /** The operator's builder indexes with a block in the range, lowest first */
+  builderIndexes: number[];
   blocks: number;
   /** Share of every canonical block with a winning bid in the range */
   share: number;
@@ -22,18 +92,19 @@ export interface BuilderLedgerRow {
   maxDelaySlots: number | null;
 }
 
-/** Self-builds share builder index 0 with builder 0, so `is_self_build` tells them apart */
-const keyOf = (row: FctBuilderPerformanceDaily): number | null =>
-  row.is_self_build ? null : (row.builder_index ?? null);
-
-/** Each builder's blocks, payloads and payments over the rows' days, the most blocks first, self-builds last */
-export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedgerRow[] {
-  const byBuilder = new Map<number | null, BuilderLedgerRow & { delaySum: number; delayCount: number }>();
+/** Each operator's blocks, payloads and payments over the rows' days, the most blocks first, self-builds last */
+export function builderLedger(rows: FctBuilderPerformanceDaily[], operatorOf: OperatorOf): BuilderLedgerRow[] {
+  const byOperator = new Map<
+    string | null,
+    BuilderLedgerRow & { indexes: Set<number>; delaySum: number; delayCount: number }
+  >();
   let total = 0;
   for (const row of rows) {
-    const key = keyOf(row);
-    const entry = byBuilder.get(key) ?? {
-      builderIndex: key,
+    const operator = operatorOf(row);
+    const key = operator?.key ?? null;
+    const entry = byOperator.get(key) ?? {
+      operator,
+      builderIndexes: [],
       blocks: 0,
       share: 0,
       withheld: 0,
@@ -42,10 +113,12 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedger
       promisedEth: 0,
       avgDelaySlots: null,
       maxDelaySlots: null,
+      indexes: new Set<number>(),
       delaySum: 0,
       delayCount: 0,
     };
     const paid = row.paid_count ?? 0;
+    if (operator && row.builder_index != null) entry.indexes.add(row.builder_index);
     entry.blocks += row.blocks_won ?? 0;
     entry.withheld += row.withheld_count ?? 0;
     entry.unpaid += row.unpaid_count ?? 0;
@@ -59,16 +132,17 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedger
       entry.maxDelaySlots = Math.max(entry.maxDelaySlots ?? 0, row.max_settlement_delay_slots);
     }
     total += row.blocks_won ?? 0;
-    byBuilder.set(key, entry);
+    byOperator.set(key, entry);
   }
-  return [...byBuilder.values()]
-    .map(({ delaySum, delayCount, ...entry }) => ({
+  return [...byOperator.values()]
+    .map(({ indexes, delaySum, delayCount, ...entry }) => ({
       ...entry,
+      builderIndexes: [...indexes].sort((a, b) => a - b),
       share: total ? entry.blocks / total : 0,
       avgDelaySlots: delayCount ? delaySum / delayCount : null,
     }))
     .sort((a, b) => {
-      if ((a.builderIndex === null) !== (b.builderIndex === null)) return a.builderIndex === null ? 1 : -1;
+      if ((a.operator === null) !== (b.operator === null)) return a.operator === null ? 1 : -1;
       return b.blocks - a.blocks;
     });
 }
@@ -76,60 +150,78 @@ export function builderLedger(rows: FctBuilderPerformanceDaily[]): BuilderLedger
 const SELF_BUILT = 'Self-built';
 const OTHER_BUILDERS = 'Other builders';
 
-export const builderName = (index: number | null): string => (index === null ? SELF_BUILT : `Builder ${index}`);
+export const operatorName = (operator: BuilderOperator | null): string => operator?.name ?? SELF_BUILT;
 
-/** One stacked layer of the daily share chart */
+/** One stacked layer of the daily share chart; `key` is an operator's, 'other' or null for self-builds */
 export interface ShareSeries {
   name: string;
-  builderIndex: number | null | 'other';
+  key: string | null | 'other';
   /** Percent of the day's canonical blocks with a bid; null on a day without any */
   values: (number | null)[];
 }
 
 /**
- * Each day's blocks by builder, as a percent of that day's blocks with a winning bid: the `top` builders with the
- * most blocks over the range, the rest as one layer, and self-builds on top
+ * Each day's blocks by operator, as a percent of that day's blocks with a winning bid: the `top` operators with the
+ * most blocks over the range first, the rest as one layer, and self-builds on top
  */
-export function dailyShares(rows: FctBuilderPerformanceDaily[], days: string[], top = 6): ShareSeries[] {
-  const leaders = builderLedger(rows)
-    .filter(r => r.builderIndex !== null)
-    .slice(0, top)
-    .map(r => r.builderIndex as number);
-  const leaderSet = new Set(leaders);
+export function dailyShares(
+  rows: FctBuilderPerformanceDaily[],
+  days: string[],
+  operatorOf: OperatorOf,
+  top = 6
+): ShareSeries[] {
+  const leaders = builderLedger(rows, operatorOf)
+    .flatMap(r => (r.operator ? [r.operator] : []))
+    .slice(0, top);
+  const leaderKeys = new Set(leaders.map(o => o.key));
   const dayIndex = new Map(days.map((d, i) => [d, i]));
   const totals = days.map(() => 0);
-  const layers = new Map<number | null | 'other', number[]>();
-  for (const key of [...leaders, 'other' as const, null])
-    layers.set(
-      key,
-      days.map(() => 0)
-    );
+  const layers = new Map<string | null, { name: string; values: number[] }>();
+  for (const [key, name] of [
+    ...leaders.map(o => [o.key, o.name] as const),
+    ['other', OTHER_BUILDERS] as const,
+    [null, SELF_BUILT] as const,
+  ])
+    layers.set(key, { name, values: days.map(() => 0) });
   for (const row of rows) {
     const i = dayIndex.get(row.day_start_date ?? '');
     if (i === undefined) continue;
-    const key = keyOf(row);
-    const layer = key === null ? null : leaderSet.has(key) ? key : 'other';
+    const key = operatorOf(row)?.key ?? null;
+    const layer = layers.get(key === null ? null : leaderKeys.has(key) ? key : 'other');
+    if (!layer) continue;
     const blocks = row.blocks_won ?? 0;
-    const values = layers.get(layer) as number[];
-    values[i] = (values[i] ?? 0) + blocks;
+    layer.values[i] = (layer.values[i] ?? 0) + blocks;
     totals[i] = (totals[i] ?? 0) + blocks;
   }
   return [...layers.entries()]
-    .filter(([key, values]) => key !== 'other' || values.some(v => v > 0))
-    .map(([key, values]) => ({
-      name: key === 'other' ? OTHER_BUILDERS : builderName(key),
-      builderIndex: key,
+    .filter(([key, { values }]) => key !== 'other' || values.some(v => v > 0))
+    .map(([key, { name, values }]) => ({
+      name,
+      key,
       values: values.map((v, i) => (totals[i] ? Number(((v / totals[i]) * 100).toFixed(2)) : null)),
     }));
 }
 
 /**
- * Effective number of external builders each day, 1 / HHI of their block shares by builder index. One builder
- * index per operator is not guaranteed, so this can overstate how many independent operators compete.
+ * Effective number of external operators each day, 1 / HHI of their block shares, leaving self-builds out. Builder
+ * indexes sharing an execution address count as one operator, so a builder running several indexes doesn't look
+ * like several competitors.
  */
-export function effectiveBuilders(rows: FctBuilderPerformanceDaily[], days: string[]): (number | null)[] {
+export function effectiveBuilders(
+  rows: FctBuilderPerformanceDaily[],
+  days: string[],
+  operatorOf: OperatorOf
+): (number | null)[] {
+  const byDay = new Map<string, Map<string, number>>();
+  for (const row of rows) {
+    const operator = operatorOf(row);
+    if (!operator) continue;
+    const day = byDay.get(row.day_start_date ?? '') ?? new Map<string, number>();
+    day.set(operator.key, (day.get(operator.key) ?? 0) + (row.blocks_won ?? 0));
+    byDay.set(row.day_start_date ?? '', day);
+  }
   return days.map(day => {
-    const blocks = rows.filter(r => r.day_start_date === day && !r.is_self_build).map(r => r.blocks_won ?? 0);
+    const blocks = [...(byDay.get(day)?.values() ?? [])];
     const total = blocks.reduce((a, b) => a + b, 0);
     if (!total) return null;
     const hhi = blocks.reduce((a, b) => a + (b / total) ** 2, 0);

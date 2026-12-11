@@ -1,20 +1,22 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { fctBuilderRegistryDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
-import { fctBuilderPerformanceDailyServiceList } from '@/api/sdk.gen';
-import type { FctBuilderPerformanceDaily, FctBuilderRegistryDaily } from '@/api/types.gen';
+import { dimBuilderServiceList, fctBuilderPerformanceDailyServiceList } from '@/api/sdk.gen';
+import type { DimBuilder, FctBuilderPerformanceDaily, FctBuilderRegistryDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { GLAMSTERDAM_RETRY, spanDays, type DaySpan } from '@/utils/glamsterdam';
 
 /**
- * Every builder's daily record and the daily builder registry over `span`, oldest first. The record has a row per
- * builder a day, so it reads every page. Disabled without a span; keeps the previous range on screen while the next
- * loads.
+ * Every builder's daily record and the daily builder registry over `span`, oldest first, and every builder's operator
+ * from `dim_builder`. The record has a row per builder a day, so it reads every page. Disabled without a span; keeps
+ * the previous range on screen while the next loads. `builders` is empty while `dim_builder` has no rows on the
+ * network or can't be read, so the page names builders by index instead of failing.
  */
 export function useBuilderDays(span: DaySpan | null): {
   performance: FctBuilderPerformanceDaily[];
   registry: FctBuilderRegistryDaily[];
+  builders: DimBuilder[];
   isLoading: boolean;
   error: Error | null;
 } {
@@ -47,11 +49,24 @@ export function useBuilderDays(span: DaySpan | null): {
     placeholderData: keepPreviousData,
     retry: GLAMSTERDAM_RETRY,
   });
+  const builders = useQuery({
+    queryKey: ['builders', 'operators', currentNetwork?.name],
+    queryFn: ({ signal }) =>
+      fetchAllPages<DimBuilder>(
+        dimBuilderServiceList,
+        { query: { builder_index_gte: 0, order_by: 'builder_index', page_size: 10_000 } },
+        'dim_builder',
+        signal
+      ),
+    enabled: !!span && !!currentNetwork,
+    retry: GLAMSTERDAM_RETRY,
+  });
 
   return {
     performance: performance.data ?? [],
     registry: registry.data?.fct_builder_registry_daily ?? [],
-    isLoading: performance.isLoading || registry.isLoading,
+    builders: builders.data ?? [],
+    isLoading: performance.isLoading || registry.isLoading || builders.isLoading,
     error: (performance.error ?? registry.error) as Error | null,
   };
 }
