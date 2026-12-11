@@ -36,7 +36,7 @@ export const Scheduled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Glamsterdam forks Hoodi on Dec 15, 2026, 7:12 PM UTC')).toBeInTheDocument();
-    await expect(canvas.getByText(/starts with Dec 16 '26/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Charts start Dec 16 '26/)).toBeInTheDocument();
   },
 };
 
@@ -44,7 +44,7 @@ export const Scheduled: Story = {
 export const Unscheduled: Story = {
   args: { status: 'unscheduled', networkName: 'Mainnet', activation: null },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Glamsterdam isn't scheduled on Mainnet")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("Glamsterdam isn't scheduled on Mainnet yet")).toBeInTheDocument();
   },
 };
 

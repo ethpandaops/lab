@@ -9,6 +9,7 @@ import {
   percentOf,
   shiftDay,
   spanDays,
+  tracedDays,
   type GlamsterdamActivation,
 } from './glamsterdam';
 
@@ -86,5 +87,38 @@ describe('percentOf', () => {
     expect(percentOf(15_360, 100_000)).toBe(15.36);
     expect(percentOf(1, 0)).toBeNull();
     expect(percentOf(undefined, 10)).toBe(0);
+  });
+});
+
+describe('tracedDays', () => {
+  const days = ['2026-10-16', '2026-10-17', '2026-10-18', '2026-10-19', '2026-10-20'];
+  const counts = (entries: [string, number][]): Map<string, number> => new Map(entries);
+
+  it('starts at the first day with data and leaves out a partly traced first day', () => {
+    const blocks = counts([
+      ['2026-10-18', 2490],
+      ['2026-10-19', 7092],
+      ['2026-10-20', 7137],
+    ]);
+    expect(tracedDays(days, blocks)).toEqual(['2026-10-19', '2026-10-20']);
+  });
+
+  it('keeps a first day with most of its blocks, and a short day the range opens on', () => {
+    expect(
+      tracedDays(
+        days,
+        counts([
+          ['2026-10-18', 6400],
+          ['2026-10-19', 7092],
+          ['2026-10-20', 7137],
+        ])
+      )
+    ).toEqual(days.slice(2));
+    expect(tracedDays(days, counts(days.map((day, i) => [day, i === 0 ? 2000 : 7100])))).toEqual(days);
+  });
+
+  it('keeps a lone day and returns nothing without data', () => {
+    expect(tracedDays(days, counts([['2026-10-20', 100]]))).toEqual(['2026-10-20']);
+    expect(tracedDays(days, counts([]))).toEqual([]);
   });
 });

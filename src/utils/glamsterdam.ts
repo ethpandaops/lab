@@ -69,6 +69,24 @@ export function glamsterdamSpan(
   return span.from <= span.to ? span : null;
 }
 
+/**
+ * The days of `days` from the first one with data. When the data starts after the first day of `days`, tracing began
+ * on that first day with data, so it is left out too if it has under three quarters of the median day's blocks: its
+ * averages and annualised figures cover only the part of the day after tracing began.
+ */
+export function tracedDays(days: string[], blocksByDay: ReadonlyMap<string, number>): string[] {
+  const start = days.findIndex(day => blocksByDay.has(day));
+  if (start < 0) return [];
+  const counts = days
+    .slice(start)
+    .map(day => blocksByDay.get(day))
+    .filter((count): count is number => count !== undefined)
+    .sort((a, b) => a - b);
+  const median = counts[Math.floor(counts.length / 2)] ?? 0;
+  const partial = start > 0 && counts.length > 1 && (blocksByDay.get(days[start] ?? '') ?? 0) < median * 0.75;
+  return days.slice(partial ? start + 1 : start);
+}
+
 /** "Oct 7 '26 to Oct 13 '26" */
 export const spanLabel = ({ from, to }: DaySpan): string => `${formatDayLabel(from)} to ${formatDayLabel(to)}`;
 
