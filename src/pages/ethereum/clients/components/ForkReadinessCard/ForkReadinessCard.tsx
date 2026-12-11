@@ -13,7 +13,7 @@ import { useCensus } from '@/pages/ethereum/clients/hooks/useCensus';
 import { ANGLE_COLORS } from '@/pages/ethereum/clients/utils/angle-colors';
 import { sum } from '@/pages/ethereum/clients/utils/census';
 import type { ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
-import { displayVersion, type VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
+import { displayVersion, formatShareRange, type VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import type { ForkRequirement } from '@/pages/ethereum/clients/utils/fork-requirements';
 
 export interface ForkReadinessCardProps {
@@ -49,7 +49,7 @@ function formatShare(part: number, total: number): string {
 /**
  * Whether a client is ready for a fork: its minimum version from the network config, and how many of its proposed
  * blocks, P2P peers on the latest full census day and Xatu nodes already run it or newer. P2P peers count only when
- * their build resolved to a release.
+ * their build resolved to a release; peers that advertise no version could run any, so they make the share a range.
  */
 export function ForkReadinessCard({
   client,
@@ -95,6 +95,11 @@ export function ForkReadinessCard({
     resolvedPeers.filter(row => meetsMinVersion(row.version!, requirement.minVersion)),
     row => row.peer_count
   );
+  const hiddenPeers = sum(
+    peers.latest.filter(row => !row.version),
+    row => row.peer_count
+  );
+  const countedPeers = sum(resolvedPeers, row => row.peer_count) + hiddenPeers;
 
   return (
     <Card
@@ -134,9 +139,9 @@ export function ForkReadinessCard({
           <dd className="text-sm/6 font-medium text-foreground tabular-nums">
             {peers.isLoading
               ? '…'
-              : formatShare(
-                  readyPeers,
-                  sum(resolvedPeers, row => row.peer_count)
+              : formatShareRange(
+                  countedPeers > 0 ? (readyPeers / countedPeers) * 100 : null,
+                  hiddenPeers > 0 ? ((readyPeers + hiddenPeers) / countedPeers) * 100 : undefined
                 )}
           </dd>
         </div>

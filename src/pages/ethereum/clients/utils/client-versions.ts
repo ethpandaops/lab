@@ -139,6 +139,8 @@ export interface VersionCount {
   status: string;
   /** Version the graffiti states when it resolves to no release; unverified */
   stated?: string;
+  /** States no version at all, so it could run any release */
+  hidden?: boolean;
   /** Client the row counts, on aggregate rows */
   client?: string;
   /** Layer of that client, on aggregate rows */
@@ -505,6 +507,8 @@ export interface VersionDay {
   day: string;
   resolved: number;
   unresolved: number;
+  /** Unresolved counts that state no version, see {@link VersionCount.hidden} */
+  hidden: number;
   counts: Map<string, number>;
 }
 
@@ -514,27 +518,36 @@ export interface VersionDay {
 export function countVersionsByDay(rows: VersionCount[]): VersionDay[] {
   const days = new Map<string, VersionDay>();
   for (const block of rows) {
-    const entry = days.get(block.day) ?? { day: block.day, resolved: 0, unresolved: 0, counts: new Map() };
+    const entry = days.get(block.day) ?? { day: block.day, resolved: 0, unresolved: 0, hidden: 0, counts: new Map() };
     if (block.version) {
       entry.resolved += block.count;
       entry.counts.set(block.version, (entry.counts.get(block.version) ?? 0) + block.count);
     } else {
       entry.unresolved += block.count;
+      if (block.hidden) entry.hidden += block.count;
     }
     days.set(block.day, entry);
   }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Daily share (0-100) of resolved blocks on exactly a version and on it or newer */
+/**
+ * Daily share (0-100) of resolved blocks on exactly a version and on it or newer. When some counts state no version,
+ * the shares are the lowest they can be and the `Max` fields the highest.
+ */
 export interface AdoptionPoint {
   day: string;
   exact: number | null;
   atLeast: number | null;
+  /** Share on exactly the version if every count that states no version ran it */
+  exactMax?: number;
+  /** Share on the version or newer if every count that states no version ran one of them */
+  atLeastMax?: number;
 }
 
 /**
- * Share of each day's resolved blocks on exactly `version`, and on `version` or newer.
+ * Share of each day's resolved blocks on exactly `version`, and on `version` or newer. Counts that state no version
+ * could run any release, so they join the total and bound each share from both sides.
  */
 export function adoptionByDay(days: VersionDay[], version: string): AdoptionPoint[] {
   return days.map(day => {
@@ -543,12 +556,26 @@ export function adoptionByDay(days: VersionDay[], version: string): AdoptionPoin
     for (const [candidate, count] of day.counts) {
       if (compareVersions(candidate, version) >= 0) atLeast += count;
     }
+    const exact = day.counts.get(version) ?? 0;
+    const share = (count: number): number => (count / (day.resolved + day.hidden)) * 100;
     return {
       day: day.day,
-      exact: ((day.counts.get(version) ?? 0) / day.resolved) * 100,
-      atLeast: (atLeast / day.resolved) * 100,
+      exact: share(exact),
+      atLeast: share(atLeast),
+      ...(day.hidden > 0 ? { exactMax: share(exact + day.hidden), atLeastMax: share(atLeast + day.hidden) } : {}),
     };
   });
+}
+
+/**
+ * A share (0-100) as text, or the range it lies in when it could be as high as `max`, e.g. "6.5–67.5%"; a dash
+ * without a share.
+ */
+export function formatShareRange(share: number | null | undefined, max?: number): string {
+  if (share == null) return '-';
+  const low = share.toFixed(1);
+  const high = max?.toFixed(1);
+  return high === undefined || high === low ? `${low}%` : `${low}–${high}%`;
 }
 
 /**

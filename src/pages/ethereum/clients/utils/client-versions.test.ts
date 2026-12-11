@@ -407,6 +407,7 @@ describe('groupVersionLines', () => {
     day: date,
     resolved: Object.values(counts).reduce((a, b) => a + b, 0),
     unresolved: 0,
+    hidden: 0,
     counts: new Map(Object.entries(counts)),
   });
 

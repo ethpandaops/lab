@@ -5,7 +5,7 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Stats } from '@/components/DataDisplay/Stats';
 import { InfoBox } from '@/components/Feedback/InfoBox';
-import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { createBandSeries, MultiLineChart } from '@/components/Charts/MultiLine';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import type { DimClientRelease, FctHeadFirstSeenByNodeDaily } from '@/api/types.gen';
 import { formatClientName } from '@/utils/graffiti';
@@ -23,6 +23,7 @@ import {
   adoptionByDay,
   countVersionsByDay,
   formatDataDate,
+  formatShareRange,
   last24hStart,
   matchReleaseVersion,
   type AdoptionPoint,
@@ -38,27 +39,25 @@ const SHARE_MODE_OPTIONS: ReadonlyArray<{ value: ShareMode; label: string }> = [
   { value: 'exact', label: 'Exactly' },
 ];
 
-/** Formats a share (0-100), or a dash */
-function shareText(share: number | null | undefined): string {
-  return share == null ? '-' : `${share.toFixed(1)}%`;
-}
-
 /**
  * Stat for a share on a version or newer now, with its change since the first day of the range with counts, e.g.
- * "50.8%" and "+48.2 pts over 30d". `fromRangeStart` is false when the counts start inside the range.
+ * "50.8%" and "+48.2 pts over 30d". `fromRangeStart` is false when the counts start inside the range. A range has no
+ * change: its ends move with how many peers advertise a version as much as with adoption.
  */
 function shareNowStat(
-  now: number | null | undefined,
+  now: AngleFacts | null,
   points: AdoptionPoint[],
   window: string,
   fromRangeStart = true
 ): { value: string; delta?: { value: string; type: 'neutral' } } {
+  const value = formatShareRange(now?.atLeast, now?.atLeastMax);
   const counted = points.filter(point => point.atLeast !== null);
   const first = counted[0]?.atLeast;
-  if (now == null || first == null || counted.length < 2 || !fromRangeStart) return { value: shareText(now) };
-  const change = Math.round((now - first) * 10) / 10;
+  if (now?.atLeast == null || now.atLeastMax !== undefined || first == null || counted.length < 2 || !fromRangeStart)
+    return { value };
+  const change = Math.round((now.atLeast - first) * 10) / 10;
   return {
-    value: shareText(now),
+    value,
     delta: { value: `${change > 0 ? '+' : ''}${change.toFixed(1)} pts over ${window}`, type: 'neutral' },
   };
 }
@@ -87,26 +86,32 @@ function nodeVersionCounts(rows: FctHeadFirstSeenByNodeDaily[], releases: DimCli
 }
 
 /** One version's shares from one angle */
-interface AngleFacts {
-  exact: number | null;
-  atLeast: number | null;
-}
+type AngleFacts = Omit<AdoptionPoint, 'day'>;
 
 /** Shares now of a version, from one angle's current counts */
 function angleFacts(version: string | undefined, current: VersionDay | undefined): AngleFacts | null {
   if (!version) return null;
   const point = current ? adoptionByDay([current], version)[0] : undefined;
-  return { exact: point?.exact ?? null, atLeast: point?.atLeast ?? null };
+  return {
+    exact: point?.exact ?? null,
+    atLeast: point?.atLeast ?? null,
+    exactMax: point?.exactMax,
+    atLeastMax: point?.atLeastMax,
+  };
 }
 
 /** The rows every angle shares */
 function angleRows(current: AngleFacts | null, previous: AngleFacts | null): AngleRow[] {
   return [
-    { metric: 'Exactly this version', current: shareText(current?.exact), previous: shareText(previous?.exact) },
+    {
+      metric: 'Exactly this version',
+      current: formatShareRange(current?.exact, current?.exactMax),
+      previous: formatShareRange(previous?.exact, previous?.exactMax),
+    },
     {
       metric: 'This version or newer',
-      current: shareText(current?.atLeast),
-      previous: shareText(previous?.atLeast),
+      current: formatShareRange(current?.atLeast, current?.atLeastMax),
+      previous: formatShareRange(previous?.atLeast, previous?.atLeastMax),
     },
   ];
 }
@@ -295,8 +300,12 @@ export function VersionAdoption({
     peers.latest.filter(row => row.version === version && !isResolved(row)),
     row => row.peer_count
   );
+  const hiddenPeers = latestPeerDay?.hidden ?? 0;
+  const hiddenShare = latestPeerDay
+    ? formatShareRange((hiddenPeers / (latestPeerDay.resolved + hiddenPeers)) * 100)
+    : '-';
   const knownShare = blocksNowDay
-    ? shareText((blocksNowDay.resolved / (blocksNowDay.resolved + blocksNowDay.unresolved)) * 100)
+    ? formatShareRange((blocksNowDay.resolved / (blocksNowDay.resolved + blocksNowDay.unresolved)) * 100)
     : '-';
   const xatuCount = (target?: string): string => (target ? (xatuNow?.counts.get(target) ?? 0).toLocaleString() : '-');
 
@@ -304,13 +313,27 @@ export function VersionAdoption({
   const peersFromRange = peers.dataStart === undefined || peers.dataStart <= rangeStart;
 
   const days = [...new Set([...blockDays, ...peerDays, ...xatuDays].map(day => day.day))].sort();
-  const seriesFor = (points: AdoptionPoint[]): Array<number | null> => {
-    const byDay = new Map(points.map(point => [point.day, point[mode]]));
+  const maxKey = mode === 'exact' ? 'exactMax' : 'atLeastMax';
+  const seriesFor = (
+    points: AdoptionPoint[],
+    share: (point: AdoptionPoint) => number | null | undefined = point => point[mode]
+  ): Array<number | null> => {
+    const byDay = new Map(points.map(point => [point.day, share(point)]));
     return days.map(day => {
-      const share = byDay.get(day);
-      return share == null ? null : Number(share.toFixed(2));
+      const value = byDay.get(day);
+      return value == null ? null : Number(value.toFixed(2));
     });
   };
+  const peerSeries = seriesFor(peerPoints);
+  const peerBand = peerPoints.some(point => point[maxKey] !== undefined)
+    ? createBandSeries(
+        'P2P peers, version not advertised',
+        'hidden-peers',
+        peerSeries,
+        seriesFor(peerPoints, point => point[maxKey] ?? point[mode]),
+        { color: ANGLE_COLORS.peers, opacity: 0.15 }
+      )
+    : [];
   const releaseDay = release?.release_date ? new Date(release.release_date * 1000).toISOString().slice(0, 10) : null;
   const peerDataNote =
     peers.dataStart !== undefined && peers.dataStart > rangeStart
@@ -327,7 +350,9 @@ export function VersionAdoption({
         <p>
           <strong>P2P peers</strong> are peer-weighted: the peers {PEER_SOURCE[layer]} each day, by the version their
           agent states and the commit it resolves to. Peers stating a version without a matching commit are counted
-          apart, outside its share.
+          apart, outside its share. Peers whose agent advertises no version could run any release, so when there are
+          some, a share is the range they leave open: the low end counts none of them on the version, the high end all
+          of them.
         </p>
         <p>
           <strong>Xatu nodes</strong> are beacon nodes running Xatu or contributoor that report to ethPandaOps. Only
@@ -343,14 +368,14 @@ export function VersionAdoption({
             name: 'Proposed blocks',
             accentColor: ANGLE_COLORS.blocks,
             subtitle: `On ${version} or newer, known-release blocks, 24h`,
-            ...shareNowStat(blocksNow?.atLeast, blockPoints, window),
+            ...shareNowStat(blocksNow, blockPoints, window),
           },
           {
             id: 'peers',
             name: 'P2P peers',
             accentColor: ANGLE_COLORS.peers,
             subtitle: `On ${version} or newer, ${peers.day ?? '-'}`,
-            ...shareNowStat(peersNow?.atLeast, peerPoints, window, peersFromRange),
+            ...shareNowStat(peersNow, peerPoints, window, peersFromRange),
           },
           ...(consensus
             ? [
@@ -359,7 +384,7 @@ export function VersionAdoption({
                   name: 'Xatu nodes',
                   accentColor: ANGLE_COLORS.xatu,
                   subtitle: `On ${version} or newer, last 24h`,
-                  ...shareNowStat(xatuNowFacts?.atLeast, xatuPoints, window),
+                  ...shareNowStat(xatuNowFacts, xatuPoints, window),
                 },
               ]
             : []),
@@ -385,7 +410,8 @@ export function VersionAdoption({
                 showArea: true,
                 areaOpacity: 0.12,
               },
-              { name: 'P2P peers', data: seriesFor(peerPoints), color: ANGLE_COLORS.peers, lineStyle: 'dashed' },
+              { name: 'P2P peers', data: peerSeries, color: ANGLE_COLORS.peers, lineStyle: 'dashed' },
+              ...peerBand,
               ...(consensus
                 ? [
                     {
@@ -441,6 +467,16 @@ export function VersionAdoption({
             { metric: 'P2P peers', current: peerCount(version), previous: peerCount(previousVersion) },
           ]}
         >
+          {hiddenPeers > 0 && (
+            <dl className="flex items-baseline justify-between gap-4 border-t border-border-60 pt-2 text-sm/5">
+              <dt className="text-muted">
+                {formatClientName(client)} P2P peers not advertising a version, {latestPeerDay?.day}
+              </dt>
+              <dd className="shrink-0 font-medium text-foreground tabular-nums">
+                {hiddenPeers.toLocaleString()} ({hiddenShare})
+              </dd>
+            </dl>
+          )}
           {statedOnly > 0 && (
             <p className="text-xs/5 text-muted">
               Also stated by {statedOnly.toLocaleString()} P2P {statedOnly === 1 ? 'peer' : 'peers'} without a matching

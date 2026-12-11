@@ -68,7 +68,8 @@ export function censusVersions<T extends { version?: string; release_status?: st
 
 /**
  * Census rows as version counts for adoption: a row counts under its release only when its commit or version
- * string resolved to it. Rows that only state a version keep it as `stated`, outside every release's share.
+ * string resolved to it. Rows that only state a version keep it as `stated`, outside every release's share. Rows
+ * that state none are `hidden`: those peers could run any release.
  */
 export function censusVersionCounts<T extends { day_start_date?: string; version?: string; release_status?: string }>(
   rows: T[],
@@ -84,6 +85,7 @@ export function censusVersionCounts<T extends { day_start_date?: string; version
         version: resolved ? row.version! : null,
         status: row.release_status || 'none',
         stated: resolved ? undefined : row.version || undefined,
+        hidden: !row.version || undefined,
         count: count(row) ?? 0,
       };
     });
