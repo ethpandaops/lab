@@ -98,7 +98,7 @@ describe('useGlamsterdam', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'));
   });
 
-  it('charts hours on every window in the week after the fork, from its hour, before any day after it is over', async () => {
+  it('charts hours on every window right after the fork, from its hour, before any day after it is over', async () => {
     serveBounds(['fct_builder_performance_daily', 'fct_builder_performance_hourly']);
     const { result } = renderHook(() => useGlamsterdam(tables(['fct_builder_performance_daily']), '30d'), {
       wrapper: wrapper({ ...sepolia, forks: forkAt('2026-09-25T19:12:24Z') }),
@@ -129,6 +129,23 @@ describe('useGlamsterdam', () => {
     const week = render('7d');
     await waitFor(() => expect(week.current.status).toBe('ready'));
     expect(week.current).toMatchObject({ grain: 'hour', span: { from: '2026-09-19T12:00', to: '2026-09-26T11:00' } });
+  });
+
+  it('keeps longer windows on hours until they hold more than a week of complete days after the fork', async () => {
+    serveBounds(['fct_builder_performance_daily', 'fct_builder_performance_hourly']);
+    const render = (iso: string): { current: ReturnType<typeof useGlamsterdam> } =>
+      renderHook(() => useGlamsterdam(tables(['fct_builder_performance_daily']), '30d'), {
+        wrapper: wrapper({ ...sepolia, forks: forkAt(iso) }),
+      }).result;
+    const sevenDays = render('2026-09-18T10:00:00Z');
+    await waitFor(() => expect(sevenDays.current.status).toBe('ready'));
+    expect(sevenDays.current).toMatchObject({
+      grain: 'hour',
+      span: { from: '2026-09-19T12:00', to: '2026-09-26T11:00' },
+    });
+    const eightDays = render('2026-09-17T23:00:00Z');
+    await waitFor(() => expect(eightDays.current.status).toBe('ready'));
+    expect(eightDays.current).toMatchObject({ grain: 'day', span: { from: '2026-09-18', to: '2026-09-25' } });
   });
 
   it("is scheduled by the hour until the fork's hour has ended", async () => {

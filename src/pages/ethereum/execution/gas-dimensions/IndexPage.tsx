@@ -123,7 +123,7 @@ export function IndexPage(): JSX.Element {
 
           <PopoutCard
             title="Gas per block against the target"
-            subtitle="Execution and state gas per block as a share of the gas target, half the gas limit"
+            subtitle={`Execution and state gas per block each ${grain}, as a share of the gas target, half the gas limit`}
             modalDescription={`EIP-8037 meters execution gas and state gas apart, and bounds each by the gas limit. A block's gas used is the larger of the two, and the base fee moves on gas used against the one gas target. P95 is the ${grain}'s 95th percentile block.`}
             anchorId="gas-against-target"
             modalSize="full"

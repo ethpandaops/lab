@@ -241,7 +241,7 @@ export function IndexPage(): JSX.Element {
                   </PopoutCard>
                   <PopoutCard
                     title="21,000-gas transactions that failed"
-                    subtitle="Glamsterdam adds two ways a 21,000-gas transaction fails: creating its recipient's account, and resolving a delegated recipient"
+                    subtitle={`Share of each ${grain}'s 21,000-gas transactions that failed. Glamsterdam adds two ways one fails: creating its recipient's account, and resolving a delegated recipient`}
                     modalDescription="The share of transactions sent with exactly 21,000 gas that failed. Under EIP-2780 and EIP-8037 a transfer to an existing account still costs 21,000 gas, but one that creates the account costs 204,600 (183,600 of state gas for its 120 new bytes), and one to an EIP-7702 delegated account pays 3,000 more to resolve the delegation. A 21,000-gas send into delegated code could already fail before the fork."
                     anchorId="failed-21000-gas"
                     modalSize="full"

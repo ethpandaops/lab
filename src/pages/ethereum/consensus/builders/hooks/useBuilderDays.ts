@@ -41,7 +41,7 @@ export function useBuilderDays(span: BucketSpan | null): {
   const days = span && !hourly ? spanDays(span).join(',') : undefined;
   const hours = span && hourly ? hourBounds(span) : undefined;
   const performance = useQuery({
-    queryKey: ['builders', 'performance', currentNetwork?.name, days ?? hours],
+    queryKey: ['builders', 'performance', currentNetwork?.name, hourly ? 'hour' : 'day', days ?? hours],
     queryFn: ({ signal }): Promise<BuilderRecord[]> =>
       hours
         ? fetchAllPages<BuilderRecord>(
@@ -66,7 +66,9 @@ export function useBuilderDays(span: BucketSpan | null): {
           ),
     enabled: !!span && !!currentNetwork,
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === currentNetwork?.name ? previous : undefined,
+      previousQuery?.queryKey[2] === currentNetwork?.name && previousQuery?.queryKey[3] === (hourly ? 'hour' : 'day')
+        ? previous
+        : undefined,
     retry: GLAMSTERDAM_RETRY,
   });
   const registryByDay = useQuery({

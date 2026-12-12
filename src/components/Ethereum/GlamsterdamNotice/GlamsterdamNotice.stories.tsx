@@ -37,7 +37,7 @@ export const Scheduled: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Glamsterdam forks Hoodi on Dec 15, 2026, 19:12 UTC')).toBeInTheDocument();
     await expect(canvas.getByText(/Hourly charts start after Dec 15 20:00 UTC/)).toBeInTheDocument();
-    await expect(canvas.getByText(/daily charts on Dec 16 '26/)).toBeInTheDocument();
+    await expect(canvas.getByText(/daily charts on Dec 24 '26/)).toBeInTheDocument();
     await expect(canvas.getByRole('link', { name: 'Fork countdown' })).toBeInTheDocument();
     await expect(await canvas.findByRole('link', { name: /^See it on / })).toBeInTheDocument();
   },

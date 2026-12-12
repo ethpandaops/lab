@@ -7,6 +7,7 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import {
   bucketLabel,
+  firstDailyDay,
   firstForkDay,
   glamsterdamActivation,
   hourKey,
@@ -103,7 +104,7 @@ export function GlamsterdamNotice({
         variant="info"
         title={`Glamsterdam forks ${networkName} on ${forkTime(activation.timestamp)} UTC`}
         description={withLinks(
-          `Hourly charts start after ${bucketLabel(hourKey(activation.timestamp + 3600))} UTC, once the fork's hour is in, and daily charts on ${formatDayLabel(firstForkDay(activation))}, the first full day after the fork.`,
+          `Hourly charts start after ${bucketLabel(hourKey(activation.timestamp + 3600))} UTC, once the fork's hour is in. Ranges longer than 7 days switch to daily charts on ${formatDayLabel(firstDailyDay(activation))}, once more than a week of full days is in.`,
           true
         )}
       />
