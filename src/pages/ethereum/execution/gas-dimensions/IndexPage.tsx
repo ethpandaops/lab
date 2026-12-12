@@ -2,9 +2,9 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
-import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
@@ -53,7 +53,7 @@ export function IndexPage(): JSX.Element {
 
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const { network, activation, grain, hourly, status, span } = useGlamsterdam(GAS_DIMENSION_TABLES, window, search.g);
+  const { network, activation, grain, status, span } = useGlamsterdam(GAS_DIMENSION_TABLES, window);
 
   const { dimensions, stateSizes, isLoading, error } = useGasDimensionDays(span);
   const latestRow = dimensions.at(-1);
@@ -87,14 +87,12 @@ export function IndexPage(): JSX.Element {
         description="Execution gas and state gas since EIP-8037 metered them apart, against the block's one gas target"
       />
 
-      {(status === 'ready' || (hourly && status !== 'loading')) && (
-        <GlamsterdamControls
-          windowOptions={GLAMSTERDAM_WINDOW_OPTIONS}
-          window={window}
-          onWindow={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
-          grain={grain}
-          hourly={hourly}
-          onGrain={value => navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })}
+      {status === 'ready' && (
+        <SegmentedControl
+          options={GLAMSTERDAM_WINDOW_OPTIONS}
+          value={window}
+          onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+          ariaLabel="Time range"
           className="mb-6"
         />
       )}
@@ -125,7 +123,7 @@ export function IndexPage(): JSX.Element {
 
           <PopoutCard
             title="Gas per block against the target"
-            subtitle="Execution and state gas per block as a share of the gas target, half the gas limit"
+            subtitle={`Execution and state gas per block each ${grain}, as a share of the gas target, half the gas limit`}
             modalDescription={`EIP-8037 meters execution gas and state gas apart, and bounds each by the gas limit. A block's gas used is the larger of the two, and the base fee moves on gas used against the one gas target. P95 is the ${grain}'s 95th percentile block.`}
             anchorId="gas-against-target"
             modalSize="full"

@@ -2,9 +2,9 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
-import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { GlamsterdamNotice } from '@/components/Ethereum/GlamsterdamNotice';
 import { Alert } from '@/components/Feedback/Alert';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
@@ -34,7 +34,7 @@ export function IndexPage(): JSX.Element {
 
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
-  const { network, activation, grain, hourly, status, span } = useGlamsterdam(BUILDERS_TABLES, window, search.g);
+  const { network, activation, grain, status, span } = useGlamsterdam(BUILDERS_TABLES, window);
 
   const { performance, registry, builders, isLoading, error } = useBuilderDays(span);
   const operatorOf = operatorsOf(builders, network?.genesis_time ?? 0);
@@ -68,14 +68,12 @@ export function IndexPage(): JSX.Element {
         description="Who builds each payload since enshrined proposer-builder separation, and whether the chain paid their bids"
       />
 
-      {(status === 'ready' || (hourly && status !== 'loading')) && (
-        <GlamsterdamControls
-          windowOptions={GLAMSTERDAM_WINDOW_OPTIONS}
-          window={window}
-          onWindow={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
-          grain={grain}
-          hourly={hourly}
-          onGrain={value => navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })}
+      {status === 'ready' && (
+        <SegmentedControl
+          options={GLAMSTERDAM_WINDOW_OPTIONS}
+          value={window}
+          onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+          ariaLabel="Time range"
           className="mb-6"
         />
       )}

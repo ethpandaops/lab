@@ -8,7 +8,6 @@ export type RecipientsWindow = 'fork' | '7d' | '30d';
 
 export const repricingSearchSchema = z.object({
   t: z.enum(['fork', '7d', '30d', '90d', '1y', 'all']).optional().catch(undefined),
-  g: z.enum(['day', 'hour']).optional().catch(undefined),
   r: z.enum(['fork', '7d', '30d']).optional().catch(undefined),
 });
 

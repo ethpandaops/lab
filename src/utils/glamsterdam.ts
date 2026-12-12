@@ -142,16 +142,19 @@ export function bucketLabel(bucket: BucketKey): string {
   return `${day} ${bucket.slice(11)}`;
 }
 
-/** Whether the fork activated less than a week ago, so every window covers the same hours since it */
-export const forkThisWeek = (activation: GlamsterdamActivation, nowMs: number): boolean =>
-  nowMs / 1000 >= activation.timestamp && nowMs / 1000 - activation.timestamp < HOURLY_DAYS * DAY;
-
 /**
- * Whether a window can chart hours once the fork has activated: the 7-day window, or any window while the fork is
- * under a week old
+ * Whether a window charts hours once the fork has activated: whenever its data covers a week or less, so the 7-day
+ * window, and a longer one until it holds more than a week of complete days after the fork
  */
-export const hourlyWindow = (window: GlamsterdamWindow, activation: GlamsterdamActivation, nowMs: number): boolean =>
-  nowMs / 1000 >= activation.timestamp && (window === '7d' || forkThisWeek(activation, nowMs));
+export const hourlyWindow = (window: GlamsterdamWindow, activation: GlamsterdamActivation, nowMs: number): boolean => {
+  if (nowMs / 1000 < activation.timestamp) return false;
+  const days = glamsterdamSpan(window, activation, nowMs);
+  return window === '7d' || !days || spanDays(days).length <= HOURLY_DAYS;
+};
+
+/** The first day a window longer than 7 days charts days: once more than a week of complete days after the fork is in */
+export const firstDailyDay = (activation: GlamsterdamActivation): string =>
+  shiftDay(firstForkDay(activation), HOURLY_DAYS + 1);
 
 /** The start of the first of the last 7 days of complete hours */
 const lastHoursFrom = (nowMs: number): number => completeBucketEnd('hour', nowMs) - HOURLY_DAYS * 24 * HOUR;
