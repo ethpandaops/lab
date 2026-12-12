@@ -2,7 +2,6 @@ import { type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { createForkMarkLines, MultiLineChart } from '@/components/Charts/MultiLine';
-import { GlamsterdamControls } from '@/components/Ethereum/GlamsterdamControls';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
@@ -17,7 +16,6 @@ import { getDataVizColors } from '@/utils';
 import {
   bucketAxis,
   bucketSeconds,
-  forkThisWeek,
   glamsterdamActivation,
   hourKey,
   hourSpan,
@@ -68,8 +66,8 @@ const forkWeekHours = (activation: GlamsterdamActivation, nowMs: number): Bucket
 /**
  * Transactions that fail or run out of gas, to watch Glamsterdam's repricing: each day's failed and out-of-gas share
  * of transactions, and apart from it the share of fixed 21,000-gas transactions that fail, from one row a day over
- * any range, or one an hour over the fork week and the last 7 days. Hours are the default for the week after the
- * fork, which they show from its first hour, while the fork day isn't over and days can't. The recipients behind the failures read one row per recipient a day, so their table keeps its own
+ * longer ranges, and one an hour over the fork week and the last 7 days once the hourly table has rows, which shows the
+ * fork from its first hour, before the fork day is over. The recipients behind the failures read one row per recipient a day, so their table keeps its own
  * window of a month or less, matching the chart's range by default; with the fork in it, recipients rank by the
  * daily out-of-gas failures added since the fork. Before the fork, the page says the charts are the baseline.
  */
@@ -94,15 +92,11 @@ export function IndexPage(): JSX.Element {
   const pick = <T extends string>(value: T | undefined, fallback: T): T =>
     value === 'fork' && !forkWindow ? fallback : (value ?? (forkWindow ? ('fork' as T) : fallback));
   const window: RepricingWindow = pick(search.t, '30d');
-  const hourlyOnly = window === 'fork' && !fork;
-  const hourly = hasHours && (window === '7d' || (window === 'fork' && !!started));
-  const grain: GlamsterdamGrain = hourlyOnly
-    ? 'hour'
-    : hourly
-      ? (search.g ?? (started && forkThisWeek(started, nowMs) ? 'hour' : 'day'))
-      : 'day';
+  const grain: GlamsterdamGrain = hasHours && (window === '7d' || window === 'fork') ? 'hour' : 'day';
   const recipientsWindow: RecipientsWindow =
-    search.r && !(search.r === 'fork' && !fork) ? search.r : recipientsWindowFor(hourlyOnly ? '7d' : window);
+    search.r && !(search.r === 'fork' && !fork)
+      ? search.r
+      : recipientsWindowFor(window === 'fork' && !fork ? '7d' : window);
 
   const hasFailures = !!bounds.data?.[FAILURE_TABLE[grain]];
   const hasRecipients = !!bounds.data?.[RECIPIENT_TABLE];
@@ -185,8 +179,8 @@ export function IndexPage(): JSX.Element {
           {hasFailures && !failures.error && (
             <>
               {preFork && <Alert variant="info" description={preFork} />}
-              <GlamsterdamControls
-                windowOptions={[
+              <SegmentedControl
+                options={[
                   { value: 'fork' as const, label: 'Fork week', disabled: !forkWindow },
                   { value: '7d' as const, label: '7d' },
                   { value: '30d' as const, label: '30d' },
@@ -194,16 +188,11 @@ export function IndexPage(): JSX.Element {
                   { value: '1y' as const, label: '1y' },
                   { value: 'all' as const, label: 'All' },
                 ]}
-                window={window}
-                onWindow={value =>
+                value={window}
+                onChange={value =>
                   navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })
                 }
-                grain={grain}
-                hourly={hourly}
-                hoursOnly={hourlyOnly}
-                onGrain={value =>
-                  navigate({ search: prev => ({ ...prev, g: value }), replace: true, resetScroll: false })
-                }
+                ariaLabel="Chart range"
                 className="self-start"
               />
               {failures.isLoading ? (

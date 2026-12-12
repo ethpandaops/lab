@@ -143,12 +143,12 @@ export function bucketLabel(bucket: BucketKey): string {
 }
 
 /** Whether the fork activated less than a week ago, so every window covers the same hours since it */
-export const forkThisWeek = (activation: GlamsterdamActivation, nowMs: number): boolean =>
+const forkThisWeek = (activation: GlamsterdamActivation, nowMs: number): boolean =>
   nowMs / 1000 >= activation.timestamp && nowMs / 1000 - activation.timestamp < HOURLY_DAYS * DAY;
 
 /**
- * Whether a window can chart hours once the fork has activated: the 7-day window, or any window while the fork is
- * under a week old
+ * Whether a window charts hours once the fork has activated: whenever its data covers a week or less, so the 7-day
+ * window, and any window while the fork is under a week old
  */
 export const hourlyWindow = (window: GlamsterdamWindow, activation: GlamsterdamActivation, nowMs: number): boolean =>
   nowMs / 1000 >= activation.timestamp && (window === '7d' || forkThisWeek(activation, nowMs));

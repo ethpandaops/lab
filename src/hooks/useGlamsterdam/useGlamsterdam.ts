@@ -3,7 +3,6 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import {
   firstForkDay,
-  forkThisWeek,
   glamsterdamActivation,
   glamsterdamHourSpan,
   glamsterdamSpan,
@@ -27,22 +26,18 @@ export type GlamsterdamStatus = 'loading' | 'unscheduled' | 'scheduled' | 'pendi
 
 /**
  * The current network's Glamsterdam activation, the grain a page charts, and whether the tables it reads at that grain
- * have rows on the network. Hours are offered where the window can chart them (see `hourlyWindow`) and the hourly
- * tables have rows; the page charts the grain asked for there, by default hours for the week after the fork, when a
- * fork is best watched hour by hour and days are few, and days anywhere else. A table has rows once CBT has processed an interval of it,
- * which is when the bounds list it. `span` is what the page charts once it is ready: the window's complete days from
- * the day after the fork, or its complete hours from the fork's hour. `hourly` says whether the window can chart
- * hours, to offer the choice. `nowMs` moves every minute.
+ * have rows on the network. A page charts hours where its window covers a week or less (see `hourlyWindow`) and the
+ * hourly tables have rows, and days anywhere else. A table has rows once CBT has processed an interval of it, which
+ * is when the bounds list it. `span` is what the page charts once it is ready: the window's complete days from the day
+ * after the fork, or its complete hours from the fork's hour. `nowMs` moves every minute.
  */
 export function useGlamsterdam(
   tables: Record<GlamsterdamGrain, string[]>,
-  window: GlamsterdamWindow,
-  asked?: GlamsterdamGrain
+  window: GlamsterdamWindow
 ): {
   network: ReturnType<typeof useNetwork>['currentNetwork'];
   activation: GlamsterdamActivation | null;
   grain: GlamsterdamGrain;
-  hourly: boolean;
   status: GlamsterdamStatus;
   span: BucketSpan | null;
   nowMs: number;
@@ -51,9 +46,10 @@ export function useGlamsterdam(
   const bounds = useBounds();
   const nowMs = useNow(60_000);
   const activation = glamsterdamActivation(currentNetwork);
-  const hourly =
-    !!activation && hourlyWindow(window, activation, nowMs) && tables.hour.every(table => bounds.data?.[table]);
-  const grain: GlamsterdamGrain = hourly ? (asked ?? (forkThisWeek(activation, nowMs) ? 'hour' : 'day')) : 'day';
+  const grain: GlamsterdamGrain =
+    !!activation && hourlyWindow(window, activation, nowMs) && tables.hour.every(table => bounds.data?.[table])
+      ? 'hour'
+      : 'day';
   const forked =
     activation &&
     (grain === 'hour'
@@ -72,5 +68,5 @@ export function useGlamsterdam(
         ? glamsterdamHourSpan(activation, nowMs)
         : glamsterdamSpan(window, activation, nowMs)
       : null;
-  return { network: currentNetwork, activation, grain, hourly, status, span, nowMs };
+  return { network: currentNetwork, activation, grain, status, span, nowMs };
 }
