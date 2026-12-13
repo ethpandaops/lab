@@ -215,6 +215,10 @@ Detailed standards for specific topics are in `.claude/rules/`. Claude Code load
 
 Give every value its own place. Don't run separate values together in one line of text (`5 · 7,638 ETH`, `Head 99% · Target 98%`, a root and a percentage in one cell). Each value gets a label and a slot: a table column, a `<dl>` term and definition, a stat, its own line. If you're reaching for a `·`, `|` or `/` separator, the layout probably needs structure instead.
 
+## Tables
+
+A list longer than a page is a `DataTable` (`src/components/DataTable/`) and pages through its rows with the table's own pagination, client-side or server-side (`manualPagination` with `pageCount`, or `hasNextPage` for cursors). Never grow a list in place: no "Show more", "Load more" or "Show all" buttons, and no rows that load as you scroll.
+
 ## Time Ranges
 
 A page's time range applies to everything under it. When a page has a range control (`?t=`, a period selector, date pickers), every stat, chart, card and table column it governs covers that range. Never put a value over some other window (the last 50 epochs, the last 30 days, `now - 6h`) under a selector that says 1y.

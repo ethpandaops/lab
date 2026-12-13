@@ -7,10 +7,6 @@ export interface ContractInteractionItem {
   gas: number;
   callCount: number;
   callTypes: string[];
-  /** Nested implementation contracts (for proxy -> implementation relationships) */
-  implementations?: ContractInteractionItem[];
-  /** Whether this is an implementation contract (delegated) */
-  isImplementation?: boolean;
 }
 
 export interface ContractInteractionsTableProps {
@@ -22,8 +18,6 @@ export interface ContractInteractionsTableProps {
   onContractClick?: (contract: ContractInteractionItem) => void;
   /** Label for the percentage column (e.g., "% of Block", "% of EVM") */
   percentLabel?: string;
-  /** Whether to show implementations as expandable rows */
-  showImplementations?: boolean;
-  /** Initial number of visible rows */
-  initialVisibleCount?: number;
+  /** Rows a page shows at first */
+  pageSize?: number;
 }
