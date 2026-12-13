@@ -123,6 +123,12 @@ import type {
   FctAddressCallDailyServiceListData,
   FctAddressCallDailyServiceListErrors,
   FctAddressCallDailyServiceListResponses,
+  FctAddressEthBalanceByDormancyDailyServiceGetData,
+  FctAddressEthBalanceByDormancyDailyServiceGetErrors,
+  FctAddressEthBalanceByDormancyDailyServiceGetResponses,
+  FctAddressEthBalanceByDormancyDailyServiceListData,
+  FctAddressEthBalanceByDormancyDailyServiceListErrors,
+  FctAddressEthBalanceByDormancyDailyServiceListResponses,
   FctAddressEthBalanceByKeyExposureDailyServiceGetData,
   FctAddressEthBalanceByKeyExposureDailyServiceGetErrors,
   FctAddressEthBalanceByKeyExposureDailyServiceGetResponses,
@@ -135,12 +141,24 @@ import type {
   FctAddressEthBalanceDailyServiceListData,
   FctAddressEthBalanceDailyServiceListErrors,
   FctAddressEthBalanceDailyServiceListResponses,
+  FctAddressKeyExposureSettledTransitionDailyServiceGetData,
+  FctAddressKeyExposureSettledTransitionDailyServiceGetErrors,
+  FctAddressKeyExposureSettledTransitionDailyServiceGetResponses,
+  FctAddressKeyExposureSettledTransitionDailyServiceListData,
+  FctAddressKeyExposureSettledTransitionDailyServiceListErrors,
+  FctAddressKeyExposureSettledTransitionDailyServiceListResponses,
   FctAddressKeyExposureTransitionDailyServiceGetData,
   FctAddressKeyExposureTransitionDailyServiceGetErrors,
   FctAddressKeyExposureTransitionDailyServiceGetResponses,
   FctAddressKeyExposureTransitionDailyServiceListData,
   FctAddressKeyExposureTransitionDailyServiceListErrors,
   FctAddressKeyExposureTransitionDailyServiceListResponses,
+  FctAddressSigningAfterDormancyDailyServiceGetData,
+  FctAddressSigningAfterDormancyDailyServiceGetErrors,
+  FctAddressSigningAfterDormancyDailyServiceGetResponses,
+  FctAddressSigningAfterDormancyDailyServiceListData,
+  FctAddressSigningAfterDormancyDailyServiceListErrors,
+  FctAddressSigningAfterDormancyDailyServiceListResponses,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetErrors,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponses,
@@ -1995,6 +2013,18 @@ import type {
   IntAddressFirstSignedServiceListData,
   IntAddressFirstSignedServiceListErrors,
   IntAddressFirstSignedServiceListResponses,
+  IntAddressLastSignedServiceGetData,
+  IntAddressLastSignedServiceGetErrors,
+  IntAddressLastSignedServiceGetResponses,
+  IntAddressLastSignedServiceListData,
+  IntAddressLastSignedServiceListErrors,
+  IntAddressLastSignedServiceListResponses,
+  IntAddressSigningAfterDormancyServiceGetData,
+  IntAddressSigningAfterDormancyServiceGetErrors,
+  IntAddressSigningAfterDormancyServiceGetResponses,
+  IntAddressSigningAfterDormancyServiceListData,
+  IntAddressSigningAfterDormancyServiceListErrors,
+  IntAddressSigningAfterDormancyServiceListResponses,
   IntAttestationAttestedCanonicalServiceGetData,
   IntAttestationAttestedCanonicalServiceGetErrors,
   IntAttestationAttestedCanonicalServiceGetResponses,
@@ -2677,6 +2707,10 @@ import {
   zFctAddressCallDailyServiceGetResponse,
   zFctAddressCallDailyServiceListData,
   zFctAddressCallDailyServiceListResponse,
+  zFctAddressEthBalanceByDormancyDailyServiceGetData,
+  zFctAddressEthBalanceByDormancyDailyServiceGetResponse,
+  zFctAddressEthBalanceByDormancyDailyServiceListData,
+  zFctAddressEthBalanceByDormancyDailyServiceListResponse,
   zFctAddressEthBalanceByKeyExposureDailyServiceGetData,
   zFctAddressEthBalanceByKeyExposureDailyServiceGetResponse,
   zFctAddressEthBalanceByKeyExposureDailyServiceListData,
@@ -2685,10 +2719,18 @@ import {
   zFctAddressEthBalanceDailyServiceGetResponse,
   zFctAddressEthBalanceDailyServiceListData,
   zFctAddressEthBalanceDailyServiceListResponse,
+  zFctAddressKeyExposureSettledTransitionDailyServiceGetData,
+  zFctAddressKeyExposureSettledTransitionDailyServiceGetResponse,
+  zFctAddressKeyExposureSettledTransitionDailyServiceListData,
+  zFctAddressKeyExposureSettledTransitionDailyServiceListResponse,
   zFctAddressKeyExposureTransitionDailyServiceGetData,
   zFctAddressKeyExposureTransitionDailyServiceGetResponse,
   zFctAddressKeyExposureTransitionDailyServiceListData,
   zFctAddressKeyExposureTransitionDailyServiceListResponse,
+  zFctAddressSigningAfterDormancyDailyServiceGetData,
+  zFctAddressSigningAfterDormancyDailyServiceGetResponse,
+  zFctAddressSigningAfterDormancyDailyServiceListData,
+  zFctAddressSigningAfterDormancyDailyServiceListResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceListData,
@@ -3925,6 +3967,14 @@ import {
   zIntAddressFirstSignedServiceGetResponse,
   zIntAddressFirstSignedServiceListData,
   zIntAddressFirstSignedServiceListResponse,
+  zIntAddressLastSignedServiceGetData,
+  zIntAddressLastSignedServiceGetResponse,
+  zIntAddressLastSignedServiceListData,
+  zIntAddressLastSignedServiceListResponse,
+  zIntAddressSigningAfterDormancyServiceGetData,
+  zIntAddressSigningAfterDormancyServiceGetResponse,
+  zIntAddressSigningAfterDormancyServiceListData,
+  zIntAddressSigningAfterDormancyServiceListResponse,
   zIntAttestationAttestedCanonicalServiceGetData,
   zIntAttestationAttestedCanonicalServiceGetResponse,
   zIntAttestationAttestedCanonicalServiceListData,
@@ -5037,7 +5087,45 @@ export const fctAddressCallDailyServiceGet = <ThrowOnError extends boolean = fal
 /**
  * List records
  *
- * Addresses holding at least 10 ETH and their combined balance per UTC day, key exposure and balance band
+ * Signed addresses holding at least 1 ETH and their combined balance per UTC day, by how long since they last signed and balance band, and those that signed again after more than a year
+ */
+export const fctAddressEthBalanceByDormancyDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressEthBalanceByDormancyDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressEthBalanceByDormancyDailyServiceListResponses,
+    FctAddressEthBalanceByDormancyDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceByDormancyDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceByDormancyDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance_by_dormancy_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressEthBalanceByDormancyDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressEthBalanceByDormancyDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressEthBalanceByDormancyDailyServiceGetResponses,
+    FctAddressEthBalanceByDormancyDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressEthBalanceByDormancyDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressEthBalanceByDormancyDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_eth_balance_by_dormancy_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Addresses holding at least 1 ETH and their combined balance per UTC day, key exposure and balance band
  */
 export const fctAddressEthBalanceByKeyExposureDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAddressEthBalanceByKeyExposureDailyServiceListData, ThrowOnError>
@@ -5075,7 +5163,7 @@ export const fctAddressEthBalanceByKeyExposureDailyServiceGet = <ThrowOnError ex
 /**
  * List records
  *
- * End-of-day ETH balance and key exposure of every address holding at least 10 ETH, and of every address that has received a beacon chain withdrawal
+ * End-of-day ETH balance and key exposure of every address holding at least 1 ETH, and of every address that has received a beacon chain withdrawal
  */
 export const fctAddressEthBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAddressEthBalanceDailyServiceListData, ThrowOnError>
@@ -5113,7 +5201,47 @@ export const fctAddressEthBalanceDailyServiceGet = <ThrowOnError extends boolean
 /**
  * List records
  *
- * Addresses that held at least 10 ETH at the end of a UTC day or the day before, by how their key exposure changed over the day
+ * Addresses that became or stopped being never-signed holders of at least 1 ETH over a UTC day, counting only those that held that state for 7 straight days: the day and the 6 after it when they became one, the 7 days before when they stopped
+ */
+export const fctAddressKeyExposureSettledTransitionDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressKeyExposureSettledTransitionDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressKeyExposureSettledTransitionDailyServiceListResponses,
+    FctAddressKeyExposureSettledTransitionDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressKeyExposureSettledTransitionDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctAddressKeyExposureSettledTransitionDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_key_exposure_settled_transition_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressKeyExposureSettledTransitionDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressKeyExposureSettledTransitionDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressKeyExposureSettledTransitionDailyServiceGetResponses,
+    FctAddressKeyExposureSettledTransitionDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressKeyExposureSettledTransitionDailyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctAddressKeyExposureSettledTransitionDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_key_exposure_settled_transition_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Addresses that held at least 1 ETH at the end of a UTC day or the day before, by how their key exposure changed over the day
  */
 export const fctAddressKeyExposureTransitionDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAddressKeyExposureTransitionDailyServiceListData, ThrowOnError>
@@ -5145,6 +5273,44 @@ export const fctAddressKeyExposureTransitionDailyServiceGet = <ThrowOnError exte
     requestValidator: async data => await zFctAddressKeyExposureTransitionDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctAddressKeyExposureTransitionDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_address_key_exposure_transition_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Addresses holding at least 1 ETH whose key had signed before, signing again after more than a year without signing, per UTC day
+ */
+export const fctAddressSigningAfterDormancyDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctAddressSigningAfterDormancyDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctAddressSigningAfterDormancyDailyServiceListResponses,
+    FctAddressSigningAfterDormancyDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressSigningAfterDormancyDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctAddressSigningAfterDormancyDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_address_signing_after_dormancy_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctAddressSigningAfterDormancyDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctAddressSigningAfterDormancyDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctAddressSigningAfterDormancyDailyServiceGetResponses,
+    FctAddressSigningAfterDormancyDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctAddressSigningAfterDormancyDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctAddressSigningAfterDormancyDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_address_signing_after_dormancy_daily/{day_start_date}',
     ...options,
   });
 
@@ -6601,6 +6767,44 @@ export const fctBlockAccessListDailyServiceGet = <ThrowOnError extends boolean =
     requestValidator: async data => await zFctBlockAccessListDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockAccessListDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_access_list_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Hourly EIP-7928 block access list size against its cap, write conflicts and the critical path
+ */
+export const fctBlockAccessListHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockAccessListHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockAccessListHourlyServiceListResponses,
+    FctBlockAccessListHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockAccessListHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockAccessListHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_access_list_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBlockAccessListHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockAccessListHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockAccessListHourlyServiceGetResponses,
+    FctBlockAccessListHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockAccessListHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockAccessListHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_access_list_hourly/{hour_start_date_time}',
     ...options,
   });
 
@@ -8865,6 +9069,44 @@ export const fctBuilderPerformanceDailyServiceGet = <ThrowOnError extends boolea
 /**
  * List records
  *
+ * Gloas (ePBS): per hour and builder, blocks won, payloads delivered and bids paid
+ */
+export const fctBuilderPerformanceHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBuilderPerformanceHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBuilderPerformanceHourlyServiceListResponses,
+    FctBuilderPerformanceHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderPerformanceHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderPerformanceHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_performance_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBuilderPerformanceHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBuilderPerformanceHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBuilderPerformanceHourlyServiceGetResponses,
+    FctBuilderPerformanceHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderPerformanceHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderPerformanceHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_performance_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Gloas (ePBS): daily builder registry, builder deposits and exits, and bids won
  */
 export const fctBuilderRegistryDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -8897,6 +9139,44 @@ export const fctBuilderRegistryDailyServiceGet = <ThrowOnError extends boolean =
     requestValidator: async data => await zFctBuilderRegistryDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBuilderRegistryDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_builder_registry_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): hourly builder registry, builder deposits and exits, and bids won
+ */
+export const fctBuilderRegistryHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBuilderRegistryHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBuilderRegistryHourlyServiceListResponses,
+    FctBuilderRegistryHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderRegistryHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderRegistryHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_registry_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctBuilderRegistryHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBuilderRegistryHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBuilderRegistryHourlyServiceGetResponses,
+    FctBuilderRegistryHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBuilderRegistryHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBuilderRegistryHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_builder_registry_hourly/{hour_start_date_time}',
     ...options,
   });
 
@@ -15360,6 +15640,44 @@ export const fctTransactionFailureDailyServiceGet = <ThrowOnError extends boolea
 /**
  * List records
  *
+ * Hourly failed and out-of-gas transactions across the network, with the 21,000-gas transfers
+ */
+export const fctTransactionFailureHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctTransactionFailureHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctTransactionFailureHourlyServiceListResponses,
+    FctTransactionFailureHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionFailureHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionFailureHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_failure_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctTransactionFailureHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctTransactionFailureHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctTransactionFailureHourlyServiceGetResponses,
+    FctTransactionFailureHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctTransactionFailureHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctTransactionFailureHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_transaction_failure_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per transaction included in a canonical beacon block execution payload. Carries no mempool or relay context so it can cover the full post-Merge history
  */
 export const fctTransactionInclusionServiceList = <ThrowOnError extends boolean = false>(
@@ -16616,7 +16934,7 @@ export const intAddressEthBalanceLastDiffServiceGet = <ThrowOnError extends bool
 /**
  * List records
  *
- * Addresses that could have held at least 10 ETH or received a withdrawal by the end of the first day fct_address_eth_balance_daily wrote, gathered once so that day reads them once
+ * Addresses that could have held at least 1 ETH or received a withdrawal by the end of the first day fct_address_eth_balance_daily wrote, gathered once so that day reads them once
  */
 export const intAddressEthBalanceSeedServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<IntAddressEthBalanceSeedServiceListData, ThrowOnError>
@@ -16762,6 +17080,82 @@ export const intAddressFirstSignedServiceGet = <ThrowOnError extends boolean = f
     requestValidator: async data => await zIntAddressFirstSignedServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntAddressFirstSignedServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_address_first_signed/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The latest block each address's nonce rose in other than at its own contract creation, which for an account without code is the last time its key signed
+ */
+export const intAddressLastSignedServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressLastSignedServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressLastSignedServiceListResponses,
+    IntAddressLastSignedServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressLastSignedServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressLastSignedServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_last_signed',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intAddressLastSignedServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressLastSignedServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressLastSignedServiceGetResponses,
+    IntAddressLastSignedServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressLastSignedServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressLastSignedServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_last_signed/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Each time an address's nonce rose more than a year after it last did, as in int_address_last_signed: for an account without code, its key signed again after more than a year
+ */
+export const intAddressSigningAfterDormancyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntAddressSigningAfterDormancyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntAddressSigningAfterDormancyServiceListResponses,
+    IntAddressSigningAfterDormancyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressSigningAfterDormancyServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntAddressSigningAfterDormancyServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_address_signing_after_dormancy',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intAddressSigningAfterDormancyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntAddressSigningAfterDormancyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntAddressSigningAfterDormancyServiceGetResponses,
+    IntAddressSigningAfterDormancyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntAddressSigningAfterDormancyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntAddressSigningAfterDormancyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_address_signing_after_dormancy/{block_number}',
     ...options,
   });
 
@@ -20548,157 +20942,5 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Hourly EIP-7928 block access list size against its cap, write conflicts and the critical path
- */
-export const fctBlockAccessListHourlyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockAccessListHourlyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockAccessListHourlyServiceListResponses,
-    FctBlockAccessListHourlyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockAccessListHourlyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBlockAccessListHourlyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_access_list_hourly',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by hour_start_date_time
- */
-export const fctBlockAccessListHourlyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockAccessListHourlyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockAccessListHourlyServiceGetResponses,
-    FctBlockAccessListHourlyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockAccessListHourlyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBlockAccessListHourlyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_access_list_hourly/{hour_start_date_time}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Gloas (ePBS): per hour and builder, blocks won, payloads delivered and bids paid
- */
-export const fctBuilderPerformanceHourlyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBuilderPerformanceHourlyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBuilderPerformanceHourlyServiceListResponses,
-    FctBuilderPerformanceHourlyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBuilderPerformanceHourlyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBuilderPerformanceHourlyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_builder_performance_hourly',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by hour_start_date_time
- */
-export const fctBuilderPerformanceHourlyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBuilderPerformanceHourlyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBuilderPerformanceHourlyServiceGetResponses,
-    FctBuilderPerformanceHourlyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBuilderPerformanceHourlyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBuilderPerformanceHourlyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_builder_performance_hourly/{hour_start_date_time}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Gloas (ePBS): hourly builder registry, builder deposits and exits, and bids won
- */
-export const fctBuilderRegistryHourlyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBuilderRegistryHourlyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBuilderRegistryHourlyServiceListResponses,
-    FctBuilderRegistryHourlyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBuilderRegistryHourlyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBuilderRegistryHourlyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_builder_registry_hourly',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by hour_start_date_time
- */
-export const fctBuilderRegistryHourlyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBuilderRegistryHourlyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBuilderRegistryHourlyServiceGetResponses,
-    FctBuilderRegistryHourlyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBuilderRegistryHourlyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBuilderRegistryHourlyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_builder_registry_hourly/{hour_start_date_time}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Hourly failed and out-of-gas transactions across the network, with the 21,000-gas transfers
- */
-export const fctTransactionFailureHourlyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctTransactionFailureHourlyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctTransactionFailureHourlyServiceListResponses,
-    FctTransactionFailureHourlyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctTransactionFailureHourlyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctTransactionFailureHourlyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_transaction_failure_hourly',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by hour_start_date_time
- */
-export const fctTransactionFailureHourlyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctTransactionFailureHourlyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctTransactionFailureHourlyServiceGetResponses,
-    FctTransactionFailureHourlyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctTransactionFailureHourlyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctTransactionFailureHourlyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_transaction_failure_hourly/{hour_start_date_time}',
     ...options,
   });

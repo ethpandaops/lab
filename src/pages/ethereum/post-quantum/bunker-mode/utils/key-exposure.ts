@@ -1,4 +1,8 @@
-import type { FctAddressEthBalanceByKeyExposureDaily, FctAddressKeyExposureTransitionDaily } from '@/api/types.gen';
+import type {
+  FctAddressEthBalanceByDormancyDaily,
+  FctAddressEthBalanceByKeyExposureDaily,
+  FctAddressKeyExposureSettledTransitionDaily,
+} from '@/api/types.gen';
 
 /** Whether an address's public key is on chain: never_signed addresses show only its hash */
 export type KeyExposure = 'never_signed' | 'signed' | 'contract';
@@ -61,7 +65,10 @@ export interface ExposureDay {
   cells: (Bands & { holders: ByExposure })[];
 }
 
-/** A day's new never-signed holders, and never-signed holders that signed */
+/**
+ * A day's new never-signed holders, and never-signed holders that signed, counting only addresses that held that state
+ * 7 straight days: the day and the 6 after it, or the 7 days before
+ */
 export interface FlowDay {
   day: string;
   /** Addresses under the cutoff the day before that ended it never-signed at or above it, and the ETH they hold */
@@ -72,6 +79,37 @@ export interface FlowDay {
    */
   signedHolders: Holding;
 }
+
+/** Lower bound of how long a signed holder had gone without signing, in years; 0 is under a year */
+export type Dormancy = 0 | 1 | 3 | 5 | 8;
+
+const DORMANCIES: readonly Dormancy[] = [0, 1, 3, 5, 8];
+/** Dormancy bands of a year or more, which count a holder as idle, or as signing again when it signs */
+export const IDLE_DORMANCIES: readonly Dormancy[] = [1, 3, 5, 8];
+
+export const DORMANCY_LABEL: Record<Dormancy, string> = {
+  0: 'Under a year',
+  1: '1 to 3 years',
+  3: '3 to 5 years',
+  5: '5 to 8 years',
+  8: '8+ years',
+};
+
+type ByDormancy = Record<Dormancy, Holding>;
+
+/** A day's signed holders by how long since they last signed, and those that signed again after a year or more */
+export interface IdleDay {
+  day: string;
+  cells: (Bands & { idle: ByDormancy; woken: ByDormancy })[];
+}
+
+const emptyDormancy = (): ByDormancy => ({
+  0: { count: 0, eth: 0 },
+  1: { count: 0, eth: 0 },
+  3: { count: 0, eth: 0 },
+  5: { count: 0, eth: 0 },
+  8: { count: 0, eth: 0 },
+});
 
 const MICRO_ETH_IN_WEI = 1_000_000_000_000n;
 
@@ -124,12 +162,54 @@ export function holdersOf(day: ExposureDay, filter: HolderFilter): ByExposure {
   return holders;
 }
 
+/** Each day's signed holders by dormancy in each pair of ETH and dollar bands, oldest first */
+export function idleDays(rows: readonly FctAddressEthBalanceByDormancyDaily[]): IdleDay[] {
+  const byDay = new Map<string, IdleDay>();
+  for (const row of rows) {
+    const dormancy = row.dormancy as Dormancy;
+    if (!row.day_start_date || !DORMANCIES.includes(dormancy)) continue;
+    const entry = byDay.get(row.day_start_date) ?? { day: row.day_start_date, cells: [] };
+    const ethTier = row.eth_tier ?? CUTOFF_ETH;
+    const usdTier = row.usd_tier ?? 0;
+    let cell = entry.cells.find(c => c.ethTier === ethTier && c.usdTier === usdTier);
+    if (!cell) {
+      cell = { ethTier, usdTier, idle: emptyDormancy(), woken: emptyDormancy() };
+      entry.cells.push(cell);
+    }
+    cell.idle[dormancy].count += row.address_count ?? 0;
+    cell.idle[dormancy].eth += weiToEth(row.balance);
+    cell.woken[dormancy].count += row.woken_address_count ?? 0;
+    cell.woken[dormancy].eth += weiToEth(row.woken_balance);
+    byDay.set(row.day_start_date, entry);
+  }
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * The day's signed holders in the bands `filter` keeps, by how long since they last signed, and those that signed
+ * again after a year or more, banded by what they held the day before
+ */
+export function idleOf(day: IdleDay, filter: HolderFilter): { idle: ByDormancy; woken: ByDormancy } {
+  const idle = emptyDormancy();
+  const woken = emptyDormancy();
+  for (const cell of day.cells) {
+    if (!filter(cell)) continue;
+    for (const dormancy of DORMANCIES) {
+      idle[dormancy].count += cell.idle[dormancy].count;
+      idle[dormancy].eth += cell.idle[dormancy].eth;
+      woken[dormancy].count += cell.woken[dormancy].count;
+      woken[dormancy].eth += cell.woken[dormancy].eth;
+    }
+  }
+  return { idle, woken };
+}
+
 /**
  * New never-signed holders and never-signed holders that signed, on each of `days`, zero on days without any. Counts
  * moves whose larger balance falls in `minEthTier`'s band or above
  */
 export function flowDays(
-  rows: readonly FctAddressKeyExposureTransitionDaily[],
+  rows: readonly FctAddressKeyExposureSettledTransitionDaily[],
   days: readonly string[],
   minEthTier = CUTOFF_ETH
 ): FlowDay[] {
