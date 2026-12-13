@@ -1,13 +1,11 @@
 import { useState, type JSX } from 'react';
 
+import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Badge, type BadgeColor } from '@/components/Elements/Badge';
-import { Button } from '@/components/Elements/Button';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { LoadingContainer } from '@/components/Layout/LoadingContainer';
-import { Table } from '@/components/Lists/Table';
 import { useNetwork } from '@/hooks/useNetwork';
-import { LARGEST_MAX, LARGEST_PAGE } from '@/pages/ethereum/post-quantum/bunker-mode/constants';
+import { LARGEST_PAGE_SIZE } from '@/pages/ethereum/post-quantum/bunker-mode/constants';
 import {
   useLargestAddresses,
   type LargestAddress,
@@ -38,12 +36,13 @@ const formatUsd = (usd: number): string =>
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(usd);
+const dayOf = (seconds: number): string => new Date(seconds * 1000).toISOString().slice(0, 10);
 
 const total = (holders: ByExposure): number => KEY_EXPOSURES.reduce((sum, e) => sum + holders[e].count, 0);
 
 /**
- * The largest balances on the range's last day, of every key exposure or one, with what each held on the range's
- * first day. Lists 100 at first and 100 more on request.
+ * The largest balances on the range's last day, of every key exposure or one, a page at a time, with what each held on
+ * the range's first day and when signed addresses last signed.
  */
 export function LargestAddressesTable({
   day,
@@ -55,10 +54,78 @@ export function LargestAddressesTable({
 }: LargestAddressesTableProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const explorer = currentNetwork?.service_urls?.explorer;
-  const [limit, setLimit] = useState(LARGEST_PAGE);
-  const { rows, isLoading, isFetching, error } = useLargestAddresses(day, fromDay, filter, limit);
+  const listKey = `${day}|${fromDay}|${filter}`;
+  const [paging, setPaging] = useState({ key: listKey, pageIndex: 0, pageSize: LARGEST_PAGE_SIZE });
+  const pageIndex = paging.key === listKey ? paging.pageIndex : 0;
+  const { pageSize } = paging;
+  const { rows, isLoading, error } = useLargestAddresses(day, fromDay, filter, pageIndex, pageSize);
   const available = filter === 'all' ? total(holders) : holders[filter].count;
-  const changeHeader = `Change since ${formatDayLabel(fromDay)}`;
+
+  const columns: DataTableColumn<LargestAddress & { rank: number }>[] = [
+    { id: 'rank', header: '#', accessorKey: 'rank', enableSorting: false },
+    {
+      id: 'address',
+      header: 'Address',
+      enableSorting: false,
+      cell: ({ row }) =>
+        explorer ? (
+          <a
+            href={`${explorer}/address/${row.original.address}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-mono text-primary hover:underline"
+          >
+            {row.original.address}
+          </a>
+        ) : (
+          <span className="font-mono">{row.original.address}</span>
+        ),
+    },
+    {
+      id: 'exposure',
+      header: 'Address type',
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Badge color={EXPOSURE_BADGE[row.original.exposure]} size="small">
+          {KEY_EXPOSURE_LABEL[row.original.exposure]}
+        </Badge>
+      ),
+    },
+    {
+      id: 'eth',
+      header: `Held on ${formatDayLabel(day)}`,
+      enableSorting: false,
+      cell: ({ row }) => formatEth(row.original.eth),
+      meta: { cellClassName: 'text-foreground' },
+    },
+    {
+      id: 'usd',
+      header: 'In US dollars',
+      enableSorting: false,
+      cell: ({ row }) => (price === null ? 'No price that day' : formatUsd(row.original.eth * price)),
+    },
+    {
+      id: 'change',
+      header: `Change since ${formatDayLabel(fromDay)}`,
+      enableSorting: false,
+      cell: ({ row }) => {
+        const { eth, ethFrom } = row.original;
+        if (ethFrom === null) return `From under ${CUTOFF_ETH} ETH`;
+        const change = Math.round(eth - ethFrom);
+        if (change === 0) return 'No change';
+        return `${change > 0 ? '+' : '-'}${formatEth(Math.abs(change))}`;
+      },
+    },
+    {
+      id: 'lastSigned',
+      header: 'Last signed',
+      enableSorting: false,
+      cell: ({ row }) => {
+        if (row.original.exposure === 'never_signed') return 'Never';
+        return row.original.lastSigned === null ? '' : formatDayLabel(dayOf(row.original.lastSigned));
+      },
+    },
+  ];
 
   return (
     <TableCard
@@ -73,86 +140,29 @@ export function LargestAddressesTable({
             };
           })}
           value={filter}
-          onChange={value => {
-            onFilterChange(value);
-            setLimit(LARGEST_PAGE);
-          }}
+          onChange={onFilterChange}
           ariaLabel="Key exposure"
         />
       }
     >
       {error ? (
         <Alert variant="error" title="Could not load the largest addresses" description={error.message} />
-      ) : isLoading ? (
-        <LoadingContainer className="h-150 w-full rounded-sm" shimmer={false} />
       ) : (
-        <div className="flex flex-col gap-4">
-          <Table<LargestAddress & { rank: number }>
-            variant="nested"
-            data={rows.map((row, i) => ({ ...row, rank: i + 1 }))}
-            getRowKey={row => row.address}
-            columns={[
-              { header: '#', accessor: row => row.rank, cellClassName: 'tabular-nums text-muted' },
-              {
-                header: 'Address',
-                accessor: row =>
-                  explorer ? (
-                    <a
-                      href={`${explorer}/address/${row.address}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-primary hover:underline"
-                    >
-                      {row.address}
-                    </a>
-                  ) : (
-                    <span className="font-mono">{row.address}</span>
-                  ),
-                cellClassName: 'whitespace-nowrap',
-              },
-              {
-                header: 'Address type',
-                accessor: row => (
-                  <Badge color={EXPOSURE_BADGE[row.exposure]} size="small">
-                    {KEY_EXPOSURE_LABEL[row.exposure]}
-                  </Badge>
-                ),
-              },
-              {
-                header: `Held on ${formatDayLabel(day)}`,
-                accessor: row => formatEth(row.eth),
-                cellClassName: 'tabular-nums whitespace-nowrap text-foreground',
-              },
-              {
-                header: 'In US dollars',
-                accessor: row => (price === null ? 'No price that day' : formatUsd(row.eth * price)),
-                cellClassName: 'tabular-nums whitespace-nowrap',
-              },
-              {
-                header: changeHeader,
-                accessor: row => {
-                  if (row.ethFrom === null) return `From under ${CUTOFF_ETH} ETH`;
-                  const change = Math.round(row.eth - row.ethFrom);
-                  if (change === 0) return 'No change';
-                  return `${change > 0 ? '+' : '-'}${formatEth(Math.abs(change))}`;
-                },
-                cellClassName: 'tabular-nums whitespace-nowrap',
-              },
-            ]}
-          />
-          {limit < Math.min(available, LARGEST_MAX) && (
-            <div>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isFetching || rows.length < limit}
-                onClick={() => setLimit(l => Math.min(l + LARGEST_PAGE, LARGEST_MAX))}
-              >
-                Show {Math.min(LARGEST_PAGE, available - limit, LARGEST_MAX - limit)} more
-              </Button>
-            </div>
-          )}
-        </div>
+        <DataTable
+          data={rows.map((row, i) => ({ ...row, rank: pageIndex * pageSize + i + 1 }))}
+          columns={columns}
+          isLoading={isLoading}
+          manualPagination
+          pageIndex={pageIndex}
+          pageSize={pageSize}
+          pageCount={Math.max(1, Math.ceil(available / pageSize))}
+          onPaginationChange={(index, size) =>
+            setPaging({ key: listKey, pageIndex: size === pageSize ? index : 0, pageSize: size })
+          }
+          getRowId={row => row.address}
+          hideGlobalFilter
+          hideColumnVisibility
+        />
       )}
     </TableCard>
   );

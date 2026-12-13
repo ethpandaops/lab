@@ -31,27 +31,32 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 }
 
 describe('useLargestAddresses', () => {
-  it("ranks the last day's balances and marks addresses under 1 ETH on the first day as new", async () => {
-    const top = Array.from({ length: 150 }, (_, i) => ({
+  it("pages the last day's balances, marks addresses under 1 ETH on the first day as new, and dates signed ones' last signing", async () => {
+    const top = Array.from({ length: 250 }, (_, i) => ({
       day_start_date: '2026-12-08',
       address: address(i),
       balance: wei(100_000 - i),
-      key_exposure: i % 2 ? 'signed' : 'never_signed',
+      key_exposure: ['never_signed', 'signed', 'contract'][i % 3],
     }));
     const earlier: Record<string, string> = {
-      [address(0)]: wei(90_000),
-      [address(1)]: '500000000000000000',
-      [address(3)]: wei(1),
-      [address(120)]: wei(120_000),
+      [address(100)]: wei(90_000),
+      [address(101)]: '500000000000000000',
+      [address(103)]: wei(1),
     };
+    const lastSigned = [
+      { address: address(101), block_number: 10, block_date_time: 1_500_000_000 },
+      { address: address(101), block_number: 20, block_date_time: 1_600_000_000 },
+      { address: address(102), block_number: 30, block_date_time: 1_700_000_000 },
+    ];
     const requests: URLSearchParams[] = [];
     server.use(
       http.get('*/fct_address_eth_balance_daily', ({ request }) => {
         const params = new URL(request.url).searchParams;
         requests.push(params);
         if (params.get('day_start_date_eq') === '2026-12-08') {
+          const offset = params.get('page_token') ? Number(atob(params.get('page_token') ?? '').split(':')[1]) : 0;
           return HttpResponse.json({
-            fct_address_eth_balance_daily: top.slice(0, Number(params.get('page_size'))),
+            fct_address_eth_balance_daily: top.slice(offset, offset + Number(params.get('page_size'))),
           });
         }
         const wanted = params.get('address_in_values')?.split(',') ?? [];
@@ -60,27 +65,62 @@ describe('useLargestAddresses', () => {
             earlier[a] ? [{ day_start_date: '2026-09-10', address: a, balance: earlier[a] }] : []
           ),
         });
+      }),
+      http.get('*/int_address_last_signed', ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        requests.push(params);
+        const wanted = params.get('address_in_values')?.split(',') ?? [];
+        return HttpResponse.json({ int_address_last_signed: lastSigned.filter(r => wanted.includes(r.address)) });
       })
     );
 
-    const { result } = renderHook(() => useLargestAddresses('2026-12-08', '2026-09-10', 'all', 150), { wrapper });
-    await waitFor(() => expect(result.current.rows).toHaveLength(150));
+    const { result } = renderHook(() => useLargestAddresses('2026-12-08', '2026-09-10', 'all', 1, 100), { wrapper });
+    await waitFor(() => expect(result.current.rows).toHaveLength(100));
 
     expect(result.current.rows[0]).toEqual({
-      address: address(0),
-      exposure: 'never_signed',
-      eth: 100_000,
+      address: address(100),
+      exposure: 'signed',
+      eth: 99_900,
       ethFrom: 90_000,
+      lastSigned: null,
     });
-    expect(result.current.rows[1]?.ethFrom).toBeNull();
-    expect(result.current.rows[2]?.ethFrom).toBeNull();
-    expect(result.current.rows[3]?.ethFrom).toBe(1);
-    expect(result.current.rows[120]?.ethFrom).toBe(120_000);
+    expect(result.current.rows[1]).toMatchObject({ exposure: 'contract', ethFrom: null, lastSigned: null });
+    expect(result.current.rows[2]).toMatchObject({ exposure: 'never_signed', ethFrom: null, lastSigned: null });
+    expect(result.current.rows[3]).toMatchObject({ address: address(103), ethFrom: 1 });
 
     const topRequest = requests.find(p => p.get('day_start_date_eq') === '2026-12-08');
     expect(topRequest?.get('order_by')).toBe('balance desc');
+    expect(topRequest?.get('page_size')).toBe('100');
     expect(topRequest?.has('key_exposure_eq')).toBe(false);
-    const batches = requests.filter(p => p.get('day_start_date_eq') === '2026-09-10');
-    expect(batches.map(p => p.get('address_in_values')?.split(',').length).sort()).toEqual([100, 50]);
+    const signedRequest = requests.find(p => p.has('address_in_values') && !p.has('day_start_date_eq'));
+    expect(signedRequest?.get('address_in_values')?.split(',')).toEqual(
+      top.slice(100, 200).flatMap(row => (row.key_exposure === 'signed' ? [row.address] : []))
+    );
+  });
+
+  it('takes the latest signing when the table holds more than one for an address', async () => {
+    server.use(
+      http.get('*/fct_address_eth_balance_daily', () =>
+        HttpResponse.json({
+          fct_address_eth_balance_daily: [
+            { day_start_date: '2026-12-08', address: address(1), balance: wei(5), key_exposure: 'signed' },
+          ],
+        })
+      ),
+      http.get('*/int_address_last_signed', () =>
+        HttpResponse.json({
+          int_address_last_signed: [
+            { address: address(1), block_number: 20, block_date_time: 1_600_000_000 },
+            { address: address(1), block_number: 10, block_date_time: 1_500_000_000 },
+          ],
+        })
+      )
+    );
+
+    const { result } = renderHook(() => useLargestAddresses('2026-12-08', '2026-12-08', 'signed', 0, 100), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.rows).toHaveLength(1));
+    expect(result.current.rows[0]).toMatchObject({ eth: 5, ethFrom: 5, lastSigned: 1_600_000_000 });
   });
 });

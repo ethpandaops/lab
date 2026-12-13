@@ -23,6 +23,7 @@ import { completeUtcDays } from '@/utils/time';
 
 import { BunkerModeSkeleton } from './components/BunkerModeSkeleton';
 import { LargestAddressesTable } from './components/LargestAddressesTable';
+import { SignedAgainTable } from './components/SignedAgainTable';
 import {
   AGENCIES_STATEMENT_URL,
   BUNKER_EVENTS,
@@ -44,15 +45,19 @@ import {
   bandShares,
   bunkerVerdict,
   CUTOFF_ETH,
+  DORMANCY_LABEL,
   ETH_TIER_LABEL,
   holdersOf,
+  idleOf,
   KEY_EXPOSURE_LABEL,
   KEY_EXPOSURES,
   neverSignedShare,
   reactions,
   SHARE_DIGITS,
   USD_TIER_LABEL,
+  IDLE_DORMANCIES,
   type BunkerVerdict,
+  type Dormancy,
   type HolderFilter,
   type KeyExposure,
 } from './utils/key-exposure';
@@ -79,6 +84,15 @@ const holderFilter = (option: HolderOption): HolderFilter =>
 
 const values = (series: SeriesData[]): number[] =>
   series.flatMap(s => (s.data as Array<[number, number | null]>).flatMap(([, y]) => (y === null ? [] : [y])));
+
+/** Each x's total across stacked series, or each value when nothing is stacked */
+const stackedValues = (series: SeriesData[]): number[] => {
+  if (!series.some(s => s.stack)) return values(series);
+  const totals = new Map<number, number>();
+  for (const s of series)
+    for (const [x, y] of s.data as Array<[number, number | null]>) totals.set(x, (totals.get(x) ?? 0) + (y ?? 0));
+  return [...totals.values()];
+};
 
 const VERDICT_ANSWER: Record<BunkerVerdict['state'], Pick<ReadinessVerdictProps, 'answer' | 'good'>> = {
   rising: { answer: 'Yes', good: true },
@@ -110,13 +124,27 @@ export function IndexPage(): JSX.Element {
   const flowsTier = 'ethTier' in option ? option.ethTier : CUTOFF_ETH;
   const themeColors = useThemeColors();
   const { DATA_COLORS } = getDataVizColors();
-  const { days, flows, isLoading, error } = useBunkerModeData(range, flowsTier);
+  const { days, flows, flowsThrough, idle, rangeFilter, isLoading, error } = useBunkerModeData(range, flowsTier);
   const first = days[0];
   const last = days.at(-1);
 
   const holders = useMemo(() => days.map(d => ({ day: d.day, holders: holdersOf(d, filter) })), [days, filter]);
   const verdict = useMemo(() => bunkerVerdict(days, filter), [days, filter]);
   const reacted = useMemo(() => reactions(flows, BUNKER_EVENTS, REACTION_DAYS), [flows]);
+  const idleHolders = useMemo(() => idle.map(d => ({ day: d.day, ...idleOf(d, filter) })), [idle, filter]);
+  const listFilter = useMemo<HolderFilter>(
+    () => ('ethTier' in option ? cell => cell.ethTier >= option.ethTier : () => true),
+    [option]
+  );
+  const signedAgainTotal = useMemo(
+    () =>
+      idle.reduce((sum, d) => {
+        const { woken } = idleOf(d, listFilter);
+        return sum + IDLE_DORMANCIES.reduce<number>((n, band) => n + woken[band].count, 0);
+      }, 0),
+    [idle, listFilter]
+  );
+  const prices = useMemo(() => new Map(days.map(d => [d.day, d.price])), [days]);
 
   const setSearch = (patch: Partial<typeof search>, hash?: string): void => {
     navigate({
@@ -133,6 +161,13 @@ export function IndexPage(): JSX.Element {
     never_signed: DATA_COLORS.emerald,
     signed: DATA_COLORS.orange,
     contract: DATA_COLORS.slate,
+  };
+  const dormancyColors: Record<Dormancy, string> = {
+    0: DATA_COLORS.slate,
+    1: DATA_COLORS.sky,
+    3: DATA_COLORS.amber,
+    5: DATA_COLORS.red,
+    8: DATA_COLORS.violet,
   };
   const markLines: MarkLineConfig[] =
     first && last
@@ -181,6 +216,25 @@ export function IndexPage(): JSX.Element {
     },
   ];
 
+  const idleSeries = (value: 'eth' | 'count'): SeriesData[] =>
+    IDLE_DORMANCIES.map(band => ({
+      name: DORMANCY_LABEL[band],
+      data: idleHolders.map(d => [daySeconds(d.day), Math.round(d.idle[band][value])] as [number, number]),
+      color: dormancyColors[band],
+      showSymbol: false,
+      showArea: true,
+      stack: 'idle',
+    }));
+
+  const wakeSeries = (value: 'eth' | 'count'): SeriesData[] =>
+    IDLE_DORMANCIES.map(band => ({
+      name: DORMANCY_LABEL[band],
+      data: idleHolders.map(d => [daySeconds(d.day), Math.round(d.woken[band][value])] as [number, number]),
+      color: dormancyColors[band],
+      seriesType: 'bar',
+      stack: 'woken',
+    }));
+
   const timeChart = (
     series: SeriesData[],
     yAxis: { name: string; formatter?: (v: number) => string; minInterval?: number },
@@ -188,7 +242,7 @@ export function IndexPage(): JSX.Element {
     scale: 'share' | 'zero' | 'bars'
   ): JSX.Element | null => {
     if (!timeAxis || !barAxis) return null;
-    const ys = values(series);
+    const ys = stackedValues(series);
     const axis =
       scale === 'share'
         ? fitAxis(Math.min(...ys), Math.max(...ys), fill, SHARE_MIN_SPAN, 100)
@@ -351,9 +405,16 @@ export function IndexPage(): JSX.Element {
           <InspectSection
             title="In and out of bunker mode"
             note={
-              byDollars
-                ? `Moves are recorded by ETH balance, not dollar value, so these count all holders of ${CUTOFF_ETH} ETH or more.`
-                : undefined
+              [
+                flowsThrough !== null && flowsThrough < last.day
+                  ? `An address counts once it has held its new state for 7 days, so moves run to ${formatDayLabel(flowsThrough)}.`
+                  : '',
+                byDollars
+                  ? `Moves are recorded by ETH balance, not dollar value, so these count all holders of ${CUTOFF_ETH} ETH or more.`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
             }
           >
             <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
@@ -399,6 +460,45 @@ export function IndexPage(): JSX.Element {
                 />
               </Card>
             )}
+          </InspectSection>
+
+          <InspectSection title="Signed holders that haven't signed in a year or more">
+            <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
+              <PopoutCard title="ETH held" anchorId="idle-eth" modalSize="full">
+                {({ inModal }) => timeChart(idleSeries('eth'), { name: 'ETH' }, inModal, 'zero')}
+              </PopoutCard>
+              <PopoutCard title="Addresses" anchorId="idle-addresses" modalSize="full">
+                {({ inModal }) =>
+                  timeChart(idleSeries('count'), { name: 'Addresses', minInterval: 1 }, inModal, 'zero')
+                }
+              </PopoutCard>
+            </div>
+          </InspectSection>
+
+          <InspectSection
+            title="Signed again after a year or more"
+            note={
+              byDollars
+                ? `The list goes by ETH held, not dollar value, so it lists all holders of ${CUTOFF_ETH} ETH or more.`
+                : undefined
+            }
+          >
+            <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
+              <PopoutCard title="Addresses per day" anchorId="signed-again-addresses" modalSize="full">
+                {({ inModal }) =>
+                  timeChart(wakeSeries('count'), { name: 'Addresses', minInterval: 1 }, inModal, 'bars')
+                }
+              </PopoutCard>
+              <PopoutCard title="ETH they held, per day" anchorId="signed-again-eth" modalSize="full">
+                {({ inModal }) => timeChart(wakeSeries('eth'), { name: 'ETH' }, inModal, 'bars')}
+              </PopoutCard>
+            </div>
+            <SignedAgainTable
+              rangeFilter={rangeFilter}
+              minEth={'ethTier' in option ? option.ethTier : CUTOFF_ETH}
+              total={signedAgainTotal}
+              prices={prices}
+            />
           </InspectSection>
 
           <InspectSection title="Never-signed share by balance">

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FctAddressEthBalanceByKeyExposureDaily, FctAddressKeyExposureTransitionDaily } from '@/api/types.gen';
+import type {
+  FctAddressEthBalanceByDormancyDaily,
+  FctAddressEthBalanceByKeyExposureDaily,
+  FctAddressKeyExposureTransitionDaily,
+} from '@/api/types.gen';
 
 import {
   bandShares,
@@ -8,6 +12,8 @@ import {
   exposureDays,
   flowDays,
   holdersOf,
+  idleDays,
+  idleOf,
   neverSignedShare,
   reactions,
   type BunkerVerdict,
@@ -245,5 +251,55 @@ describe('bandShares', () => {
       { tier: 1e6, from: 1, to: null },
       { tier: 1e9, from: null, to: 0 },
     ]);
+  });
+});
+
+describe('idleDays and idleOf', () => {
+  const idleRow = (
+    day: string,
+    dormancy: number,
+    eth_tier: number,
+    usd_tier: number,
+    address_count: number,
+    eth: number,
+    woken_address_count = 0,
+    woken: number = 0
+  ): FctAddressEthBalanceByDormancyDaily => ({
+    day_start_date: day,
+    dormancy,
+    eth_tier,
+    usd_tier,
+    address_count,
+    balance: wei(eth),
+    woken_address_count,
+    woken_balance: wei(woken),
+    eth_usd_price: 3000,
+  });
+
+  it('sums each dormancy band over the bands a filter keeps, held and signed again apart, and sorts days', () => {
+    const [first, second] = idleDays([
+      idleRow('2026-12-02', 1, 10, 0, 7, 300),
+      idleRow('2026-12-01', 0, 10, 0, 50, 2_000),
+      idleRow('2026-12-01', 8, 1000, 1e6, 2, 5_000, 1, 1_200),
+      idleRow('2026-12-01', 8, 10, 0, 4, 60),
+      idleRow('2026-12-01', 3, 1000, 1e6, 1, 1_500, 2, 3_100),
+      idleRow('2026-12-01', 7, 10, 0, 9, 900),
+    ]);
+    if (!first || !second) throw new Error('missing days');
+    expect([first.day, second.day]).toEqual(['2026-12-01', '2026-12-02']);
+
+    const all = idleOf(first, everyone);
+    expect(all.idle[0]).toEqual({ count: 50, eth: 2_000 });
+    expect(all.idle[8]).toEqual({ count: 6, eth: 5_060 });
+    expect(all.idle[3]).toEqual({ count: 1, eth: 1_500 });
+    expect(all.woken[8]).toEqual({ count: 1, eth: 1_200 });
+    expect(all.woken[3]).toEqual({ count: 2, eth: 3_100 });
+    expect(all.idle[1]).toEqual({ count: 0, eth: 0 });
+
+    const big = idleOf(first, ethAtLeast(100));
+    expect(big.idle[0]).toEqual({ count: 0, eth: 0 });
+    expect(big.idle[8]).toEqual({ count: 2, eth: 5_000 });
+    expect(idleOf(first, usdAtLeast(1e6)).woken[3]).toEqual({ count: 2, eth: 3_100 });
+    expect(idleOf(second, everyone).idle[1]).toEqual({ count: 7, eth: 300 });
   });
 });

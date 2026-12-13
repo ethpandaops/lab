@@ -84,6 +84,5 @@ export const BUNKER_EVENTS = [
 /** Days from each marked date the flows table averages over */
 export const REACTION_DAYS = 7;
 
-/** Addresses the largest-addresses table lists at first, and adds each time it shows more */
-export const LARGEST_PAGE = 100;
-export const LARGEST_MAX = 1_000;
+/** Rows a page of the largest-addresses table and of the signed-again table lists at first */
+export const LARGEST_PAGE_SIZE = 100;
