@@ -2,12 +2,10 @@ import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import {
-  fctAddressEthBalanceByDormancyDailyServiceList,
   fctAddressEthBalanceByKeyExposureDailyServiceList,
   fctAddressKeyExposureSettledTransitionDailyServiceList,
 } from '@/api/sdk.gen';
 import type {
-  FctAddressEthBalanceByDormancyDaily,
   FctAddressEthBalanceByKeyExposureDaily,
   FctAddressKeyExposureSettledTransitionDaily,
 } from '@/api/types.gen';
@@ -17,10 +15,8 @@ import {
   BELOW_CUTOFF,
   exposureDays,
   flowDays,
-  idleDays,
   type ExposureDay,
   type FlowDay,
-  type IdleDay,
 } from '@/pages/ethereum/post-quantum/bunker-mode/utils/key-exposure';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { completeUtcDays, currentUtcDate } from '@/utils/time';
@@ -35,10 +31,6 @@ export interface BunkerModeData {
   flows: FlowDay[];
   /** Latest day whose moves are known, 6 days behind the holders since a move counts once it has held 7 days */
   flowsThrough: string | null;
-  /** The range's days with signed holders by how long since they last signed, oldest first */
-  idle: IdleDay[];
-  /** Filter on day_start_date that selects the range's days in any of the bunker mode tables */
-  rangeFilter: Record<string, string>;
   isLoading: boolean;
   error: Error | null;
 }
@@ -53,8 +45,7 @@ const dayFilter = (range: BunkerRange, latestDay: string): Record<string, string
 };
 
 /**
- * Holders at the cutoff or above by key exposure and balance band, signed holders by how long since they last signed,
- * and the addresses at `minEthTier`'s ETH band or above that became or stopped being never-signed holders, on each day
+ * Holders at the cutoff or above by key exposure and balance band, and the addresses at `minEthTier`'s ETH band or above that became or stopped being never-signed holders, on each day
  * of the range. The range ends on the latest day recorded, so it has data while the tables trail the chain. Keeps the
  * previous range on screen while the next loads.
  */
@@ -94,19 +85,6 @@ export function useBunkerModeData(range: BunkerRange, minEthTier: number): Bunke
     placeholderData: keepPreviousData,
   });
 
-  const dormancy = useQuery({
-    queryKey: ['bunker-mode', 'dormancy', network, rangeFilter],
-    queryFn: ({ signal }) =>
-      fetchAllPages<FctAddressEthBalanceByDormancyDaily>(
-        fctAddressEthBalanceByDormancyDailyServiceList,
-        { query: { ...rangeFilter, page_size: 10_000 } },
-        'fct_address_eth_balance_by_dormancy_daily',
-        signal
-      ),
-    enabled: !!network && !!latestDay,
-    placeholderData: keepPreviousData,
-  });
-
   const transitions = useQuery({
     queryKey: ['bunker-mode', 'transitions', network, rangeFilter],
     queryFn: async ({ signal }) => {
@@ -128,7 +106,6 @@ export function useBunkerModeData(range: BunkerRange, minEthTier: number): Bunke
   });
 
   const days = useMemo(() => exposureDays(holders.data ?? []), [holders.data]);
-  const idle = useMemo(() => idleDays(dormancy.data ?? []), [dormancy.data]);
   const flows = useMemo(
     () =>
       flowDays(
@@ -143,9 +120,7 @@ export function useBunkerModeData(range: BunkerRange, minEthTier: number): Bunke
     days,
     flows,
     flowsThrough,
-    idle,
-    rangeFilter,
-    isLoading: !network || latest.isLoading || holders.isLoading || dormancy.isLoading || transitions.isLoading,
-    error: (latest.error ?? holders.error ?? dormancy.error ?? transitions.error) as Error | null,
+    isLoading: !network || latest.isLoading || holders.isLoading || transitions.isLoading,
+    error: (latest.error ?? holders.error ?? transitions.error) as Error | null,
   };
 }
