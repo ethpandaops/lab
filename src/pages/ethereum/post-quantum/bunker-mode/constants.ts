@@ -81,8 +81,5 @@ export const BUNKER_EVENTS = [
   { day: '2026-12-02', label: 'War Mode' },
 ] as const;
 
-/** Days from each marked date the flows table averages over */
-export const REACTION_DAYS = 7;
-
-/** Rows a page of the largest-addresses table and of the signed-again table lists at first */
+/** Rows a page of the largest-addresses table lists at first */
 export const LARGEST_PAGE_SIZE = 100;
