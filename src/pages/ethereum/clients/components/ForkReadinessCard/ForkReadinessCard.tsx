@@ -95,7 +95,11 @@ export function ForkReadinessCard({
   const countedNodes = nodeVersions.filter(Boolean);
   const readyNodes = countedNodes.filter(nodeVersion => meetsMinVersion(nodeVersion, requirement.minVersion)).length;
   const versionReady = version ? meetsMinVersion(version, requirement.minVersion) : undefined;
-  const resolvedPeers = peers.latest.filter(row => row.version && RESOLVED_STATUSES.has(row.release_status ?? ''));
+  const resolvedPeers = peers.latest.filter(
+    row =>
+      RESOLVED_STATUSES.has(row.release_status ?? '') &&
+      checkedVersion({ version: row.version, status: row.release_status }, requirement.minVersion)
+  );
   const readyPeers = sum(
     resolvedPeers.filter(row => meetsMinVersion(row.version!, requirement.minVersion)),
     row => row.peer_count

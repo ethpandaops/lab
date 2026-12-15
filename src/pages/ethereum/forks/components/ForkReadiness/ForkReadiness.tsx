@@ -39,7 +39,7 @@ interface ReadinessRow {
   layer: ClientLayer;
   minVersion: string;
   blocksReady: number;
-  /** Blocks whose graffiti reveals a version */
+  /** Blocks whose version can be checked against the minimum */
   blocksCounted: number;
   /** All of the client's blocks, with a version or not */
   blocksTotal: number;
@@ -142,8 +142,8 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
       const clientPeers = layerPeers.filter(
         row =>
           normalizeClientName(row.client ?? '') === client &&
-          row.version &&
-          RESOLVED_STATUSES.has(row.release_status ?? '')
+          RESOLVED_STATUSES.has(row.release_status ?? '') &&
+          checkedVersion({ version: row.version, status: row.release_status }, minVersion)
       );
       const peerSum = (list: Array<FctPeerCountByClClientDaily | FctPeerCountByElClientDaily>): number =>
         list.reduce((total, row) => total + (row.peer_count ?? 0), 0);
@@ -219,7 +219,7 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
               headerClassName: 'text-right',
             },
             {
-              header: 'Blocks with a version',
+              header: 'Blocks checked',
               accessor: row =>
                 row.blocksTotal > 0
                   ? `${row.blocksCounted.toLocaleString()} of ${row.blocksTotal.toLocaleString()}`
