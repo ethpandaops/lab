@@ -11,7 +11,7 @@ export type ForkMinVersions = Record<ClientLayer, ReadonlyMap<string, string>>;
 const TAGGED_STATUSES: ReadonlySet<string> = new Set(['commit_match', 'commit_mismatch', 'version_match']);
 
 /** A client version below the fork's minimum, with the version it needs */
-export interface BehindVersion {
+interface BehindVersion {
   layer: ClientLayer;
   client: string;
   version: string;
@@ -80,7 +80,7 @@ export function checkBlock(row: IntBlockGraffitiRelease, minVersions: ForkMinVer
 }
 
 /** A version below the minimum and how many of a group's blocks ran it */
-export interface BehindCount extends BehindVersion {
+interface BehindCount extends BehindVersion {
   blocks: number;
 }
 
