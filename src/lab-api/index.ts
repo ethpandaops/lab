@@ -33,6 +33,7 @@ export type {
   DownloadBlockResponses,
   ExecutionFork,
   ExecutionForks,
+  ExecutionMinClientVersions,
   Feature,
   Forks,
   GasParameter,
