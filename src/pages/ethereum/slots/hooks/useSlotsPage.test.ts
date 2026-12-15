@@ -49,6 +49,7 @@ function buildTables(): void {
     execution_client: 'geth',
   }));
   tables.fct_block_payload_ptc_vote_head = [];
+  tables.fct_slot_payload_outcome = [];
 }
 
 /** Every request made, by table */
@@ -103,6 +104,7 @@ vi.mock('@/api/sdk.gen', () => ({
   fctBlockServiceList: list('fct_block'),
   fctBlockMevHeadServiceList: list('fct_block_mev_head'),
   fctBlockGraffitiServiceList: list('fct_block_graffiti'),
+  fctSlotPayloadOutcomeServiceList: list('fct_slot_payload_outcome'),
   fctBlockPayloadPtcVoteHeadServiceList: list('fct_block_payload_ptc_vote_head'),
   intBlockProposerCanonicalServiceList: list('int_block_proposer_canonical'),
 }));
@@ -133,6 +135,16 @@ const args = (filters: SlotFilters, sort: SlotSort = 'slot', pageSize = 25): Omi
 const NOW = (LAST + 1) * 12;
 
 describe('fetchSlotsPage', () => {
+  it('keeps canonical outcomes separate from live PTC votes', async () => {
+    tables.fct_slot_payload_outcome = [{ slot: LAST, slot_start_date_time: LAST * 12, payload_outcome: 'empty' }];
+    tables.fct_block_payload_ptc_vote_head = [
+      { slot: LAST, slot_start_date_time: LAST * 12, payload_present_votes: 500, ptc_validators_seen: 512 },
+    ];
+    const page = await fetchSlotsPage({ ...args({}), cursor: undefined }, 0, true);
+    expect(page.rows[0]).toMatchObject({ slot: LAST, outcome: 'empty', ptcPresentVotes: 500, ptcVotesSeen: 512 });
+    expect(page.rows[1]?.outcome).toBeNull();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW * 1000);

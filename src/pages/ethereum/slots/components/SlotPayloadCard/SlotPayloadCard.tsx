@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { MiniStat } from '@/components/DataDisplay/MiniStat';
 import { Badge } from '@/components/Elements/Badge';
+import { usePayloadOutcomes } from '@/hooks/usePayloadOutcomes';
 import { useNetwork } from '@/hooks/useNetwork';
 import { getForkForSlot, isForkAtOrAfter } from '@/utils/beacon';
 import { derivePayloadStatus, isSelfBuiltPayload, formatWeiAsEth, type PayloadStatus } from '@/utils/epbs';
@@ -9,9 +10,9 @@ import { useSlotPayloadData } from '@/pages/ethereum/slots/hooks/useSlotPayloadD
 import type { SlotPayloadCardProps } from './SlotPayloadCard.types';
 
 const STATUS_LABELS: Record<PayloadStatus, string> = {
-  payload_present: 'Payload delivered',
-  payload_late: 'Payload late',
-  payload_withheld: 'Payload withheld',
+  payload_present: 'PTC voted present',
+  payload_late: 'PTC voted absent',
+  payload_withheld: 'No payload observed',
   pending: 'Awaiting data',
 };
 
@@ -36,6 +37,8 @@ export function SlotPayloadCard({ slot, proposerIndex, hasBlock }: SlotPayloadCa
 
   const { data, isLoading } = useSlotPayloadData(slot, isGloas);
 
+  const result = usePayloadOutcomes(slot, 1, isGloas);
+  const outcome = result.isError ? undefined : result.data?.[0];
   if (!isGloas) {
     return null;
   }
@@ -47,7 +50,8 @@ export function SlotPayloadCard({ slot, proposerIndex, hasBlock }: SlotPayloadCa
     ptcVote,
   });
 
-  const selfBuilt = isSelfBuiltPayload(bid, proposerIndex);
+  const selfBuilt = outcome?.is_self_build ?? isSelfBuiltPayload(bid, proposerIndex);
+  const builder = outcome?.builder_index ?? bid?.builder_index;
   const bidEth = formatWeiAsEth(bid?.value);
   const firstAvailableMs =
     payloadAvailable.length > 0
@@ -62,10 +66,25 @@ export function SlotPayloadCard({ slot, proposerIndex, hasBlock }: SlotPayloadCa
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge color={STATUS_COLORS[isLoading ? 'pending' : status]}>
-              {STATUS_LABELS[isLoading ? 'pending' : status]}
+              {status === 'payload_present' && !ptcVotesSeen
+                ? 'Payload observed'
+                : STATUS_LABELS[isLoading ? 'pending' : status]}
             </Badge>
             {selfBuilt && <Badge color="blue">Self-built</Badge>}
-            {bid && !selfBuilt && <Badge color="purple">Builder #{bid.builder_index}</Badge>}
+            {builder != null && !selfBuilt && <Badge color="purple">Builder #{builder}</Badge>}
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <MiniStat
+              label="Final outcome"
+              value={
+                result.isError
+                  ? 'Unavailable'
+                  : (outcome?.payload_outcome ?? (result.isLoading ? 'Loading…' : 'Pending'))
+              }
+            />
+            <MiniStat label="Included PTC votes" value={outcome?.ptc_validators ?? '—'} />
+            <MiniStat label="Voted present" value={outcome?.payload_present_votes ?? '—'} />
+            <MiniStat label="Voted blobs available" value={outcome?.blob_data_available_votes ?? '—'} />
           </div>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <MiniStat
@@ -86,7 +105,7 @@ export function SlotPayloadCard({ slot, proposerIndex, hasBlock }: SlotPayloadCa
               secondaryText={payloadAvailable.length > 0 ? `${payloadAvailable.length} Xatu nodes` : undefined}
             />
             <MiniStat
-              label="PTC present votes"
+              label="Observed present votes"
               value={ptcVotesSeen > 0 ? presentVotes.toLocaleString() : '—'}
               secondaryText={
                 ptcVotesSeen > 0

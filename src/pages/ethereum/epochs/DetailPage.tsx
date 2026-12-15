@@ -1,3 +1,4 @@
+import { EpochOutcomes } from './components/EpochOutcomes/EpochOutcomes';
 import { useParams, useNavigate, Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
@@ -197,6 +198,7 @@ export function DetailPage(): React.JSX.Element {
 
       {/* Unified Header with all stats integrated */}
       <EpochHeader epoch={epoch} stats={data.stats} timestamp={data.stats.epochStartDateTime} />
+      <EpochOutcomes startSlot={startSlot} />
 
       {/* Tabbed Content */}
       <div className="mt-8">

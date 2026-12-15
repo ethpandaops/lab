@@ -1,3 +1,4 @@
+import { ForkSlotOutcomes } from './components/ForkSlotOutcomes/ForkSlotOutcomes';
 import { useParams, useNavigate, Link } from '@tanstack/react-router';
 import { useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
@@ -299,6 +300,7 @@ function ForkDetailContent({
           <EntityReadiness fork={fork.name} activatesAt={epochToTimestamp(fork.epoch, currentNetwork.genesis_time)} />
         )}
 
+        {fork.isActive && fork.name === 'gloas' && fork.epoch > 0 && <ForkSlotOutcomes epoch={fork.epoch} />}
         {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} nowMs={nowMs} />}
 
         <ForkLinksCard fork={fork} />

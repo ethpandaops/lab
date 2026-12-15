@@ -1,0 +1,73 @@
+import { delay, http, HttpResponse } from 'msw';
+import type { FctBlockArrivalByNode, FctGossipsubMessageByTopicHourly, FctSlotPayloadOutcome } from '@/api';
+import type { Network } from '@/hooks/useConfig/useConfig.types';
+
+export const gloasNetwork: Network = {
+  name: 'hoodi',
+  display_name: 'Hoodi',
+  chain_id: 560048,
+  genesis_time: 1742213400,
+  genesis_delay: 0,
+  forks: { consensus: { gloas: { epoch: 2 } } },
+};
+
+const outcomes: FctSlotPayloadOutcome[] = Array.from({ length: 128 }, (_, slot) => ({
+  slot,
+  payload_outcome: slot === 32 ? 'missed' : slot === 64 ? 'empty' : slot === 96 ? 'unknown' : 'full',
+  slot_start_date_time: gloasNetwork.genesis_time + slot * 12,
+}));
+const arrival: FctBlockArrivalByNode = {
+  block_root: '0xabc',
+  meta_client_name: 'probe-1',
+  source: 'gossipsub',
+  block_seen_ms: 300,
+  payload_seen_ms: 280,
+  payload_minus_block_ms: -20,
+  first_column_minus_block_ms: 15,
+  payload_available_ms: null,
+};
+const traffic: FctGossipsubMessageByTopicHourly = {
+  meta_client_name: 'probe-2',
+  topic_name: 'execution_payload',
+  topic_fork_digest_value: 'abcd',
+  delivered_count: 8,
+  duplicate_count: 4,
+  rejected_count: 2,
+  unique_message_count: 7,
+  unique_peer_count: 3,
+  delivered_bytes: 2048,
+  duplicate_bytes: 1024,
+  rejected_bytes: 64,
+};
+
+/** Handlers shared by the fork, epoch, slot and sentry views. */
+export const gloasHandlers = {
+  outcomes: http.get('*/fct_slot_payload_outcome', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const start = Number(query.get('slot_start_date_time_gte'));
+    const end = Number(query.get('slot_start_date_time_lt'));
+    return HttpResponse.json({
+      fct_slot_payload_outcome: outcomes.filter(
+        row => row.slot_start_date_time! >= start && row.slot_start_date_time! < end
+      ),
+    });
+  }),
+  arrival: http.get('*/fct_block_arrival_by_node', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    return HttpResponse.json({
+      fct_block_arrival_by_node:
+        query.get('block_root_eq') === arrival.block_root && query.get('slot_start_date_time_eq') === '1234'
+          ? [arrival]
+          : [],
+    });
+  }),
+  traffic: http.get('*/fct_gossipsub_message_by_topic_hourly', ({ request }) => {
+    const hour = new URL(request.url).searchParams.get('hour_start_date_time_eq');
+    return HttpResponse.json({ fct_gossipsub_message_by_topic_hourly: hour === '1790420400' ? [traffic] : [] });
+  }),
+  failure: http.get('*/fct_*', () => new HttpResponse(null, { status: 500 })),
+  empty: http.get('*/fct_*', () => HttpResponse.json({})),
+  pending: http.get('*/fct_*', async () => {
+    await delay('infinite');
+  }),
+};

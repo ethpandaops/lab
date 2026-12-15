@@ -390,21 +390,38 @@ export function IndexPage(): JSX.Element {
         ? [
             {
               id: 'payload',
-              header: 'Payload',
+              header: 'Final outcome',
               cell: ({ row }) => {
-                // The PTC's verdict on whether the builder revealed in time
-                const { ptcPresentVotes, ptcVotesSeen } = row.original;
-                if (!ptcVotesSeen) return <Muted />;
-                const delivered = (ptcPresentVotes ?? 0) * 2 >= ptcVotesSeen;
+                const outcome = row.original.outcome;
+                if (!outcome) return <Muted />;
                 return (
                   <span
-                    className={clsx('font-medium', delivered ? 'text-success' : 'text-danger')}
-                    title={`PTC: ${ptcPresentVotes ?? 0}/${ptcVotesSeen} present votes`}
+                    className={clsx(
+                      'font-medium capitalize',
+                      outcome === 'full' && 'text-success',
+                      outcome === 'empty' && 'text-warning',
+                      outcome === 'missed' && 'text-danger'
+                    )}
                   >
-                    {delivered ? 'Delivered' : 'Absent'}
+                    {outcome}
                   </span>
                 );
               },
+              enableSorting: false,
+            } satisfies DataTableColumn<SlotRow>,
+            {
+              id: 'ptc',
+              header: 'PTC present',
+              cell: ({ row }) => {
+                const { ptcPresentVotes, ptcVotesSeen } = row.original;
+                if (!ptcVotesSeen || ptcPresentVotes === null) return <Muted />;
+                return (
+                  <span className="tabular-nums" title={`${ptcPresentVotes} of ${ptcVotesSeen} observed votes`}>
+                    {((ptcPresentVotes / ptcVotesSeen) * 100).toFixed(1)}%
+                  </span>
+                );
+              },
+              enableSorting: false,
             } satisfies DataTableColumn<SlotRow>,
           ]
         : []),

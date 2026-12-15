@@ -1,3 +1,4 @@
+import { SlotArrivals } from './components/SlotArrivals/SlotArrivals';
 import { type JSX, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearch, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -1007,6 +1008,7 @@ export function DetailPage(): JSX.Element {
                     proposerIndex={data.blockProposer[0]?.proposer_validator_index}
                     hasBlock={!isMissedSlot}
                   />
+                  <SlotArrivals timestamp={slotTimestamp} blockRoot={effectiveBlockData?.block_root ?? undefined} />
                   {payloadBidRaceData.length > 0 && (
                     <MevBiddingTimelineChart
                       biddingData={payloadBidRaceData}

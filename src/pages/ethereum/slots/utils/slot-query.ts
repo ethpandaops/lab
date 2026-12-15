@@ -6,7 +6,17 @@ import type { BlockSource, SlotFilters, SlotSort, SlotStatus } from '@/pages/eth
  * Tables that hold per-slot facts. Filters run server-side on one of them (the driver); the rest are joined by
  * slot and checked here.
  */
-export type SlotTable = 'proposer' | 'canonical' | 'status' | 'entity' | 'block' | 'final' | 'mev' | 'graffiti' | 'ptc';
+export type SlotTable =
+  | 'proposer'
+  | 'canonical'
+  | 'status'
+  | 'entity'
+  | 'block'
+  | 'final'
+  | 'mev'
+  | 'graffiti'
+  | 'ptc'
+  | 'outcome';
 
 /** Blob gas per blob, unchanged since Deneb */
 export const GAS_PER_BLOB = 131_072;
@@ -43,6 +53,7 @@ export interface SlotFacts {
   };
   mev?: { relays: string[]; builder: string | null; value: string | null };
   graffiti?: { cl: string; el: string; entity: string | null };
+  outcome?: string | null;
   ptc?: { presentVotes: number | null; votesSeen: number | null };
 }
 
@@ -67,6 +78,7 @@ export interface SlotRow {
   value: string | null;
   cl: string | null;
   el: string | null;
+  outcome: string | null;
   ptcPresentVotes: number | null;
   ptcVotesSeen: number | null;
 }
@@ -258,6 +270,9 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
         entity: str(row.entity),
       };
       break;
+    case 'outcome':
+      entry.outcome = str(row.payload_outcome);
+      break;
     case 'ptc':
       entry.ptc = { presentVotes: num(row.payload_present_votes), votesSeen: num(row.ptc_validators_seen) };
       break;
@@ -285,6 +300,7 @@ export function toSlotRow(facts: SlotFacts, genesisTime: number, mevCoveredTo = 
     value: facts.mev?.value ?? null,
     cl: facts.graffiti?.cl ?? null,
     el: facts.graffiti?.el ?? null,
+    outcome: facts.outcome ?? null,
     ptcPresentVotes: facts.ptc?.presentVotes ?? null,
     ptcVotesSeen: facts.ptc?.votesSeen ?? null,
   };

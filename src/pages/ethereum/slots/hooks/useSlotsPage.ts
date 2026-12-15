@@ -8,6 +8,7 @@ import {
   fctBlockHeadServiceList,
   fctBlockMevHeadServiceList,
   fctBlockPayloadPtcVoteHeadServiceList,
+  fctSlotPayloadOutcomeServiceList,
   fctBlockProposerEntityServiceList,
   fctBlockProposerHeadServiceList,
   fctBlockProposerServiceList,
@@ -52,6 +53,7 @@ const TABLES: Record<SlotTable, { list: ListFn; key: string }> = {
   final: { list: fctBlockServiceList as unknown as ListFn, key: 'fct_block' },
   mev: { list: fctBlockMevHeadServiceList as unknown as ListFn, key: 'fct_block_mev_head' },
   graffiti: { list: fctBlockGraffitiServiceList as unknown as ListFn, key: 'fct_block_graffiti' },
+  outcome: { list: fctSlotPayloadOutcomeServiceList as unknown as ListFn, key: 'fct_slot_payload_outcome' },
   ptc: { list: fctBlockPayloadPtcVoteHeadServiceList as unknown as ListFn, key: 'fct_block_payload_ptc_vote_head' },
 };
 
@@ -102,8 +104,9 @@ async function loadFacts(
         page_size: ids.length * 2 + 10,
       };
       const request = listRows(table, query, signal);
-      // PTC votes only exist from gloas; a network without them still lists its slots
-      const { rows } = table === 'ptc' ? await request.catch(() => ({ rows: [] })) : await request;
+      // Optional ePBS data can lag behind the slot list during rollout.
+      const { rows } =
+        table === 'ptc' || table === 'outcome' ? await request.catch(() => ({ rows: [] })) : await request;
       for (const row of rows) applyRow(table, row, facts);
     })
   );
@@ -335,7 +338,7 @@ export async function fetchSlotsPage(
   const finalShown = driver === 'block' && finalTo !== undefined ? shown.filter(slot => slot <= finalTo) : [];
   const [coveredTo] = await Promise.all([
     mevLatest,
-    loadFacts(shown, withPtc ? [...missing, 'ptc'] : missing, genesisTime, facts, signal, finalTo),
+    loadFacts(shown, withPtc ? [...missing, 'ptc', 'outcome'] : missing, genesisTime, facts, signal, finalTo),
     loadFacts(finalShown, ['final'], genesisTime, facts, signal),
   ]);
 
