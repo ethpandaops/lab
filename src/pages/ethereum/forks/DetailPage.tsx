@@ -33,6 +33,7 @@ import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
 import { EntityReadiness } from './components/EntityReadiness';
+import { REACH_OUT_DISABLED_NETWORKS } from './constants';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
@@ -295,7 +296,7 @@ function ForkDetailContent({
 
         {!fork.isActive && <ForkReadiness fork={fork.name} />}
 
-        {currentNetwork && (
+        {currentNetwork && !REACH_OUT_DISABLED_NETWORKS.has(currentNetwork.name) && (
           <EntityReadiness fork={fork.name} activatesAt={epochToTimestamp(fork.epoch, currentNetwork.genesis_time)} />
         )}
 
