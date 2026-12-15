@@ -66,7 +66,7 @@ export interface UseEntityReachOutResult {
   isLoading: boolean;
   /** The blocks or stake failed to load, so there is no table */
   error: Error | null;
-  /** Unlabeled withdrawal addresses failed to load, so their rows are missing */
+  /** Unlabeled withdrawal addresses or participation failed to load, so rows or the forecast may be missing */
   lookupError: Error | null;
 }
 
@@ -275,11 +275,13 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
   }, [checked, rows, rates, from]);
 
   // The app's queries retry failures indefinitely, so a lookup that keeps failing reports a failure reason, not an error
-  const lookupFailure = [proposers, addressValidators].find(query => query.failureReason)?.failureReason;
+  const lookupFailure = [proposers, addressValidators, participation].find(query => query.failureReason)?.failureReason;
   return {
     rows,
     forecast,
-    isLoading: [blocks, stake, proposers, addressValidators].some(query => query.isLoading && !query.failureReason),
+    isLoading: [blocks, stake, proposers, addressValidators, participation].some(
+      query => query.isLoading && !query.failureReason
+    ),
     error: (blocks.data ? null : blocks.failureReason) ?? (stake.entities.length > 0 ? null : stake.failureReason),
     lookupError: (lookupFailure as Error | null | undefined) ?? null,
   };

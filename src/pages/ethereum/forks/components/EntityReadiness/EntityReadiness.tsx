@@ -190,7 +190,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
           )}
           {lookupError && (
             <div className="mb-4">
-              <Alert variant="warning" title="Couldn't load unlabeled validators, so they may be missing" />
+              <Alert variant="warning" title="Some of this couldn't load, so rows or the forecast may be missing" />
             </div>
           )}
           {rows.length === 0 ? (
@@ -210,7 +210,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
               ]}
             />
           )}
-          {forecast && (
+          {forecast && !lookupError && (
             <p className="mt-4 text-sm/6 text-muted">
               Everyone under 1% of stake: about {Math.round(forecast.otherShare * 100)}% of stake on old clients.
             </p>
