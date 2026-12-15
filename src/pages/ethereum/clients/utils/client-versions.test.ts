@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { DimClientRelease, FctOpcodeCostByElClientDaily, FctOpcodeCostByElClientVersion } from '@/api/types.gen';
 import {
+  checkedVersion,
   adoptionByDay,
   buildLine,
   compareOpcodeCosts,
@@ -82,6 +83,23 @@ describe('matchReleaseVersion', () => {
 
   it('should not let a shorter version claim a longer one', () => {
     expect(matchReleaseVersion('26.10.1', [release('26.10', 1)])).toBeUndefined();
+  });
+});
+
+describe('checkedVersion', () => {
+  const row = (version: string | null, status: string): VersionCount => ({
+    time: 0,
+    day: '',
+    version,
+    status,
+    count: 1,
+  });
+
+  it('checks tagged releases, and development builds only once they reach the minimum', () => {
+    expect(checkedVersion(row('3.0.0-rc.4', 'commit_match'), '3.0.0-rc.5')).toBe(true);
+    expect(checkedVersion(row('3.0.0-rc.4', 'commit_untagged'), '3.0.0-rc.5')).toBe(false);
+    expect(checkedVersion(row('3.0.0-rc.5', 'commit_untagged'), '3.0.0-rc.5')).toBe(true);
+    expect(checkedVersion(row(null, 'none'), '3.0.0-rc.5')).toBe(false);
   });
 });
 

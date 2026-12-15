@@ -2,13 +2,10 @@ import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { dimNodeServiceList, dimValidatorServiceList, intBlockGraffitiReleaseServiceList } from '@/api/sdk.gen';
 import type { DimNode, DimValidator, IntBlockGraffitiRelease } from '@/api/types.gen';
-import type { ConsensusFork, ExecutionForks } from '@/hooks/useConfig/useConfig.types';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { normalizeClientName } from '@/utils/ethereum';
 import { useEntityStake } from '@/pages/ethereum/entities/hooks/useEntityStake';
-import { FORK_METADATA, type ForkVersion } from '@/utils/beacon';
 import {
   checkBlock,
   toReachOutGroups,
@@ -57,26 +54,6 @@ export interface UseEntityReachOutResult {
   error: Error | null;
   /** Stake, ranges or withdrawal addresses failed to load, so those columns and the ranking are incomplete */
   lookupError: Error | null;
-}
-
-/**
- * The fork's minimum versions from the network config: consensus from the fork, execution from its execution fork.
- */
-export function useForkMinVersions(fork: string): ForkMinVersions {
-  const { currentNetwork } = useNetwork();
-  return useMemo(() => {
-    const consensus = (currentNetwork?.forks.consensus as Record<string, ConsensusFork | undefined> | undefined)?.[fork]
-      ?.min_client_versions;
-    const executionFork = FORK_METADATA[fork as ForkVersion]?.executionName as keyof ExecutionForks | undefined;
-    const execution = executionFork ? currentNetwork?.forks.execution?.[executionFork]?.min_client_versions : undefined;
-    const toMap = (versions: Record<string, unknown> | undefined): Map<string, string> =>
-      new Map(
-        Object.entries(versions ?? {}).flatMap(([client, version]) =>
-          typeof version === 'string' ? [[normalizeClientName(client), version] as const] : []
-        )
-      );
-    return { consensus: toMap(consensus), execution: toMap(execution) };
-  }, [currentNetwork, fork]);
 }
 
 /** Splits a list into chunks of `size` */

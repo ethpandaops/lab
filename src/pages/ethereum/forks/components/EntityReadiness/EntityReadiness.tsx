@@ -9,11 +9,8 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useNow } from '@/hooks/useNow';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
 import { REACH_OUT_DAYS_AFTER_FORK } from '@/pages/ethereum/forks/constants';
-import {
-  useEntityReachOut,
-  useForkMinVersions,
-  type ReachOutRow,
-} from '@/pages/ethereum/forks/hooks/useEntityReachOut';
+import { useEntityReachOut, type ReachOutRow } from '@/pages/ethereum/forks/hooks/useEntityReachOut';
+import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useForkMinVersions';
 import { laggingLabel } from '@/pages/ethereum/forks/utils/entity-readiness';
 
 export interface EntityReadinessProps {

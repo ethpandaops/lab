@@ -11,7 +11,12 @@ import { fetchAllPages } from '@/utils/api-pagination';
 import { normalizeClientName } from '@/utils/ethereum';
 import { meetsMinVersion } from '@/utils/version';
 import { useActiveNodes } from '@/pages/xatu/nodes/hooks/useActiveNodes';
-import { displayVersion, last24hStart, type VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
+import {
+  checkedVersion,
+  displayVersion,
+  last24hStart,
+  type VersionCount,
+} from '@/pages/ethereum/clients/utils/client-versions';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
 import { useCensus } from '@/pages/ethereum/clients/hooks/useCensus';
 import {
@@ -21,7 +26,7 @@ import {
   type FctPeerCountByElClientDaily,
 } from '@/pages/ethereum/clients/api/client-models';
 import { ANGLE_COLORS, type Angle } from '@/pages/ethereum/clients/utils/angle-colors';
-import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useEntityReachOut';
+import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useForkMinVersions';
 import type { ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
 
 export interface ForkReadinessProps {
@@ -119,7 +124,7 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
       const allClientBlocks = blocks.rows.filter(
         row => normalizeClientName(row.client ?? '') === client && row.layer === layer
       );
-      const clientBlocks = allClientBlocks.filter(row => row.version);
+      const clientBlocks = allClientBlocks.filter(row => checkedVersion(row, minVersion));
       const sum = (rows: VersionCount[]): number => rows.reduce((total, row) => total + row.count, 0);
       const clientNodes = nodes
         .filter(
