@@ -104,8 +104,14 @@ export function ForkReadinessCard({
     resolvedPeers.filter(row => meetsMinVersion(row.version!, requirement.minVersion)),
     row => row.peer_count
   );
+  // Peers that advertise no version, or run a development build below the minimum, could already carry the fork
   const hiddenPeers = sum(
-    peers.latest.filter(row => !row.version),
+    peers.latest.filter(
+      row =>
+        !row.version ||
+        (row.release_status === 'commit_untagged' &&
+          !checkedVersion({ version: row.version, status: row.release_status }, requirement.minVersion))
+    ),
     row => row.peer_count
   );
   const countedPeers = sum(resolvedPeers, row => row.peer_count) + hiddenPeers;
