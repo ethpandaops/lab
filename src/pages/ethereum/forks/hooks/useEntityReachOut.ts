@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import {
   dimNodeServiceList,
   dimValidatorServiceList,
@@ -21,6 +21,11 @@ import {
 } from '@/pages/ethereum/forks/utils/entity-readiness';
 
 const DAY = 86400;
+const HOUR = 3600;
+/** Days the trend covers */
+const TREND_DAYS = 7;
+/** Hours each trend point sums, since one hour's few hundred blocks make a noisy estimate */
+const TREND_SMOOTHING_HOURS = 6;
 /** The window moves in steps this long, so its queries are reused between steps */
 const STEP_SECONDS = 600;
 const PAGE_SIZE = 10_000;
@@ -52,7 +57,10 @@ interface FinalityForecast {
   dropShare: number;
   /** The part of `dropShare` from entities and addresses under 1% of stake, which get no row */
   otherShare: number;
-  /** The same estimate and margin for each hour of the window, from that hour's blocks and participation */
+  /**
+   * The same estimate and margin for each hour of the last {@link TREND_DAYS} days, each from the blocks of the
+   * {@link TREND_SMOOTHING_HOURS} hours up to it and that hour's participation
+   */
   hourly: Array<{ hour: number; dropShare: number; marginShare: number }>;
   /** Share of all stake (0-1) that can drop off before participation falls under two thirds */
   marginShare: number;
@@ -68,6 +76,19 @@ export interface UseEntityReachOutResult {
   error: Error | null;
   /** Unlabeled withdrawal addresses or participation failed to load, so rows or the forecast may be missing */
   lookupError: Error | null;
+}
+
+/** Joins the day chunks of blocks; module scoped so React Query only re-runs it when a chunk changes */
+function combineDays(results: Array<UseQueryResult<IntBlockGraffitiRelease[]>>): {
+  data: IntBlockGraffitiRelease[] | undefined;
+  isLoading: boolean;
+  failureReason: Error | null;
+} {
+  return {
+    data: results.every(result => result.data) ? results.flatMap(result => result.data ?? []) : undefined,
+    isLoading: results.some(result => result.isLoading),
+    failureReason: (results.find(result => result.failureReason)?.failureReason as Error | undefined) ?? null,
+  };
 }
 
 /** Splits a list into chunks of `size` */
@@ -88,23 +109,33 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
   const from = to - DAY;
   const enabled = !!network && (minVersions.consensus.size > 0 || minVersions.execution.size > 0);
 
-  const blocks = useQuery({
-    queryKey: ['fork-reach-out', 'blocks', network, from, to],
-    queryFn: ({ signal }) =>
-      fetchAllPages<IntBlockGraffitiRelease>(
-        intBlockGraffitiReleaseServiceList,
-        { query: { slot_start_date_time_gte: from, slot_start_date_time_lt: to, page_size: PAGE_SIZE } },
-        'int_block_graffiti_release',
-        signal
-      ),
-    enabled,
-    staleTime: STEP_SECONDS * 1000,
-    placeholderData: keepPreviousData,
+  // Blocks load a UTC day at a time, so past days are fetched once and only the day in progress refreshes
+  const trendFrom = Math.floor((to - TREND_DAYS * DAY) / HOUR) * HOUR - TREND_SMOOTHING_HOURS * HOUR;
+  const days: Array<{ start: number; end: number }> = [];
+  for (let start = Math.floor(trendFrom / DAY) * DAY; start < to; start += DAY) {
+    days.push({ start: Math.max(start, trendFrom), end: Math.min(start + DAY, to) });
+  }
+  const blocks = useQueries({
+    queries: days.map(day => ({
+      queryKey: ['fork-reach-out', 'blocks', network, day.start, day.end],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        fetchAllPages<IntBlockGraffitiRelease>(
+          intBlockGraffitiReleaseServiceList,
+          { query: { slot_start_date_time_gte: day.start, slot_start_date_time_lt: day.end, page_size: PAGE_SIZE } },
+          'int_block_graffiti_release',
+          signal
+        ),
+      enabled,
+      staleTime: day.end < nowSeconds - HOUR ? Infinity : STEP_SECONDS * 1000,
+      placeholderData: keepPreviousData,
+    })),
+    combine: combineDays,
   });
-  const checked = useMemo(
+  const allChecked = useMemo(
     () => (blocks.data ?? []).map(row => checkBlock(row, minVersions)),
     [blocks.data, minVersions]
   );
+  const checked = useMemo(() => allChecked.filter(block => block.time >= from), [allChecked, from]);
 
   const unlabeled = useMemo(
     () => [...new Set(checked.filter(block => !block.entity).map(block => block.proposerIndex))].sort((a, b) => a - b),
@@ -190,7 +221,7 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     queryKey: ['fork-reach-out', 'participation', network, to],
     queryFn: async ({ signal }) => {
       const response = await fctAttestationParticipationRateHourlyServiceList({
-        query: { hour_start_date_time_gte: from - 3600, hour_start_date_time_lt: to, page_size: 100 },
+        query: { hour_start_date_time_gte: trendFrom, hour_start_date_time_lt: to, page_size: 1000 },
         signal,
         throwOnError: true,
       });
@@ -252,27 +283,34 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     if (latest === undefined || below + ready === 0) return undefined;
     const listedBelow = rows.reduce((sum, row) => sum + row.below, 0);
     const byHour = new Map<number, { below: number; ready: number }>();
-    for (const block of checked) {
+    for (const block of allChecked) {
       if (block.status === 'unknown') continue;
-      const hour = Math.floor(block.time / 3600) * 3600;
+      const hour = Math.floor(block.time / HOUR) * HOUR;
       const entry = byHour.get(hour) ?? { below: 0, ready: 0 };
       entry[block.status] += 1;
       byHour.set(hour, entry);
+    }
+    const hourly: FinalityForecast['hourly'] = [];
+    // The hour in progress holds too few blocks to plot
+    for (let hour = trendFrom + TREND_SMOOTHING_HOURS * HOUR; hour + HOUR <= to; hour += HOUR) {
+      let windowBelow = 0;
+      let windowReady = 0;
+      for (let back = 0; back < TREND_SMOOTHING_HOURS; back++) {
+        const counts = byHour.get(hour - back * HOUR);
+        windowBelow += counts?.below ?? 0;
+        windowReady += counts?.ready ?? 0;
+      }
+      if (windowBelow + windowReady === 0) continue;
+      const rate = rates?.get(hour) ?? latest;
+      hourly.push({ hour, dropShare: (rate * windowBelow) / (windowBelow + windowReady), marginShare: rate - 2 / 3 });
     }
     return {
       dropShare: (latest * below) / (below + ready),
       otherShare: (latest * Math.max(0, below - listedBelow)) / (below + ready),
       marginShare: latest - 2 / 3,
-      // The window starts mid-hour, so its first hour holds too few blocks to plot
-      hourly: [...byHour]
-        .filter(([hour]) => hour >= from)
-        .sort(([a], [b]) => a - b)
-        .map(([hour, counts]) => {
-          const rate = rates?.get(hour) ?? latest;
-          return { hour, dropShare: (rate * counts.below) / (counts.below + counts.ready), marginShare: rate - 2 / 3 };
-        }),
+      hourly,
     };
-  }, [checked, rows, rates, from]);
+  }, [checked, allChecked, rows, rates, trendFrom, to]);
 
   // The app's queries retry failures indefinitely, so a lookup that keeps failing reports a failure reason, not an error
   const lookupFailure = [proposers, addressValidators, participation].find(query => query.failureReason)?.failureReason;

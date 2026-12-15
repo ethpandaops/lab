@@ -153,9 +153,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
             >
               Graffiti suggests about {Math.round(forecast.dropShare * 100)}% of stake drops off at the fork;{' '}
               {currentNetwork?.display_name ?? 'the network'}{' '}
-              {forecast.dropShare >= forecast.marginShare
-                ? `stops finalizing if more than ${Math.max(0, Math.round(forecast.marginShare * 100))}% does.`
-                : `keeps finalizing unless over ${Math.round(forecast.marginShare * 100)}% does.`}
+              {forecast.dropShare >= forecast.marginShare ? 'would stop finalizing.' : 'should keep finalizing.'}
             </p>
           )}
           {forecast && forecast.hourly.length > 1 && (
@@ -163,7 +161,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
               <MultiLineChart
                 series={[
                   {
-                    name: 'Stake on old clients',
+                    name: 'Stake on old clients, 6h average',
                     data: forecast.hourly.map(hour => Number((hour.dropShare * 100).toFixed(1))),
                     color: themeColors.danger,
                     showSymbol: false,
@@ -178,8 +176,16 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
                 ]}
                 xAxis={{
                   type: 'category',
-                  labels: forecast.hourly.map(hour => `${new Date(hour.hour * 1000).toISOString().slice(11, 16)}`),
-                  name: 'Hour (UTC)',
+                  labels: forecast.hourly.map(hour =>
+                    new Date(hour.hour * 1000).toLocaleString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      hourCycle: 'h23',
+                      timeZone: 'UTC',
+                    })
+                  ),
+                  name: 'UTC',
                 }}
                 yAxis={{ name: '% of stake', min: 0 }}
                 height={200}
