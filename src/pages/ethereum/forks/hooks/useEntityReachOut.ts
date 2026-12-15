@@ -78,16 +78,27 @@ export interface UseEntityReachOutResult {
   lookupError: Error | null;
 }
 
-/** Joins the day chunks of blocks; module scoped so React Query only re-runs it when a chunk changes */
-function combineDays(results: Array<UseQueryResult<IntBlockGraffitiRelease[]>>): {
+interface DayChunk {
   data: IntBlockGraffitiRelease[] | undefined;
   isLoading: boolean;
   failureReason: Error | null;
-} {
+}
+
+/** Keeps each day chunk's state; module scoped so React Query only re-runs it when a chunk changes */
+function combineDays(results: Array<UseQueryResult<IntBlockGraffitiRelease[]>>): DayChunk[] {
+  return results.map(result => ({
+    data: result.data,
+    isLoading: result.isLoading,
+    failureReason: (result.failureReason as Error | null) ?? null,
+  }));
+}
+
+/** The chunks' state together: their blocks once every one has loaded */
+function joinChunks(chunks: DayChunk[]): DayChunk {
   return {
-    data: results.every(result => result.data) ? results.flatMap(result => result.data ?? []) : undefined,
-    isLoading: results.some(result => result.isLoading),
-    failureReason: (results.find(result => result.failureReason)?.failureReason as Error | undefined) ?? null,
+    data: chunks.every(chunk => chunk.data) ? chunks.flatMap(chunk => chunk.data ?? []) : undefined,
+    isLoading: chunks.some(chunk => chunk.isLoading),
+    failureReason: chunks.find(chunk => chunk.failureReason)?.failureReason ?? null,
   };
 }
 
@@ -111,11 +122,14 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
 
   // Blocks load a UTC day at a time, so past days are fetched once and only the day in progress refreshes
   const trendFrom = Math.floor((to - TREND_DAYS * DAY) / HOUR) * HOUR - TREND_SMOOTHING_HOURS * HOUR;
-  const days: Array<{ start: number; end: number }> = [];
-  for (let start = Math.floor(trendFrom / DAY) * DAY; start < to; start += DAY) {
-    days.push({ start: Math.max(start, trendFrom), end: Math.min(start + DAY, to) });
-  }
-  const blocks = useQueries({
+  const days = useMemo(() => {
+    const list: Array<{ start: number; end: number }> = [];
+    for (let start = Math.floor(trendFrom / DAY) * DAY; start < to; start += DAY) {
+      list.push({ start: Math.max(start, trendFrom), end: Math.min(start + DAY, to) });
+    }
+    return list;
+  }, [trendFrom, to]);
+  const dayChunks = useQueries({
     queries: days.map(day => ({
       queryKey: ['fork-reach-out', 'blocks', network, day.start, day.end],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -131,11 +145,23 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     })),
     combine: combineDays,
   });
-  const allChecked = useMemo(
-    () => (blocks.data ?? []).map(row => checkBlock(row, minVersions)),
-    [blocks.data, minVersions]
+  // The table and forecast read only the days their 24 hours span, so they don't wait on, or fail with, the trend's
+  const blocks = useMemo(
+    () => joinChunks(dayChunks.filter((_, index) => (days[index]?.end ?? 0) > from)),
+    [dayChunks, days, from]
   );
-  const checked = useMemo(() => allChecked.filter(block => block.time >= from), [allChecked, from]);
+  const trendBlocks = useMemo(() => joinChunks(dayChunks), [dayChunks]);
+  const checked = useMemo(
+    () =>
+      (blocks.data ?? [])
+        .filter(row => (row.slot_start_date_time ?? 0) >= from)
+        .map(row => checkBlock(row, minVersions)),
+    [blocks.data, from, minVersions]
+  );
+  const allChecked = useMemo(
+    () => (trendBlocks.data ?? []).map(row => checkBlock(row, minVersions)),
+    [trendBlocks.data, minVersions]
+  );
 
   const unlabeled = useMemo(
     () => [...new Set(checked.filter(block => !block.entity).map(block => block.proposerIndex))].sort((a, b) => a - b),

@@ -11,6 +11,7 @@ import clsx from 'clsx';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { formatDayLabel, toUtcDate } from '@/utils/time';
 import { REACH_OUT_DAYS_AFTER_FORK } from '@/pages/ethereum/forks/constants';
 import { useEntityReachOut, type ReachOutRow } from '@/pages/ethereum/forks/hooks/useEntityReachOut';
 import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useForkMinVersions';
@@ -57,18 +58,27 @@ function GroupName({ row, nowSeconds }: { row: ReachOutRow; nowSeconds: number }
           {row.withdrawalAddress?.slice(0, 8)}…{row.withdrawalAddress?.slice(-4)}
         </span>
       )}
-      <span className="text-xs/5 text-muted">{(row.stakeShare * 100).toFixed(1)}% of stake</span>
-      <span className="text-xs/5 text-muted">Last seen {formatAgo(row.lastBelow, nowSeconds)}</span>
+      <span className="text-xs/5 text-muted md:hidden">{(row.stakeShare * 100).toFixed(1)}% of stake</span>
+      <span className="text-xs/5 text-muted md:hidden">Last seen {formatAgo(row.lastBelow, nowSeconds)}</span>
     </span>
   );
 }
 
-/** Each version below the minimum and the version it needs */
+/**
+ * Each version below the minimum and the version it needs: the first few on a phone, each over two lines, and all of
+ * them on wider screens, each on one line
+ */
 function Versions({ row }: { row: ReachOutRow }): JSX.Element {
   return (
-    <ul className="flex flex-col gap-1">
-      {row.behind.slice(0, MAX_BEHIND_SHOWN).map(behind => (
-        <li key={`${behind.layer}:${behind.client}@${behind.version}`} className="flex flex-col">
+    <ul className="flex flex-col gap-1 md:flex-row md:flex-wrap md:gap-x-6 md:gap-y-1">
+      {row.behind.map((behind, index) => (
+        <li
+          key={`${behind.layer}:${behind.client}@${behind.version}`}
+          className={clsx(
+            'flex-col md:flex md:flex-row md:items-center md:gap-2',
+            index < MAX_BEHIND_SHOWN ? 'flex' : 'hidden'
+          )}
+        >
           <ClientLabel client={behind.client} noLink />
           <span className="font-mono text-xs/5 whitespace-nowrap">
             <span className="text-muted">{behind.version}</span>
@@ -81,7 +91,7 @@ function Versions({ row }: { row: ReachOutRow }): JSX.Element {
       ))}
       {row.behind.length > MAX_BEHIND_SHOWN && (
         <li
-          className="text-xs/5 text-muted"
+          className="text-xs/5 text-muted md:hidden"
           title={row.behind
             .slice(MAX_BEHIND_SHOWN)
             .map(behind => `${behind.client} ${behind.version} → ${behind.needs}`)
@@ -161,7 +171,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
               <MultiLineChart
                 series={[
                   {
-                    name: 'Stake on old clients, 6h average',
+                    name: 'Stake on old clients',
                     data: forecast.hourly.map(hour => Number((hour.dropShare * 100).toFixed(1))),
                     color: themeColors.danger,
                     showSymbol: false,
@@ -176,18 +186,21 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
                 ]}
                 xAxis={{
                   type: 'category',
-                  labels: forecast.hourly.map(hour =>
-                    new Date(hour.hour * 1000).toLocaleString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      hourCycle: 'h23',
-                      timeZone: 'UTC',
-                    })
+                  labels: forecast.hourly.map(hour => formatDayLabel(toUtcDate(hour.hour))),
+                  tooltipLabels: forecast.hourly.map(
+                    hour =>
+                      `${new Date(hour.hour * 1000).toLocaleString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hourCycle: 'h23',
+                        timeZone: 'UTC',
+                      })} UTC`
                   ),
                   name: 'UTC',
                 }}
-                yAxis={{ name: '% of stake', min: 0 }}
+                yAxis={{ name: '% of stake, 6h average', min: 0 }}
                 height={200}
                 showLegend
                 legendPosition="top"
@@ -211,6 +224,24 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
                   header: 'Entity',
                   accessor: row => <GroupName row={row} nowSeconds={nowSeconds} />,
                   cellClassName: 'align-top',
+                },
+                {
+                  header: 'Stake',
+                  accessor: row => `${(row.stakeShare * 100).toFixed(1)}%`,
+                  cellClassName: 'hidden md:table-cell align-top tabular-nums text-foreground',
+                  headerClassName: 'hidden md:table-cell',
+                },
+                {
+                  header: 'Blocks on old clients',
+                  accessor: row => `${row.below.toLocaleString()} of ${row.known.toLocaleString()} checked`,
+                  cellClassName: 'hidden md:table-cell align-top tabular-nums whitespace-nowrap',
+                  headerClassName: 'hidden md:table-cell whitespace-nowrap',
+                },
+                {
+                  header: 'Last seen',
+                  accessor: row => formatAgo(row.lastBelow, nowSeconds),
+                  cellClassName: 'hidden md:table-cell align-top tabular-nums whitespace-nowrap',
+                  headerClassName: 'hidden md:table-cell whitespace-nowrap',
                 },
                 { header: 'Runs → needs', accessor: row => <Versions row={row} />, cellClassName: 'align-top' },
               ]}
