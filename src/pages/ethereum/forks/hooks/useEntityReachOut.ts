@@ -53,7 +53,10 @@ export interface UseEntityReachOutResult {
   /** Blocks in the window by what their graffiti shows against the minimums */
   split: Record<CheckedBlock['status'], number>;
   isLoading: boolean;
+  /** The blocks failed to load, so there is no table */
   error: Error | null;
+  /** Stake, ranges or withdrawal addresses failed to load, so those columns and the ranking are incomplete */
+  lookupError: Error | null;
 }
 
 /**
@@ -137,14 +140,14 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
   });
 
   const groups = useMemo(() => {
-    if (unlabeled.length > 0 && !proposers.data && !proposers.isError) return [];
+    if (unlabeled.length > 0 && !proposers.data && !proposers.failureReason) return [];
     const groupOf = (block: CheckedBlock): string => {
       if (block.entity) return `entity:${block.entity}`;
       const address = proposers.data?.get(block.proposerIndex)?.withdrawal_address;
       return address ? `address:${address.toLowerCase()}` : `validator:${block.proposerIndex}`;
     };
     return toReachOutGroups(checked, groupOf, to - RECENT_SECONDS);
-  }, [checked, unlabeled.length, proposers.data, proposers.isError, to]);
+  }, [checked, unlabeled.length, proposers.data, proposers.failureReason, to]);
 
   const entityNames = groups.filter(group => group.key.startsWith('entity:')).map(group => group.key.slice(7));
   const addresses = groups.filter(group => group.key.startsWith('address:')).map(group => group.key.slice(8));
@@ -268,14 +271,16 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
 
   const split = { ready: 0, below: 0, unknown: 0 };
   for (const block of checked) split[block.status] += 1;
-  const queries = [blocks, proposers, ranges, addressValidators];
+  // The app's queries retry failures indefinitely, so a lookup that keeps failing reports a failure reason, not an error
+  const lookupFailure = [proposers, ranges, addressValidators].find(query => query.failureReason)?.failureReason;
   return {
     rows,
     split,
     latestBlock: checked.length > 0 ? Math.max(...checked.map(block => block.time)) : undefined,
     from,
     to,
-    isLoading: queries.some(query => query.isLoading) || stake.isLoading,
-    error: (blocks.error as Error | null) ?? null,
+    isLoading: blocks.isLoading || (proposers.isLoading && !proposers.failureReason),
+    error: blocks.error ?? null,
+    lookupError: (lookupFailure as Error | null | undefined) ?? stake.error,
   };
 }

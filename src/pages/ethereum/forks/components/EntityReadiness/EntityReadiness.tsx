@@ -93,7 +93,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
   const recentFork = nowSeconds < activatesAt + REACH_OUT_DAYS_AFTER_FORK * 86400;
   const [chosenSpan, setChosenSpan] = useState<Span | undefined>(undefined);
   const span: Span = active ? (chosenSpan ?? (recentFork ? 'before' : 'now')) : 'now';
-  const { rows, split, latestBlock, from, isLoading, error } = useEntityReachOut(
+  const { rows, split, latestBlock, from, isLoading, error, lookupError } = useEntityReachOut(
     minVersions,
     span === 'before' ? activatesAt : undefined
   );
@@ -282,8 +282,9 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
         <p className="text-xs/5 text-muted">
           {latestBlock !== undefined && `Blocks from ${formatTime(from)} to ${formatTime(latestBlock)} UTC. `}
           Lagging blocks count blocks whose graffiti names a checked release; ready since counts ready blocks after the
-          last one below. Lagging validators are the proposers of the blocks below the minimum. Development builds of an
-          older release count as unknown.
+          last one below. Lagging validators are the proposers of the blocks below the minimum. Below the minimum means
+          below the release the network's fork announcement lists; development builds of an older release, and clients
+          without a minimum, count as unknown.
         </p>
       }
     >
@@ -293,7 +294,19 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
         <LoadingContainer className="h-96 rounded-sm" />
       ) : (
         <>
-          <dl className="mb-4 flex flex-wrap gap-x-6 gap-y-2" aria-label="Blocks in the last 24h">
+          {lookupError && (
+            <div className="mb-4">
+              <Alert
+                variant="warning"
+                title="Couldn't load stake or validator details"
+                description="Rows without them show dashes and rank after the rest."
+              />
+            </div>
+          )}
+          <dl
+            className="mb-4 flex flex-wrap gap-x-6 gap-y-2"
+            aria-label={span === 'before' ? 'Blocks in the 24 hours before the fork' : 'Blocks in the last 24 hours'}
+          >
             {SPLIT.map(({ status, label, color }) => (
               <div key={status} className="flex items-center gap-1.5 text-xs/5">
                 <span aria-hidden className="size-2.5 rounded-xs" style={{ backgroundColor: color }} />
