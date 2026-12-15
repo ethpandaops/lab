@@ -231,12 +231,15 @@ export function windowStart(days: number, now: number = Date.now()): number {
 }
 
 /**
- * Whether a block's version can be checked against a fork's minimum: it names a release, and a development build of a
- * release below the minimum may already carry the fork, so only a tagged release counts there.
+ * Whether a block's or peer's version can be checked against a fork's minimum: it names a release, and a development
+ * build of a release below the minimum may already carry the fork, so only a tagged release counts there.
  */
-export function checkedVersion(block: VersionCount, minVersion: string): boolean {
-  if (!block.version) return false;
-  return block.status !== 'commit_untagged' || meetsMinVersion(block.version, minVersion);
+export function checkedVersion(
+  { version, status }: { version?: string | null; status?: string },
+  minVersion: string
+): boolean {
+  if (!version) return false;
+  return status !== 'commit_untagged' || meetsMinVersion(version, minVersion);
 }
 
 /** Start of the last 24 complete hours */

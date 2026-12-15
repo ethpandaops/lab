@@ -95,13 +95,23 @@ export function ForkReadinessCard({
   const countedNodes = nodeVersions.filter(Boolean);
   const readyNodes = countedNodes.filter(nodeVersion => meetsMinVersion(nodeVersion, requirement.minVersion)).length;
   const versionReady = version ? meetsMinVersion(version, requirement.minVersion) : undefined;
-  const resolvedPeers = peers.latest.filter(row => row.version && RESOLVED_STATUSES.has(row.release_status ?? ''));
+  const resolvedPeers = peers.latest.filter(
+    row =>
+      RESOLVED_STATUSES.has(row.release_status ?? '') &&
+      checkedVersion({ version: row.version, status: row.release_status }, requirement.minVersion)
+  );
   const readyPeers = sum(
     resolvedPeers.filter(row => meetsMinVersion(row.version!, requirement.minVersion)),
     row => row.peer_count
   );
+  // Peers that advertise no version, or run a development build below the minimum, could already carry the fork
   const hiddenPeers = sum(
-    peers.latest.filter(row => !row.version),
+    peers.latest.filter(
+      row =>
+        !row.version ||
+        (row.release_status === 'commit_untagged' &&
+          !checkedVersion({ version: row.version, status: row.release_status }, requirement.minVersion))
+    ),
     row => row.peer_count
   );
   const countedPeers = sum(resolvedPeers, row => row.peer_count) + hiddenPeers;

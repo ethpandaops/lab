@@ -25,8 +25,6 @@ export interface CheckedBlock {
   entity?: string;
   /** below: a layer runs a tagged release under its minimum; ready: a layer is checked and none is below */
   status: LayerResult;
-  /** The result on each layer */
-  layers: Record<ClientLayer, LayerResult>;
   behind: BehindVersion[];
 }
 
@@ -79,7 +77,6 @@ export function checkBlock(row: IntBlockGraffitiRelease, minVersions: ForkMinVer
     entity: row.entity || undefined,
     status:
       behind.length > 0 ? 'below' : consensus.result === 'ready' || execution.result === 'ready' ? 'ready' : 'unknown',
-    layers: { consensus: consensus.result, execution: execution.result },
     behind,
   };
 }
@@ -96,38 +93,40 @@ export interface ReachOutGroup {
   /** Blocks with a checked client: below the minimum or ready */
   known: number;
   below: number;
-  /** Below-minimum blocks since the recent cut-off */
-  belowRecent: number;
   /** Slot time of the latest below-minimum block (unix seconds) */
   lastBelow: number;
-  /** Blocks after the latest below-minimum one that are ready on every layer the group lagged on */
-  readySince: number;
   behind: BehindCount[];
-  proposers: number[];
-  /** Proposers of the below-minimum blocks */
-  laggingProposers: number[];
+}
+
+/** Labels dora gives one operator under different names, by lowercase label */
+const ENTITY_ALIASES: Record<string, string> = { ssvlabs: 'ssv' };
+
+/**
+ * The key an entity label groups under: lowercase, so dora's range and depositor labels for one operator, such as
+ * "lodestar" and "Lodestar", land together, and aliased the same way.
+ */
+export function entityKey(entity: string): string {
+  const lower = entity.trim().toLowerCase();
+  return ENTITY_ALIASES[lower] ?? lower;
 }
 
 /**
- * Groups checked blocks by `groupOf` and keeps the groups with any block below the minimum, with how many of their
- * blocks lag, how recently, and which versions.
+ * Groups checked blocks by `groupOf`, leaving out blocks it returns no key for, and keeps the groups with any block
+ * below the minimum, with how many of their blocks lag, when the last did, and which versions.
  */
 export function toReachOutGroups(
   blocks: CheckedBlock[],
-  groupOf: (block: CheckedBlock) => string,
-  recentSince: number
+  groupOf: (block: CheckedBlock) => string | undefined
 ): ReachOutGroup[] {
   const byKey = new Map<string, CheckedBlock[]>();
   for (const block of blocks) {
     const key = groupOf(block);
-    byKey.set(key, [...(byKey.get(key) ?? []), block]);
+    if (key !== undefined) byKey.set(key, [...(byKey.get(key) ?? []), block]);
   }
   const groups: ReachOutGroup[] = [];
   for (const [key, list] of byKey) {
     const belowBlocks = list.filter(block => block.status === 'below');
     if (belowBlocks.length === 0) continue;
-    const lastBelow = Math.max(...belowBlocks.map(block => block.time));
-    const laggingLayers = new Set(belowBlocks.flatMap(block => block.behind.map(version => version.layer)));
     const behind = new Map<string, BehindCount>();
     for (const version of belowBlocks.flatMap(block => block.behind)) {
       const id = `${version.layer}:${version.client}@${version.version}`;
@@ -140,23 +139,9 @@ export function toReachOutGroups(
       blocks: list.length,
       known: list.filter(block => block.status !== 'unknown').length,
       below: belowBlocks.length,
-      belowRecent: belowBlocks.filter(block => block.time >= recentSince).length,
-      lastBelow,
-      readySince: list.filter(
-        block => block.time > lastBelow && [...laggingLayers].every(layer => block.layers[layer] === 'ready')
-      ).length,
+      lastBelow: Math.max(...belowBlocks.map(block => block.time)),
       behind: [...behind.values()].sort((a, b) => b.blocks - a.blocks || a.client.localeCompare(b.client)),
-      proposers: [...new Set(list.map(block => block.proposerIndex))].sort((a, b) => a - b),
-      laggingProposers: [...new Set(belowBlocks.map(block => block.proposerIndex))].sort((a, b) => a - b),
     });
   }
   return groups;
-}
-
-/** How much of a group lags: every checked block, most, some or a few */
-export function laggingLabel(below: number, known: number): 'All' | 'Most' | 'Some' | 'A few' {
-  if (below >= known) return 'All';
-  if (below / known >= 0.5) return 'Most';
-  if (below / known >= 0.2) return 'Some';
-  return 'A few';
 }
