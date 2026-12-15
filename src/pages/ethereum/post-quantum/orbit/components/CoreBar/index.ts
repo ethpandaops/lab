@@ -1,0 +1,1 @@
+export { CoreBar } from './CoreBar';

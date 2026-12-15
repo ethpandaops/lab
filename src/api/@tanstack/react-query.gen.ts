@@ -748,6 +748,10 @@ import {
   fctValidatorStakeByEntityGroupDailyServiceList,
   fctValidatorStakeByLabelDailyServiceGet,
   fctValidatorStakeByLabelDailyServiceList,
+  fctValidatorStakeByWithdrawalAddressDailyServiceGet,
+  fctValidatorStakeByWithdrawalAddressDailyServiceList,
+  fctValidatorTopNByAttributionDailyServiceGet,
+  fctValidatorTopNByAttributionDailyServiceList,
   fctVerifierCallDailyServiceGet,
   fctVerifierCallDailyServiceList,
   intAccountDelegationServiceGet,
@@ -3297,6 +3301,18 @@ import type {
   FctValidatorStakeByLabelDailyServiceListData,
   FctValidatorStakeByLabelDailyServiceListError,
   FctValidatorStakeByLabelDailyServiceListResponse,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetData,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetError,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListData,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListError,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+  FctValidatorTopNByAttributionDailyServiceGetData,
+  FctValidatorTopNByAttributionDailyServiceGetError,
+  FctValidatorTopNByAttributionDailyServiceGetResponse,
+  FctValidatorTopNByAttributionDailyServiceListData,
+  FctValidatorTopNByAttributionDailyServiceListError,
+  FctValidatorTopNByAttributionDailyServiceListResponse,
   FctVerifierCallDailyServiceGetData,
   FctVerifierCallDailyServiceGetError,
   FctVerifierCallDailyServiceGetResponse,
@@ -25962,6 +25978,126 @@ export const fctValidatorStakeByLabelDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctValidatorStakeByLabelDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorStakeByWithdrawalAddressDailyServiceListQueryKey = (
+  options?: Options<FctValidatorStakeByWithdrawalAddressDailyServiceListData>
+) => createQueryKey('fctValidatorStakeByWithdrawalAddressDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Active, unslashed 0x01 and 0x02 stake by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian), for each such group holding at least 64 ETH. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that drops below 64 ETH later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorStakeByWithdrawalAddressDailyServiceListOptions = (
+  options?: Options<FctValidatorStakeByWithdrawalAddressDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+    FctValidatorStakeByWithdrawalAddressDailyServiceListError,
+    FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+    ReturnType<typeof fctValidatorStakeByWithdrawalAddressDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeByWithdrawalAddressDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeByWithdrawalAddressDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorStakeByWithdrawalAddressDailyServiceGetQueryKey = (
+  options: Options<FctValidatorStakeByWithdrawalAddressDailyServiceGetData>
+) => createQueryKey('fctValidatorStakeByWithdrawalAddressDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeByWithdrawalAddressDailyServiceGetOptions = (
+  options: Options<FctValidatorStakeByWithdrawalAddressDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetError,
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorStakeByWithdrawalAddressDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeByWithdrawalAddressDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeByWithdrawalAddressDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorTopNByAttributionDailyServiceListQueryKey = (
+  options?: Options<FctValidatorTopNByAttributionDailyServiceListData>
+) => createQueryKey('fctValidatorTopNByAttributionDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Validators and stake by attribution (organisation, allocator, operator organisation, operator, principal and custodian) among the top N active, unslashed validators by effective balance (N of 6,144, 7,168 and 8,192), one snapshot per day. Read the rows of each day's latest epoch with validator_count > 0: runs that write one day at the same time can leave rows of an earlier snapshot, and an attribution that left the top N keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorTopNByAttributionDailyServiceListOptions = (
+  options?: Options<FctValidatorTopNByAttributionDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorTopNByAttributionDailyServiceListResponse,
+    FctValidatorTopNByAttributionDailyServiceListError,
+    FctValidatorTopNByAttributionDailyServiceListResponse,
+    ReturnType<typeof fctValidatorTopNByAttributionDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorTopNByAttributionDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorTopNByAttributionDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorTopNByAttributionDailyServiceGetQueryKey = (
+  options: Options<FctValidatorTopNByAttributionDailyServiceGetData>
+) => createQueryKey('fctValidatorTopNByAttributionDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorTopNByAttributionDailyServiceGetOptions = (
+  options: Options<FctValidatorTopNByAttributionDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorTopNByAttributionDailyServiceGetResponse,
+    FctValidatorTopNByAttributionDailyServiceGetError,
+    FctValidatorTopNByAttributionDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorTopNByAttributionDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorTopNByAttributionDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorTopNByAttributionDailyServiceGetQueryKey(options),
   });
 
 export const fctVerifierCallDailyServiceListQueryKey = (options?: Options<FctVerifierCallDailyServiceListData>) =>

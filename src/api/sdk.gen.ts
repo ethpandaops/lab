@@ -2235,6 +2235,18 @@ import type {
   FctValidatorStakeByLabelDailyServiceListData,
   FctValidatorStakeByLabelDailyServiceListErrors,
   FctValidatorStakeByLabelDailyServiceListResponses,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetData,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetErrors,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetResponses,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListData,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListErrors,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListResponses,
+  FctValidatorTopNByAttributionDailyServiceGetData,
+  FctValidatorTopNByAttributionDailyServiceGetErrors,
+  FctValidatorTopNByAttributionDailyServiceGetResponses,
+  FctValidatorTopNByAttributionDailyServiceListData,
+  FctValidatorTopNByAttributionDailyServiceListErrors,
+  FctValidatorTopNByAttributionDailyServiceListResponses,
   FctVerifierCallDailyServiceGetData,
   FctVerifierCallDailyServiceGetErrors,
   FctVerifierCallDailyServiceGetResponses,
@@ -4667,6 +4679,14 @@ import {
   zFctValidatorStakeByLabelDailyServiceGetResponse,
   zFctValidatorStakeByLabelDailyServiceListData,
   zFctValidatorStakeByLabelDailyServiceListResponse,
+  zFctValidatorStakeByWithdrawalAddressDailyServiceGetData,
+  zFctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+  zFctValidatorStakeByWithdrawalAddressDailyServiceListData,
+  zFctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+  zFctValidatorTopNByAttributionDailyServiceGetData,
+  zFctValidatorTopNByAttributionDailyServiceGetResponse,
+  zFctValidatorTopNByAttributionDailyServiceListData,
+  zFctValidatorTopNByAttributionDailyServiceListResponse,
   zFctVerifierCallDailyServiceGetData,
   zFctVerifierCallDailyServiceGetResponse,
   zFctVerifierCallDailyServiceListData,
@@ -19380,6 +19400,84 @@ export const fctValidatorStakeByLabelDailyServiceGet = <ThrowOnError extends boo
     requestValidator: async data => await zFctValidatorStakeByLabelDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctValidatorStakeByLabelDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_stake_by_label_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Active, unslashed 0x01 and 0x02 stake by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian), for each such group holding at least 64 ETH. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that drops below 64 ETH later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorStakeByWithdrawalAddressDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorStakeByWithdrawalAddressDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorStakeByWithdrawalAddressDailyServiceListResponses,
+    FctValidatorStakeByWithdrawalAddressDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorStakeByWithdrawalAddressDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctValidatorStakeByWithdrawalAddressDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_stake_by_withdrawal_address_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeByWithdrawalAddressDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorStakeByWithdrawalAddressDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetResponses,
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorStakeByWithdrawalAddressDailyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctValidatorStakeByWithdrawalAddressDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_stake_by_withdrawal_address_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Validators and stake by attribution (organisation, allocator, operator organisation, operator, principal and custodian) among the top N active, unslashed validators by effective balance (N of 6,144, 7,168 and 8,192), one snapshot per day. Read the rows of each day's latest epoch with validator_count > 0: runs that write one day at the same time can leave rows of an earlier snapshot, and an attribution that left the top N keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorTopNByAttributionDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorTopNByAttributionDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorTopNByAttributionDailyServiceListResponses,
+    FctValidatorTopNByAttributionDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorTopNByAttributionDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorTopNByAttributionDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_top_n_by_attribution_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorTopNByAttributionDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorTopNByAttributionDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorTopNByAttributionDailyServiceGetResponses,
+    FctValidatorTopNByAttributionDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorTopNByAttributionDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorTopNByAttributionDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_top_n_by_attribution_daily/{day_start_date}',
     ...options,
   });
 
