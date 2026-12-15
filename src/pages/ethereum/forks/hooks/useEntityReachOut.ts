@@ -47,7 +47,7 @@ export interface UseEntityReachOutResult {
   /** Groups with at least {@link MIN_STAKE_SHARE} of stake, most stake at risk first */
   rows: ReachOutRow[];
   isLoading: boolean;
-  /** The blocks failed to load, so there is no table */
+  /** The blocks or stake failed to load, so there is no table */
   error: Error | null;
   /** Unlabeled withdrawal addresses failed to load, so their rows are missing */
   lookupError: Error | null;
@@ -213,8 +213,11 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
   const lookupFailure = [proposers, addressValidators].find(query => query.failureReason)?.failureReason;
   return {
     rows,
-    isLoading: blocks.isLoading || stake.isLoading || (proposers.isLoading && !proposers.failureReason),
-    error: blocks.error ?? null,
+    isLoading:
+      blocks.isLoading ||
+      (stake.isLoading && !stake.failureReason) ||
+      (proposers.isLoading && !proposers.failureReason),
+    error: blocks.error ?? stake.failureReason,
     lookupError: (lookupFailure as Error | null | undefined) ?? null,
   };
 }

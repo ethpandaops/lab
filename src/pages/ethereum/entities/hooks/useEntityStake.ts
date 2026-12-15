@@ -45,6 +45,8 @@ export interface UseEntityStakeResult {
   totalStakeEth: number;
   isLoading: boolean;
   error: Error | null;
+  /** Why the latest attempt failed while the query keeps retrying */
+  failureReason: Error | null;
 }
 
 /**
@@ -141,5 +143,6 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
     totalStakeEth: entities.reduce((sum, e) => sum + e.stakeEth, 0),
     isLoading: latest.isLoading || stake.isLoading,
     error: (latest.error ?? stake.error ?? null) as Error | null,
+    failureReason: (latest.failureReason ?? stake.failureReason ?? null) as Error | null,
   };
 }

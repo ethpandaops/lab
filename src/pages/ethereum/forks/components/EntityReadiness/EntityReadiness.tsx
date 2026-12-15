@@ -29,14 +29,14 @@ function formatAgo(seconds: number, nowSeconds: number): string {
   const minutes = Math.max(0, Math.round((nowSeconds - seconds) / 60));
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h ago`;
-  return new Date(seconds * 1000).toLocaleString('en-US', {
+  return `${new Date(seconds * 1000).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
     timeZone: 'UTC',
-  });
+  })} UTC`;
 }
 
 /**
@@ -133,7 +133,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
       }
     >
       {error ? (
-        <Alert variant="error" title="Couldn't load the fork's blocks" description={error.message} />
+        <Alert variant="error" title="Couldn't load this table" description={error.message} />
       ) : isLoading ? (
         <LoadingContainer className="h-64 rounded-sm" />
       ) : (
