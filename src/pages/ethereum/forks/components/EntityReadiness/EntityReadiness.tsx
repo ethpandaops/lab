@@ -4,8 +4,11 @@ import { Badge, type BadgeColor } from '@/components/Elements/Badge';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { Entity } from '@/components/Ethereum/Entity';
 import { Alert } from '@/components/Feedback/Alert';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { useNow } from '@/hooks/useNow';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
+import { REACH_OUT_DAYS_AFTER_FORK } from '@/pages/ethereum/forks/constants';
 import {
   useEntityReachOut,
   useForkMinVersions,
@@ -16,7 +19,15 @@ import { laggingLabel } from '@/pages/ethereum/forks/utils/entity-readiness';
 export interface EntityReadinessProps {
   /** Consensus fork name, e.g. gloas */
   fork: string;
+  /** When the fork activates (unix seconds) */
+  activatesAt: number;
 }
+
+/** The 24 hours the table reads: up to now, or up to the fork once it has activated */
+type Span = 'now' | 'before';
+
+/** Lagging validators a tooltip lists */
+const MAX_LAGGING_LISTED = 100;
 
 /** Versions below the minimum a row lists; the rest show in the overflow line's tooltip */
 const MAX_BEHIND_SHOWN = 3;
@@ -71,19 +82,31 @@ function GroupName({ row }: { row: ReachOutRow }): JSX.Element {
 }
 
 /**
- * Entities, and unlabeled proposers grouped by withdrawal address, whose blocks in the last 24 hours ran a consensus
- * or execution client below the fork's minimum, ranked by stake at risk. Renders nothing for forks without minimum
- * versions.
+ * Entities, and unlabeled proposers grouped by withdrawal address, whose blocks in the last 24 hours, or once the fork
+ * has activated the 24 hours before it, ran a consensus or execution client below the fork's minimum, ranked by stake
+ * at risk. Renders nothing for forks without minimum versions.
  */
-export function EntityReadiness({ fork }: EntityReadinessProps): JSX.Element | null {
+export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JSX.Element | null {
   const minVersions = useForkMinVersions(fork);
-  const { rows, split, latestBlock, from, isLoading, error } = useEntityReachOut(minVersions);
+  const nowSeconds = useNow(60_000) / 1000;
+  const active = nowSeconds >= activatesAt;
+  const recentFork = nowSeconds < activatesAt + REACH_OUT_DAYS_AFTER_FORK * 86400;
+  const [chosenSpan, setChosenSpan] = useState<Span | undefined>(undefined);
+  const span: Span = active ? (chosenSpan ?? (recentFork ? 'before' : 'now')) : 'now';
+  const { rows, split, latestBlock, from, isLoading, error } = useEntityReachOut(
+    minVersions,
+    span === 'before' ? activatesAt : undefined
+  );
   const [search, setSearch] = useState('');
 
   if (minVersions.consensus.size === 0 && minVersions.execution.size === 0) return null;
 
   const query = search.trim().toLowerCase();
-  const shown = rows.filter(row => (row.entity ?? row.withdrawalAddress ?? row.key).toLowerCase().includes(query));
+  const shown = rows.filter(
+    row =>
+      (row.entity ?? row.withdrawalAddress ?? row.key).toLowerCase().includes(query) ||
+      (/^\d+$/.test(query) && row.proposers.includes(Number(query)))
+  );
   const totalBlocks = split.ready + split.below + split.unknown;
 
   const columns: DataTableColumn<ReachOutRow>[] = [
@@ -105,7 +128,7 @@ export function EntityReadiness({ fork }: EntityReadinessProps): JSX.Element | n
     },
     {
       id: 'range',
-      header: 'Index range',
+      header: 'Index range (min–max)',
       enableSorting: false,
       cell: ({ row }) =>
         row.original.firstIndex === undefined || row.original.lastIndex === undefined ? (
@@ -115,6 +138,22 @@ export function EntityReadiness({ fork }: EntityReadinessProps): JSX.Element | n
             {row.original.firstIndex}–{row.original.lastIndex}
           </span>
         ),
+    },
+    {
+      id: 'lagging-validators',
+      header: 'Lagging validators',
+      accessorFn: row => row.laggingProposers.length,
+      sortDescFirst: true,
+      cell: ({ row }) => (
+        <span
+          title={`${row.original.laggingProposers.slice(0, MAX_LAGGING_LISTED).join(', ')}${
+            row.original.laggingProposers.length > MAX_LAGGING_LISTED ? ', …' : ''
+          }`}
+        >
+          {row.original.laggingProposers.length.toLocaleString()}
+        </span>
+      ),
+      meta: { cellClassName: 'tabular-nums' },
     },
     {
       id: 'stake',
@@ -222,14 +261,29 @@ export function EntityReadiness({ fork }: EntityReadinessProps): JSX.Element | n
 
   return (
     <TableCard
-      title="Proposers below the minimum, last 24h"
+      title={
+        span === 'before' ? 'Proposers below the minimum, 24h before the fork' : 'Proposers below the minimum, last 24h'
+      }
+      actions={
+        active && (
+          <SegmentedControl
+            options={[
+              { value: 'before', label: '24h before the fork' },
+              { value: 'now', label: 'Last 24h' },
+            ]}
+            value={span}
+            onChange={setChosenSpan}
+            ariaLabel="Window"
+          />
+        )
+      }
       filters={<TableSearch value={search} onChange={setSearch} placeholder="Search proposers" />}
       footer={
         <p className="text-xs/5 text-muted">
           {latestBlock !== undefined && `Blocks from ${formatTime(from)} to ${formatTime(latestBlock)} UTC. `}
           Lagging blocks count blocks whose graffiti names a checked release; ready since counts ready blocks after the
-          last one below. Unlabeled validators are grouped by withdrawal address. Development builds of an older release
-          count as unknown.
+          last one below. Lagging validators are the proposers of the blocks below the minimum. Development builds of an
+          older release count as unknown.
         </p>
       }
     >
@@ -257,7 +311,7 @@ export function EntityReadiness({ fork }: EntityReadinessProps): JSX.Element | n
             hideGlobalFilter
             hideColumnVisibility
             getRowId={row => row.key}
-            emptyMessage={rows.length === 0 ? 'No blocks below the minimum in the last 24h' : 'No proposers match'}
+            emptyMessage={rows.length === 0 ? 'No blocks below the minimum in these 24 hours' : 'No proposers match'}
           />
         </>
       )}

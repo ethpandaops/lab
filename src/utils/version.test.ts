@@ -151,9 +151,11 @@ describe('compareVersions', () => {
       expect(compareVersions('v1.0.0-beta', 'v1.0.0')).toBe(-1);
     });
 
-    it('should compare prerelease tags lexicographically', () => {
+    it('should compare prerelease tags, with their numbers as numbers', () => {
       expect(compareVersions('v1.0.0-beta', 'v1.0.0-alpha')).toBe(1);
       expect(compareVersions('v1.0.0-rc.2', 'v1.0.0-rc.1')).toBe(1);
+      expect(compareVersions('3.0.0-rc.10', '3.0.0-rc.5')).toBe(1);
+      expect(compareVersions('3.0.0-rc.5', '3.0.0-rc.10')).toBe(-1);
       expect(compareVersions('v1.0.0-alpha', 'v1.0.0-beta')).toBe(-1);
     });
   });

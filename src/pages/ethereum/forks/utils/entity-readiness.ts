@@ -1,8 +1,7 @@
 import type { IntBlockGraffitiRelease } from '@/api/types.gen';
+import type { ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
 import { normalizeClientName } from '@/utils/ethereum';
 import { meetsMinVersion } from '@/utils/version';
-
-export type ClientLayer = 'consensus' | 'execution';
 
 /** A fork's minimum version per normalised client name, for each layer */
 export type ForkMinVersions = Record<ClientLayer, ReadonlyMap<string, string>>;
@@ -25,9 +24,13 @@ export interface CheckedBlock {
   proposerIndex: number;
   entity?: string;
   /** below: a layer runs a tagged release under its minimum; ready: a layer is checked and none is below */
-  status: 'ready' | 'below' | 'unknown';
+  status: LayerResult;
+  /** The result on each layer */
+  layers: Record<ClientLayer, LayerResult>;
   behind: BehindVersion[];
 }
+
+type LayerResult = 'ready' | 'below' | 'unknown';
 
 /**
  * Checks one layer's graffiti client against its minimum. Only tagged releases count as below it: a development
@@ -39,7 +42,7 @@ function checkLayer(
   version: string | undefined,
   status: string | undefined,
   minVersions: ForkMinVersions
-): { result: 'ready' | 'below' | 'unknown'; behind?: BehindVersion } {
+): { result: LayerResult; behind?: BehindVersion } {
   const client = normalizeClientName(rawClient ?? '');
   const minVersion = minVersions[layer].get(client);
   if (!client || client === 'unknown' || !minVersion || !version) return { result: 'unknown' };
@@ -53,7 +56,7 @@ function checkLayer(
  * Checks a block's consensus and execution clients against the fork's minimum versions.
  */
 export function checkBlock(row: IntBlockGraffitiRelease, minVersions: ForkMinVersions): CheckedBlock {
-  const layers = [
+  const [consensus, execution] = [
     checkLayer(
       'consensus',
       row.consensus_client,
@@ -69,12 +72,14 @@ export function checkBlock(row: IntBlockGraffitiRelease, minVersions: ForkMinVer
       minVersions
     ),
   ];
-  const behind = layers.flatMap(layer => (layer.behind ? [layer.behind] : []));
+  const behind = [consensus, execution].flatMap(layer => (layer.behind ? [layer.behind] : []));
   return {
     time: row.slot_start_date_time ?? 0,
     proposerIndex: row.proposer_index ?? 0,
     entity: row.entity || undefined,
-    status: behind.length > 0 ? 'below' : layers.some(layer => layer.result === 'ready') ? 'ready' : 'unknown',
+    status:
+      behind.length > 0 ? 'below' : consensus.result === 'ready' || execution.result === 'ready' ? 'ready' : 'unknown',
+    layers: { consensus: consensus.result, execution: execution.result },
     behind,
   };
 }
@@ -95,10 +100,12 @@ export interface ReachOutGroup {
   belowRecent: number;
   /** Slot time of the latest below-minimum block (unix seconds) */
   lastBelow: number;
-  /** Ready blocks after the latest below-minimum one */
+  /** Blocks after the latest below-minimum one that are ready on every layer the group lagged on */
   readySince: number;
   behind: BehindCount[];
   proposers: number[];
+  /** Proposers of the below-minimum blocks */
+  laggingProposers: number[];
 }
 
 /**
@@ -120,6 +127,7 @@ export function toReachOutGroups(
     const belowBlocks = list.filter(block => block.status === 'below');
     if (belowBlocks.length === 0) continue;
     const lastBelow = Math.max(...belowBlocks.map(block => block.time));
+    const laggingLayers = new Set(belowBlocks.flatMap(block => block.behind.map(version => version.layer)));
     const behind = new Map<string, BehindCount>();
     for (const version of belowBlocks.flatMap(block => block.behind)) {
       const id = `${version.layer}:${version.client}@${version.version}`;
@@ -134,9 +142,12 @@ export function toReachOutGroups(
       below: belowBlocks.length,
       belowRecent: belowBlocks.filter(block => block.time >= recentSince).length,
       lastBelow,
-      readySince: list.filter(block => block.status === 'ready' && block.time > lastBelow).length,
+      readySince: list.filter(
+        block => block.time > lastBelow && [...laggingLayers].every(layer => block.layers[layer] === 'ready')
+      ).length,
       behind: [...behind.values()].sort((a, b) => b.blocks - a.blocks || a.client.localeCompare(b.client)),
       proposers: [...new Set(list.map(block => block.proposerIndex))].sort((a, b) => a - b),
+      laggingProposers: [...new Set(belowBlocks.map(block => block.proposerIndex))].sort((a, b) => a - b),
     });
   }
   return groups;

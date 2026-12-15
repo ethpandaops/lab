@@ -27,13 +27,12 @@ import {
   type ForkInfo,
   type BPOInfo,
 } from '@/utils/forks';
-import { SECONDS_PER_SLOT, SLOTS_PER_EPOCH, epochToTimestamp } from '@/utils/beacon';
+import { epochToTimestamp } from '@/utils/beacon';
 import { currentUtcDate } from '@/utils/time';
 import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
 import { EntityReadiness } from './components/EntityReadiness';
-import { REACH_OUT_DAYS_AFTER_FORK } from './constants';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
@@ -228,7 +227,6 @@ function ForkDetailContent({
 
   const nowMs = useNow(60_000);
   const isCurrentFork = fork.isActive && (!nextFork || currentEpoch < nextFork.epoch);
-  const reachOutUntilEpoch = fork.epoch + (REACH_OUT_DAYS_AFTER_FORK * 86400) / (SLOTS_PER_EPOCH * SECONDS_PER_SLOT);
   const activation = fork.name === 'gloas' ? glamsterdamActivation(currentNetwork) : null;
   const glamsterdam = activation && firstForkDay(activation) < currentUtcDate(nowMs) ? activation : null;
 
@@ -297,7 +295,9 @@ function ForkDetailContent({
 
         {!fork.isActive && <ForkReadiness fork={fork.name} />}
 
-        {currentEpoch < reachOutUntilEpoch && <EntityReadiness fork={fork.name} />}
+        {currentNetwork && (
+          <EntityReadiness fork={fork.name} activatesAt={epochToTimestamp(fork.epoch, currentNetwork.genesis_time)} />
+        )}
 
         {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} nowMs={nowMs} />}
 

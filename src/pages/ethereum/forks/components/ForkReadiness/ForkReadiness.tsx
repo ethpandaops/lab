@@ -22,7 +22,7 @@ import {
 } from '@/pages/ethereum/clients/api/client-models';
 import { ANGLE_COLORS, type Angle } from '@/pages/ethereum/clients/utils/angle-colors';
 import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useEntityReachOut';
-import type { ClientLayer } from '@/pages/ethereum/forks/utils/entity-readiness';
+import type { ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
 
 export interface ForkReadinessProps {
   /** Consensus fork name, e.g. fulu */

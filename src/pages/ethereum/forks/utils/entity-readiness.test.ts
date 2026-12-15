@@ -102,6 +102,21 @@ describe('toReachOutGroups', () => {
     });
   });
 
+  it('counts a block as ready since only when the layer that lagged is ready, and lists the lagging proposers', () => {
+    const groups = toReachOutGroups(
+      [
+        { ...at(100, { ...cl('lodestar', 'v2.0.0'), ...el('geth', 'v1.17.10') }), proposerIndex: 7 },
+        { ...at(200, { ...cl('lodestar', 'v2.0.0'), ...el('geth', 'v1.17.10') }), proposerIndex: 3 },
+        at(300, cl('lodestar', 'v2.0.0')),
+        at(400, { ...cl('lodestar', 'v2.0.0'), ...el('geth', 'v1.17.11') }),
+      ],
+      () => 'a',
+      0
+    );
+    expect(groups[0]?.readySince).toBe(1);
+    expect(groups[0]?.laggingProposers).toEqual([3, 7]);
+  });
+
   it('sums versions across blocks, most blocks first', () => {
     const groups = toReachOutGroups(
       [at(1, el('geth', 'v1.17.10')), at(2, el('reth', 'v2.8.1')), at(3, el('reth', 'v2.8.1'))],

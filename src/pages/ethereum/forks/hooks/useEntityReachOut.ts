@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { dimNodeServiceList, dimValidatorServiceList, intBlockGraffitiReleaseServiceList } from '@/api/sdk.gen';
 import type { DimNode, DimValidator, IntBlockGraffitiRelease } from '@/api/types.gen';
 import type { ConsensusFork, ExecutionForks } from '@/hooks/useConfig/useConfig.types';
@@ -23,8 +23,9 @@ const RECENT_SECONDS = 4 * 3600;
 /** The window moves in steps this long, so its queries are reused between steps */
 const STEP_SECONDS = 600;
 const PAGE_SIZE = 10_000;
-/** Validator indices per dim_validator lookup, to keep its URL short */
+/** Validator indices, and withdrawal addresses, per lookup, to keep its URL short */
 const INDEX_CHUNK = 200;
+const ADDRESS_CHUNK = 50;
 const ACTIVE_STATUSES = 'active_ongoing,active_exiting,active_slashed';
 const GWEI = 1e9;
 
@@ -46,8 +47,9 @@ export interface UseEntityReachOutResult {
   rows: ReachOutRow[];
   /** Slot time of the newest block read (unix seconds) */
   latestBlock?: number;
-  /** Start of the 24-hour window (unix seconds) */
+  /** Start and end of the 24-hour window (unix seconds) */
   from: number;
+  to: number;
   /** Blocks in the window by what their graffiti shows against the minimums */
   split: Record<CheckedBlock['status'], number>;
   isLoading: boolean;
@@ -80,27 +82,30 @@ function chunk<T>(items: T[], size: number): T[][] {
 }
 
 /**
- * Entities, and unlabeled proposers grouped by withdrawal address, that proposed a block in the last 24 hours with a
- * consensus or execution client below the fork's minimum, with their validators and stake, ranked by stake at risk.
+ * Entities, and unlabeled proposers grouped by withdrawal address, that proposed a block in the 24 hours up to `end`
+ * (unix seconds; now when omitted) with a consensus or execution client below the fork's minimum, with their
+ * validators and stake, ranked by stake at risk.
  */
-export function useEntityReachOut(minVersions: ForkMinVersions): UseEntityReachOutResult {
+export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): UseEntityReachOutResult {
   const { currentNetwork } = useNetwork();
   const network = currentNetwork?.name;
   const nowSeconds = Math.floor(useNow(60_000) / 1000 / STEP_SECONDS) * STEP_SECONDS;
-  const from = nowSeconds - DAY;
+  const to = end ?? nowSeconds;
+  const from = to - DAY;
   const enabled = !!network && (minVersions.consensus.size > 0 || minVersions.execution.size > 0);
 
   const blocks = useQuery({
-    queryKey: ['fork-reach-out', 'blocks', network, from],
+    queryKey: ['fork-reach-out', 'blocks', network, from, to],
     queryFn: ({ signal }) =>
       fetchAllPages<IntBlockGraffitiRelease>(
         intBlockGraffitiReleaseServiceList,
-        { query: { slot_start_date_time_gte: from, page_size: PAGE_SIZE } },
+        { query: { slot_start_date_time_gte: from, slot_start_date_time_lt: to, page_size: PAGE_SIZE } },
         'int_block_graffiti_release',
         signal
       ),
     enabled,
     staleTime: STEP_SECONDS * 1000,
+    placeholderData: keepPreviousData,
   });
   const checked = useMemo(
     () => (blocks.data ?? []).map(row => checkBlock(row, minVersions)),
@@ -128,17 +133,18 @@ export function useEntityReachOut(minVersions: ForkMinVersions): UseEntityReachO
     },
     enabled: enabled && unlabeled.length > 0,
     staleTime: Infinity,
+    placeholderData: keepPreviousData,
   });
 
   const groups = useMemo(() => {
-    if (unlabeled.length > 0 && !proposers.data) return [];
+    if (unlabeled.length > 0 && !proposers.data && !proposers.isError) return [];
     const groupOf = (block: CheckedBlock): string => {
       if (block.entity) return `entity:${block.entity}`;
       const address = proposers.data?.get(block.proposerIndex)?.withdrawal_address;
       return address ? `address:${address.toLowerCase()}` : `validator:${block.proposerIndex}`;
     };
-    return toReachOutGroups(checked, groupOf, nowSeconds - RECENT_SECONDS);
-  }, [checked, unlabeled.length, proposers.data, nowSeconds]);
+    return toReachOutGroups(checked, groupOf, to - RECENT_SECONDS);
+  }, [checked, unlabeled.length, proposers.data, proposers.isError, to]);
 
   const entityNames = groups.filter(group => group.key.startsWith('entity:')).map(group => group.key.slice(7));
   const addresses = groups.filter(group => group.key.startsWith('address:')).map(group => group.key.slice(8));
@@ -153,7 +159,7 @@ export function useEntityReachOut(minVersions: ForkMinVersions): UseEntityReachO
           signal,
           throwOnError: true,
         });
-        return (rows.data as { dim_node?: DimNode[] }).dim_node?.[0]?.validator_index;
+        return rows.data.dim_node?.[0]?.validator_index;
       };
       const entries = await Promise.all(
         entityNames.map(
@@ -165,25 +171,50 @@ export function useEntityReachOut(minVersions: ForkMinVersions): UseEntityReachO
     },
     enabled: enabled && entityNames.length > 0,
     staleTime: Infinity,
+    placeholderData: keepPreviousData,
   });
+  // An address can also fund validators an entity label covers; those count under the entity, not here
   const addressValidators = useQuery({
     queryKey: ['fork-reach-out', 'addresses', network, addresses.join(',')],
-    queryFn: ({ signal }) =>
-      fetchAllPages<DimValidator>(
-        dimValidatorServiceList,
-        {
-          query: {
-            withdrawal_address_in_values: addresses.join(','),
-            status_in_values: ACTIVE_STATUSES,
-            validator_index_gte: 0,
-            page_size: PAGE_SIZE,
-          },
-        },
-        'dim_validator',
-        signal
-      ),
+    queryFn: async ({ signal }) => {
+      const validators = (
+        await Promise.all(
+          chunk(addresses, ADDRESS_CHUNK).map(list =>
+            fetchAllPages<DimValidator>(
+              dimValidatorServiceList,
+              {
+                query: {
+                  withdrawal_address_in_values: list.join(','),
+                  status_in_values: ACTIVE_STATUSES,
+                  validator_index_gte: 0,
+                  page_size: PAGE_SIZE,
+                },
+              },
+              'dim_validator',
+              signal
+            )
+          )
+        )
+      ).flat();
+      const labelled = await Promise.all(
+        chunk(
+          validators.map(validator => validator.validator_index ?? -1),
+          INDEX_CHUNK
+        ).map(indices =>
+          fetchAllPages<DimNode>(
+            dimNodeServiceList,
+            { query: { validator_index_in_values: indices.join(','), page_size: PAGE_SIZE } },
+            'dim_node',
+            signal
+          )
+        )
+      );
+      const labelledIndices = new Set(labelled.flat().flatMap(node => (node.source ? [node.validator_index] : [])));
+      return validators.filter(validator => !labelledIndices.has(validator.validator_index));
+    },
     enabled: enabled && addresses.length > 0,
     staleTime: Infinity,
+    placeholderData: keepPreviousData,
   });
 
   const rows = useMemo(() => {
@@ -196,11 +227,12 @@ export function useEntityReachOut(minVersions: ForkMinVersions): UseEntityReachO
       byAddress.set(address, [...(byAddress.get(address) ?? []), validator]);
     }
     const summarise = (validators: DimValidator[]): Partial<ReachOutRow> => {
+      if (validators.length === 0) return {};
       const indices = validators.map(validator => validator.validator_index ?? 0);
       return {
         validators: validators.length,
-        firstIndex: indices.length > 0 ? Math.min(...indices) : undefined,
-        lastIndex: indices.length > 0 ? Math.max(...indices) : undefined,
+        firstIndex: Math.min(...indices),
+        lastIndex: Math.max(...indices),
         stakeShare: share(validators.reduce((sum, v) => sum + (v.effective_balance ?? 0), 0) / GWEI),
       };
     };
@@ -242,7 +274,8 @@ export function useEntityReachOut(minVersions: ForkMinVersions): UseEntityReachO
     split,
     latestBlock: checked.length > 0 ? Math.max(...checked.map(block => block.time)) : undefined,
     from,
+    to,
     isLoading: queries.some(query => query.isLoading) || stake.isLoading,
-    error: (queries.find(query => query.error)?.error as Error | undefined) ?? stake.error,
+    error: (blocks.error as Error | null) ?? null,
   };
 }
