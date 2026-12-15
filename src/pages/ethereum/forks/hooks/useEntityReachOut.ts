@@ -52,6 +52,8 @@ interface FinalityForecast {
   dropShare: number;
   /** The part of `dropShare` from entities and addresses under 1% of stake, which get no row */
   otherShare: number;
+  /** The same estimate and margin for each hour of the window, from that hour's blocks and participation */
+  hourly: Array<{ hour: number; dropShare: number; marginShare: number }>;
   /** Share of all stake (0-1) that can drop off before participation falls under two thirds */
   marginShare: number;
 }
@@ -188,14 +190,17 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     queryKey: ['fork-reach-out', 'participation', network, to],
     queryFn: async ({ signal }) => {
       const response = await fctAttestationParticipationRateHourlyServiceList({
-        query: { hour_start_date_time_gte: to - 3 * 3600, hour_start_date_time_lt: to, page_size: 10 },
+        query: { hour_start_date_time_gte: from - 3600, hour_start_date_time_lt: to, page_size: 100 },
         signal,
         throwOnError: true,
       });
-      const latest = [...(response.data.fct_attestation_participation_rate_hourly ?? [])].sort(
-        (a, b) => (b.hour_start_date_time ?? 0) - (a.hour_start_date_time ?? 0)
-      )[0];
-      return latest?.avg_participation_rate === undefined ? null : latest.avg_participation_rate / 100;
+      return new Map(
+        (response.data.fct_attestation_participation_rate_hourly ?? []).flatMap(row =>
+          row.hour_start_date_time !== undefined && row.avg_participation_rate !== undefined
+            ? [[row.hour_start_date_time, row.avg_participation_rate / 100] as const]
+            : []
+        )
+      );
     },
     enabled,
     staleTime: STEP_SECONDS * 1000,
@@ -238,17 +243,36 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
       .sort((a, b) => (b.stakeShare * b.below) / b.known - (a.stakeShare * a.below) / a.known);
   }, [groups, stake.entities, stake.totalStakeEth, addressValidators.data]);
 
+  const rates = participation.data;
   const forecast = useMemo((): FinalityForecast | undefined => {
+    const hours = [...(rates?.keys() ?? [])].sort((a, b) => b - a);
+    const latest = hours[0] === undefined ? undefined : rates?.get(hours[0]);
     const below = checked.filter(block => block.status === 'below').length;
     const ready = checked.filter(block => block.status === 'ready').length;
-    if (!participation.data || below + ready === 0) return undefined;
+    if (latest === undefined || below + ready === 0) return undefined;
     const listedBelow = rows.reduce((sum, row) => sum + row.below, 0);
+    const byHour = new Map<number, { below: number; ready: number }>();
+    for (const block of checked) {
+      if (block.status === 'unknown') continue;
+      const hour = Math.floor(block.time / 3600) * 3600;
+      const entry = byHour.get(hour) ?? { below: 0, ready: 0 };
+      entry[block.status] += 1;
+      byHour.set(hour, entry);
+    }
     return {
-      dropShare: (participation.data * below) / (below + ready),
-      otherShare: (participation.data * Math.max(0, below - listedBelow)) / (below + ready),
-      marginShare: participation.data - 2 / 3,
+      dropShare: (latest * below) / (below + ready),
+      otherShare: (latest * Math.max(0, below - listedBelow)) / (below + ready),
+      marginShare: latest - 2 / 3,
+      // The window starts mid-hour, so its first hour holds too few blocks to plot
+      hourly: [...byHour]
+        .filter(([hour]) => hour >= from)
+        .sort(([a], [b]) => a - b)
+        .map(([hour, counts]) => {
+          const rate = rates?.get(hour) ?? latest;
+          return { hour, dropShare: (rate * counts.below) / (counts.below + counts.ready), marginShare: rate - 2 / 3 };
+        }),
     };
-  }, [checked, rows, participation.data]);
+  }, [checked, rows, rates, from]);
 
   // The app's queries retry failures indefinitely, so a lookup that keeps failing reports a failure reason, not an error
   const lookupFailure = [proposers, addressValidators].find(query => query.failureReason)?.failureReason;

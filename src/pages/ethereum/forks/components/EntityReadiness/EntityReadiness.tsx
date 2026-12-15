@@ -1,4 +1,5 @@
 import { type JSX, useState } from 'react';
+import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { Entity } from '@/components/Ethereum/Entity';
 import { Alert } from '@/components/Feedback/Alert';
@@ -9,6 +10,7 @@ import { Table } from '@/components/Lists/Table';
 import clsx from 'clsx';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
+import { useThemeColors } from '@/hooks/useThemeColors';
 import { REACH_OUT_DAYS_AFTER_FORK } from '@/pages/ethereum/forks/constants';
 import { useEntityReachOut, type ReachOutRow } from '@/pages/ethereum/forks/hooks/useEntityReachOut';
 import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useForkMinVersions';
@@ -100,6 +102,7 @@ function Versions({ row }: { row: ReachOutRow }): JSX.Element {
 export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JSX.Element | null {
   const minVersions = useForkMinVersions(fork);
   const { currentNetwork } = useNetwork();
+  const themeColors = useThemeColors();
   const nowSeconds = useNow(60_000) / 1000;
   const active = nowSeconds >= activatesAt;
   const recentFork = nowSeconds < activatesAt + REACH_OUT_DAYS_AFTER_FORK * 86400;
@@ -154,6 +157,36 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
                 ? `stops finalizing if more than ${Math.max(0, Math.round(forecast.marginShare * 100))}% does.`
                 : `keeps finalizing unless over ${Math.round(forecast.marginShare * 100)}% does.`}
             </p>
+          )}
+          {forecast && forecast.hourly.length > 1 && (
+            <div className="mb-4">
+              <MultiLineChart
+                series={[
+                  {
+                    name: 'Stake on old clients',
+                    data: forecast.hourly.map(hour => Number((hour.dropShare * 100).toFixed(1))),
+                    color: themeColors.danger,
+                    showSymbol: false,
+                  },
+                  {
+                    name: 'Finality limit',
+                    data: forecast.hourly.map(hour => Number((hour.marginShare * 100).toFixed(1))),
+                    color: themeColors.muted,
+                    lineStyle: 'dashed',
+                    showSymbol: false,
+                  },
+                ]}
+                xAxis={{
+                  type: 'category',
+                  labels: forecast.hourly.map(hour => `${new Date(hour.hour * 1000).toISOString().slice(11, 16)}`),
+                  name: 'Hour (UTC)',
+                }}
+                yAxis={{ name: '% of stake', min: 0 }}
+                height={200}
+                showLegend
+                legendPosition="top"
+              />
+            </div>
           )}
           {lookupError && (
             <div className="mb-4">
