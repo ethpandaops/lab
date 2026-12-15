@@ -213,11 +213,8 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
   const lookupFailure = [proposers, addressValidators].find(query => query.failureReason)?.failureReason;
   return {
     rows,
-    isLoading:
-      blocks.isLoading ||
-      (stake.isLoading && !stake.failureReason) ||
-      (proposers.isLoading && !proposers.failureReason),
-    error: blocks.error ?? stake.failureReason,
+    isLoading: [blocks, stake, proposers, addressValidators].some(query => query.isLoading && !query.failureReason),
+    error: (blocks.data ? null : blocks.failureReason) ?? (stake.entities.length > 0 ? null : stake.failureReason),
     lookupError: (lookupFailure as Error | null | undefined) ?? null,
   };
 }
