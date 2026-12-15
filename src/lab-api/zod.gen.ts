@@ -60,9 +60,22 @@ export const zConsensusForks = z.object({
   fusaka: z.optional(zConsensusFork),
 });
 
+/**
+ * The oldest release of each execution client that supports the fork.
+ */
+export const zExecutionMinClientVersions = z.object({
+  besu: z.optional(z.string()),
+  erigon: z.optional(z.string()),
+  ethrex: z.optional(z.string()),
+  geth: z.optional(z.string()),
+  nethermind: z.optional(z.string()),
+  reth: z.optional(z.string()),
+});
+
 export const zExecutionFork = z.object({
   block: z.int(),
   timestamp: z.int(),
+  min_client_versions: z.optional(zExecutionMinClientVersions),
 });
 
 /**
@@ -84,6 +97,7 @@ export const zExecutionForks = z.object({
   arrow_glacier: z.optional(zExecutionFork),
   gray_glacier: z.optional(zExecutionFork),
   paris: z.optional(zExecutionFork),
+  amsterdam: z.optional(zExecutionFork),
 });
 
 export const zForks = z.object({

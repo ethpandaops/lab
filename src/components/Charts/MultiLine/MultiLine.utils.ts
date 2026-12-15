@@ -1,7 +1,7 @@
 import type { MarkLineConfig, SeriesData } from './MultiLine.types';
 import type { ForkInfo } from '@/utils/forks';
 import type { ExecutionForks, BlobScheduleItem } from '@/hooks/useConfig';
-import { epochToTimestamp } from '@/utils/beacon';
+import { FORK_METADATA, epochToTimestamp } from '@/utils/beacon';
 import { getDataVizColors } from '@/utils/dataVizColors';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
 
@@ -247,8 +247,8 @@ export function createExecutionForkMarkLines(options: ExecutionForkMarkLinesOpti
 
   const markLines: MarkLineConfig[] = [];
 
-  // Skip paris since it's covered by the MERGE consensus fork markline
-  const skipForks = new Set(['paris']);
+  // Skip execution forks paired with a consensus fork (paris and on), which the consensus fork marklines cover
+  const skipForks = new Set(Object.values(FORK_METADATA).flatMap(fork => fork.executionName ?? []));
 
   for (const [forkName, forkData] of Object.entries(executionForks)) {
     if (!forkData || skipForks.has(forkName)) continue;

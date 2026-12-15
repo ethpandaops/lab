@@ -13,7 +13,12 @@ import { useCensus } from '@/pages/ethereum/clients/hooks/useCensus';
 import { ANGLE_COLORS } from '@/pages/ethereum/clients/utils/angle-colors';
 import { sum } from '@/pages/ethereum/clients/utils/census';
 import type { ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
-import { displayVersion, formatShareRange, type VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
+import {
+  checkedVersion,
+  displayVersion,
+  formatShareRange,
+  type VersionCount,
+} from '@/pages/ethereum/clients/utils/client-versions';
 import type { ForkRequirement } from '@/pages/ethereum/clients/utils/fork-requirements';
 
 export interface ForkReadinessCardProps {
@@ -79,7 +84,7 @@ export function ForkReadinessCard({
     );
   }
 
-  const recent = blocks.filter(block => block.version);
+  const recent = blocks.filter(block => checkedVersion(block, requirement.minVersion));
   const recentTotal = recent.reduce((sum, row) => sum + row.count, 0);
   const readyBlocks = recent
     .filter(block => meetsMinVersion(block.version!, requirement.minVersion))

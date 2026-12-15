@@ -356,6 +356,8 @@ components:
           $ref: '#/components/schemas/ExecutionFork'
         paris:
           $ref: '#/components/schemas/ExecutionFork'
+        amsterdam:
+          $ref: '#/components/schemas/ExecutionFork'
     ExecutionFork:
       type: object
       required: [block, timestamp]
@@ -365,6 +367,24 @@ components:
         timestamp:
           type: integer
           description: Unix seconds.
+        min_client_versions:
+          $ref: '#/components/schemas/ExecutionMinClientVersions'
+    ExecutionMinClientVersions:
+      type: object
+      description: The oldest release of each execution client that supports the fork.
+      properties:
+        besu:
+          type: string
+        erigon:
+          type: string
+        ethrex:
+          type: string
+        geth:
+          type: string
+        nethermind:
+          type: string
+        reth:
+          type: string
     BlobScheduleItem:
       type: object
       description: The most blobs a block may carry from an epoch on.

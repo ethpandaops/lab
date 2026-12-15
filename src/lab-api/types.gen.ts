@@ -132,6 +132,7 @@ export type ExecutionForks = {
   arrow_glacier?: ExecutionFork;
   gray_glacier?: ExecutionFork;
   paris?: ExecutionFork;
+  amsterdam?: ExecutionFork;
 };
 
 export type ExecutionFork = {
@@ -140,6 +141,19 @@ export type ExecutionFork = {
    * Unix seconds.
    */
   timestamp: number;
+  min_client_versions?: ExecutionMinClientVersions;
+};
+
+/**
+ * The oldest release of each execution client that supports the fork.
+ */
+export type ExecutionMinClientVersions = {
+  besu?: string;
+  erigon?: string;
+  ethrex?: string;
+  geth?: string;
+  nethermind?: string;
+  reth?: string;
 };
 
 /**

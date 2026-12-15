@@ -90,8 +90,8 @@ export function compareVersions(v1: string, v2: string): number {
   if (!v1HasPrerelease) return 1;
   if (!v2HasPrerelease) return -1;
 
-  // Both have actual prerelease tags - compare lexicographically
-  return (version1.prerelease || '').localeCompare(version2.prerelease || '');
+  // Both have actual prerelease tags - compare them with their numbers as numbers, so rc.10 sorts after rc.5
+  return Math.sign((version1.prerelease || '').localeCompare(version2.prerelease || '', undefined, { numeric: true }));
 }
 
 /**

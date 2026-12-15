@@ -5,7 +5,7 @@ import type {
   FctOpcodeCostByElClientVersion,
 } from '@/api/types.gen';
 import { CONSENSUS_CLIENTS_SET, EXECUTION_CLIENTS_SET, normalizeClientName } from '@/utils/ethereum';
-import { compareVersions } from '@/utils/version';
+import { compareVersions, meetsMinVersion } from '@/utils/version';
 import { completeBucketEnd } from '@/utils/time';
 import { findReleaseByVersion, normaliseVersion, type ClientRelease } from '@/utils/graffiti';
 import { RESOLVED_STATUSES } from '@/pages/ethereum/clients/api/client-models';
@@ -228,6 +228,15 @@ export function formatDataDate(seconds: number): string {
 /** Start (unix seconds, UTC midnight) of a window of `days` complete UTC days ending yesterday */
 export function windowStart(days: number, now: number = Date.now()): number {
   return completeBucketEnd('day', now) - days * 86400;
+}
+
+/**
+ * Whether a block's version can be checked against a fork's minimum: it names a release, and a development build of a
+ * release below the minimum may already carry the fork, so only a tagged release counts there.
+ */
+export function checkedVersion(block: VersionCount, minVersion: string): boolean {
+  if (!block.version) return false;
+  return block.status !== 'commit_untagged' || meetsMinVersion(block.version, minVersion);
 }
 
 /** Start of the last 24 complete hours */

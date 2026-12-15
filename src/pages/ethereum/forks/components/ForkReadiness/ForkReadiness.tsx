@@ -7,21 +7,27 @@ import { Card } from '@/components/Layout/Card';
 import { Table } from '@/components/Lists/Table';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
-import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { normalizeClientName } from '@/utils/ethereum';
 import { meetsMinVersion } from '@/utils/version';
 import { useActiveNodes } from '@/pages/xatu/nodes/hooks/useActiveNodes';
-import { displayVersion, last24hStart, type VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
+import {
+  checkedVersion,
+  displayVersion,
+  last24hStart,
+  type VersionCount,
+} from '@/pages/ethereum/clients/utils/client-versions';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
 import { useCensus } from '@/pages/ethereum/clients/hooks/useCensus';
 import {
   CENSUS_TABLES,
   RESOLVED_STATUSES,
   type FctPeerCountByClClientDaily,
+  type FctPeerCountByElClientDaily,
 } from '@/pages/ethereum/clients/api/client-models';
 import { ANGLE_COLORS, type Angle } from '@/pages/ethereum/clients/utils/angle-colors';
-import type { ConsensusFork } from '@/hooks/useConfig/useConfig.types';
+import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useForkMinVersions';
+import type { ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
 
 export interface ForkReadinessProps {
   /** Consensus fork name, e.g. fulu */
@@ -30,6 +36,7 @@ export interface ForkReadinessProps {
 
 interface ReadinessRow {
   client: string;
+  layer: ClientLayer;
   minVersion: string;
   blocksReady: number;
   /** Blocks whose graffiti reveals a version */
@@ -67,18 +74,19 @@ function percent(part: number, total: number): string {
 }
 
 /**
- * Per client: the fork's minimum version, and how many of the last 24 hours of blocks, of the P2P peers on the latest
- * census day and of Xatu nodes already run it or newer, then the Xatu nodes still to upgrade. Renders nothing for
- * forks without minimum versions.
+ * Per consensus and execution client: the fork's minimum version, and how many of the last 24 hours of blocks, of the
+ * P2P peers on the latest census day and of Xatu nodes (consensus only) already run it or newer, then the Xatu nodes
+ * still to upgrade. Renders nothing for forks without minimum versions.
  */
 export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null {
-  const { currentNetwork } = useNetwork();
-  const requirements = useMemo(() => {
-    const config = (currentNetwork?.forks.consensus as Record<string, ConsensusFork | undefined> | undefined)?.[fork];
-    return Object.entries(config?.min_client_versions ?? {})
-      .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
-      .map(([client, minVersion]) => ({ client: normalizeClientName(client), minVersion }));
-  }, [currentNetwork, fork]);
+  const minVersions = useForkMinVersions(fork);
+  const requirements = useMemo(
+    () =>
+      (['consensus', 'execution'] as const).flatMap(layer =>
+        [...minVersions[layer]].map(([client, minVersion]) => ({ client, layer, minVersion }))
+      ),
+    [minVersions]
+  );
   const clients = requirements.map(requirement => requirement.client);
   const releases = useQuery({
     queryKey: ['fork-readiness', 'releases', clients.join(',')],
@@ -94,23 +102,34 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
   });
   const blocks = useVersionCounts({
     grain: 'hourly',
-    layer: 'consensus',
+    layer: null,
     from: last24hStart(),
     enabled: clients.length > 0,
   });
-  const peers = useCensus<FctPeerCountByClClientDaily>(CENSUS_TABLES.clPeers, clients.length > 0 ? {} : null);
+  const peers = useCensus<FctPeerCountByClClientDaily>(
+    CENSUS_TABLES.clPeers,
+    minVersions.consensus.size > 0 ? {} : null
+  );
+  const elPeers = useCensus<FctPeerCountByElClientDaily>(
+    CENSUS_TABLES.elPeers,
+    minVersions.execution.size > 0 ? {} : null
+  );
   const { nodes, isLoading: nodesLoading } = useActiveNodes();
 
   const { rows, stragglers } = useMemo((): { rows: ReadinessRow[]; stragglers: StragglerNode[] } => {
     const allReleases = releases.data ?? [];
     const stragglers: StragglerNode[] = [];
-    const rows = requirements.map(({ client, minVersion }) => {
+    const rows = requirements.map(({ client, layer, minVersion }) => {
       const clientReleases = allReleases.filter(release => release.client === client);
-      const allClientBlocks = blocks.rows.filter(row => row.client === client);
-      const clientBlocks = allClientBlocks.filter(row => row.version);
+      const allClientBlocks = blocks.rows.filter(
+        row => normalizeClientName(row.client ?? '') === client && row.layer === layer
+      );
+      const clientBlocks = allClientBlocks.filter(row => checkedVersion(row, minVersion));
       const sum = (rows: VersionCount[]): number => rows.reduce((total, row) => total + row.count, 0);
       const clientNodes = nodes
-        .filter(node => normalizeClientName(node.meta_consensus_implementation ?? '') === client)
+        .filter(
+          node => layer === 'consensus' && normalizeClientName(node.meta_consensus_implementation ?? '') === client
+        )
         .map(node => ({ node, version: displayVersion(node.meta_consensus_version, clientReleases) }))
         .filter(entry => entry.version);
       const nodeVersions = clientNodes.map(entry => entry.version);
@@ -118,16 +137,19 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
         if (meetsMinVersion(version, minVersion)) continue;
         stragglers.push({ client, name: node.meta_client_name ?? 'unknown', nodeId: node.node_id, version });
       }
-      const clientPeers = peers.latest.filter(
+      const layerPeers: Array<FctPeerCountByClClientDaily | FctPeerCountByElClientDaily> =
+        layer === 'consensus' ? peers.latest : elPeers.latest;
+      const clientPeers = layerPeers.filter(
         row =>
           normalizeClientName(row.client ?? '') === client &&
           row.version &&
           RESOLVED_STATUSES.has(row.release_status ?? '')
       );
-      const peerSum = (list: FctPeerCountByClClientDaily[]): number =>
+      const peerSum = (list: Array<FctPeerCountByClClientDaily | FctPeerCountByElClientDaily>): number =>
         list.reduce((total, row) => total + (row.peer_count ?? 0), 0);
       return {
         client,
+        layer,
         minVersion,
         blocksReady: sum(clientBlocks.filter(block => meetsMinVersion(block.version!, minVersion))),
         blocksCounted: sum(clientBlocks),
@@ -140,9 +162,10 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
     });
     stragglers.sort((a, b) => a.client.localeCompare(b.client) || a.name.localeCompare(b.name));
     return { rows, stragglers };
-  }, [requirements, releases.data, blocks.rows, peers.latest, nodes]);
+  }, [requirements, releases.data, blocks.rows, peers.latest, elPeers.latest, nodes]);
 
   if (requirements.length === 0) return null;
+  const peerDays = [...new Set([peers.day, elPeers.day].filter((day): day is string => !!day))];
 
   return (
     <Card rounded title="Client readiness" subtitle="Share on the minimum version or newer">
@@ -152,7 +175,7 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
         <Table
           variant="nested"
           data={rows}
-          getRowKey={row => row.client}
+          getRowKey={row => `${row.layer}:${row.client}`}
           columns={[
             {
               header: 'Client',
@@ -178,8 +201,14 @@ export function ForkReadiness({ fork }: ForkReadinessProps): JSX.Element | null 
               headerClassName: 'text-right',
             },
             {
-              header: angleHeader('peers', peers.day ? `P2P peers, ${peers.day}` : 'P2P peers'),
-              accessor: row => (peers.isLoading ? '…' : percent(row.peersReady, row.peersCounted)),
+              header: angleHeader(
+                'peers',
+                peerDays.length === 1 ? `P2P peers, ${peerDays[0]}` : 'P2P peers, latest day'
+              ),
+              accessor: row =>
+                (row.layer === 'consensus' ? peers : elPeers).isLoading
+                  ? '…'
+                  : percent(row.peersReady, row.peersCounted),
               cellClassName: 'text-right tabular-nums text-foreground',
               headerClassName: 'text-right',
             },

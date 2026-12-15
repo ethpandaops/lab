@@ -32,6 +32,7 @@ import { currentUtcDate } from '@/utils/time';
 import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
+import { EntityReadiness } from './components/EntityReadiness';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
@@ -293,6 +294,10 @@ function ForkDetailContent({
         )}
 
         {!fork.isActive && <ForkReadiness fork={fork.name} />}
+
+        {currentNetwork && (
+          <EntityReadiness fork={fork.name} activatesAt={epochToTimestamp(fork.epoch, currentNetwork.genesis_time)} />
+        )}
 
         {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} nowMs={nowMs} />}
 
