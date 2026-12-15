@@ -1,6 +1,11 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { dimNodeServiceList, dimValidatorServiceList, intBlockGraffitiReleaseServiceList } from '@/api/sdk.gen';
+import {
+  dimNodeServiceList,
+  dimValidatorServiceList,
+  fctAttestationParticipationRateHourlyServiceList,
+  intBlockGraffitiReleaseServiceList,
+} from '@/api/sdk.gen';
 import type { DimNode, DimValidator, IntBlockGraffitiRelease } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
@@ -37,15 +42,25 @@ export interface ReachOutRow extends ReachOutGroup {
   entity?: string;
   /** Withdrawal address an unlabeled group shares */
   withdrawalAddress?: string;
-  /** Active validators the group holds */
-  validators: number;
   /** Share of the network's active stake (0-1) */
   stakeShare: number;
+}
+
+/** How much stake looks set to stop attesting at the fork, against what finality can lose */
+interface FinalityForecast {
+  /** Share of all stake (0-1) estimated to drop off: participation times the share of checked blocks below the minimum */
+  dropShare: number;
+  /** The part of `dropShare` from entities and addresses under 1% of stake, which get no row */
+  otherShare: number;
+  /** Share of all stake (0-1) that can drop off before participation falls under two thirds */
+  marginShare: number;
 }
 
 export interface UseEntityReachOutResult {
   /** Groups with at least {@link MIN_STAKE_SHARE} of stake, most stake at risk first */
   rows: ReachOutRow[];
+  /** Undefined until the blocks and the latest hour's participation load */
+  forecast?: FinalityForecast;
   isLoading: boolean;
   /** The blocks or stake failed to load, so there is no table */
   error: Error | null;
@@ -169,24 +184,39 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     placeholderData: keepPreviousData,
   });
 
+  const participation = useQuery({
+    queryKey: ['fork-reach-out', 'participation', network, to],
+    queryFn: async ({ signal }) => {
+      const response = await fctAttestationParticipationRateHourlyServiceList({
+        query: { hour_start_date_time_gte: to - 3 * 3600, hour_start_date_time_lt: to, page_size: 10 },
+        signal,
+        throwOnError: true,
+      });
+      const latest = [...(response.data.fct_attestation_participation_rate_hourly ?? [])].sort(
+        (a, b) => (b.hour_start_date_time ?? 0) - (a.hour_start_date_time ?? 0)
+      )[0];
+      return latest?.avg_participation_rate === undefined ? null : latest.avg_participation_rate / 100;
+    },
+    enabled,
+    staleTime: STEP_SECONDS * 1000,
+    placeholderData: keepPreviousData,
+  });
   const stake = useEntityStake('24h', enabled);
   const rows = useMemo(() => {
     const total = stake.totalStakeEth;
     if (total <= 0) return [];
-    const entities = new Map<string, { entity: string; validators: number; stakeEth: number; topEth: number }>();
+    const entities = new Map<string, { entity: string; stakeEth: number; topEth: number }>();
     for (const row of stake.entities) {
       const key = entityKey(row.entity);
-      const entry = entities.get(key) ?? { entity: row.entity, validators: 0, stakeEth: 0, topEth: -1 };
-      entry.validators += row.validators;
+      const entry = entities.get(key) ?? { entity: row.entity, stakeEth: 0, topEth: -1 };
       entry.stakeEth += row.stakeEth;
       if (row.stakeEth > entry.topEth) Object.assign(entry, { entity: row.entity, topEth: row.stakeEth });
       entities.set(key, entry);
     }
-    const byAddress = new Map<string, { validators: number; stakeEth: number }>();
+    const byAddress = new Map<string, { stakeEth: number }>();
     for (const validator of addressValidators.data ?? []) {
       const address = validator.withdrawal_address?.toLowerCase() ?? '';
-      const entry = byAddress.get(address) ?? { validators: 0, stakeEth: 0 };
-      entry.validators += 1;
+      const entry = byAddress.get(address) ?? { stakeEth: 0 };
       entry.stakeEth += (validator.effective_balance ?? 0) / GWEI;
       byAddress.set(address, entry);
     }
@@ -201,7 +231,6 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
             ...group,
             entity: entity?.entity,
             withdrawalAddress: address,
-            validators: holding.validators,
             stakeShare: holding.stakeEth / total,
           },
         ];
@@ -209,10 +238,23 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
       .sort((a, b) => (b.stakeShare * b.below) / b.known - (a.stakeShare * a.below) / a.known);
   }, [groups, stake.entities, stake.totalStakeEth, addressValidators.data]);
 
+  const forecast = useMemo((): FinalityForecast | undefined => {
+    const below = checked.filter(block => block.status === 'below').length;
+    const ready = checked.filter(block => block.status === 'ready').length;
+    if (!participation.data || below + ready === 0) return undefined;
+    const listedBelow = rows.reduce((sum, row) => sum + row.below, 0);
+    return {
+      dropShare: (participation.data * below) / (below + ready),
+      otherShare: (participation.data * Math.max(0, below - listedBelow)) / (below + ready),
+      marginShare: participation.data - 2 / 3,
+    };
+  }, [checked, rows, participation.data]);
+
   // The app's queries retry failures indefinitely, so a lookup that keeps failing reports a failure reason, not an error
   const lookupFailure = [proposers, addressValidators].find(query => query.failureReason)?.failureReason;
   return {
     rows,
+    forecast,
     isLoading: [blocks, stake, proposers, addressValidators].some(query => query.isLoading && !query.failureReason),
     error: (blocks.data ? null : blocks.failureReason) ?? (stake.entities.length > 0 ? null : stake.failureReason),
     lookupError: (lookupFailure as Error | null | undefined) ?? null,
