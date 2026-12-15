@@ -3181,6 +3181,73 @@ export type FctBlockAccessListHourly = {
   updated_date_time?: number;
 };
 
+export type FctBlockArrivalByNode = {
+  /**
+   * Observed beacon block root
+   */
+  block_root?: string;
+  /**
+   * First block gossip in milliseconds from slot start
+   */
+  block_seen_ms?: number | null;
+  /**
+   * Distinct column indices observed
+   */
+  column_count?: number;
+  /**
+   * Epoch containing the slot
+   */
+  epoch?: number;
+  /**
+   * Start of the epoch in UTC
+   */
+  epoch_start_date_time?: number;
+  /**
+   * First full column minus block arrival in milliseconds, negative when the column arrived first
+   */
+  first_column_minus_block_ms?: number | null;
+  /**
+   * First observed full column sidecar in milliseconds from slot start
+   */
+  first_column_seen_ms?: number | null;
+  /**
+   * Latest first observation among distinct full sidecars in milliseconds from slot start
+   */
+  last_column_seen_ms?: number | null;
+  /**
+   * Sentry observing the events
+   */
+  meta_client_name?: string;
+  /**
+   * Beacon API payload availability time in milliseconds from slot start
+   */
+  payload_available_ms?: number | null;
+  /**
+   * Envelope minus block arrival in milliseconds, negative when the envelope arrived first
+   */
+  payload_minus_block_ms?: number | null;
+  /**
+   * First envelope gossip in milliseconds from slot start
+   */
+  payload_seen_ms?: number | null;
+  /**
+   * Beacon slot
+   */
+  slot?: number;
+  /**
+   * Start of the slot in UTC
+   */
+  slot_start_date_time?: number;
+  /**
+   * gossipsub or beacon_api
+   */
+  source?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
 /**
  * Blob count of every block that carries blobs, canonical blocks from int_block_blob_count_canonical and orphaned ones from the unfinalized chain
  */
@@ -11451,6 +11518,61 @@ export type FctExecutionTransactionsHourly = {
   upper_band_txn_per_block?: number;
 };
 
+export type FctGossipsubMessageByTopicHourly = {
+  /**
+   * Sum of reported message sizes for delivered events in bytes
+   */
+  delivered_bytes?: number;
+  /**
+   * Delivered trace events
+   */
+  delivered_count?: number;
+  /**
+   * Sum of reported message sizes for duplicate events in bytes
+   */
+  duplicate_bytes?: number;
+  /**
+   * Duplicate trace events
+   */
+  duplicate_count?: number;
+  /**
+   * Start of the UTC hour
+   */
+  hour_start_date_time?: number;
+  /**
+   * Sentry observing the events
+   */
+  meta_client_name?: string;
+  /**
+   * Sum of reported message sizes for rejected events in bytes
+   */
+  rejected_bytes?: number;
+  /**
+   * Rejected trace events
+   */
+  rejected_count?: number;
+  /**
+   * Fork digest in the topic
+   */
+  topic_fork_digest_value?: string;
+  /**
+   * GossipSub topic name
+   */
+  topic_name?: string;
+  /**
+   * Distinct nonempty message IDs across all three event types
+   */
+  unique_message_count?: number;
+  /**
+   * Distinct nonzero peer keys across all three event types
+   */
+  unique_peer_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
 /**
  * When the head event was first seen on the network by a sentry node
  */
@@ -15143,6 +15265,69 @@ export type FctRocketpoolValidator = {
   validator_index?: number;
 };
 
+export type FctSlotPayloadOutcome = {
+  /**
+   * Included PTC votes for blob availability
+   */
+  blob_data_available_votes?: number | null;
+  /**
+   * Canonical or orphaned beacon root, null for missed proposals
+   */
+  block_root?: string | null;
+  /**
+   * Winning builder index, zero for self-builds, null without a canonical bid
+   */
+  builder_index?: number | null;
+  /**
+   * Epoch containing the slot
+   */
+  epoch?: number;
+  /**
+   * Start of the epoch in UTC
+   */
+  epoch_start_date_time?: number;
+  /**
+   * True for a self-build, null without a canonical bid
+   */
+  is_self_build?: boolean | null;
+  /**
+   * full, empty, missed (including orphaned) or unknown if either canonical bid is missing
+   */
+  payload_outcome?: string;
+  /**
+   * Included PTC votes for payload presence
+   */
+  payload_present_votes?: number | null;
+  /**
+   * canonical, orphaned or missed
+   */
+  proposal_status?: string;
+  /**
+   * Scheduled proposer validator index
+   */
+  proposer_validator_index?: number;
+  /**
+   * Included PTC votes, zero when none were included and null without a PTC record
+   */
+  ptc_validators?: number | null;
+  /**
+   * Beacon slot
+   */
+  slot?: number;
+  /**
+   * Zero-based slot offset within the epoch
+   */
+  slot_in_epoch?: number;
+  /**
+   * Start of the slot in UTC
+   */
+  slot_start_date_time?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
 /**
  * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer and entity, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical
  */
@@ -18226,6 +18411,13 @@ export type GetFctBlockAccessListHourlyResponse = {
 };
 
 /**
+ * Response for getting a single fct_block_arrival_by_node record
+ */
+export type GetFctBlockArrivalByNodeResponse = {
+  item?: FctBlockArrivalByNode;
+};
+
+/**
  * Response for getting a single fct_block_blob_count_head record
  */
 export type GetFctBlockBlobCountHeadResponse = {
@@ -19213,6 +19405,13 @@ export type GetFctExecutionTransactionsHourlyResponse = {
 };
 
 /**
+ * Response for getting a single fct_gossipsub_message_by_topic_hourly record
+ */
+export type GetFctGossipsubMessageByTopicHourlyResponse = {
+  item?: FctGossipsubMessageByTopicHourly;
+};
+
+/**
  * Response for getting a single fct_head_first_seen_by_node_daily record
  */
 export type GetFctHeadFirstSeenByNodeDailyResponse = {
@@ -19700,6 +19899,13 @@ export type GetFctReorgHourlyResponse = {
  */
 export type GetFctRocketpoolValidatorResponse = {
   item?: FctRocketpoolValidator;
+};
+
+/**
+ * Response for getting a single fct_slot_payload_outcome record
+ */
+export type GetFctSlotPayloadOutcomeResponse = {
+  item?: FctSlotPayloadOutcome;
 };
 
 /**
@@ -27102,6 +27308,20 @@ export type ListFctBlockAccessListHourlyResponse = {
 };
 
 /**
+ * Response for listing fct_block_arrival_by_node records
+ */
+export type ListFctBlockArrivalByNodeResponse = {
+  /**
+   * The list of fct_block_arrival_by_node.
+   */
+  fct_block_arrival_by_node?: Array<FctBlockArrivalByNode>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_block_blob_count_head records
  */
 export type ListFctBlockBlobCountHeadResponse = {
@@ -29076,6 +29296,20 @@ export type ListFctExecutionTransactionsHourlyResponse = {
 };
 
 /**
+ * Response for listing fct_gossipsub_message_by_topic_hourly records
+ */
+export type ListFctGossipsubMessageByTopicHourlyResponse = {
+  /**
+   * The list of fct_gossipsub_message_by_topic_hourly.
+   */
+  fct_gossipsub_message_by_topic_hourly?: Array<FctGossipsubMessageByTopicHourly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_head_first_seen_by_node_daily records
  */
 export type ListFctHeadFirstSeenByNodeDailyResponse = {
@@ -30049,6 +30283,20 @@ export type ListFctRocketpoolValidatorResponse = {
    * The list of fct_rocketpool_validator.
    */
   fct_rocketpool_validator?: Array<FctRocketpoolValidator>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_slot_payload_outcome records
+ */
+export type ListFctSlotPayloadOutcomeResponse = {
+  /**
+   * The list of fct_slot_payload_outcome.
+   */
+  fct_slot_payload_outcome?: Array<FctSlotPayloadOutcome>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -60605,6 +60853,706 @@ export type FctBlockAccessListHourlyServiceGetResponses = {
 
 export type FctBlockAccessListHourlyServiceGetResponse =
   FctBlockAccessListHourlyServiceGetResponses[keyof FctBlockAccessListHourlyServiceGetResponses];
+
+export type FctBlockArrivalByNodeServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the slot in UTC (filter: eq)
+     */
+    slot_start_date_time_eq?: number;
+    /**
+     * Start of the slot in UTC (filter: ne)
+     */
+    slot_start_date_time_ne?: number;
+    /**
+     * Start of the slot in UTC (filter: lt)
+     */
+    slot_start_date_time_lt?: number;
+    /**
+     * Start of the slot in UTC (filter: lte)
+     */
+    slot_start_date_time_lte?: number;
+    /**
+     * Start of the slot in UTC (filter: gt)
+     */
+    slot_start_date_time_gt?: number;
+    /**
+     * Start of the slot in UTC (filter: gte)
+     */
+    slot_start_date_time_gte?: number;
+    /**
+     * Start of the slot in UTC (filter: between_min)
+     */
+    slot_start_date_time_between_min?: number;
+    /**
+     * Start of the slot in UTC (filter: between_max_value)
+     */
+    slot_start_date_time_between_max_value?: number;
+    /**
+     * Start of the slot in UTC (filter: in_values) (comma-separated list)
+     */
+    slot_start_date_time_in_values?: string;
+    /**
+     * Start of the slot in UTC (filter: not_in_values) (comma-separated list)
+     */
+    slot_start_date_time_not_in_values?: string;
+    /**
+     * Observed beacon block root (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Observed beacon block root (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Observed beacon block root (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Observed beacon block root (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Observed beacon block root (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Observed beacon block root (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Observed beacon block root (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Observed beacon block root (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Observed beacon block root (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Sentry observing the events (filter: eq)
+     */
+    meta_client_name_eq?: string;
+    /**
+     * Sentry observing the events (filter: ne)
+     */
+    meta_client_name_ne?: string;
+    /**
+     * Sentry observing the events (filter: contains)
+     */
+    meta_client_name_contains?: string;
+    /**
+     * Sentry observing the events (filter: starts_with)
+     */
+    meta_client_name_starts_with?: string;
+    /**
+     * Sentry observing the events (filter: ends_with)
+     */
+    meta_client_name_ends_with?: string;
+    /**
+     * Sentry observing the events (filter: like)
+     */
+    meta_client_name_like?: string;
+    /**
+     * Sentry observing the events (filter: not_like)
+     */
+    meta_client_name_not_like?: string;
+    /**
+     * Sentry observing the events (filter: in_values) (comma-separated list)
+     */
+    meta_client_name_in_values?: string;
+    /**
+     * Sentry observing the events (filter: not_in_values) (comma-separated list)
+     */
+    meta_client_name_not_in_values?: string;
+    /**
+     * gossipsub or beacon_api (filter: eq)
+     */
+    source_eq?: string;
+    /**
+     * gossipsub or beacon_api (filter: ne)
+     */
+    source_ne?: string;
+    /**
+     * gossipsub or beacon_api (filter: contains)
+     */
+    source_contains?: string;
+    /**
+     * gossipsub or beacon_api (filter: starts_with)
+     */
+    source_starts_with?: string;
+    /**
+     * gossipsub or beacon_api (filter: ends_with)
+     */
+    source_ends_with?: string;
+    /**
+     * gossipsub or beacon_api (filter: like)
+     */
+    source_like?: string;
+    /**
+     * gossipsub or beacon_api (filter: not_like)
+     */
+    source_not_like?: string;
+    /**
+     * gossipsub or beacon_api (filter: in_values) (comma-separated list)
+     */
+    source_in_values?: string;
+    /**
+     * gossipsub or beacon_api (filter: not_in_values) (comma-separated list)
+     */
+    source_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Beacon slot (filter: eq)
+     */
+    slot_eq?: number;
+    /**
+     * Beacon slot (filter: ne)
+     */
+    slot_ne?: number;
+    /**
+     * Beacon slot (filter: lt)
+     */
+    slot_lt?: number;
+    /**
+     * Beacon slot (filter: lte)
+     */
+    slot_lte?: number;
+    /**
+     * Beacon slot (filter: gt)
+     */
+    slot_gt?: number;
+    /**
+     * Beacon slot (filter: gte)
+     */
+    slot_gte?: number;
+    /**
+     * Beacon slot (filter: between_min)
+     */
+    slot_between_min?: number;
+    /**
+     * Beacon slot (filter: between_max_value)
+     */
+    slot_between_max_value?: number;
+    /**
+     * Beacon slot (filter: in_values) (comma-separated list)
+     */
+    slot_in_values?: string;
+    /**
+     * Beacon slot (filter: not_in_values) (comma-separated list)
+     */
+    slot_not_in_values?: string;
+    /**
+     * Epoch containing the slot (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Epoch containing the slot (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Epoch containing the slot (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Epoch containing the slot (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Epoch containing the slot (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Epoch containing the slot (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Epoch containing the slot (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Epoch containing the slot (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Epoch containing the slot (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Epoch containing the slot (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Start of the epoch in UTC (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Start of the epoch in UTC (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Start of the epoch in UTC (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Start of the epoch in UTC (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Start of the epoch in UTC (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Start of the epoch in UTC (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Start of the epoch in UTC (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Start of the epoch in UTC (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Start of the epoch in UTC (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Start of the epoch in UTC (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * First block gossip in milliseconds from slot start (filter: eq)
+     */
+    block_seen_ms_eq?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: ne)
+     */
+    block_seen_ms_ne?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: lt)
+     */
+    block_seen_ms_lt?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: lte)
+     */
+    block_seen_ms_lte?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: gt)
+     */
+    block_seen_ms_gt?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: gte)
+     */
+    block_seen_ms_gte?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: between_min)
+     */
+    block_seen_ms_between_min?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: between_max_value)
+     */
+    block_seen_ms_between_max_value?: number;
+    /**
+     * First block gossip in milliseconds from slot start (filter: in_values) (comma-separated list)
+     */
+    block_seen_ms_in_values?: string;
+    /**
+     * First block gossip in milliseconds from slot start (filter: not_in_values) (comma-separated list)
+     */
+    block_seen_ms_not_in_values?: string;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: eq)
+     */
+    payload_seen_ms_eq?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: ne)
+     */
+    payload_seen_ms_ne?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: lt)
+     */
+    payload_seen_ms_lt?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: lte)
+     */
+    payload_seen_ms_lte?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: gt)
+     */
+    payload_seen_ms_gt?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: gte)
+     */
+    payload_seen_ms_gte?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: between_min)
+     */
+    payload_seen_ms_between_min?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: between_max_value)
+     */
+    payload_seen_ms_between_max_value?: number;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: in_values) (comma-separated list)
+     */
+    payload_seen_ms_in_values?: string;
+    /**
+     * First envelope gossip in milliseconds from slot start (filter: not_in_values) (comma-separated list)
+     */
+    payload_seen_ms_not_in_values?: string;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: eq)
+     */
+    first_column_seen_ms_eq?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: ne)
+     */
+    first_column_seen_ms_ne?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: lt)
+     */
+    first_column_seen_ms_lt?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: lte)
+     */
+    first_column_seen_ms_lte?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: gt)
+     */
+    first_column_seen_ms_gt?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: gte)
+     */
+    first_column_seen_ms_gte?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: between_min)
+     */
+    first_column_seen_ms_between_min?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: between_max_value)
+     */
+    first_column_seen_ms_between_max_value?: number;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: in_values) (comma-separated list)
+     */
+    first_column_seen_ms_in_values?: string;
+    /**
+     * First observed full column sidecar in milliseconds from slot start (filter: not_in_values) (comma-separated list)
+     */
+    first_column_seen_ms_not_in_values?: string;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: eq)
+     */
+    last_column_seen_ms_eq?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: ne)
+     */
+    last_column_seen_ms_ne?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: lt)
+     */
+    last_column_seen_ms_lt?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: lte)
+     */
+    last_column_seen_ms_lte?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: gt)
+     */
+    last_column_seen_ms_gt?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: gte)
+     */
+    last_column_seen_ms_gte?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: between_min)
+     */
+    last_column_seen_ms_between_min?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: between_max_value)
+     */
+    last_column_seen_ms_between_max_value?: number;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: in_values) (comma-separated list)
+     */
+    last_column_seen_ms_in_values?: string;
+    /**
+     * Latest first observation among distinct full sidecars in milliseconds from slot start (filter: not_in_values) (comma-separated list)
+     */
+    last_column_seen_ms_not_in_values?: string;
+    /**
+     * Distinct column indices observed (filter: eq)
+     */
+    column_count_eq?: number;
+    /**
+     * Distinct column indices observed (filter: ne)
+     */
+    column_count_ne?: number;
+    /**
+     * Distinct column indices observed (filter: lt)
+     */
+    column_count_lt?: number;
+    /**
+     * Distinct column indices observed (filter: lte)
+     */
+    column_count_lte?: number;
+    /**
+     * Distinct column indices observed (filter: gt)
+     */
+    column_count_gt?: number;
+    /**
+     * Distinct column indices observed (filter: gte)
+     */
+    column_count_gte?: number;
+    /**
+     * Distinct column indices observed (filter: between_min)
+     */
+    column_count_between_min?: number;
+    /**
+     * Distinct column indices observed (filter: between_max_value)
+     */
+    column_count_between_max_value?: number;
+    /**
+     * Distinct column indices observed (filter: in_values) (comma-separated list)
+     */
+    column_count_in_values?: string;
+    /**
+     * Distinct column indices observed (filter: not_in_values) (comma-separated list)
+     */
+    column_count_not_in_values?: string;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: eq)
+     */
+    payload_available_ms_eq?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: ne)
+     */
+    payload_available_ms_ne?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: lt)
+     */
+    payload_available_ms_lt?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: lte)
+     */
+    payload_available_ms_lte?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: gt)
+     */
+    payload_available_ms_gt?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: gte)
+     */
+    payload_available_ms_gte?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: between_min)
+     */
+    payload_available_ms_between_min?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: between_max_value)
+     */
+    payload_available_ms_between_max_value?: number;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: in_values) (comma-separated list)
+     */
+    payload_available_ms_in_values?: string;
+    /**
+     * Beacon API payload availability time in milliseconds from slot start (filter: not_in_values) (comma-separated list)
+     */
+    payload_available_ms_not_in_values?: string;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: eq)
+     */
+    payload_minus_block_ms_eq?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: ne)
+     */
+    payload_minus_block_ms_ne?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: lt)
+     */
+    payload_minus_block_ms_lt?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: lte)
+     */
+    payload_minus_block_ms_lte?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: gt)
+     */
+    payload_minus_block_ms_gt?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: gte)
+     */
+    payload_minus_block_ms_gte?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: between_min)
+     */
+    payload_minus_block_ms_between_min?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: between_max_value)
+     */
+    payload_minus_block_ms_between_max_value?: number;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: in_values) (comma-separated list)
+     */
+    payload_minus_block_ms_in_values?: string;
+    /**
+     * Envelope minus block arrival in milliseconds, negative when the envelope arrived first (filter: not_in_values) (comma-separated list)
+     */
+    payload_minus_block_ms_not_in_values?: string;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: eq)
+     */
+    first_column_minus_block_ms_eq?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: ne)
+     */
+    first_column_minus_block_ms_ne?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: lt)
+     */
+    first_column_minus_block_ms_lt?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: lte)
+     */
+    first_column_minus_block_ms_lte?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: gt)
+     */
+    first_column_minus_block_ms_gt?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: gte)
+     */
+    first_column_minus_block_ms_gte?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: between_min)
+     */
+    first_column_minus_block_ms_between_min?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: between_max_value)
+     */
+    first_column_minus_block_ms_between_max_value?: number;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: in_values) (comma-separated list)
+     */
+    first_column_minus_block_ms_in_values?: string;
+    /**
+     * First full column minus block arrival in milliseconds, negative when the column arrived first (filter: not_in_values) (comma-separated list)
+     */
+    first_column_minus_block_ms_not_in_values?: string;
+    /**
+     * The maximum number of fct_block_arrival_by_node to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctBlockArrivalByNode` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_block_arrival_by_node';
+};
+
+export type FctBlockArrivalByNodeServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBlockArrivalByNodeServiceListError =
+  FctBlockArrivalByNodeServiceListErrors[keyof FctBlockArrivalByNodeServiceListErrors];
+
+export type FctBlockArrivalByNodeServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctBlockArrivalByNodeResponse;
+};
+
+export type FctBlockArrivalByNodeServiceListResponse =
+  FctBlockArrivalByNodeServiceListResponses[keyof FctBlockArrivalByNodeServiceListResponses];
+
+export type FctBlockArrivalByNodeServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the slot in UTC
+     */
+    slot_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_block_arrival_by_node/{slot_start_date_time}';
+};
+
+export type FctBlockArrivalByNodeServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBlockArrivalByNodeServiceGetError =
+  FctBlockArrivalByNodeServiceGetErrors[keyof FctBlockArrivalByNodeServiceGetErrors];
+
+export type FctBlockArrivalByNodeServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctBlockArrivalByNodeResponse;
+};
+
+export type FctBlockArrivalByNodeServiceGetResponse =
+  FctBlockArrivalByNodeServiceGetResponses[keyof FctBlockArrivalByNodeServiceGetResponses];
 
 export type FctBlockBlobCountServiceListData = {
   body?: never;
@@ -136773,6 +137721,586 @@ export type FctExecutionTransactionsHourlyServiceGetResponses = {
 export type FctExecutionTransactionsHourlyServiceGetResponse =
   FctExecutionTransactionsHourlyServiceGetResponses[keyof FctExecutionTransactionsHourlyServiceGetResponses];
 
+export type FctGossipsubMessageByTopicHourlyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the UTC hour (filter: eq)
+     */
+    hour_start_date_time_eq?: number;
+    /**
+     * Start of the UTC hour (filter: ne)
+     */
+    hour_start_date_time_ne?: number;
+    /**
+     * Start of the UTC hour (filter: lt)
+     */
+    hour_start_date_time_lt?: number;
+    /**
+     * Start of the UTC hour (filter: lte)
+     */
+    hour_start_date_time_lte?: number;
+    /**
+     * Start of the UTC hour (filter: gt)
+     */
+    hour_start_date_time_gt?: number;
+    /**
+     * Start of the UTC hour (filter: gte)
+     */
+    hour_start_date_time_gte?: number;
+    /**
+     * Start of the UTC hour (filter: between_min)
+     */
+    hour_start_date_time_between_min?: number;
+    /**
+     * Start of the UTC hour (filter: between_max_value)
+     */
+    hour_start_date_time_between_max_value?: number;
+    /**
+     * Start of the UTC hour (filter: in_values) (comma-separated list)
+     */
+    hour_start_date_time_in_values?: string;
+    /**
+     * Start of the UTC hour (filter: not_in_values) (comma-separated list)
+     */
+    hour_start_date_time_not_in_values?: string;
+    /**
+     * Sentry observing the events (filter: eq)
+     */
+    meta_client_name_eq?: string;
+    /**
+     * Sentry observing the events (filter: ne)
+     */
+    meta_client_name_ne?: string;
+    /**
+     * Sentry observing the events (filter: contains)
+     */
+    meta_client_name_contains?: string;
+    /**
+     * Sentry observing the events (filter: starts_with)
+     */
+    meta_client_name_starts_with?: string;
+    /**
+     * Sentry observing the events (filter: ends_with)
+     */
+    meta_client_name_ends_with?: string;
+    /**
+     * Sentry observing the events (filter: like)
+     */
+    meta_client_name_like?: string;
+    /**
+     * Sentry observing the events (filter: not_like)
+     */
+    meta_client_name_not_like?: string;
+    /**
+     * Sentry observing the events (filter: in_values) (comma-separated list)
+     */
+    meta_client_name_in_values?: string;
+    /**
+     * Sentry observing the events (filter: not_in_values) (comma-separated list)
+     */
+    meta_client_name_not_in_values?: string;
+    /**
+     * Fork digest in the topic (filter: eq)
+     */
+    topic_fork_digest_value_eq?: string;
+    /**
+     * Fork digest in the topic (filter: ne)
+     */
+    topic_fork_digest_value_ne?: string;
+    /**
+     * Fork digest in the topic (filter: contains)
+     */
+    topic_fork_digest_value_contains?: string;
+    /**
+     * Fork digest in the topic (filter: starts_with)
+     */
+    topic_fork_digest_value_starts_with?: string;
+    /**
+     * Fork digest in the topic (filter: ends_with)
+     */
+    topic_fork_digest_value_ends_with?: string;
+    /**
+     * Fork digest in the topic (filter: like)
+     */
+    topic_fork_digest_value_like?: string;
+    /**
+     * Fork digest in the topic (filter: not_like)
+     */
+    topic_fork_digest_value_not_like?: string;
+    /**
+     * Fork digest in the topic (filter: in_values) (comma-separated list)
+     */
+    topic_fork_digest_value_in_values?: string;
+    /**
+     * Fork digest in the topic (filter: not_in_values) (comma-separated list)
+     */
+    topic_fork_digest_value_not_in_values?: string;
+    /**
+     * GossipSub topic name (filter: eq)
+     */
+    topic_name_eq?: string;
+    /**
+     * GossipSub topic name (filter: ne)
+     */
+    topic_name_ne?: string;
+    /**
+     * GossipSub topic name (filter: contains)
+     */
+    topic_name_contains?: string;
+    /**
+     * GossipSub topic name (filter: starts_with)
+     */
+    topic_name_starts_with?: string;
+    /**
+     * GossipSub topic name (filter: ends_with)
+     */
+    topic_name_ends_with?: string;
+    /**
+     * GossipSub topic name (filter: like)
+     */
+    topic_name_like?: string;
+    /**
+     * GossipSub topic name (filter: not_like)
+     */
+    topic_name_not_like?: string;
+    /**
+     * GossipSub topic name (filter: in_values) (comma-separated list)
+     */
+    topic_name_in_values?: string;
+    /**
+     * GossipSub topic name (filter: not_in_values) (comma-separated list)
+     */
+    topic_name_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Delivered trace events (filter: eq)
+     */
+    delivered_count_eq?: number;
+    /**
+     * Delivered trace events (filter: ne)
+     */
+    delivered_count_ne?: number;
+    /**
+     * Delivered trace events (filter: lt)
+     */
+    delivered_count_lt?: number;
+    /**
+     * Delivered trace events (filter: lte)
+     */
+    delivered_count_lte?: number;
+    /**
+     * Delivered trace events (filter: gt)
+     */
+    delivered_count_gt?: number;
+    /**
+     * Delivered trace events (filter: gte)
+     */
+    delivered_count_gte?: number;
+    /**
+     * Delivered trace events (filter: between_min)
+     */
+    delivered_count_between_min?: number;
+    /**
+     * Delivered trace events (filter: between_max_value)
+     */
+    delivered_count_between_max_value?: number;
+    /**
+     * Delivered trace events (filter: in_values) (comma-separated list)
+     */
+    delivered_count_in_values?: string;
+    /**
+     * Delivered trace events (filter: not_in_values) (comma-separated list)
+     */
+    delivered_count_not_in_values?: string;
+    /**
+     * Duplicate trace events (filter: eq)
+     */
+    duplicate_count_eq?: number;
+    /**
+     * Duplicate trace events (filter: ne)
+     */
+    duplicate_count_ne?: number;
+    /**
+     * Duplicate trace events (filter: lt)
+     */
+    duplicate_count_lt?: number;
+    /**
+     * Duplicate trace events (filter: lte)
+     */
+    duplicate_count_lte?: number;
+    /**
+     * Duplicate trace events (filter: gt)
+     */
+    duplicate_count_gt?: number;
+    /**
+     * Duplicate trace events (filter: gte)
+     */
+    duplicate_count_gte?: number;
+    /**
+     * Duplicate trace events (filter: between_min)
+     */
+    duplicate_count_between_min?: number;
+    /**
+     * Duplicate trace events (filter: between_max_value)
+     */
+    duplicate_count_between_max_value?: number;
+    /**
+     * Duplicate trace events (filter: in_values) (comma-separated list)
+     */
+    duplicate_count_in_values?: string;
+    /**
+     * Duplicate trace events (filter: not_in_values) (comma-separated list)
+     */
+    duplicate_count_not_in_values?: string;
+    /**
+     * Rejected trace events (filter: eq)
+     */
+    rejected_count_eq?: number;
+    /**
+     * Rejected trace events (filter: ne)
+     */
+    rejected_count_ne?: number;
+    /**
+     * Rejected trace events (filter: lt)
+     */
+    rejected_count_lt?: number;
+    /**
+     * Rejected trace events (filter: lte)
+     */
+    rejected_count_lte?: number;
+    /**
+     * Rejected trace events (filter: gt)
+     */
+    rejected_count_gt?: number;
+    /**
+     * Rejected trace events (filter: gte)
+     */
+    rejected_count_gte?: number;
+    /**
+     * Rejected trace events (filter: between_min)
+     */
+    rejected_count_between_min?: number;
+    /**
+     * Rejected trace events (filter: between_max_value)
+     */
+    rejected_count_between_max_value?: number;
+    /**
+     * Rejected trace events (filter: in_values) (comma-separated list)
+     */
+    rejected_count_in_values?: string;
+    /**
+     * Rejected trace events (filter: not_in_values) (comma-separated list)
+     */
+    rejected_count_not_in_values?: string;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: eq)
+     */
+    unique_message_count_eq?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: ne)
+     */
+    unique_message_count_ne?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: lt)
+     */
+    unique_message_count_lt?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: lte)
+     */
+    unique_message_count_lte?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: gt)
+     */
+    unique_message_count_gt?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: gte)
+     */
+    unique_message_count_gte?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: between_min)
+     */
+    unique_message_count_between_min?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: between_max_value)
+     */
+    unique_message_count_between_max_value?: number;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: in_values) (comma-separated list)
+     */
+    unique_message_count_in_values?: string;
+    /**
+     * Distinct nonempty message IDs across all three event types (filter: not_in_values) (comma-separated list)
+     */
+    unique_message_count_not_in_values?: string;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: eq)
+     */
+    delivered_bytes_eq?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: ne)
+     */
+    delivered_bytes_ne?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: lt)
+     */
+    delivered_bytes_lt?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: lte)
+     */
+    delivered_bytes_lte?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: gt)
+     */
+    delivered_bytes_gt?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: gte)
+     */
+    delivered_bytes_gte?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: between_min)
+     */
+    delivered_bytes_between_min?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: between_max_value)
+     */
+    delivered_bytes_between_max_value?: number;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: in_values) (comma-separated list)
+     */
+    delivered_bytes_in_values?: string;
+    /**
+     * Sum of reported message sizes for delivered events in bytes (filter: not_in_values) (comma-separated list)
+     */
+    delivered_bytes_not_in_values?: string;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: eq)
+     */
+    duplicate_bytes_eq?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: ne)
+     */
+    duplicate_bytes_ne?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: lt)
+     */
+    duplicate_bytes_lt?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: lte)
+     */
+    duplicate_bytes_lte?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: gt)
+     */
+    duplicate_bytes_gt?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: gte)
+     */
+    duplicate_bytes_gte?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: between_min)
+     */
+    duplicate_bytes_between_min?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: between_max_value)
+     */
+    duplicate_bytes_between_max_value?: number;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: in_values) (comma-separated list)
+     */
+    duplicate_bytes_in_values?: string;
+    /**
+     * Sum of reported message sizes for duplicate events in bytes (filter: not_in_values) (comma-separated list)
+     */
+    duplicate_bytes_not_in_values?: string;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: eq)
+     */
+    rejected_bytes_eq?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: ne)
+     */
+    rejected_bytes_ne?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: lt)
+     */
+    rejected_bytes_lt?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: lte)
+     */
+    rejected_bytes_lte?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: gt)
+     */
+    rejected_bytes_gt?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: gte)
+     */
+    rejected_bytes_gte?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: between_min)
+     */
+    rejected_bytes_between_min?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: between_max_value)
+     */
+    rejected_bytes_between_max_value?: number;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: in_values) (comma-separated list)
+     */
+    rejected_bytes_in_values?: string;
+    /**
+     * Sum of reported message sizes for rejected events in bytes (filter: not_in_values) (comma-separated list)
+     */
+    rejected_bytes_not_in_values?: string;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: eq)
+     */
+    unique_peer_count_eq?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: ne)
+     */
+    unique_peer_count_ne?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: lt)
+     */
+    unique_peer_count_lt?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: lte)
+     */
+    unique_peer_count_lte?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: gt)
+     */
+    unique_peer_count_gt?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: gte)
+     */
+    unique_peer_count_gte?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: between_min)
+     */
+    unique_peer_count_between_min?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: between_max_value)
+     */
+    unique_peer_count_between_max_value?: number;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: in_values) (comma-separated list)
+     */
+    unique_peer_count_in_values?: string;
+    /**
+     * Distinct nonzero peer keys across all three event types (filter: not_in_values) (comma-separated list)
+     */
+    unique_peer_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_gossipsub_message_by_topic_hourly to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctGossipsubMessageByTopicHourly` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_gossipsub_message_by_topic_hourly';
+};
+
+export type FctGossipsubMessageByTopicHourlyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctGossipsubMessageByTopicHourlyServiceListError =
+  FctGossipsubMessageByTopicHourlyServiceListErrors[keyof FctGossipsubMessageByTopicHourlyServiceListErrors];
+
+export type FctGossipsubMessageByTopicHourlyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctGossipsubMessageByTopicHourlyResponse;
+};
+
+export type FctGossipsubMessageByTopicHourlyServiceListResponse =
+  FctGossipsubMessageByTopicHourlyServiceListResponses[keyof FctGossipsubMessageByTopicHourlyServiceListResponses];
+
+export type FctGossipsubMessageByTopicHourlyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the UTC hour
+     */
+    hour_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_gossipsub_message_by_topic_hourly/{hour_start_date_time}';
+};
+
+export type FctGossipsubMessageByTopicHourlyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctGossipsubMessageByTopicHourlyServiceGetError =
+  FctGossipsubMessageByTopicHourlyServiceGetErrors[keyof FctGossipsubMessageByTopicHourlyServiceGetErrors];
+
+export type FctGossipsubMessageByTopicHourlyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctGossipsubMessageByTopicHourlyResponse;
+};
+
+export type FctGossipsubMessageByTopicHourlyServiceGetResponse =
+  FctGossipsubMessageByTopicHourlyServiceGetResponses[keyof FctGossipsubMessageByTopicHourlyServiceGetResponses];
+
 export type FctHeadFirstSeenByNodeServiceListData = {
   body?: never;
   path?: never;
@@ -168728,6 +170256,634 @@ export type FctRocketpoolValidatorServiceGetResponses = {
 
 export type FctRocketpoolValidatorServiceGetResponse =
   FctRocketpoolValidatorServiceGetResponses[keyof FctRocketpoolValidatorServiceGetResponses];
+
+export type FctSlotPayloadOutcomeServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the slot in UTC (filter: eq)
+     */
+    slot_start_date_time_eq?: number;
+    /**
+     * Start of the slot in UTC (filter: ne)
+     */
+    slot_start_date_time_ne?: number;
+    /**
+     * Start of the slot in UTC (filter: lt)
+     */
+    slot_start_date_time_lt?: number;
+    /**
+     * Start of the slot in UTC (filter: lte)
+     */
+    slot_start_date_time_lte?: number;
+    /**
+     * Start of the slot in UTC (filter: gt)
+     */
+    slot_start_date_time_gt?: number;
+    /**
+     * Start of the slot in UTC (filter: gte)
+     */
+    slot_start_date_time_gte?: number;
+    /**
+     * Start of the slot in UTC (filter: between_min)
+     */
+    slot_start_date_time_between_min?: number;
+    /**
+     * Start of the slot in UTC (filter: between_max_value)
+     */
+    slot_start_date_time_between_max_value?: number;
+    /**
+     * Start of the slot in UTC (filter: in_values) (comma-separated list)
+     */
+    slot_start_date_time_in_values?: string;
+    /**
+     * Start of the slot in UTC (filter: not_in_values) (comma-separated list)
+     */
+    slot_start_date_time_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Beacon slot (filter: eq)
+     */
+    slot_eq?: number;
+    /**
+     * Beacon slot (filter: ne)
+     */
+    slot_ne?: number;
+    /**
+     * Beacon slot (filter: lt)
+     */
+    slot_lt?: number;
+    /**
+     * Beacon slot (filter: lte)
+     */
+    slot_lte?: number;
+    /**
+     * Beacon slot (filter: gt)
+     */
+    slot_gt?: number;
+    /**
+     * Beacon slot (filter: gte)
+     */
+    slot_gte?: number;
+    /**
+     * Beacon slot (filter: between_min)
+     */
+    slot_between_min?: number;
+    /**
+     * Beacon slot (filter: between_max_value)
+     */
+    slot_between_max_value?: number;
+    /**
+     * Beacon slot (filter: in_values) (comma-separated list)
+     */
+    slot_in_values?: string;
+    /**
+     * Beacon slot (filter: not_in_values) (comma-separated list)
+     */
+    slot_not_in_values?: string;
+    /**
+     * Epoch containing the slot (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Epoch containing the slot (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Epoch containing the slot (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Epoch containing the slot (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Epoch containing the slot (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Epoch containing the slot (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Epoch containing the slot (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Epoch containing the slot (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Epoch containing the slot (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Epoch containing the slot (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Start of the epoch in UTC (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Start of the epoch in UTC (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Start of the epoch in UTC (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Start of the epoch in UTC (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Start of the epoch in UTC (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Start of the epoch in UTC (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Start of the epoch in UTC (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Start of the epoch in UTC (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Start of the epoch in UTC (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Start of the epoch in UTC (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Zero-based slot offset within the epoch (filter: eq)
+     */
+    slot_in_epoch_eq?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: ne)
+     */
+    slot_in_epoch_ne?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: lt)
+     */
+    slot_in_epoch_lt?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: lte)
+     */
+    slot_in_epoch_lte?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: gt)
+     */
+    slot_in_epoch_gt?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: gte)
+     */
+    slot_in_epoch_gte?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: between_min)
+     */
+    slot_in_epoch_between_min?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: between_max_value)
+     */
+    slot_in_epoch_between_max_value?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: in_values) (comma-separated list)
+     */
+    slot_in_epoch_in_values?: string;
+    /**
+     * Zero-based slot offset within the epoch (filter: not_in_values) (comma-separated list)
+     */
+    slot_in_epoch_not_in_values?: string;
+    /**
+     * Scheduled proposer validator index (filter: eq)
+     */
+    proposer_validator_index_eq?: number;
+    /**
+     * Scheduled proposer validator index (filter: ne)
+     */
+    proposer_validator_index_ne?: number;
+    /**
+     * Scheduled proposer validator index (filter: lt)
+     */
+    proposer_validator_index_lt?: number;
+    /**
+     * Scheduled proposer validator index (filter: lte)
+     */
+    proposer_validator_index_lte?: number;
+    /**
+     * Scheduled proposer validator index (filter: gt)
+     */
+    proposer_validator_index_gt?: number;
+    /**
+     * Scheduled proposer validator index (filter: gte)
+     */
+    proposer_validator_index_gte?: number;
+    /**
+     * Scheduled proposer validator index (filter: between_min)
+     */
+    proposer_validator_index_between_min?: number;
+    /**
+     * Scheduled proposer validator index (filter: between_max_value)
+     */
+    proposer_validator_index_between_max_value?: number;
+    /**
+     * Scheduled proposer validator index (filter: in_values) (comma-separated list)
+     */
+    proposer_validator_index_in_values?: string;
+    /**
+     * Scheduled proposer validator index (filter: not_in_values) (comma-separated list)
+     */
+    proposer_validator_index_not_in_values?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Canonical or orphaned beacon root, null for missed proposals (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * canonical, orphaned or missed (filter: eq)
+     */
+    proposal_status_eq?: string;
+    /**
+     * canonical, orphaned or missed (filter: ne)
+     */
+    proposal_status_ne?: string;
+    /**
+     * canonical, orphaned or missed (filter: contains)
+     */
+    proposal_status_contains?: string;
+    /**
+     * canonical, orphaned or missed (filter: starts_with)
+     */
+    proposal_status_starts_with?: string;
+    /**
+     * canonical, orphaned or missed (filter: ends_with)
+     */
+    proposal_status_ends_with?: string;
+    /**
+     * canonical, orphaned or missed (filter: like)
+     */
+    proposal_status_like?: string;
+    /**
+     * canonical, orphaned or missed (filter: not_like)
+     */
+    proposal_status_not_like?: string;
+    /**
+     * canonical, orphaned or missed (filter: in_values) (comma-separated list)
+     */
+    proposal_status_in_values?: string;
+    /**
+     * canonical, orphaned or missed (filter: not_in_values) (comma-separated list)
+     */
+    proposal_status_not_in_values?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: eq)
+     */
+    payload_outcome_eq?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: ne)
+     */
+    payload_outcome_ne?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: contains)
+     */
+    payload_outcome_contains?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: starts_with)
+     */
+    payload_outcome_starts_with?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: ends_with)
+     */
+    payload_outcome_ends_with?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: like)
+     */
+    payload_outcome_like?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: not_like)
+     */
+    payload_outcome_not_like?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: in_values) (comma-separated list)
+     */
+    payload_outcome_in_values?: string;
+    /**
+     * full, empty, missed (including orphaned) or unknown if either canonical bid is missing (filter: not_in_values) (comma-separated list)
+     */
+    payload_outcome_not_in_values?: string;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: eq)
+     */
+    builder_index_eq?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: ne)
+     */
+    builder_index_ne?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: lt)
+     */
+    builder_index_lt?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: lte)
+     */
+    builder_index_lte?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: gt)
+     */
+    builder_index_gt?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: gte)
+     */
+    builder_index_gte?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: between_min)
+     */
+    builder_index_between_min?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: between_max_value)
+     */
+    builder_index_between_max_value?: number;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: in_values) (comma-separated list)
+     */
+    builder_index_in_values?: string;
+    /**
+     * Winning builder index, zero for self-builds, null without a canonical bid (filter: not_in_values) (comma-separated list)
+     */
+    builder_index_not_in_values?: string;
+    /**
+     * True for a self-build, null without a canonical bid (filter: eq)
+     */
+    is_self_build_eq?: boolean;
+    /**
+     * True for a self-build, null without a canonical bid (filter: ne)
+     */
+    is_self_build_ne?: boolean;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: eq)
+     */
+    ptc_validators_eq?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: ne)
+     */
+    ptc_validators_ne?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: lt)
+     */
+    ptc_validators_lt?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: lte)
+     */
+    ptc_validators_lte?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: gt)
+     */
+    ptc_validators_gt?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: gte)
+     */
+    ptc_validators_gte?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: between_min)
+     */
+    ptc_validators_between_min?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: between_max_value)
+     */
+    ptc_validators_between_max_value?: number;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: in_values) (comma-separated list)
+     */
+    ptc_validators_in_values?: string;
+    /**
+     * Included PTC votes, zero when none were included and null without a PTC record (filter: not_in_values) (comma-separated list)
+     */
+    ptc_validators_not_in_values?: string;
+    /**
+     * Included PTC votes for payload presence (filter: eq)
+     */
+    payload_present_votes_eq?: number;
+    /**
+     * Included PTC votes for payload presence (filter: ne)
+     */
+    payload_present_votes_ne?: number;
+    /**
+     * Included PTC votes for payload presence (filter: lt)
+     */
+    payload_present_votes_lt?: number;
+    /**
+     * Included PTC votes for payload presence (filter: lte)
+     */
+    payload_present_votes_lte?: number;
+    /**
+     * Included PTC votes for payload presence (filter: gt)
+     */
+    payload_present_votes_gt?: number;
+    /**
+     * Included PTC votes for payload presence (filter: gte)
+     */
+    payload_present_votes_gte?: number;
+    /**
+     * Included PTC votes for payload presence (filter: between_min)
+     */
+    payload_present_votes_between_min?: number;
+    /**
+     * Included PTC votes for payload presence (filter: between_max_value)
+     */
+    payload_present_votes_between_max_value?: number;
+    /**
+     * Included PTC votes for payload presence (filter: in_values) (comma-separated list)
+     */
+    payload_present_votes_in_values?: string;
+    /**
+     * Included PTC votes for payload presence (filter: not_in_values) (comma-separated list)
+     */
+    payload_present_votes_not_in_values?: string;
+    /**
+     * Included PTC votes for blob availability (filter: eq)
+     */
+    blob_data_available_votes_eq?: number;
+    /**
+     * Included PTC votes for blob availability (filter: ne)
+     */
+    blob_data_available_votes_ne?: number;
+    /**
+     * Included PTC votes for blob availability (filter: lt)
+     */
+    blob_data_available_votes_lt?: number;
+    /**
+     * Included PTC votes for blob availability (filter: lte)
+     */
+    blob_data_available_votes_lte?: number;
+    /**
+     * Included PTC votes for blob availability (filter: gt)
+     */
+    blob_data_available_votes_gt?: number;
+    /**
+     * Included PTC votes for blob availability (filter: gte)
+     */
+    blob_data_available_votes_gte?: number;
+    /**
+     * Included PTC votes for blob availability (filter: between_min)
+     */
+    blob_data_available_votes_between_min?: number;
+    /**
+     * Included PTC votes for blob availability (filter: between_max_value)
+     */
+    blob_data_available_votes_between_max_value?: number;
+    /**
+     * Included PTC votes for blob availability (filter: in_values) (comma-separated list)
+     */
+    blob_data_available_votes_in_values?: string;
+    /**
+     * Included PTC votes for blob availability (filter: not_in_values) (comma-separated list)
+     */
+    blob_data_available_votes_not_in_values?: string;
+    /**
+     * The maximum number of fct_slot_payload_outcome to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctSlotPayloadOutcome` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_slot_payload_outcome';
+};
+
+export type FctSlotPayloadOutcomeServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctSlotPayloadOutcomeServiceListError =
+  FctSlotPayloadOutcomeServiceListErrors[keyof FctSlotPayloadOutcomeServiceListErrors];
+
+export type FctSlotPayloadOutcomeServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctSlotPayloadOutcomeResponse;
+};
+
+export type FctSlotPayloadOutcomeServiceListResponse =
+  FctSlotPayloadOutcomeServiceListResponses[keyof FctSlotPayloadOutcomeServiceListResponses];
+
+export type FctSlotPayloadOutcomeServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the slot in UTC
+     */
+    slot_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_slot_payload_outcome/{slot_start_date_time}';
+};
+
+export type FctSlotPayloadOutcomeServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctSlotPayloadOutcomeServiceGetError =
+  FctSlotPayloadOutcomeServiceGetErrors[keyof FctSlotPayloadOutcomeServiceGetErrors];
+
+export type FctSlotPayloadOutcomeServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctSlotPayloadOutcomeResponse;
+};
+
+export type FctSlotPayloadOutcomeServiceGetResponse =
+  FctSlotPayloadOutcomeServiceGetResponses[keyof FctSlotPayloadOutcomeServiceGetResponses];
 
 export type FctSlotSummaryServiceListData = {
   body?: never;
