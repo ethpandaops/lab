@@ -36,7 +36,7 @@ describe('slot deadlines and phases', () => {
       payloadAttestationMs: null,
       dataAvailabilityMs: 4000,
     });
-    expect(phaseEnds('fulu')).toEqual({ Block: 4000, Attestations: 8000, Aggregations: 12000 });
+    expect(phaseEnds('fulu')).toEqual({ Block: 4000, Attestations: 8000, Aggregation: 12000 });
   });
 
   it('end gloas phases at the attestation, payload and PTC deadlines', () => {

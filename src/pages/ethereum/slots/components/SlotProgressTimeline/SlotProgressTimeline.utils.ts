@@ -15,8 +15,9 @@ export interface DeadlineMarker {
 }
 
 /**
- * The deadlines to draw for a slot: attestations, and from Gloas the payload and PTC deadlines,
- * coloured like the live view's phases that start at them.
+ * The deadlines to draw for a slot, named as in the consensus specs: the attestation deadline, and
+ * from Gloas the payload deadline (PAYLOAD_DUE_BPS) and payload attestation deadline. Each is
+ * coloured like the live view's phase that starts at it.
  */
 export function getDeadlineMarkers({
   attestationMs,
@@ -28,7 +29,7 @@ export function getDeadlineMarkers({
     markers.push({ label: 'Payload Deadline', ms: payloadMs, className: 'bg-data-purple-50' });
   }
   if (payloadAttestationMs !== null) {
-    markers.push({ label: 'PTC Deadline', ms: payloadAttestationMs, className: 'bg-data-amber-50' });
+    markers.push({ label: 'Payload Attestation Deadline', ms: payloadAttestationMs, className: 'bg-data-amber-50' });
   }
   return markers;
 }

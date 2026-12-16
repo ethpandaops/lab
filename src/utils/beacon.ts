@@ -105,8 +105,10 @@ interface SlotPhaseSpec {
 }
 
 /**
- * Pre-gloas slot structure: the block is due before attestations at 1/3 of the
- * slot, and attestations before aggregates at 2/3.
+ * Pre-gloas slot structure, each phase named for what starts it: the block at
+ * slot start, attestations at the attestation deadline (1/3 of the slot) and
+ * aggregation at the aggregate deadline (2/3), as in the phase0 honest
+ * validator's "Attesting" and "Attestation aggregation" sections.
  */
 const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
   {
@@ -114,7 +116,7 @@ const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: ATTESTATION_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-cyan-50',
     textClassName: 'text-phase-cyan font-bold',
-    description: 'Proposer broadcasts block',
+    description: 'Proposer broadcasts the block',
     hue: 'cyan',
   },
   {
@@ -122,24 +124,27 @@ const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: AGGREGATE_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-green-50',
     textClassName: 'text-phase-green font-bold',
-    description: 'Validators attest to block',
+    description: 'Attesters broadcast attestations from the attestation deadline',
     hue: 'green',
   },
   {
-    label: 'Aggregations',
+    label: 'Aggregation',
     endBps: 10000,
     className: 'bg-surface border-b-4 border-b-data-amber-50',
     textClassName: 'text-phase-amber font-bold',
-    description: 'Attestations aggregated',
+    description: 'Aggregators broadcast aggregate attestations from the aggregate deadline',
     hue: 'amber',
   },
 ];
 
 /**
- * Gloas (ePBS, EIP-7732) slot structure. The block only commits to a builder
- * bid; the builder reveals the execution payload separately, and the Payload
- * Timeliness Committee votes on whether it arrived by the payload deadline.
- * Aggregates are due with the payload.
+ * Gloas (ePBS, EIP-7732) slot structure, each phase named for what starts it.
+ * The beacon block only commits to a builder's execution payload bid; the
+ * builder reveals the execution payload envelope by the payload deadline
+ * (PAYLOAD_DUE_BPS), and the Payload Timeliness Committee (PTC) broadcasts
+ * payload attestations by the payload attestation deadline. Aggregates are due
+ * with the payload, and bids for the next slot open at the payload attestation
+ * deadline.
  */
 const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
   {
@@ -147,7 +152,7 @@ const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: ATTESTATION_DUE_BPS_GLOAS,
     className: 'bg-surface border-b-4 border-b-data-cyan-50',
     textClassName: 'text-phase-cyan font-bold',
-    description: 'Proposer broadcasts block committing to a builder bid',
+    description: "Proposer broadcasts the beacon block, which commits to a builder's execution payload bid",
     hue: 'cyan',
   },
   {
@@ -155,7 +160,8 @@ const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: PAYLOAD_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-green-50',
     textClassName: 'text-phase-green font-bold',
-    description: 'Validators attest to block while the builder reveals the payload',
+    description:
+      'Attesters broadcast attestations from the attestation deadline; the builder reveals the execution payload envelope by the payload deadline',
     hue: 'green',
   },
   {
@@ -164,7 +170,7 @@ const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     className: 'bg-surface border-b-4 border-b-data-purple-50',
     textClassName: 'text-phase-purple font-bold',
     description:
-      'Attestations aggregated while the Payload Timeliness Committee votes on whether the payload arrived by the payload deadline and its blobs are available',
+      'Aggregators broadcast aggregates; Payload Timeliness Committee (PTC) members broadcast payload attestations on whether the payload arrived by the payload deadline and its blob data is available, due by the payload attestation deadline',
     hue: 'purple',
   },
   {
@@ -172,7 +178,7 @@ const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: 10000,
     className: 'bg-surface border-b-4 border-b-data-amber-50',
     textClassName: 'text-phase-amber font-bold',
-    description: 'Builders bid for the next slot',
+    description: 'Builders broadcast execution payload bids for the next slot',
     hue: 'amber',
   },
 ];

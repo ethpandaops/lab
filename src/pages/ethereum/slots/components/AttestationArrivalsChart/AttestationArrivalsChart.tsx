@@ -40,7 +40,9 @@ export function AttestationArrivalsChart({
   const themeColors = useThemeColors();
   const { currentNetwork } = useNetwork();
   const deadlines = getSlotDeadlines(getForkForSlot(currentSlot, currentNetwork));
-  const deadlineMs = deadline === 'payloadAttestation' ? deadlines.payloadAttestationMs : deadlines.attestationMs;
+  const isPayloadAttestation = deadline === 'payloadAttestation';
+  const deadlineMs = isPayloadAttestation ? deadlines.payloadAttestationMs : deadlines.attestationMs;
+  const noun = isPayloadAttestation ? 'payload attestations' : 'attestations';
   // Create a map of block_root -> slot for quick lookup
   const blockSlotMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -108,11 +110,11 @@ export function AttestationArrivalsChart({
   // Format participation message
   const participationMessage = useMemo(() => {
     if (!totalExpectedValidators) {
-      return `${totalReceived.toLocaleString()} attestations received`;
+      return `${totalReceived.toLocaleString()} ${noun} received`;
     }
     const percentage = ((totalReceived / totalExpectedValidators) * 100).toFixed(1);
-    return `${totalReceived.toLocaleString()} / ${totalExpectedValidators.toLocaleString()} attestations (${percentage}%)`;
-  }, [totalReceived, totalExpectedValidators]);
+    return `${totalReceived.toLocaleString()} / ${totalExpectedValidators.toLocaleString()} ${noun} (${percentage}%)`;
+  }, [totalReceived, totalExpectedValidators, noun]);
 
   // Handle empty data
   if (attestationData.length === 0 || series.length === 0) {
@@ -141,7 +143,21 @@ export function AttestationArrivalsChart({
             series={series}
             xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: 12 }}
             yAxis={{ name: 'Per 50 ms', minInterval: 1 }}
-            markLines={deadlineMs === null ? [] : [{ xValue: deadlineMs / 1000, color: themeColors.muted }]}
+            markLines={
+              deadlineMs === null
+                ? []
+                : [
+                    {
+                      xValue: deadlineMs / 1000,
+                      color: themeColors.muted,
+                      ...(isPayloadAttestation && {
+                        label: 'Payload attestation deadline',
+                        labelPosition: 'end' as const,
+                        align: 'right' as const,
+                      }),
+                    },
+                  ]
+            }
             markAreas={
               deadlineMs === null
                 ? []
@@ -151,7 +167,8 @@ export function AttestationArrivalsChart({
                       xEnd: 12,
                       color: themeColors.muted,
                       opacity: 0.04,
-                      label: deadline === 'payloadAttestation' ? 'Late votes' : 'After the attestation deadline',
+                      // The band after the payload attestation deadline is too narrow for text, so its line carries the label
+                      label: isPayloadAttestation ? undefined : 'After the attestation deadline',
                     },
                   ]
             }
