@@ -40,14 +40,16 @@ export function TimelineLegend({ deadlines }: TimelineLegendProps): JSX.Element 
         <div className="size-3 rounded-xs bg-data-emerald" />
         <span className="text-muted">Attestations</span>
       </div>
-      {deadlines.map((deadline, index) => (
-        <div key={deadline.label} className={clsx('flex items-center gap-2', index === 0 && 'ml-auto')}>
-          <div className={clsx('h-4 w-px', deadline.className)} />
-          <span className="text-muted">
-            {deadline.label} ({deadline.ms / 1000}s)
-          </span>
-        </div>
-      ))}
+      <div className="ml-auto flex flex-wrap gap-4">
+        {deadlines.map(deadline => (
+          <div key={deadline.label} className="flex items-center gap-2">
+            <div className={clsx('h-4 w-px', deadline.className)} />
+            <span className="text-muted">
+              {deadline.label} ({deadline.ms / 1000}s)
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
