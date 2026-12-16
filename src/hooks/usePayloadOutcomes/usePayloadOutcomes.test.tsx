@@ -5,7 +5,7 @@ import { EpochOutcomes } from '@/pages/ethereum/epochs/components/EpochOutcomes/
 import { ForkSlotOutcomes } from '@/pages/ethereum/forks/components/ForkSlotOutcomes/ForkSlotOutcomes';
 import { SlotArrivals } from '@/pages/ethereum/slots/components/SlotArrivals/SlotArrivals';
 import { GossipTopics } from '@/pages/xatu/nodes/components/GossipTopics/GossipTopics';
-import { render, screen, server } from '@/test-utils';
+import { fireEvent, render, screen, server } from '@/test-utils';
 import { gloasHandlers, gloasNetwork } from '@/test-utils/handlers';
 import { NOW_MS } from '@/test-utils/time';
 
@@ -30,8 +30,29 @@ describe('Gloas network observations', () => {
   it('keeps the empty first slot in the epoch and links all 32 slots', async () => {
     server.use(gloasHandlers.outcomes);
     render(<EpochOutcomes startSlot={64} />, { wrapper });
-    expect(await screen.findByText('empty')).toBeInTheDocument();
+    const first = await screen.findByRole('link', { name: 'Slot 64, Empty' });
+    expect(first).toHaveAttribute('href', '/ethereum/slots/64');
+    expect(screen.getByText('Full').parentElement).toHaveTextContent('31');
+    expect(screen.getByText('Empty').parentElement).toHaveTextContent('1');
     expect(screen.getAllByRole('link')).toHaveLength(32);
+  });
+  it('shows the hovered slot and keeps zero votes distinct from zero present votes', async () => {
+    server.use(gloasHandlers.outcomes);
+    render(<EpochOutcomes startSlot={64} />, { wrapper });
+    const first = await screen.findByRole('link', { name: 'Slot 64, Empty' });
+    fireEvent.mouseEnter(first);
+    const tip = screen.getByRole('tooltip');
+    expect(tip).toHaveTextContent('Self-built');
+    expect(tip).toHaveTextContent('#1234');
+    expect(tip).toHaveTextContent('0 of 427');
+    fireEvent.mouseLeave(first);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    const second = screen.getByRole('link', { name: 'Slot 65, Full' });
+    fireEvent.focus(second);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('#5');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('No votes');
+    fireEvent.keyDown(second, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
   it('keeps signed deltas for the requested root and source', async () => {
     server.use(gloasHandlers.arrival);

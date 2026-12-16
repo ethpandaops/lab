@@ -15,6 +15,14 @@ const outcomes: FctSlotPayloadOutcome[] = Array.from({ length: 128 }, (_, slot) 
   slot,
   payload_outcome: slot === 32 ? 'missed' : slot === 64 ? 'empty' : slot === 96 ? 'unknown' : 'full',
   slot_start_date_time: gloasNetwork.genesis_time + slot * 12,
+  ...(slot === 64 && {
+    proposer_validator_index: 1234,
+    is_self_build: true,
+    builder_index: 0,
+    ptc_validators: 427,
+    payload_present_votes: 0,
+  }),
+  ...(slot === 65 && { builder_index: 5, is_self_build: false, ptc_validators: 0, payload_present_votes: 0 }),
 }));
 const arrival: FctBlockArrivalByNode = {
   block_root: '0xabc',
