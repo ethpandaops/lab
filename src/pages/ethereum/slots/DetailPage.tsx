@@ -1006,11 +1006,7 @@ export function DetailPage(): JSX.Element {
                   <SlotPayloadCard slot={slot} hasBlock={!isMissedSlot} />
                   <SlotArrivals
                     timestamp={slotTimestamp}
-                    canonicalRoot={
-                      data.block.length > 0
-                        ? data.block.find(block => block.status === 'canonical')?.block_root
-                        : data.blockHead[0]?.block_root
-                    }
+                    canonicalRoot={data.block.find(block => block.status === 'canonical')?.block_root}
                   />
                   {payloadBidRaceData.length > 0 && (
                     <MevBiddingTimelineChart
