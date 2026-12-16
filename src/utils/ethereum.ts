@@ -74,6 +74,26 @@ export function gweiToWei(gweiValue: number): bigint {
 }
 
 /**
+ * Format an ETH amount: up to four decimals from 0.001 ETH, and three significant digits below that, so a small
+ * amount never rounds to zero.
+ *
+ * @example
+ * ```tsx
+ * formatEthValue(1.23456)     // "1.2346"
+ * formatEthValue(0.0567)      // "0.0567"
+ * formatEthValue(0.0000224)   // "0.0000224"
+ * formatEthValue(0.000000001) // "0.000000001"
+ * formatEthValue(0)           // "0"
+ * ```
+ */
+export function formatEthValue(eth: number): string {
+  return eth.toLocaleString(
+    'en-US',
+    eth === 0 || Math.abs(eth) >= 0.001 ? { maximumFractionDigits: 4 } : { maximumSignificantDigits: 3 }
+  );
+}
+
+/**
  * Truncate Ethereum public key or address for display
  * Shows first N and last M characters with ellipsis
  *

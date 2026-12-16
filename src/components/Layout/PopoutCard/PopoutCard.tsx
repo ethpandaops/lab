@@ -397,7 +397,9 @@ export function PopoutCard({
       >
         {modalDescriptionPosition === 'above' && descriptionBox && <div className="mb-4">{descriptionBox}</div>}
         {modalContent}
-        {modalDescriptionPosition === 'below' && descriptionBox && <div>{descriptionBox}</div>}
+        {modalDescriptionPosition === 'below' && descriptionBox && (
+          <div className={clsx(!noPadding && 'mt-4')}>{descriptionBox}</div>
+        )}
         {metadataFooter}
       </Dialog>
     </>

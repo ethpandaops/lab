@@ -1,4 +1,5 @@
 import type { FctBlockPayloadFirstSeenByNode, FctBlockPayloadPtcVoteHead } from '@/api/types.gen';
+import { formatEthValue } from '@/utils/ethereum';
 
 /**
  * The lifecycle outcome of a gloas (ePBS) slot's execution payload.
@@ -93,7 +94,7 @@ export function payloadOutcome(value: string | undefined, pending: boolean): Pay
 }
 
 /**
- * Format a wei string as ETH for display, trimming to a sensible precision.
+ * Format a wei string as ETH for display, with `formatEthValue`'s precision.
  */
 export function formatWeiAsEth(wei: string | undefined): string | undefined {
   if (!wei) {
@@ -105,5 +106,5 @@ export function formatWeiAsEth(wei: string | undefined): string | undefined {
     return undefined;
   }
 
-  return asNumber >= 1 ? asNumber.toFixed(4) : asNumber.toPrecision(3);
+  return formatEthValue(asNumber);
 }

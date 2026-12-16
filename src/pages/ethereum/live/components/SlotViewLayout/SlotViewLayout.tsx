@@ -383,12 +383,12 @@ export function SlotViewLayout({ mode }: SlotViewLayoutProps): JSX.Element {
             />
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-cols-12">
-            <div className="col-span-9 overflow-hidden border-r border-border bg-background">
+          <div className="grid min-h-0 flex-1 grid-cols-map-sidebar">
+            <div className="overflow-hidden border-r border-border bg-background">
               <LiveMapChart currentSlot={currentSlot} pointSizeMultiplier={1.2} />
             </div>
 
-            <div className="col-span-3 overflow-hidden bg-surface">
+            <div className="overflow-hidden bg-surface">
               <LiveSidebar
                 currentSlot={currentSlot}
                 activeFork={activeFork}

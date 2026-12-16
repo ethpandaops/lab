@@ -3,6 +3,7 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { Slot } from '@/components/Ethereum/Slot';
 import type { FctBlockHead } from '@/api/types.gen';
+import { formatShare } from '@/utils';
 import type { AttestationVotesBreakdownTableProps, VoteGroup } from './AttestationVotesBreakdownTable.types';
 
 /**
@@ -67,18 +68,24 @@ export function AttestationVotesBreakdownTable({
     ];
   }, [voteGroups, offlineCount]);
 
+  const subtitle =
+    totalVotes === 0
+      ? undefined
+      : expectedValidatorCount > 0
+        ? `${totalVotes.toLocaleString()} of ${expectedValidatorCount.toLocaleString()} expected`
+        : `${totalVotes.toLocaleString()} votes`;
+
   return (
     <PopoutCard
       title="Attestation Vote Breakdown"
-      subtitle={totalVotes > 0 ? `${totalVotes.toLocaleString()} votes` : undefined}
+      subtitle={subtitle}
       modalDescription="Shows which blocks validators voted for as the head of the chain."
-      noPadding
       modalSize="full"
     >
       {isLoading ? (
-        <div className="px-6 py-8 text-center text-sm text-muted">Loading attestation votes...</div>
+        <div className="py-4 text-center text-sm text-muted">Loading attestation votes...</div>
       ) : voteGroups.length === 0 ? (
-        <div className="px-6 py-8 text-center text-sm text-muted">{emptyMessage}</div>
+        <div className="py-4 text-center text-sm text-muted">{emptyMessage}</div>
       ) : (
         <Table
           variant="nested"
@@ -159,9 +166,7 @@ export function AttestationVotesBreakdownTable({
                   {
                     header: '% of Total',
                     accessor: (group: VoteGroup) => (
-                      <span className="text-muted">
-                        {((group.voteCount / expectedValidatorCount) * 100).toFixed(1)}%
-                      </span>
+                      <span className="text-muted">{formatShare(group.voteCount / expectedValidatorCount)}</span>
                     ),
                     cellClassName: 'w-24 text-right',
                     headerClassName: 'text-right',
