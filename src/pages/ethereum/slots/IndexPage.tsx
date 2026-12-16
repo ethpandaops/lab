@@ -296,8 +296,12 @@ export function IndexPage(): JSX.Element {
                     id: 'payload',
                     header: 'Payload',
                     cell: ({ row }) => {
-                      const { outcome, timestamp } = row.original;
-                      if (gloasStart === undefined || timestamp < Math.max(gloasStart, outcomesStart ?? 0)) {
+                      const { outcome, outcomeFailed, timestamp } = row.original;
+                      if (
+                        outcomeFailed ||
+                        gloasStart === undefined ||
+                        timestamp < Math.max(gloasStart, outcomesStart ?? 0)
+                      ) {
                         return <Muted />;
                       }
                       const label = payloadOutcome(outcome ?? undefined, timestamp >= outcomesEnd);
