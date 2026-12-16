@@ -35,7 +35,7 @@ export function ClientLogo({
       src={getClientLogoUrl(client)}
       alt={decorative ? '' : client}
       className={clsx(
-        'rounded-sm',
+        'max-w-none rounded-sm',
         LIGHT_GLYPH_CLIENTS.has(normalizeClientName(client)) && 'invert on-dark:invert-0',
         !linked && className
       )}

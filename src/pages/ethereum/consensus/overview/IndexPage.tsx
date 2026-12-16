@@ -242,7 +242,7 @@ export function IndexPage(): JSX.Element {
     enabled: isDaily,
   });
 
-  // Gloas (ePBS): payload delivery outcomes judged by the PTC. The tables are empty pre-gloas, so the chart
+  // Gloas (ePBS): payload timeliness votes. The tables are empty pre-gloas, so the chart
   // self-gates by data presence.
   const payloadStatusHourlyQuery = useQuery({
     ...fctBlockPayloadStatusHourlyServiceListOptions({
@@ -1039,10 +1039,10 @@ export function IndexPage(): JSX.Element {
             </PopoutCard>
           )}
 
-          {/* Gloas (ePBS): payload delivery rate judged by the PTC */}
+          {/* Gloas (ePBS): payload timeliness votes */}
           {payloadStatusChartConfig && (
             <PopoutCard
-              title="Payload Delivery (ePBS)"
+              title="Payload Timeliness Votes"
               subtitle={`Share of blocks by PTC vote, ${bucket}`}
               anchorId="payload-delivery-chart"
               modalSize="full"

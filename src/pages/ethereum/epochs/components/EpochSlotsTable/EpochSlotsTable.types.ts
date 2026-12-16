@@ -1,3 +1,4 @@
+import type { PayloadOutcomes } from '@/hooks/usePayloadOutcomes';
 import type { SlotData } from '@/pages/ethereum/epochs/hooks/useEpochDetailData.types';
 
 /**
@@ -24,4 +25,8 @@ export interface EpochSlotsTableProps {
    * @default 'asc' - ascending (oldest first) for epoch detail, 'desc' for recent blocks
    */
   sortOrder?: 'asc' | 'desc';
+  /**
+   * Final payload outcomes, which add a Payload column; omit before Gloas or on a network without the outcome table
+   */
+  payloads?: PayloadOutcomes;
 }

@@ -8,6 +8,7 @@ import {
   fctBlockHeadServiceList,
   fctBlockMevHeadServiceList,
   fctBlockPayloadPtcVoteHeadServiceList,
+  fctSlotPayloadOutcomeServiceList,
   fctBlockProposerEntityServiceList,
   fctBlockProposerHeadServiceList,
   fctBlockProposerServiceList,
@@ -52,6 +53,7 @@ const TABLES: Record<SlotTable, { list: ListFn; key: string }> = {
   final: { list: fctBlockServiceList as unknown as ListFn, key: 'fct_block' },
   mev: { list: fctBlockMevHeadServiceList as unknown as ListFn, key: 'fct_block_mev_head' },
   graffiti: { list: fctBlockGraffitiServiceList as unknown as ListFn, key: 'fct_block_graffiti' },
+  outcome: { list: fctSlotPayloadOutcomeServiceList as unknown as ListFn, key: 'fct_slot_payload_outcome' },
   ptc: { list: fctBlockPayloadPtcVoteHeadServiceList as unknown as ListFn, key: 'fct_block_payload_ptc_vote_head' },
 };
 
@@ -102,6 +104,16 @@ async function loadFacts(
         page_size: ids.length * 2 + 10,
       };
       const request = listRows(table, query, signal);
+      if (table === 'outcome') {
+        // A failed outcome read leaves the list in place and says so.
+        const result = await request.catch(() => null);
+        for (const slot of ids) {
+          const entry = facts.get(slot);
+          if (entry && !result) entry.outcomeFailed = true;
+        }
+        for (const row of result?.rows ?? []) applyRow(table, row, facts);
+        return;
+      }
       // PTC votes only exist from gloas; a network without them still lists its slots
       const { rows } = table === 'ptc' ? await request.catch(() => ({ rows: [] })) : await request;
       for (const row of rows) applyRow(table, row, facts);
@@ -330,12 +342,13 @@ export async function fetchSlotsPage(
   }
 
   const shown = matched.map(entry => entry.slot);
+  const gloasTables: SlotTable[] = tableStarts[TABLES.outcome.key] === undefined ? ['ptc'] : ['ptc', 'outcome'];
   const missing = DISPLAY_TABLES.filter(table => table !== driver && !joins.includes(table));
   // Value sorts page through fct_block_head; finalized rows still show their block from fct_block
   const finalShown = driver === 'block' && finalTo !== undefined ? shown.filter(slot => slot <= finalTo) : [];
   const [coveredTo] = await Promise.all([
     mevLatest,
-    loadFacts(shown, withPtc ? [...missing, 'ptc'] : missing, genesisTime, facts, signal, finalTo),
+    loadFacts(shown, withPtc ? [...missing, ...gloasTables] : missing, genesisTime, facts, signal, finalTo),
     loadFacts(finalShown, ['final'], genesisTime, facts, signal),
   ]);
 

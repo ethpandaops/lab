@@ -387,6 +387,12 @@ import type {
   FctBlockAccessListHourlyServiceListData,
   FctBlockAccessListHourlyServiceListErrors,
   FctBlockAccessListHourlyServiceListResponses,
+  FctBlockArrivalByNodeServiceGetData,
+  FctBlockArrivalByNodeServiceGetErrors,
+  FctBlockArrivalByNodeServiceGetResponses,
+  FctBlockArrivalByNodeServiceListData,
+  FctBlockArrivalByNodeServiceListErrors,
+  FctBlockArrivalByNodeServiceListResponses,
   FctBlockBlobCountHeadServiceGetData,
   FctBlockBlobCountHeadServiceGetErrors,
   FctBlockBlobCountHeadServiceGetResponses,
@@ -1233,6 +1239,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListErrors,
   FctExecutionTransactionsHourlyServiceListResponses,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListErrors,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListResponses,
   FctHeadFirstSeenByNodeDailyServiceGetData,
   FctHeadFirstSeenByNodeDailyServiceGetErrors,
   FctHeadFirstSeenByNodeDailyServiceGetResponses,
@@ -1653,6 +1665,12 @@ import type {
   FctRocketpoolValidatorServiceListData,
   FctRocketpoolValidatorServiceListErrors,
   FctRocketpoolValidatorServiceListResponses,
+  FctSlotPayloadOutcomeServiceGetData,
+  FctSlotPayloadOutcomeServiceGetErrors,
+  FctSlotPayloadOutcomeServiceGetResponses,
+  FctSlotPayloadOutcomeServiceListData,
+  FctSlotPayloadOutcomeServiceListErrors,
+  FctSlotPayloadOutcomeServiceListResponses,
   FctSlotSummaryServiceGetData,
   FctSlotSummaryServiceGetErrors,
   FctSlotSummaryServiceGetResponses,
@@ -2883,6 +2901,10 @@ import {
   zFctBlockAccessListHourlyServiceGetResponse,
   zFctBlockAccessListHourlyServiceListData,
   zFctBlockAccessListHourlyServiceListResponse,
+  zFctBlockArrivalByNodeServiceGetData,
+  zFctBlockArrivalByNodeServiceGetResponse,
+  zFctBlockArrivalByNodeServiceListData,
+  zFctBlockArrivalByNodeServiceListResponse,
   zFctBlockBlobCountHeadServiceGetData,
   zFctBlockBlobCountHeadServiceGetResponse,
   zFctBlockBlobCountHeadServiceListData,
@@ -3447,6 +3469,10 @@ import {
   zFctExecutionTransactionsHourlyServiceGetResponse,
   zFctExecutionTransactionsHourlyServiceListData,
   zFctExecutionTransactionsHourlyServiceListResponse,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceGetData,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceListData,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
   zFctHeadFirstSeenByNodeDailyServiceGetData,
   zFctHeadFirstSeenByNodeDailyServiceGetResponse,
   zFctHeadFirstSeenByNodeDailyServiceListData,
@@ -3727,6 +3753,10 @@ import {
   zFctRocketpoolValidatorServiceGetResponse,
   zFctRocketpoolValidatorServiceListData,
   zFctRocketpoolValidatorServiceListResponse,
+  zFctSlotPayloadOutcomeServiceGetData,
+  zFctSlotPayloadOutcomeServiceGetResponse,
+  zFctSlotPayloadOutcomeServiceListData,
+  zFctSlotPayloadOutcomeServiceListResponse,
   zFctSlotSummaryServiceGetData,
   zFctSlotSummaryServiceGetResponse,
   zFctSlotSummaryServiceListData,
@@ -6805,6 +6835,44 @@ export const fctBlockAccessListHourlyServiceGet = <ThrowOnError extends boolean 
     requestValidator: async data => await zFctBlockAccessListHourlyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockAccessListHourlyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_access_list_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * First observations per block root, sentry and source family. Missing events have null times
+ */
+export const fctBlockArrivalByNodeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockArrivalByNodeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockArrivalByNodeServiceListResponses,
+    FctBlockArrivalByNodeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockArrivalByNodeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockArrivalByNodeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_arrival_by_node',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockArrivalByNodeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockArrivalByNodeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockArrivalByNodeServiceGetResponses,
+    FctBlockArrivalByNodeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockArrivalByNodeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockArrivalByNodeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_arrival_by_node/{slot_start_date_time}',
     ...options,
   });
 
@@ -12148,6 +12216,44 @@ export const fctExecutionTransactionsHourlyServiceGet = <ThrowOnError extends bo
 /**
  * List records
  *
+ * GossipSub remote message observations by UTC hour, sentry, fork digest and topic
+ */
+export const fctGossipsubMessageByNodeByTopicHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctGossipsubMessageByNodeByTopicHourlyServiceListResponses,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_gossipsub_message_by_node_by_topic_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctGossipsubMessageByNodeByTopicHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctGossipsubMessageByNodeByTopicHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_gossipsub_message_by_node_by_topic_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * When the head event was first seen on the network by a sentry node
  */
 export const fctHeadFirstSeenByNodeServiceList = <ThrowOnError extends boolean = false>(
@@ -14781,6 +14887,44 @@ export const fctRocketpoolValidatorServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zFctRocketpoolValidatorServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctRocketpoolValidatorServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_rocketpool_validator/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Canonical execution outcome for each scheduled proposal, independent of the PTC verdict
+ */
+export const fctSlotPayloadOutcomeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctSlotPayloadOutcomeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctSlotPayloadOutcomeServiceListResponses,
+    FctSlotPayloadOutcomeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctSlotPayloadOutcomeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctSlotPayloadOutcomeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctSlotPayloadOutcomeServiceGetResponses,
+    FctSlotPayloadOutcomeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome/{slot_start_date_time}',
     ...options,
   });
 

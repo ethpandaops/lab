@@ -11,7 +11,10 @@ import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { useBeaconClock } from '@/hooks/useBeaconClock';
 import { useTablesBounds } from '@/hooks/useBounds';
 import { useNetwork } from '@/hooks/useNetwork';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { timestampToSlot } from '@/utils/beacon';
+import { outcomeAt } from '@/hooks/usePayloadOutcomes';
+import { PAYLOAD_OUTCOME_COLORS } from '@/utils/epbs';
 import type { SlotData } from '@/pages/ethereum/epochs/hooks/useEpochDetailData.types';
 import type { EpochSlotsTableProps } from './EpochSlotsTable.types';
 
@@ -41,6 +44,7 @@ export function EpochSlotsTable({
   showSlotInEpoch = true,
   enableRealtimeHighlighting = true,
   sortOrder = 'asc',
+  payloads,
 }: EpochSlotsTableProps): JSX.Element {
   const { slot: currentSlot } = useBeaconClock();
   const { currentNetwork } = useNetwork();
@@ -196,6 +200,43 @@ export function EpochSlotsTable({
           );
         },
       },
+      ...(payloads
+        ? [
+            {
+              header: 'Payload',
+              accessor: (row: SlotData) => {
+                if (payloads.state === 'loading') return <LoadingContainer className="h-5 w-14 rounded-xs" />;
+                const outcome = row.slot > effectiveCurrentSlot ? undefined : outcomeAt(payloads, row.slot);
+                // The Status column already says a slot without a block was missed
+                if (!outcome || (outcome === 'Missed' && row.status === 'missed')) {
+                  return <span className="text-muted">–</span>;
+                }
+                return (
+                  <Badge color={PAYLOAD_OUTCOME_COLORS[outcome]} variant="border">
+                    {outcome}
+                  </Badge>
+                );
+              },
+            },
+            {
+              header: 'PTC present',
+              accessor: (row: SlotData) => {
+                const outcome = payloads.outcomes.get(row.slot);
+                if (outcome?.ptc_validators == null || outcome.payload_present_votes == null) {
+                  return <span className="text-muted">–</span>;
+                }
+                if (outcome.ptc_validators === 0) return <span className="text-muted">No votes</span>;
+                return (
+                  <span className="text-muted">
+                    {outcome.payload_present_votes} / {outcome.ptc_validators}
+                  </span>
+                );
+              },
+              cellClassName: 'hidden md:table-cell',
+              headerClassName: 'hidden md:table-cell',
+            },
+          ]
+        : []),
       {
         header: 'Blobs',
         accessor: row => <span className="text-muted">{row.blobCount}</span>,
@@ -221,7 +262,7 @@ export function EpochSlotsTable({
         },
       },
     ],
-    [effectiveCurrentSlot, showSlotInEpoch, maxProcessedSlot]
+    [effectiveCurrentSlot, showSlotInEpoch, maxProcessedSlot, payloads]
   );
 
   /**

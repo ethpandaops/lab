@@ -7,6 +7,7 @@ export { ColumnArrivalChart } from './ColumnArrivalChart';
 export { ContributorHistory } from './ContributorHistory';
 export { CustodyGrid } from './CustodyGrid';
 export { EngineSection } from './EngineSection';
+export { GossipTopics } from './GossipTopics';
 export { LocationsBreakdown } from './LocationsBreakdown';
 export { NetworkArrivalChart } from './NetworkArrivalChart';
 export { NodeArrivalChart } from './NodeArrivalChart';

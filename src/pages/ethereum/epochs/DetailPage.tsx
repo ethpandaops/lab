@@ -15,17 +15,20 @@ import { MevBuilderDistributionChart } from '@/components/Ethereum/MevBuilderDis
 import { MevRelayDistributionChart } from '@/components/Ethereum/MevRelayDistributionChart';
 import { TopEntitiesChart } from '@/components/Ethereum/TopEntitiesChart';
 import { TransactionCountChart } from '@/components/Ethereum/TransactionCountChart';
+import type { Stat } from '@/components/DataDisplay/Stats/Stats.types';
 import { Container } from '@/components/Layout/Container';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Header } from '@/components/Layout/Header';
 import { Button } from '@/components/Elements/Button';
 import { Tab } from '@/components/Navigation/Tab';
 import { ScrollableTabs } from '@/components/Navigation/ScrollableTabs';
 import { formatEpoch } from '@/utils';
-import { getForkForSlot, getSlotDeadlines } from '@/utils/beacon';
+import { getForkForSlot, getSlotDeadlines, isForkAtOrAfter, SLOTS_PER_EPOCH } from '@/utils/beacon';
 import { weiToEth } from '@/utils/ethereum';
 import { useBeaconClock } from '@/hooks/useBeaconClock';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNetworkChangeRedirect } from '@/hooks/useNetworkChangeRedirect';
+import { outcomeAt, usePayloadOutcomes, type PayloadOutcomes } from '@/hooks/usePayloadOutcomes';
 import { useTabState } from '@/hooks/useTabState';
 import { Route } from '@/routes/ethereum/epochs/$epoch';
 
@@ -33,15 +36,49 @@ import { EpochHeader, EpochSlotsTable, EpochDetailSkeleton } from './components'
 import { useEpochDetailData } from './hooks';
 
 /**
- * Epoch detail page - comprehensive analysis of a single epoch
- *
- * Shows:
- * - Basic epoch statistics
- * - Missed attestations by entity time series chart
- * - Comprehensive table of all slots in the epoch
- *
- * Validates epoch parameter and handles errors
+ * Full and empty payloads among the epoch's slots from `startSlot` up to `endSlot` (exclusive). Slots the outcome
+ * table has not reached yet count as pending.
  */
+function payloadStats(payloads: PayloadOutcomes, startSlot: number, endSlot: number): Stat[] {
+  if (payloads.state === 'loading' || payloads.state === 'error') {
+    const loading = payloads.state === 'loading';
+    const value = loading ? <LoadingContainer className="h-8 w-20 rounded-xs" /> : '–';
+    return [
+      {
+        id: 'full-payloads',
+        name: 'Full payloads',
+        value,
+        subtitle: loading ? undefined : <span className="text-danger">Could not load</span>,
+      },
+      { id: 'empty-payloads', name: 'Empty payloads', value },
+    ];
+  }
+  let full = 0;
+  let empty = 0;
+  let pending = 0;
+  for (let slot = startSlot; slot < endSlot; slot++) {
+    const outcome = outcomeAt(payloads, slot);
+    if (outcome === 'Full') full++;
+    if (outcome === 'Empty') empty++;
+    if (outcome === 'Pending') pending++;
+  }
+  return [
+    {
+      id: 'full-payloads',
+      name: 'Full payloads',
+      value: `${full} / ${SLOTS_PER_EPOCH}`,
+      valueClassName: full === SLOTS_PER_EPOCH ? 'text-success' : 'text-foreground',
+      subtitle: pending > 0 ? `${pending} ${pending === 1 ? 'slot' : 'slots'} pending` : undefined,
+    },
+    {
+      id: 'empty-payloads',
+      name: 'Empty payloads',
+      value: empty,
+      valueClassName: empty > 0 ? 'text-warning' : 'text-foreground',
+    },
+  ];
+}
+
 export function DetailPage(): React.JSX.Element {
   const params = useParams({ from: '/ethereum/epochs/$epoch' });
   const context = Route.useRouteContext();
@@ -55,13 +92,17 @@ export function DetailPage(): React.JSX.Element {
   const epoch = isNaN(parsed) || parsed < 0 ? null : parsed;
 
   // Determine if this is the current epoch (for auto-refetch)
-  const { epoch: currentEpoch } = useBeaconClock();
+  const { epoch: currentEpoch, slot: currentSlot } = useBeaconClock();
   const isLiveEpoch = epoch !== null && epoch === currentEpoch;
 
   // Fetch data for this epoch
   const { data, isLoading, error } = useEpochDetailData(epoch ?? 0, isLiveEpoch);
 
   const { currentNetwork } = useNetwork();
+  const firstSlot = (epoch ?? 0) * SLOTS_PER_EPOCH;
+  const isGloas = isForkAtOrAfter(getForkForSlot(firstSlot, currentNetwork), 'gloas');
+  const payloads = usePayloadOutcomes(firstSlot, SLOTS_PER_EPOCH, isGloas);
+  const showPayloads = isGloas && payloads.state !== 'missing';
 
   // Keyboard navigation
   useEffect(() => {
@@ -200,7 +241,12 @@ export function DetailPage(): React.JSX.Element {
       </div>
 
       {/* Unified Header with all stats integrated */}
-      <EpochHeader epoch={epoch} stats={data.stats} timestamp={data.stats.epochStartDateTime} />
+      <EpochHeader
+        epoch={epoch}
+        stats={data.stats}
+        timestamp={data.stats.epochStartDateTime}
+        extraStats={showPayloads ? payloadStats(payloads, startSlot, Math.min(currentSlot + 1, endSlot + 1)) : []}
+      />
 
       {/* Tabbed Content */}
       <div className="mt-8">
@@ -216,7 +262,7 @@ export function DetailPage(): React.JSX.Element {
           <TabPanels className="mt-6 min-h-screen">
             {/* Slots Tab */}
             <TabPanel>
-              <EpochSlotsTable slots={data.slots} />
+              <EpochSlotsTable slots={data.slots} payloads={showPayloads ? payloads : undefined} />
             </TabPanel>
 
             {/* Blocks Tab */}
