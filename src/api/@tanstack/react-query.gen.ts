@@ -7335,7 +7335,7 @@ export const fctBlockArrivalByNodeServiceListQueryKey = (options?: Options<FctBl
 /**
  * List records
  *
- * Retrieve paginated results with optional filtering
+ * First observations per block root, sentry and source family. Missing events have null times
  */
 export const fctBlockArrivalByNodeServiceListOptions = (options?: Options<FctBlockArrivalByNodeServiceListData>) =>
   queryOptions<
@@ -15636,7 +15636,7 @@ export const fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey = (
 /**
  * List records
  *
- * Retrieve paginated results with optional filtering
+ * GossipSub remote message observations by UTC hour, sentry, fork digest and topic
  */
 export const fctGossipsubMessageByNodeByTopicHourlyServiceListOptions = (
   options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData>
@@ -19766,7 +19766,7 @@ export const fctSlotPayloadOutcomeServiceListQueryKey = (options?: Options<FctSl
 /**
  * List records
  *
- * Retrieve paginated results with optional filtering
+ * Canonical execution outcome for each scheduled proposal, independent of the PTC verdict
  */
 export const fctSlotPayloadOutcomeServiceListOptions = (options?: Options<FctSlotPayloadOutcomeServiceListData>) =>
   queryOptions<

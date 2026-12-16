@@ -95,7 +95,11 @@ export function ForkSlotOutcomes({ epoch }: ForkSlotOutcomesProps): JSX.Element 
         <Alert variant="error" title="Could not load slot outcomes" />
       ) : epochs === 0 ? (
         <p className="text-sm text-muted">
-          {afterEpochs.length === 0 ? 'No complete epoch after Gloas yet' : 'No complete epoch before Gloas to compare'}
+          {payloads.coveredFrom > (epoch - 1) * SLOTS_PER_EPOCH
+            ? 'Slot outcomes do not reach back to Gloas yet'
+            : afterEpochs.length === 0
+              ? 'No complete epoch after Gloas yet'
+              : 'No complete epoch before Gloas to compare'}
         </p>
       ) : (
         <Table

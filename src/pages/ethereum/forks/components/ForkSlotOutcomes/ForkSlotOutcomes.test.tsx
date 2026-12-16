@@ -41,4 +41,10 @@ describe('ForkSlotOutcomes', () => {
     render(<ForkSlotOutcomes epoch={2} />, { wrapper });
     expect(await screen.findByText('No complete epoch after Gloas yet')).toBeInTheDocument();
   });
+
+  it('says when the outcome table has not backfilled to the fork yet', async () => {
+    server.use(gloasHandlers.boundsAfterFork, gloasHandlers.outcomes);
+    render(<ForkSlotOutcomes epoch={2} />, { wrapper });
+    expect(await screen.findByText('Slot outcomes do not reach back to Gloas yet')).toBeInTheDocument();
+  });
 });

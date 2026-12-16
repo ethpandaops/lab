@@ -4298,6 +4298,9 @@ export const zFctBlockAccessListHourly = z.object({
   ),
 });
 
+/**
+ * First observations per block root, sentry and source family. Missing events have null times
+ */
 export const zFctBlockArrivalByNode = z.object({
   block_root: z.optional(z.string()),
   block_seen_ms: z.optional(
@@ -16076,6 +16079,9 @@ export const zFctExecutionTransactionsHourly = z.object({
   upper_band_txn_per_block: z.optional(z.number()),
 });
 
+/**
+ * GossipSub remote message observations by UTC hour, sentry, fork digest and topic
+ */
 export const zFctGossipsubMessageByNodeByTopicHourly = z.object({
   delivered_bytes: z.optional(
     z.coerce
@@ -20585,6 +20591,9 @@ export const zFctRocketpoolValidator = z.object({
   ),
 });
 
+/**
+ * Canonical execution outcome for each scheduled proposal, independent of the PTC verdict
+ */
 export const zFctSlotPayloadOutcome = z.object({
   blob_data_available_votes: z.optional(
     z.union([
@@ -168123,7 +168132,8 @@ export const zFctGossipsubMessageByNodeByTopicHourlyServiceListData = z.object({
 /**
  * OK
  */
-export const zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse = zListFctGossipsubMessageByNodeByTopicHourlyResponse;
+export const zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse =
+  zListFctGossipsubMessageByNodeByTopicHourlyResponse;
 
 export const zFctGossipsubMessageByNodeByTopicHourlyServiceGetData = z.object({
   body: z.optional(z.never()),
@@ -168141,7 +168151,8 @@ export const zFctGossipsubMessageByNodeByTopicHourlyServiceGetData = z.object({
 /**
  * OK
  */
-export const zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse = zGetFctGossipsubMessageByNodeByTopicHourlyResponse;
+export const zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse =
+  zGetFctGossipsubMessageByNodeByTopicHourlyResponse;
 
 export const zFctHeadFirstSeenByNodeServiceListData = z.object({
   body: z.optional(z.never()),

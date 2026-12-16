@@ -127,6 +127,10 @@ export const gloasHandlers = {
   boundsAdvanced: http.get(boundsUrl, () =>
     HttpResponse.json({ ...gloasBoundsFixture, fct_slot_payload_outcome: { min: slotTime(0), max: slotTime(128) } })
   ),
+  /** The outcome table starts after the fork, still backfilling towards it */
+  boundsAfterFork: http.get(boundsUrl, () =>
+    HttpResponse.json({ ...gloasBoundsFixture, fct_slot_payload_outcome: { min: slotTime(96), max: slotTime(112) } })
+  ),
   noTables: http.get(boundsUrl, () => HttpResponse.json({})),
   outcomes: http.get('*/fct_slot_payload_outcome', ({ request }) =>
     HttpResponse.json({ fct_slot_payload_outcome: outcomesFixture.filter(inWindow(request)) })

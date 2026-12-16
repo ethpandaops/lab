@@ -6841,7 +6841,7 @@ export const fctBlockAccessListHourlyServiceGet = <ThrowOnError extends boolean 
 /**
  * List records
  *
- * Retrieve paginated results with optional filtering
+ * First observations per block root, sentry and source family. Missing events have null times
  */
 export const fctBlockArrivalByNodeServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockArrivalByNodeServiceListData, ThrowOnError>
@@ -12216,7 +12216,7 @@ export const fctExecutionTransactionsHourlyServiceGet = <ThrowOnError extends bo
 /**
  * List records
  *
- * Retrieve paginated results with optional filtering
+ * GossipSub remote message observations by UTC hour, sentry, fork digest and topic
  */
 export const fctGossipsubMessageByNodeByTopicHourlyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData, ThrowOnError>
@@ -14893,7 +14893,7 @@ export const fctRocketpoolValidatorServiceGet = <ThrowOnError extends boolean = 
 /**
  * List records
  *
- * Retrieve paginated results with optional filtering
+ * Canonical execution outcome for each scheduled proposal, independent of the PTC verdict
  */
 export const fctSlotPayloadOutcomeServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctSlotPayloadOutcomeServiceListData, ThrowOnError>
