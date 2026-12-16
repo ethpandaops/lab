@@ -49,15 +49,19 @@ function buildTables(): void {
     execution_client: 'geth',
   }));
   tables.fct_block_payload_ptc_vote_head = [];
+  tables.fct_slot_payload_outcome = [];
 }
 
 /** Every request made, by table */
 const calls: { table: string; query: Record<string, string | number> }[] = [];
+/** Tables whose reads fail */
+const failing = new Set<string>();
 
 /** Applies the subset of the API's filter grammar the page uses */
 function list(table: string) {
   return async ({ query }: { query: Record<string, string | number> }) => {
     calls.push({ table, query });
+    if (failing.has(table)) throw new Error(`${table} unavailable`);
     let rows = [...(tables[table] ?? [])];
     for (const [key, raw] of Object.entries(query)) {
       const match = /^(.*)_(eq|gte|lte|lt|in_values|has|ends_with|contains)$/.exec(key);
@@ -103,6 +107,7 @@ vi.mock('@/api/sdk.gen', () => ({
   fctBlockServiceList: list('fct_block'),
   fctBlockMevHeadServiceList: list('fct_block_mev_head'),
   fctBlockGraffitiServiceList: list('fct_block_graffiti'),
+  fctSlotPayloadOutcomeServiceList: list('fct_slot_payload_outcome'),
   fctBlockPayloadPtcVoteHeadServiceList: list('fct_block_payload_ptc_vote_head'),
   intBlockProposerCanonicalServiceList: list('int_block_proposer_canonical'),
 }));
@@ -138,6 +143,7 @@ describe('fetchSlotsPage', () => {
     vi.setSystemTime(NOW * 1000);
     mevUntil = LAST;
     calls.length = 0;
+    failing.clear();
     buildTables();
   });
 
@@ -288,5 +294,30 @@ describe('fetchSlotsPage', () => {
   it('filters by blob count from the payload blob gas', async () => {
     const pages = await allPages(args({ blobsMax: 0 }, 'slot', 10));
     expect(pages.flat()).toEqual(slotsWhere(s => !isMissed(s) && s % 7 === 0));
+  });
+
+  it('shows the newest final outcome beside live PTC votes, and keeps the list when outcomes fail', async () => {
+    // An unmerged older version of the slot arrives after the newer one
+    tables.fct_slot_payload_outcome = [
+      { slot: LAST, slot_start_date_time: LAST * 12, updated_date_time: 20, payload_outcome: 'empty' },
+      { slot: LAST, slot_start_date_time: LAST * 12, updated_date_time: 10, payload_outcome: 'missed' },
+    ];
+    tables.fct_block_payload_ptc_vote_head = [
+      { slot: LAST, slot_start_date_time: LAST * 12, payload_present_votes: 500, ptc_validators_seen: 512 },
+    ];
+    const starts = { fct_slot_payload_outcome: 0 };
+    const page = await fetchSlotsPage({ ...args({}), cursor: undefined }, 0, true, undefined, undefined, starts);
+    expect(page.rows[0]).toMatchObject({ slot: LAST, outcome: 'empty', ptcPresentVotes: 500, ptcVotesSeen: 512 });
+    expect(page.rows[1]).toMatchObject({ outcome: null, outcomeFailed: false });
+
+    failing.add('fct_slot_payload_outcome');
+    const failed = await fetchSlotsPage({ ...args({}), cursor: undefined }, 0, true, undefined, undefined, starts);
+    expect(failed.rows).toHaveLength(25);
+    expect(failed.rows[0]).toMatchObject({ outcome: null, outcomeFailed: true, ptcPresentVotes: 500 });
+  });
+
+  it('reads no outcomes on a network without the outcome table', async () => {
+    await fetchSlotsPage({ ...args({}), cursor: undefined }, 0, true);
+    expect(calls.some(call => call.table === 'fct_slot_payload_outcome')).toBe(false);
   });
 });

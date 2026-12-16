@@ -18,6 +18,7 @@ import {
   BreakdownList,
   ClientArrivalChart,
   ContributorHistory,
+  GossipTopics,
   LocationsBreakdown,
   NetworkArrivalChart,
   NodeMap,
@@ -226,6 +227,7 @@ export function IndexPage(): JSX.Element {
         </div>
 
         <NodesTable rows={rows} />
+        {!contributor && <GossipTopics />}
       </div>
     </Container>
   );

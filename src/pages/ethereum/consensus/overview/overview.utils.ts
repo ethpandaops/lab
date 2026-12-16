@@ -502,6 +502,12 @@ const STATUS_COLORS: Record<string, 'success' | 'warning' | 'danger'> = {
   missed: 'danger',
 };
 
+/** Series names for statuses whose stored value doesn't say what it counts, such as the PTC's vote */
+const STATUS_NAMES: Record<string, string> = {
+  delivered: 'Voted present',
+  absent: 'Voted absent',
+};
+
 /** Builds line chart config from block proposal status records as rates (% of total) */
 export function buildBlockProposalStatusChartConfig(
   records: (FctBlockProposalStatusHourly | FctBlockProposalStatusDaily)[],
@@ -540,7 +546,7 @@ export function buildBlockProposalStatusChartConfig(
   }
 
   const series: SeriesData[] = sortedStatuses.map(status => ({
-    name: status.charAt(0).toUpperCase() + status.slice(1),
+    name: STATUS_NAMES[status] ?? status.charAt(0).toUpperCase() + status.slice(1),
     data: unifiedKeys.map(k => {
       const count = byKeyAndStatus.get(k)?.get(status) ?? 0;
       const total = totalsByKey.get(k) ?? 0;

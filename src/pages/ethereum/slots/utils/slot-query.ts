@@ -6,7 +6,17 @@ import type { BlockSource, SlotFilters, SlotSort, SlotStatus } from '@/pages/eth
  * Tables that hold per-slot facts. Filters run server-side on one of them (the driver); the rest are joined by
  * slot and checked here.
  */
-export type SlotTable = 'proposer' | 'canonical' | 'status' | 'entity' | 'block' | 'final' | 'mev' | 'graffiti' | 'ptc';
+export type SlotTable =
+  | 'proposer'
+  | 'canonical'
+  | 'status'
+  | 'entity'
+  | 'block'
+  | 'final'
+  | 'mev'
+  | 'graffiti'
+  | 'ptc'
+  | 'outcome';
 
 /** Blob gas per blob, unchanged since Deneb */
 export const GAS_PER_BLOB = 131_072;
@@ -43,6 +53,11 @@ export interface SlotFacts {
   };
   mev?: { relays: string[]; builder: string | null; value: string | null };
   graffiti?: { cl: string; el: string; entity: string | null };
+  outcome?: string | null;
+  /** `updated_date_time` of the row `outcome` came from */
+  outcomeVersion?: number;
+  /** The final outcome read failed for this slot */
+  outcomeFailed?: boolean;
   ptc?: { presentVotes: number | null; votesSeen: number | null };
 }
 
@@ -67,6 +82,8 @@ export interface SlotRow {
   value: string | null;
   cl: string | null;
   el: string | null;
+  outcome: string | null;
+  outcomeFailed: boolean;
   ptcPresentVotes: number | null;
   ptcVotesSeen: number | null;
 }
@@ -258,6 +275,15 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
         entity: str(row.entity),
       };
       break;
+    case 'outcome': {
+      // Unmerged versions of a slot can arrive in any order; the newest wins
+      const version = num(row.updated_date_time) ?? 0;
+      if (entry.outcomeVersion === undefined || version >= entry.outcomeVersion) {
+        entry.outcome = str(row.payload_outcome);
+        entry.outcomeVersion = version;
+      }
+      break;
+    }
     case 'ptc':
       entry.ptc = { presentVotes: num(row.payload_present_votes), votesSeen: num(row.ptc_validators_seen) };
       break;
@@ -285,6 +311,8 @@ export function toSlotRow(facts: SlotFacts, genesisTime: number, mevCoveredTo = 
     value: facts.mev?.value ?? null,
     cl: facts.graffiti?.cl ?? null,
     el: facts.graffiti?.el ?? null,
+    outcome: facts.outcome ?? null,
+    outcomeFailed: facts.outcomeFailed ?? false,
     ptcPresentVotes: facts.ptc?.presentVotes ?? null,
     ptcVotesSeen: facts.ptc?.votesSeen ?? null,
   };

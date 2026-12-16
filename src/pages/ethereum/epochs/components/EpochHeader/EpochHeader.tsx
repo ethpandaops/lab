@@ -7,7 +7,7 @@ import type { EpochHeaderProps } from './EpochHeader.types';
 /**
  * Unified epoch header - everything in a single card
  */
-export function EpochHeader({ epoch, stats, timestamp }: EpochHeaderProps): React.JSX.Element {
+export function EpochHeader({ epoch, stats, timestamp, extraStats = [] }: EpochHeaderProps): React.JSX.Element {
   return (
     <Card
       title={`Epoch ${epoch}`}
@@ -36,7 +36,9 @@ export function EpochHeader({ epoch, stats, timestamp }: EpochHeaderProps): Reac
       }
     >
       <Stats
-        gridClassName="grid grid-cols-2 sm:grid-cols-3"
+        gridClassName={
+          extraStats.length ? 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5' : 'grid grid-cols-2 sm:grid-cols-3'
+        }
         stats={[
           {
             id: 'blocks',
@@ -54,6 +56,7 @@ export function EpochHeader({ epoch, stats, timestamp }: EpochHeaderProps): Reac
             name: 'Missed Attestations',
             value: stats.missedAttestations.toLocaleString(),
           },
+          ...extraStats,
         ]}
       />
     </Card>

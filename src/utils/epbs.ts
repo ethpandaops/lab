@@ -1,4 +1,4 @@
-import type { FctBlockPayloadBid, FctBlockPayloadFirstSeenByNode, FctBlockPayloadPtcVoteHead } from '@/api/types.gen';
+import type { FctBlockPayloadFirstSeenByNode, FctBlockPayloadPtcVoteHead } from '@/api/types.gen';
 
 /**
  * The lifecycle outcome of a gloas (ePBS) slot's execution payload.
@@ -68,11 +68,28 @@ export function derivePayloadStatus({ hasBlock, payloadFirstSeen, ptcVote }: Pay
   return { status, firstSeenMs, seenByNodes, presentVotes, ptcVotesSeen };
 }
 
+/** A slot's final payload outcome, or Pending before the outcome table reaches the slot */
+export type PayloadOutcome = 'Full' | 'Empty' | 'Missed' | 'Unknown' | 'Pending';
+
+/** Badge colour for each final payload outcome */
+export const PAYLOAD_OUTCOME_COLORS: Record<PayloadOutcome, 'green' | 'yellow' | 'red' | 'gray'> = {
+  Full: 'green',
+  Empty: 'yellow',
+  Missed: 'red',
+  Unknown: 'gray',
+  Pending: 'gray',
+};
+
 /**
- * True when the winning bid was produced by the proposer itself (self-build).
+ * The final outcome of a slot from its `fct_slot_payload_outcome` value. Unknown covers a slot the table reached
+ * without deciding it, such as a gap in the canonical bids.
  */
-export function isSelfBuiltPayload(bid: FctBlockPayloadBid | undefined, proposerIndex: number | undefined): boolean {
-  return bid?.builder_index !== undefined && proposerIndex !== undefined && bid.builder_index === proposerIndex;
+export function payloadOutcome(value: string | undefined, pending: boolean): PayloadOutcome {
+  if (pending) return 'Pending';
+  if (value === 'full') return 'Full';
+  if (value === 'empty') return 'Empty';
+  if (value === 'missed') return 'Missed';
+  return 'Unknown';
 }
 
 /**

@@ -132,6 +132,8 @@ import {
   fctBlockAccessListDailyServiceList,
   fctBlockAccessListHourlyServiceGet,
   fctBlockAccessListHourlyServiceList,
+  fctBlockArrivalByNodeServiceGet,
+  fctBlockArrivalByNodeServiceList,
   fctBlockBlobCountHeadServiceGet,
   fctBlockBlobCountHeadServiceList,
   fctBlockBlobCountServiceGet,
@@ -414,6 +416,8 @@ import {
   fctExecutionTransactionsDailyServiceList,
   fctExecutionTransactionsHourlyServiceGet,
   fctExecutionTransactionsHourlyServiceList,
+  fctGossipsubMessageByNodeByTopicHourlyServiceGet,
+  fctGossipsubMessageByNodeByTopicHourlyServiceList,
   fctHeadFirstSeenByNodeDailyServiceGet,
   fctHeadFirstSeenByNodeDailyServiceList,
   fctHeadFirstSeenByNodeHourlyServiceGet,
@@ -554,6 +558,8 @@ import {
   fctReorgHourlyServiceList,
   fctRocketpoolValidatorServiceGet,
   fctRocketpoolValidatorServiceList,
+  fctSlotPayloadOutcomeServiceGet,
+  fctSlotPayloadOutcomeServiceList,
   fctSlotSummaryServiceGet,
   fctSlotSummaryServiceList,
   fctStorageSlotStateByAddressDailyServiceGet,
@@ -1265,6 +1271,12 @@ import type {
   FctBlockAccessListHourlyServiceListData,
   FctBlockAccessListHourlyServiceListError,
   FctBlockAccessListHourlyServiceListResponse,
+  FctBlockArrivalByNodeServiceGetData,
+  FctBlockArrivalByNodeServiceGetError,
+  FctBlockArrivalByNodeServiceGetResponse,
+  FctBlockArrivalByNodeServiceListData,
+  FctBlockArrivalByNodeServiceListError,
+  FctBlockArrivalByNodeServiceListResponse,
   FctBlockBlobCountHeadServiceGetData,
   FctBlockBlobCountHeadServiceGetError,
   FctBlockBlobCountHeadServiceGetResponse,
@@ -2111,6 +2123,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListError,
   FctExecutionTransactionsHourlyServiceListResponse,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetError,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListError,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
   FctHeadFirstSeenByNodeDailyServiceGetData,
   FctHeadFirstSeenByNodeDailyServiceGetError,
   FctHeadFirstSeenByNodeDailyServiceGetResponse,
@@ -2531,6 +2549,12 @@ import type {
   FctRocketpoolValidatorServiceListData,
   FctRocketpoolValidatorServiceListError,
   FctRocketpoolValidatorServiceListResponse,
+  FctSlotPayloadOutcomeServiceGetData,
+  FctSlotPayloadOutcomeServiceGetError,
+  FctSlotPayloadOutcomeServiceGetResponse,
+  FctSlotPayloadOutcomeServiceListData,
+  FctSlotPayloadOutcomeServiceListError,
+  FctSlotPayloadOutcomeServiceListResponse,
   FctSlotSummaryServiceGetData,
   FctSlotSummaryServiceGetError,
   FctSlotSummaryServiceGetResponse,
@@ -7303,6 +7327,60 @@ export const fctBlockAccessListHourlyServiceGetOptions = (options: Options<FctBl
       return data;
     },
     queryKey: fctBlockAccessListHourlyServiceGetQueryKey(options),
+  });
+
+export const fctBlockArrivalByNodeServiceListQueryKey = (options?: Options<FctBlockArrivalByNodeServiceListData>) =>
+  createQueryKey('fctBlockArrivalByNodeServiceList', options);
+
+/**
+ * List records
+ *
+ * First observations per block root, sentry and source family. Missing events have null times
+ */
+export const fctBlockArrivalByNodeServiceListOptions = (options?: Options<FctBlockArrivalByNodeServiceListData>) =>
+  queryOptions<
+    FctBlockArrivalByNodeServiceListResponse,
+    FctBlockArrivalByNodeServiceListError,
+    FctBlockArrivalByNodeServiceListResponse,
+    ReturnType<typeof fctBlockArrivalByNodeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockArrivalByNodeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockArrivalByNodeServiceListQueryKey(options),
+  });
+
+export const fctBlockArrivalByNodeServiceGetQueryKey = (options: Options<FctBlockArrivalByNodeServiceGetData>) =>
+  createQueryKey('fctBlockArrivalByNodeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockArrivalByNodeServiceGetOptions = (options: Options<FctBlockArrivalByNodeServiceGetData>) =>
+  queryOptions<
+    FctBlockArrivalByNodeServiceGetResponse,
+    FctBlockArrivalByNodeServiceGetError,
+    FctBlockArrivalByNodeServiceGetResponse,
+    ReturnType<typeof fctBlockArrivalByNodeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockArrivalByNodeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockArrivalByNodeServiceGetQueryKey(options),
   });
 
 export const fctBlockBlobCountServiceListQueryKey = (options?: Options<FctBlockBlobCountServiceListData>) =>
@@ -15551,6 +15629,66 @@ export const fctExecutionTransactionsHourlyServiceGetOptions = (
     queryKey: fctExecutionTransactionsHourlyServiceGetQueryKey(options),
   });
 
+export const fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey = (
+  options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData>
+) => createQueryKey('fctGossipsubMessageByNodeByTopicHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * GossipSub remote message observations by UTC hour, sentry, fork digest and topic
+ */
+export const fctGossipsubMessageByNodeByTopicHourlyServiceListOptions = (
+  options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData>
+) =>
+  queryOptions<
+    FctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListError,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
+    ReturnType<typeof fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctGossipsubMessageByNodeByTopicHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey(options),
+  });
+
+export const fctGossipsubMessageByNodeByTopicHourlyServiceGetQueryKey = (
+  options: Options<FctGossipsubMessageByNodeByTopicHourlyServiceGetData>
+) => createQueryKey('fctGossipsubMessageByNodeByTopicHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctGossipsubMessageByNodeByTopicHourlyServiceGetOptions = (
+  options: Options<FctGossipsubMessageByNodeByTopicHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetError,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+    ReturnType<typeof fctGossipsubMessageByNodeByTopicHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctGossipsubMessageByNodeByTopicHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctGossipsubMessageByNodeByTopicHourlyServiceGetQueryKey(options),
+  });
+
 export const fctHeadFirstSeenByNodeServiceListQueryKey = (options?: Options<FctHeadFirstSeenByNodeServiceListData>) =>
   createQueryKey('fctHeadFirstSeenByNodeServiceList', options);
 
@@ -19620,6 +19758,60 @@ export const fctRocketpoolValidatorServiceGetOptions = (options: Options<FctRock
       return data;
     },
     queryKey: fctRocketpoolValidatorServiceGetQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeServiceListQueryKey = (options?: Options<FctSlotPayloadOutcomeServiceListData>) =>
+  createQueryKey('fctSlotPayloadOutcomeServiceList', options);
+
+/**
+ * List records
+ *
+ * Canonical execution outcome for each scheduled proposal, independent of the PTC verdict
+ */
+export const fctSlotPayloadOutcomeServiceListOptions = (options?: Options<FctSlotPayloadOutcomeServiceListData>) =>
+  queryOptions<
+    FctSlotPayloadOutcomeServiceListResponse,
+    FctSlotPayloadOutcomeServiceListError,
+    FctSlotPayloadOutcomeServiceListResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeServiceListQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeServiceGetQueryKey = (options: Options<FctSlotPayloadOutcomeServiceGetData>) =>
+  createQueryKey('fctSlotPayloadOutcomeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctSlotPayloadOutcomeServiceGetOptions = (options: Options<FctSlotPayloadOutcomeServiceGetData>) =>
+  queryOptions<
+    FctSlotPayloadOutcomeServiceGetResponse,
+    FctSlotPayloadOutcomeServiceGetError,
+    FctSlotPayloadOutcomeServiceGetResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeServiceGetQueryKey(options),
   });
 
 export const fctSlotSummaryServiceListQueryKey = (options?: Options<FctSlotSummaryServiceListData>) =>
