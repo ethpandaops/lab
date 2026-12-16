@@ -16,8 +16,8 @@ export interface DeadlineMarker {
 
 /**
  * The deadlines to draw for a slot, named as in the consensus specs: the attestation deadline, and
- * from Gloas the payload deadline (PAYLOAD_DUE_BPS) and payload attestation deadline. Each is
- * coloured like the live view's phase that starts at it.
+ * from Gloas the payload deadline (PAYLOAD_DUE_BPS) and payload attestation deadline. The Gloas
+ * markers are coloured like the live view's phase that starts at them.
  */
 export function getDeadlineMarkers({
   attestationMs,

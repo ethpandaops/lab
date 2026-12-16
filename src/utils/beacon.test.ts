@@ -39,7 +39,7 @@ describe('slot deadlines and phases', () => {
     expect(phaseEnds('fulu')).toEqual({ Block: 4000, Attestations: 8000, Aggregation: 12000 });
   });
 
-  it('end gloas phases at the attestation, payload and PTC deadlines', () => {
+  it('end gloas phases at the attestation, payload and payload attestation deadlines', () => {
     const deadlines = getSlotDeadlines('gloas');
     expect(deadlines).toEqual({
       attestationMs: 3000,

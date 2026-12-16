@@ -36,16 +36,14 @@ function generateBuilderColor(
 /**
  * MevBiddingTimelineChart - Visualizes MEV bid evolution before and during the slot
  *
- * Shows how bids from different builders evolved up to the slot's attestation deadline,
- * with each builder represented as a separate line series. Highlights the winning bid.
- *
- * Timeline, relative to slot start: from -8s before Gloas; from Gloas, from the previous
- * slot's PTC deadline (-3s), the earliest gossip accepts a bid for this slot.
+ * Shows how bids from different builders evolved from 8 seconds before slot start
+ * to 4 seconds after, with each builder represented as a separate line series.
+ * Highlights the winning bid. Gossip bids for a Gloas slot (payloadBidSlot) start at
+ * the previous slot's payload attestation deadline (-3s) instead.
  *
  * @example
  * ```tsx
  * <MevBiddingTimelineChart
- *   slot={12345}
  *   biddingData={[
  *     {
  *       chunk_slot_start_diff: -2000, // 2s before slot start
@@ -61,7 +59,7 @@ function generateBuilderColor(
  * ```
  */
 export function MevBiddingTimelineChart({
-  slot,
+  payloadBidSlot,
   biddingData,
   winningMevValue,
   winningBuilder,
@@ -71,8 +69,11 @@ export function MevBiddingTimelineChart({
 }: MevBiddingTimelineChartProps): JSX.Element {
   const themeColors = useThemeColors();
   const { currentNetwork } = useNetwork();
-  const { attestationMs, payloadAttestationMs } = getSlotDeadlines(getForkForSlot(slot, currentNetwork));
-  const xMin = payloadAttestationMs === null ? -8000 : payloadAttestationMs - SECONDS_PER_SLOT * 1000;
+  const bidsOpenMs =
+    payloadBidSlot === undefined
+      ? null
+      : getSlotDeadlines(getForkForSlot(payloadBidSlot, currentNetwork)).payloadAttestationMs;
+  const xMin = bidsOpenMs === null ? -8000 : bidsOpenMs - SECONDS_PER_SLOT * 1000;
 
   // Process data into line and scatter series for chart
   const { lineSeries, scatterSeries, maxValue } = useMemo(() => {
@@ -254,8 +255,8 @@ export function MevBiddingTimelineChart({
             xAxisTitle="Slot Time (s)"
             yAxisTitle={yAxisTitle}
             xMin={xMin}
-            xMax={attestationMs}
-            xInterval={payloadAttestationMs === null ? 2000 : 1000}
+            xMax={4000}
+            xInterval={bidsOpenMs === null ? 2000 : 1000}
             yMax={maxValue > 0 ? maxValue * 1.1 : 10}
             xAxisFormatter={xAxisFormatter}
             yAxisFormatter={yAxisFormatter}

@@ -35,13 +35,13 @@ export interface SlotDeadlines {
   /** Gloas: the PTC votes the payload present only if its envelope was seen by now. Null before Gloas. */
   payloadMs: number | null;
   /**
-   * Gloas: PTC votes are due, and builder bids for the next slot are accepted from this time.
-   * Null before Gloas.
+   * Gloas: the payload attestation deadline, when PTC votes are due and from which builder bids
+   * for the next slot are accepted. Null before Gloas.
    */
   payloadAttestationMs: number | null;
   /**
-   * When the slot's blob data must be available: the attestation deadline before Gloas, and the PTC
-   * deadline from Gloas on, since the PTC counts blobs unavailable only after it.
+   * When the slot's blob data must be available: the attestation deadline before Gloas, and the
+   * payload attestation deadline from Gloas on, since the PTC counts blobs unavailable only after it.
    */
   dataAvailabilityMs: number;
 }
@@ -105,9 +105,9 @@ interface SlotPhaseSpec {
 }
 
 /**
- * Pre-gloas slot structure, each phase named for what starts it: the block at
- * slot start, attestations at the attestation deadline (1/3 of the slot) and
- * aggregation at the aggregate deadline (2/3), as in the phase0 honest
+ * Pre-gloas slot structure. Phases end at the spec deadlines: the attestation
+ * deadline (1/3 of the slot), by which every attester has broadcast, and the
+ * aggregate deadline (2/3), when aggregators broadcast, as in the phase0 honest
  * validator's "Attesting" and "Attestation aggregation" sections.
  */
 const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
@@ -124,7 +124,7 @@ const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: AGGREGATE_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-green-50',
     textClassName: 'text-phase-green font-bold',
-    description: 'Attesters broadcast attestations from the attestation deadline',
+    description: 'Attestations, due by the attestation deadline, propagate to aggregators',
     hue: 'green',
   },
   {
@@ -132,19 +132,18 @@ const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     endBps: 10000,
     className: 'bg-surface border-b-4 border-b-data-amber-50',
     textClassName: 'text-phase-amber font-bold',
-    description: 'Aggregators broadcast aggregate attestations from the aggregate deadline',
+    description: 'Aggregators broadcast aggregate attestations at the aggregate deadline',
     hue: 'amber',
   },
 ];
 
 /**
- * Gloas (ePBS, EIP-7732) slot structure, each phase named for what starts it.
- * The beacon block only commits to a builder's execution payload bid; the
- * builder reveals the execution payload envelope by the payload deadline
- * (PAYLOAD_DUE_BPS), and the Payload Timeliness Committee (PTC) broadcasts
- * payload attestations by the payload attestation deadline. Aggregates are due
- * with the payload, and bids for the next slot open at the payload attestation
- * deadline.
+ * Gloas (ePBS, EIP-7732) slot structure. Phases end at the spec deadlines: the
+ * attestation deadline; the payload deadline (PAYLOAD_DUE_BPS), by which the
+ * PTC must have seen the execution payload envelope to vote it present, and
+ * when aggregates are due; and the payload attestation deadline, by which the
+ * Payload Timeliness Committee (PTC) has voted and from which builder bids for
+ * the next slot are accepted.
  */
 const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
   {
@@ -161,7 +160,7 @@ const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     className: 'bg-surface border-b-4 border-b-data-green-50',
     textClassName: 'text-phase-green font-bold',
     description:
-      'Attesters broadcast attestations from the attestation deadline; the builder reveals the execution payload envelope by the payload deadline',
+      'Attestations propagate; the PTC votes the payload present only if its execution payload envelope arrives by the payload deadline',
     hue: 'green',
   },
   {
@@ -170,7 +169,7 @@ const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     className: 'bg-surface border-b-4 border-b-data-purple-50',
     textClassName: 'text-phase-purple font-bold',
     description:
-      'Aggregators broadcast aggregates; Payload Timeliness Committee (PTC) members broadcast payload attestations on whether the payload arrived by the payload deadline and its blob data is available, due by the payload attestation deadline',
+      'Payload Timeliness Committee (PTC) members vote on whether the payload and its blob data arrived in time',
     hue: 'purple',
   },
   {
@@ -206,9 +205,9 @@ function phasesFromSpec(specs: SlotPhaseSpec[], slotDurationMs: number): SlotPha
  * Default Ethereum beacon chain slot phases (12000 milliseconds total).
  *
  * Based on standard beacon chain slot timing:
- * - 0-4000ms: Block - Proposer broadcasts the block
- * - 4000-8000ms: Attestations - Validators attest to the block
- * - 8000-12000ms: Aggregations - Attestations are aggregated
+ * - 0-4000ms: Block, up to the attestation deadline
+ * - 4000-8000ms: Attestations, up to the aggregate deadline
+ * - 8000-12000ms: Aggregation
  */
 export const DEFAULT_BEACON_SLOT_PHASES: SlotPhase[] = phasesFromSpec(PRE_GLOAS_PHASE_SPECS, SECONDS_PER_SLOT * 1000);
 

@@ -18,8 +18,12 @@ interface MevBidData {
  * Props for MevBiddingTimelineChart component
  */
 export interface MevBiddingTimelineChartProps {
-  /** The slot the bids are for; its fork sets the time window */
-  slot: number;
+  /**
+   * Set for ePBS execution payload bids from gossip: from Gloas, the window then starts at the
+   * previous slot's payload attestation deadline, when gossip starts accepting bids for this slot.
+   * Leave unset for mev-boost relay bids, which no gossip rule bounds.
+   */
+  payloadBidSlot?: number;
   /**
    * Array of MEV bid data points
    */

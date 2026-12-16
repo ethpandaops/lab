@@ -42,7 +42,7 @@ export function AttestationArrivalsChart({
   const deadlines = getSlotDeadlines(getForkForSlot(currentSlot, currentNetwork));
   const isPayloadAttestation = deadline === 'payloadAttestation';
   const deadlineMs = isPayloadAttestation ? deadlines.payloadAttestationMs : deadlines.attestationMs;
-  const noun = isPayloadAttestation ? 'payload attestations' : 'attestations';
+  const noun = isPayloadAttestation ? 'PTC votes' : 'attestations';
   // Create a map of block_root -> slot for quick lookup
   const blockSlotMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -151,9 +151,7 @@ export function AttestationArrivalsChart({
                       xValue: deadlineMs / 1000,
                       color: themeColors.muted,
                       ...(isPayloadAttestation && {
-                        label: 'Payload attestation deadline',
-                        labelPosition: 'end' as const,
-                        align: 'right' as const,
+                        label: 'Payload Attestation Deadline',
                       }),
                     },
                   ]
