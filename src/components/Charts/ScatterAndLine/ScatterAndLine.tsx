@@ -80,6 +80,7 @@ export function ScatterAndLineChart({
   yMin,
   yAxis2Min,
   xInterval,
+  yInterval,
   xAxisFormatter,
   yAxisFormatter,
   animation = false,
@@ -134,6 +135,7 @@ export function ScatterAndLineChart({
           ...getChartValueAxisName(themeColors),
           min: yMin,
           max: yMax,
+          interval: yInterval,
           axisLine: { show: false },
           axisTick: { show: false },
           axisLabel: {
@@ -278,6 +280,7 @@ export function ScatterAndLineChart({
     yMin,
     yAxis2Min,
     xInterval,
+    yInterval,
     xAxisFormatter,
     yAxisFormatter,
     tooltipFormatter,

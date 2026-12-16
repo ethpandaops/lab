@@ -167,6 +167,10 @@ export interface ScatterAndLineChartProps {
    */
   xInterval?: number;
   /**
+   * Primary Y-axis interval between ticks (auto-calculated if not provided)
+   */
+  yInterval?: number;
+  /**
    * Custom X-axis label formatter function
    */
   xAxisFormatter?: (value: number) => string;

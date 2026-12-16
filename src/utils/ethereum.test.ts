@@ -4,6 +4,7 @@ import {
   ethToWei,
   weiToGwei,
   gweiToWei,
+  formatEthValue,
   truncateAddress,
   parseExecutionClient,
   getClientLayer,
@@ -70,6 +71,26 @@ describe('ethToWei', () => {
 
   it('should preserve precision for decimal values', () => {
     expect(ethToWei(0.123456789)).toBe(123456789000000000n);
+  });
+});
+
+describe('formatEthValue', () => {
+  it('keeps four decimals from 0.001 ETH up', () => {
+    expect(formatEthValue(1.23456)).toBe('1.2346');
+    expect(formatEthValue(0.0567)).toBe('0.0567');
+    expect(formatEthValue(0.05)).toBe('0.05');
+    expect(formatEthValue(0.006000000000000001)).toBe('0.006');
+  });
+
+  it('keeps small amounts distinct instead of rounding them to zero', () => {
+    expect(formatEthValue(0.000022467)).toBe('0.0000225');
+    expect(formatEthValue(0.00015)).toBe('0.00015');
+    expect(formatEthValue(0.000005)).toBe('0.000005');
+    expect(formatEthValue(0.000000001)).toBe('0.000000001');
+  });
+
+  it('formats zero as 0', () => {
+    expect(formatEthValue(0)).toBe('0');
   });
 });
 

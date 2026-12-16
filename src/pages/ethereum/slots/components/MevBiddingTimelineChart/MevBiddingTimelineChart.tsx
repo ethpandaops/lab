@@ -5,7 +5,7 @@ import type { LineSeries, ScatterSeries } from '@/components/Charts/ScatterAndLi
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useNetwork } from '@/hooks/useNetwork';
 import { getForkForSlot, getSlotDeadlines, SECONDS_PER_SLOT } from '@/utils/beacon';
-import { weiToEth } from '@/utils';
+import { formatEthValue, weiToEth } from '@/utils';
 import { truncateAddress } from '@/utils/ethereum';
 import type { MevBiddingTimelineChartProps, BuilderSeries } from './MevBiddingTimelineChart.types';
 
@@ -31,6 +31,21 @@ function generateBuilderColor(
   // Generate HSL color with good saturation and lightness
   const hue = Math.abs(hash % 360);
   return `hsl(${hue}, 70%, 60%)`;
+}
+
+/**
+ * A y-axis reaching `max` in about five steps of 1, 2, 3 or 5 times a power of ten, ending on a whole step so
+ * every interval is the same. The axis includes the winning value even when no charted bid reaches it, which
+ * ECharts' own extent, read from the series, would leave out. Both numbers are rounded to 12 significant digits:
+ * ECharts draws an extra tick at a max carrying float noise (6 × 0.05 = 0.30000000000000004).
+ */
+function valueAxis(max: number): { max: number; interval: number } {
+  const rough = max / 5;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const fraction = rough / magnitude;
+  const step = (fraction < 1.5 ? 1 : fraction < 2.5 ? 2 : fraction < 4 ? 3 : fraction < 7 ? 5 : 10) * magnitude;
+  const interval = Number(step.toPrecision(12));
+  return { max: Number((Math.ceil(max / interval - 1e-9) * interval).toPrecision(12)), interval };
 }
 
 /**
@@ -196,7 +211,7 @@ export function MevBiddingTimelineChart({
           marker: string;
           seriesName: string;
         };
-        const ethValue = typedParam.value[1].toFixed(4);
+        const ethValue = formatEthValue(typedParam.value[1]);
         const marker = typedParam.marker;
         const seriesName = typedParam.seriesName;
         tooltip += `<div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
@@ -219,8 +234,7 @@ export function MevBiddingTimelineChart({
     []
   );
 
-  // Custom Y-axis formatter
-  const yAxisFormatter = useMemo(() => (value: number) => value.toFixed(3), []);
+  const yAxis = maxValue > 0 ? valueAxis(maxValue) : undefined;
 
   // Handle empty data
   if (biddingData.length === 0) {
@@ -242,7 +256,7 @@ export function MevBiddingTimelineChart({
   }
 
   // Format subtitle with just the winning value
-  const winningValueDisplay = winningMevValue ? `${weiToEth(winningMevValue).toFixed(4)} ETH` : null;
+  const winningValueDisplay = winningMevValue ? `${formatEthValue(weiToEth(winningMevValue))} ETH` : null;
   const subtitle = winningValueDisplay || undefined;
 
   return (
@@ -257,9 +271,10 @@ export function MevBiddingTimelineChart({
             xMin={xMin}
             xMax={4000}
             xInterval={bidsOpenMs === null ? 2000 : 1000}
-            yMax={maxValue > 0 ? maxValue * 1.1 : 10}
+            yMax={yAxis?.max}
+            yInterval={yAxis?.interval}
             xAxisFormatter={xAxisFormatter}
-            yAxisFormatter={yAxisFormatter}
+            yAxisFormatter={formatEthValue}
             tooltipFormatter={tooltipFormatter}
             tooltipTrigger="axis"
             showLegend={true}
