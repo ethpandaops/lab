@@ -64,14 +64,27 @@ export const gloasHandlers = {
     const query = new URL(request.url).searchParams;
     return HttpResponse.json({
       fct_block_arrival_by_node:
-        query.get('block_root_eq') === arrival.block_root && query.get('slot_start_date_time_eq') === '1234'
-          ? [arrival]
+        !query.has('block_root_eq') && query.get('slot_start_date_time_eq') === '1234'
+          ? [
+              arrival,
+              { ...arrival, block_root: '0xdef', payload_minus_block_ms: 42, first_column_minus_block_ms: null },
+            ]
           : [],
     });
   }),
   traffic: http.get('*/fct_gossipsub_message_by_topic_hourly', ({ request }) => {
-    const hour = new URL(request.url).searchParams.get('hour_start_date_time_eq');
-    return HttpResponse.json({ fct_gossipsub_message_by_topic_hourly: hour === '1790420400' ? [traffic] : [] });
+    const query = new URL(request.url).searchParams;
+    const closed =
+      query.get('hour_start_date_time_eq') === '1790420400' && query.get('updated_date_time_gte') === '1790424000';
+    return HttpResponse.json({
+      fct_gossipsub_message_by_topic_hourly: closed
+        ? [
+            { ...traffic, updated_date_time: 1790424010, duplicate_bytes: 4096 },
+            { ...traffic, updated_date_time: 1790424020 },
+            { ...traffic, updated_date_time: 1790424010, topic_fork_digest_value: 'ef01', duplicate_bytes: 2048 },
+          ]
+        : [],
+    });
   }),
   failure: http.get('*/fct_*', () => new HttpResponse(null, { status: 500 })),
   empty: http.get('*/fct_*', () => HttpResponse.json({})),

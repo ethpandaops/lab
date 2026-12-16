@@ -1008,7 +1008,7 @@ export function DetailPage(): JSX.Element {
                     proposerIndex={data.blockProposer[0]?.proposer_validator_index}
                     hasBlock={!isMissedSlot}
                   />
-                  <SlotArrivals timestamp={slotTimestamp} blockRoot={effectiveBlockData?.block_root ?? undefined} />
+                  <SlotArrivals timestamp={slotTimestamp} />
                   {payloadBidRaceData.length > 0 && (
                     <MevBiddingTimelineChart
                       biddingData={payloadBidRaceData}

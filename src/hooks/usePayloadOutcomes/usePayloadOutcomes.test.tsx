@@ -7,6 +7,7 @@ import { SlotArrivals } from '@/pages/ethereum/slots/components/SlotArrivals/Slo
 import { GossipTopics } from '@/pages/xatu/nodes/components/GossipTopics/GossipTopics';
 import { fireEvent, render, screen, server } from '@/test-utils';
 import { gloasHandlers, gloasNetwork } from '@/test-utils/handlers';
+import { createQueryClient } from '@/utils/query-client';
 import { NOW_MS } from '@/test-utils/time';
 
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
@@ -54,17 +55,22 @@ describe('Gloas network observations', () => {
     fireEvent.keyDown(second, { key: 'Escape' });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
-  it('keeps signed deltas for the requested root and source', async () => {
+  it('shows competing roots and keeps signed deltas separate for the same observer', async () => {
     server.use(gloasHandlers.arrival);
-    render(<SlotArrivals timestamp={1234} blockRoot="0xabc" />, { wrapper });
+    render(<SlotArrivals timestamp={1234} />, { wrapper });
     expect(await screen.findByText('-20 ms')).toBeInTheDocument();
     expect(screen.getByText('+15 ms')).toBeInTheDocument();
-    expect(screen.getByText('GossipSub')).toBeInTheDocument();
+    expect(screen.getByText('0xabc')).toBeInTheDocument();
+    expect(screen.getByText('0xdef')).toBeInTheDocument();
+    expect(screen.getByText('+42 ms')).toBeInTheDocument();
+    expect(screen.getAllByText('GossipSub')).toHaveLength(2);
   });
-  it('uses the previous UTC hour and separates duplicate bytes', async () => {
+  it('keeps the latest closed-hour recount per sentry, topic and fork digest', async () => {
     server.use(gloasHandlers.traffic);
     render(<GossipTopics now={NOW_MS / 1000} />, { wrapper });
-    expect(await screen.findByText('execution_payload')).toBeInTheDocument();
+    expect(await screen.findAllByText('execution_payload')).toHaveLength(2);
+    expect(screen.queryByText('4.0 KiB')).not.toBeInTheDocument();
+    expect(screen.getByText('ef01')).toBeInTheDocument();
     expect(screen.getByText('1.0 KiB')).toBeInTheDocument();
   });
   it.each([
@@ -78,7 +84,8 @@ describe('Gloas network observations', () => {
     expect(await screen.findByText(empty)).toBeInTheDocument();
     unmount();
     server.use(gloasHandlers.failure);
-    render(view, { wrapper });
+    // Exercise the app's unlimited retry default without waiting for the backoff.
+    render(view, { wrapper, client: createQueryClient({ retryDelay: 0 }) });
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
   it('shows skeletons while the tables load', () => {
