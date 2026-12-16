@@ -11518,7 +11518,7 @@ export type FctExecutionTransactionsHourly = {
   upper_band_txn_per_block?: number;
 };
 
-export type FctGossipsubMessageByTopicHourly = {
+export type FctGossipsubMessageByNodeByTopicHourly = {
   /**
    * Sum of reported message sizes for delivered events in bytes
    */
@@ -19405,10 +19405,10 @@ export type GetFctExecutionTransactionsHourlyResponse = {
 };
 
 /**
- * Response for getting a single fct_gossipsub_message_by_topic_hourly record
+ * Response for getting a single fct_gossipsub_message_by_node_by_topic_hourly record
  */
-export type GetFctGossipsubMessageByTopicHourlyResponse = {
-  item?: FctGossipsubMessageByTopicHourly;
+export type GetFctGossipsubMessageByNodeByTopicHourlyResponse = {
+  item?: FctGossipsubMessageByNodeByTopicHourly;
 };
 
 /**
@@ -29296,13 +29296,13 @@ export type ListFctExecutionTransactionsHourlyResponse = {
 };
 
 /**
- * Response for listing fct_gossipsub_message_by_topic_hourly records
+ * Response for listing fct_gossipsub_message_by_node_by_topic_hourly records
  */
-export type ListFctGossipsubMessageByTopicHourlyResponse = {
+export type ListFctGossipsubMessageByNodeByTopicHourlyResponse = {
   /**
-   * The list of fct_gossipsub_message_by_topic_hourly.
+   * The list of fct_gossipsub_message_by_node_by_topic_hourly.
    */
-  fct_gossipsub_message_by_topic_hourly?: Array<FctGossipsubMessageByTopicHourly>;
+  fct_gossipsub_message_by_node_by_topic_hourly?: Array<FctGossipsubMessageByNodeByTopicHourly>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -137721,7 +137721,7 @@ export type FctExecutionTransactionsHourlyServiceGetResponses = {
 export type FctExecutionTransactionsHourlyServiceGetResponse =
   FctExecutionTransactionsHourlyServiceGetResponses[keyof FctExecutionTransactionsHourlyServiceGetResponses];
 
-export type FctGossipsubMessageByTopicHourlyServiceListData = {
+export type FctGossipsubMessageByNodeByTopicHourlyServiceListData = {
   body?: never;
   path?: never;
   query?: {
@@ -138234,11 +138234,11 @@ export type FctGossipsubMessageByTopicHourlyServiceListData = {
      */
     unique_peer_count_not_in_values?: string;
     /**
-     * The maximum number of fct_gossipsub_message_by_topic_hourly to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     * The maximum number of fct_gossipsub_message_by_node_by_topic_hourly to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
      */
     page_size?: number;
     /**
-     * A page token, received from a previous `ListFctGossipsubMessageByTopicHourly` call. Provide this to retrieve the subsequent page.
+     * A page token, received from a previous `ListFctGossipsubMessageByNodeByTopicHourly` call. Provide this to retrieve the subsequent page.
      */
     page_token?: string;
     /**
@@ -138246,30 +138246,30 @@ export type FctGossipsubMessageByTopicHourlyServiceListData = {
      */
     order_by?: string;
   };
-  url: '/api/v1/fct_gossipsub_message_by_topic_hourly';
+  url: '/api/v1/fct_gossipsub_message_by_node_by_topic_hourly';
 };
 
-export type FctGossipsubMessageByTopicHourlyServiceListErrors = {
+export type FctGossipsubMessageByNodeByTopicHourlyServiceListErrors = {
   /**
    * Default error response
    */
   default: Status;
 };
 
-export type FctGossipsubMessageByTopicHourlyServiceListError =
-  FctGossipsubMessageByTopicHourlyServiceListErrors[keyof FctGossipsubMessageByTopicHourlyServiceListErrors];
+export type FctGossipsubMessageByNodeByTopicHourlyServiceListError =
+  FctGossipsubMessageByNodeByTopicHourlyServiceListErrors[keyof FctGossipsubMessageByNodeByTopicHourlyServiceListErrors];
 
-export type FctGossipsubMessageByTopicHourlyServiceListResponses = {
+export type FctGossipsubMessageByNodeByTopicHourlyServiceListResponses = {
   /**
    * OK
    */
-  200: ListFctGossipsubMessageByTopicHourlyResponse;
+  200: ListFctGossipsubMessageByNodeByTopicHourlyResponse;
 };
 
-export type FctGossipsubMessageByTopicHourlyServiceListResponse =
-  FctGossipsubMessageByTopicHourlyServiceListResponses[keyof FctGossipsubMessageByTopicHourlyServiceListResponses];
+export type FctGossipsubMessageByNodeByTopicHourlyServiceListResponse =
+  FctGossipsubMessageByNodeByTopicHourlyServiceListResponses[keyof FctGossipsubMessageByNodeByTopicHourlyServiceListResponses];
 
-export type FctGossipsubMessageByTopicHourlyServiceGetData = {
+export type FctGossipsubMessageByNodeByTopicHourlyServiceGetData = {
   body?: never;
   path: {
     /**
@@ -138278,28 +138278,28 @@ export type FctGossipsubMessageByTopicHourlyServiceGetData = {
     hour_start_date_time: number;
   };
   query?: never;
-  url: '/api/v1/fct_gossipsub_message_by_topic_hourly/{hour_start_date_time}';
+  url: '/api/v1/fct_gossipsub_message_by_node_by_topic_hourly/{hour_start_date_time}';
 };
 
-export type FctGossipsubMessageByTopicHourlyServiceGetErrors = {
+export type FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors = {
   /**
    * Default error response
    */
   default: Status;
 };
 
-export type FctGossipsubMessageByTopicHourlyServiceGetError =
-  FctGossipsubMessageByTopicHourlyServiceGetErrors[keyof FctGossipsubMessageByTopicHourlyServiceGetErrors];
+export type FctGossipsubMessageByNodeByTopicHourlyServiceGetError =
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors[keyof FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors];
 
-export type FctGossipsubMessageByTopicHourlyServiceGetResponses = {
+export type FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses = {
   /**
    * OK
    */
-  200: GetFctGossipsubMessageByTopicHourlyResponse;
+  200: GetFctGossipsubMessageByNodeByTopicHourlyResponse;
 };
 
-export type FctGossipsubMessageByTopicHourlyServiceGetResponse =
-  FctGossipsubMessageByTopicHourlyServiceGetResponses[keyof FctGossipsubMessageByTopicHourlyServiceGetResponses];
+export type FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse =
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses[keyof FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses];
 
 export type FctHeadFirstSeenByNodeServiceListData = {
   body?: never;

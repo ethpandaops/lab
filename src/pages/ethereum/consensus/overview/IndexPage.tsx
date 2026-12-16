@@ -1042,7 +1042,7 @@ export function IndexPage(): JSX.Element {
           {/* Gloas (ePBS): payload timeliness votes */}
           {payloadStatusChartConfig && (
             <PopoutCard
-              title="Payload timeliness votes"
+              title="Payload Timeliness Votes"
               subtitle={`Share of blocks by PTC vote, ${bucket}`}
               anchorId="payload-delivery-chart"
               modalSize="full"

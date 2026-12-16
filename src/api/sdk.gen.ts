@@ -1239,12 +1239,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListErrors,
   FctExecutionTransactionsHourlyServiceListResponses,
-  FctGossipsubMessageByTopicHourlyServiceGetData,
-  FctGossipsubMessageByTopicHourlyServiceGetErrors,
-  FctGossipsubMessageByTopicHourlyServiceGetResponses,
-  FctGossipsubMessageByTopicHourlyServiceListData,
-  FctGossipsubMessageByTopicHourlyServiceListErrors,
-  FctGossipsubMessageByTopicHourlyServiceListResponses,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListErrors,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListResponses,
   FctHeadFirstSeenByNodeDailyServiceGetData,
   FctHeadFirstSeenByNodeDailyServiceGetErrors,
   FctHeadFirstSeenByNodeDailyServiceGetResponses,
@@ -3469,10 +3469,10 @@ import {
   zFctExecutionTransactionsHourlyServiceGetResponse,
   zFctExecutionTransactionsHourlyServiceListData,
   zFctExecutionTransactionsHourlyServiceListResponse,
-  zFctGossipsubMessageByTopicHourlyServiceGetData,
-  zFctGossipsubMessageByTopicHourlyServiceGetResponse,
-  zFctGossipsubMessageByTopicHourlyServiceListData,
-  zFctGossipsubMessageByTopicHourlyServiceListResponse,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceGetData,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceListData,
+  zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
   zFctHeadFirstSeenByNodeDailyServiceGetData,
   zFctHeadFirstSeenByNodeDailyServiceGetResponse,
   zFctHeadFirstSeenByNodeDailyServiceListData,
@@ -12218,17 +12218,17 @@ export const fctExecutionTransactionsHourlyServiceGet = <ThrowOnError extends bo
  *
  * Retrieve paginated results with optional filtering
  */
-export const fctGossipsubMessageByTopicHourlyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctGossipsubMessageByTopicHourlyServiceListData, ThrowOnError>
+export const fctGossipsubMessageByNodeByTopicHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData, ThrowOnError>
 ) =>
   (options?.client ?? client).get<
-    FctGossipsubMessageByTopicHourlyServiceListResponses,
-    FctGossipsubMessageByTopicHourlyServiceListErrors,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListResponses,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListErrors,
     ThrowOnError
   >({
-    requestValidator: async data => await zFctGossipsubMessageByTopicHourlyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctGossipsubMessageByTopicHourlyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_gossipsub_message_by_topic_hourly',
+    requestValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_gossipsub_message_by_node_by_topic_hourly',
     ...options,
   });
 
@@ -12237,17 +12237,17 @@ export const fctGossipsubMessageByTopicHourlyServiceList = <ThrowOnError extends
  *
  * Retrieve a single record by hour_start_date_time
  */
-export const fctGossipsubMessageByTopicHourlyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctGossipsubMessageByTopicHourlyServiceGetData, ThrowOnError>
+export const fctGossipsubMessageByNodeByTopicHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctGossipsubMessageByNodeByTopicHourlyServiceGetData, ThrowOnError>
 ) =>
   (options.client ?? client).get<
-    FctGossipsubMessageByTopicHourlyServiceGetResponses,
-    FctGossipsubMessageByTopicHourlyServiceGetErrors,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors,
     ThrowOnError
   >({
-    requestValidator: async data => await zFctGossipsubMessageByTopicHourlyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctGossipsubMessageByTopicHourlyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_gossipsub_message_by_topic_hourly/{hour_start_date_time}',
+    requestValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_gossipsub_message_by_node_by_topic_hourly/{hour_start_date_time}',
     ...options,
   });
 

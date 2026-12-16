@@ -1,0 +1,1 @@
+export { SlotArrivals } from './SlotArrivals';

@@ -1,4 +1,3 @@
-import { SlotArrivals } from './components/SlotArrivals/SlotArrivals';
 import { type JSX, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearch, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +32,7 @@ import { useSlotPayloadData } from './hooks/useSlotPayloadData';
 import { useAttestationVotesByBlockRoot } from './hooks/useAttestationVotesByBlockRoot';
 import { useSlotTableCoverage, noDataBefore } from './hooks/useSlotTableCoverage';
 import { SlotBasicInfoCard } from './components/SlotBasicInfoCard';
+import { SlotArrivals } from './components/SlotArrivals';
 import { SlotPayloadCard } from './components/SlotPayloadCard';
 import { SlotDownloadModal } from './components/SlotDownloadModal';
 import { AttestationArrivalsChart } from './components/AttestationArrivalsChart';
@@ -1003,12 +1003,11 @@ export function DetailPage(): JSX.Element {
             {isGloas && (
               <TabPanel>
                 <div className="space-y-6">
-                  <SlotPayloadCard
-                    slot={slot}
-                    proposerIndex={data.blockProposer[0]?.proposer_validator_index}
-                    hasBlock={!isMissedSlot}
+                  <SlotPayloadCard slot={slot} hasBlock={!isMissedSlot} />
+                  <SlotArrivals
+                    timestamp={slotTimestamp}
+                    canonicalRoot={data.block[0]?.block_root ?? data.blockHead[0]?.block_root}
                   />
-                  <SlotArrivals timestamp={slotTimestamp} />
                   {payloadBidRaceData.length > 0 && (
                     <MevBiddingTimelineChart
                       biddingData={payloadBidRaceData}

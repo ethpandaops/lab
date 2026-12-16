@@ -416,8 +416,8 @@ import {
   fctExecutionTransactionsDailyServiceList,
   fctExecutionTransactionsHourlyServiceGet,
   fctExecutionTransactionsHourlyServiceList,
-  fctGossipsubMessageByTopicHourlyServiceGet,
-  fctGossipsubMessageByTopicHourlyServiceList,
+  fctGossipsubMessageByNodeByTopicHourlyServiceGet,
+  fctGossipsubMessageByNodeByTopicHourlyServiceList,
   fctHeadFirstSeenByNodeDailyServiceGet,
   fctHeadFirstSeenByNodeDailyServiceList,
   fctHeadFirstSeenByNodeHourlyServiceGet,
@@ -2123,12 +2123,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListError,
   FctExecutionTransactionsHourlyServiceListResponse,
-  FctGossipsubMessageByTopicHourlyServiceGetData,
-  FctGossipsubMessageByTopicHourlyServiceGetError,
-  FctGossipsubMessageByTopicHourlyServiceGetResponse,
-  FctGossipsubMessageByTopicHourlyServiceListData,
-  FctGossipsubMessageByTopicHourlyServiceListError,
-  FctGossipsubMessageByTopicHourlyServiceListResponse,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetError,
+  FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListData,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListError,
+  FctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
   FctHeadFirstSeenByNodeDailyServiceGetData,
   FctHeadFirstSeenByNodeDailyServiceGetError,
   FctHeadFirstSeenByNodeDailyServiceGetResponse,
@@ -15629,26 +15629,26 @@ export const fctExecutionTransactionsHourlyServiceGetOptions = (
     queryKey: fctExecutionTransactionsHourlyServiceGetQueryKey(options),
   });
 
-export const fctGossipsubMessageByTopicHourlyServiceListQueryKey = (
-  options?: Options<FctGossipsubMessageByTopicHourlyServiceListData>
-) => createQueryKey('fctGossipsubMessageByTopicHourlyServiceList', options);
+export const fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey = (
+  options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData>
+) => createQueryKey('fctGossipsubMessageByNodeByTopicHourlyServiceList', options);
 
 /**
  * List records
  *
  * Retrieve paginated results with optional filtering
  */
-export const fctGossipsubMessageByTopicHourlyServiceListOptions = (
-  options?: Options<FctGossipsubMessageByTopicHourlyServiceListData>
+export const fctGossipsubMessageByNodeByTopicHourlyServiceListOptions = (
+  options?: Options<FctGossipsubMessageByNodeByTopicHourlyServiceListData>
 ) =>
   queryOptions<
-    FctGossipsubMessageByTopicHourlyServiceListResponse,
-    FctGossipsubMessageByTopicHourlyServiceListError,
-    FctGossipsubMessageByTopicHourlyServiceListResponse,
-    ReturnType<typeof fctGossipsubMessageByTopicHourlyServiceListQueryKey>
+    FctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListError,
+    FctGossipsubMessageByNodeByTopicHourlyServiceListResponse,
+    ReturnType<typeof fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctGossipsubMessageByTopicHourlyServiceList({
+      const { data } = await fctGossipsubMessageByNodeByTopicHourlyServiceList({
         ...options,
         ...queryKey[0],
         signal,
@@ -15656,29 +15656,29 @@ export const fctGossipsubMessageByTopicHourlyServiceListOptions = (
       });
       return data;
     },
-    queryKey: fctGossipsubMessageByTopicHourlyServiceListQueryKey(options),
+    queryKey: fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey(options),
   });
 
-export const fctGossipsubMessageByTopicHourlyServiceGetQueryKey = (
-  options: Options<FctGossipsubMessageByTopicHourlyServiceGetData>
-) => createQueryKey('fctGossipsubMessageByTopicHourlyServiceGet', options);
+export const fctGossipsubMessageByNodeByTopicHourlyServiceGetQueryKey = (
+  options: Options<FctGossipsubMessageByNodeByTopicHourlyServiceGetData>
+) => createQueryKey('fctGossipsubMessageByNodeByTopicHourlyServiceGet', options);
 
 /**
  * Get record
  *
  * Retrieve a single record by hour_start_date_time
  */
-export const fctGossipsubMessageByTopicHourlyServiceGetOptions = (
-  options: Options<FctGossipsubMessageByTopicHourlyServiceGetData>
+export const fctGossipsubMessageByNodeByTopicHourlyServiceGetOptions = (
+  options: Options<FctGossipsubMessageByNodeByTopicHourlyServiceGetData>
 ) =>
   queryOptions<
-    FctGossipsubMessageByTopicHourlyServiceGetResponse,
-    FctGossipsubMessageByTopicHourlyServiceGetError,
-    FctGossipsubMessageByTopicHourlyServiceGetResponse,
-    ReturnType<typeof fctGossipsubMessageByTopicHourlyServiceGetQueryKey>
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetError,
+    FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
+    ReturnType<typeof fctGossipsubMessageByNodeByTopicHourlyServiceGetQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctGossipsubMessageByTopicHourlyServiceGet({
+      const { data } = await fctGossipsubMessageByNodeByTopicHourlyServiceGet({
         ...options,
         ...queryKey[0],
         signal,
@@ -15686,7 +15686,7 @@ export const fctGossipsubMessageByTopicHourlyServiceGetOptions = (
       });
       return data;
     },
-    queryKey: fctGossipsubMessageByTopicHourlyServiceGetQueryKey(options),
+    queryKey: fctGossipsubMessageByNodeByTopicHourlyServiceGetQueryKey(options),
   });
 
 export const fctHeadFirstSeenByNodeServiceListQueryKey = (options?: Options<FctHeadFirstSeenByNodeServiceListData>) =>

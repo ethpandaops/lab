@@ -16,7 +16,9 @@ import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useBounds } from '@/hooks/useBounds';
 import { getForkEpoch } from '@/utils/forks';
-import { slotToTimestamp } from '@/utils/beacon';
+import { slotToTimestamp, SLOTS_PER_EPOCH } from '@/utils/beacon';
+import { payloadOutcome, type PayloadOutcome } from '@/utils/epbs';
+import { formatShare } from '@/utils/number';
 import { formatSlot, truncateAddress, weiToEth } from '@/utils';
 import { useSlotsPage } from './hooks';
 import { noDataBefore } from './hooks/useSlotTableCoverage';
@@ -37,8 +39,23 @@ const STATUS_STYLES = {
   orphaned: { label: 'Orphaned', className: 'text-warning' },
 } as const;
 
+const OUTCOME_CLASSES: Record<PayloadOutcome, string> = {
+  Full: 'text-success',
+  Empty: 'text-warning',
+  Missed: 'text-danger',
+  Unknown: 'text-muted',
+  Pending: 'text-muted',
+};
+
 /** Columns off by default; the Columns menu brings them back */
-const HIDDEN_BY_DEFAULT: VisibilityState = { epoch: false, relays: false, builder: false, value: false, block: false };
+const HIDDEN_BY_DEFAULT: VisibilityState = {
+  epoch: false,
+  relays: false,
+  builder: false,
+  value: false,
+  block: false,
+  ptc: false,
+};
 
 function Muted(): JSX.Element {
   return <span className="text-muted">-</span>;
@@ -108,6 +125,14 @@ export function IndexPage(): JSX.Element {
     genesisTime !== undefined &&
     (listFrom === undefined || slotToTimestamp(listFrom, genesisTime) < start);
   const entityDataStart = bounds?.fct_block_proposer_entity?.min;
+  // Final payload outcomes start at Gloas and reach the outcome table's end; later slots are still pending
+  const outcomesStart = bounds?.fct_slot_payload_outcome?.min;
+  const outcomesEnd = bounds?.fct_slot_payload_outcome?.max;
+  const gloasEpoch = currentNetwork ? getForkEpoch(currentNetwork, 'gloas') : null;
+  const gloasStart =
+    gloasEpoch !== null && genesisTime !== undefined
+      ? slotToTimestamp(gloasEpoch * SLOTS_PER_EPOCH, genesisTime)
+      : undefined;
   // Orphaned blocks are only known from the head table's first slot; a missed slot before it may have been orphaned
   const orphansKnownFrom = bounds?.fct_block_proposer_head?.min;
   const orphanedStart = filters.status === 'orphaned' ? bounds?.fct_block_proposer_head?.min : undefined;
@@ -263,6 +288,43 @@ export function IndexPage(): JSX.Element {
         },
         enableSorting: false,
       },
+      ...(hasGloas
+        ? [
+            ...(outcomesEnd !== undefined
+              ? [
+                  {
+                    id: 'payload',
+                    header: 'Payload',
+                    cell: ({ row }) => {
+                      const { outcome, timestamp } = row.original;
+                      if (gloasStart === undefined || timestamp < Math.max(gloasStart, outcomesStart ?? 0)) {
+                        return <Muted />;
+                      }
+                      const label = payloadOutcome(outcome ?? undefined, timestamp >= outcomesEnd);
+                      // The Status column already says a slot without a block was missed
+                      if (label === 'Missed' && row.original.status === 'missed') return <Muted />;
+                      return <span className={clsx('font-medium', OUTCOME_CLASSES[label])}>{label}</span>;
+                    },
+                    enableSorting: false,
+                  } satisfies DataTableColumn<SlotRow>,
+                ]
+              : []),
+            {
+              id: 'ptc',
+              header: 'PTC seen',
+              cell: ({ row }) => {
+                const { ptcPresentVotes, ptcVotesSeen } = row.original;
+                if (!ptcVotesSeen || ptcPresentVotes === null) return <Muted />;
+                return (
+                  <span className="tabular-nums" title={`${ptcPresentVotes} of ${ptcVotesSeen} observed votes present`}>
+                    {formatShare(ptcPresentVotes / ptcVotesSeen, 0)}
+                  </span>
+                );
+              },
+              enableSorting: false,
+            } satisfies DataTableColumn<SlotRow>,
+          ]
+        : []),
       {
         accessorKey: 'source',
         id: 'source',
@@ -386,47 +448,8 @@ export function IndexPage(): JSX.Element {
         },
         enableSorting: false,
       },
-      ...(hasGloas
-        ? [
-            {
-              id: 'payload',
-              header: 'Final outcome',
-              cell: ({ row }) => {
-                const outcome = row.original.outcome;
-                if (!outcome) return <Muted />;
-                return (
-                  <span
-                    className={clsx(
-                      'font-medium capitalize',
-                      outcome === 'full' && 'text-success',
-                      outcome === 'empty' && 'text-warning',
-                      outcome === 'missed' && 'text-danger'
-                    )}
-                  >
-                    {outcome}
-                  </span>
-                );
-              },
-              enableSorting: false,
-            } satisfies DataTableColumn<SlotRow>,
-            {
-              id: 'ptc',
-              header: 'PTC present',
-              cell: ({ row }) => {
-                const { ptcPresentVotes, ptcVotesSeen } = row.original;
-                if (!ptcVotesSeen || ptcPresentVotes === null) return <Muted />;
-                return (
-                  <span className="tabular-nums" title={`${ptcPresentVotes} of ${ptcVotesSeen} observed votes`}>
-                    {((ptcPresentVotes / ptcVotesSeen) * 100).toFixed(1)}%
-                  </span>
-                );
-              },
-              enableSorting: false,
-            } satisfies DataTableColumn<SlotRow>,
-          ]
-        : []),
     ],
-    [addFilter, hasGloas, entityDataStart, orphansKnownFrom]
+    [addFilter, hasGloas, entityDataStart, orphansKnownFrom, outcomesStart, outcomesEnd, gloasStart]
   );
 
   const emptyMessage =
@@ -450,6 +473,9 @@ export function IndexPage(): JSX.Element {
       </div>
 
       {error && <Alert variant="error" title="Error loading slots" description={error.message} className="mb-4" />}
+      {rows.some(row => row.outcomeFailed) && (
+        <Alert variant="warning" title="Could not load payload outcomes" className="mb-4" />
+      )}
 
       <div className={clsx('transition-opacity', isPlaceholderData && 'opacity-60')}>
         <DataTable

@@ -16076,7 +16076,7 @@ export const zFctExecutionTransactionsHourly = z.object({
   upper_band_txn_per_block: z.optional(z.number()),
 });
 
-export const zFctGossipsubMessageByTopicHourly = z.object({
+export const zFctGossipsubMessageByNodeByTopicHourly = z.object({
   delivered_bytes: z.optional(
     z.coerce
       .bigint()
@@ -26647,10 +26647,10 @@ export const zGetFctExecutionTransactionsHourlyResponse = z.object({
 });
 
 /**
- * Response for getting a single fct_gossipsub_message_by_topic_hourly record
+ * Response for getting a single fct_gossipsub_message_by_node_by_topic_hourly record
  */
-export const zGetFctGossipsubMessageByTopicHourlyResponse = z.object({
-  item: z.optional(zFctGossipsubMessageByTopicHourly),
+export const zGetFctGossipsubMessageByNodeByTopicHourlyResponse = z.object({
+  item: z.optional(zFctGossipsubMessageByNodeByTopicHourly),
 });
 
 /**
@@ -37773,10 +37773,10 @@ export const zListFctExecutionTransactionsHourlyResponse = z.object({
 });
 
 /**
- * Response for listing fct_gossipsub_message_by_topic_hourly records
+ * Response for listing fct_gossipsub_message_by_node_by_topic_hourly records
  */
-export const zListFctGossipsubMessageByTopicHourlyResponse = z.object({
-  fct_gossipsub_message_by_topic_hourly: z.optional(z.array(zFctGossipsubMessageByTopicHourly)),
+export const zListFctGossipsubMessageByNodeByTopicHourlyResponse = z.object({
+  fct_gossipsub_message_by_node_by_topic_hourly: z.optional(z.array(zFctGossipsubMessageByNodeByTopicHourly)),
   next_page_token: z.optional(z.string()),
 });
 
@@ -167286,7 +167286,7 @@ export const zFctExecutionTransactionsHourlyServiceGetData = z.object({
  */
 export const zFctExecutionTransactionsHourlyServiceGetResponse = zGetFctExecutionTransactionsHourlyResponse;
 
-export const zFctGossipsubMessageByTopicHourlyServiceListData = z.object({
+export const zFctGossipsubMessageByNodeByTopicHourlyServiceListData = z.object({
   body: z.optional(z.never()),
   path: z.optional(z.never()),
   query: z.optional(
@@ -168123,9 +168123,9 @@ export const zFctGossipsubMessageByTopicHourlyServiceListData = z.object({
 /**
  * OK
  */
-export const zFctGossipsubMessageByTopicHourlyServiceListResponse = zListFctGossipsubMessageByTopicHourlyResponse;
+export const zFctGossipsubMessageByNodeByTopicHourlyServiceListResponse = zListFctGossipsubMessageByNodeByTopicHourlyResponse;
 
-export const zFctGossipsubMessageByTopicHourlyServiceGetData = z.object({
+export const zFctGossipsubMessageByNodeByTopicHourlyServiceGetData = z.object({
   body: z.optional(z.never()),
   path: z.object({
     hour_start_date_time: z
@@ -168141,7 +168141,7 @@ export const zFctGossipsubMessageByTopicHourlyServiceGetData = z.object({
 /**
  * OK
  */
-export const zFctGossipsubMessageByTopicHourlyServiceGetResponse = zGetFctGossipsubMessageByTopicHourlyResponse;
+export const zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse = zGetFctGossipsubMessageByNodeByTopicHourlyResponse;
 
 export const zFctHeadFirstSeenByNodeServiceListData = z.object({
   body: z.optional(z.never()),

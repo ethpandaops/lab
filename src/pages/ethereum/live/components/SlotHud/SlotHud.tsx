@@ -55,7 +55,7 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
 };
 
 const PAYLOAD_STATUS_META: Record<PayloadStatus, { label: string; cls: string }> = {
-  payload_present: { label: 'Delivered', cls: 'border-success-40 bg-success-10 text-success' },
+  payload_present: { label: 'Present', cls: 'border-success-40 bg-success-10 text-success' },
   payload_late: { label: 'Late', cls: 'border-warning-40 bg-warning-10 text-warning' },
   payload_withheld: { label: 'Withheld', cls: 'border-danger-40 bg-danger-10 text-danger' },
   pending: { label: 'Pending', cls: 'border-border bg-surface text-muted' },

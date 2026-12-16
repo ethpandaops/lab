@@ -1,4 +1,3 @@
-import { GossipTopics } from './components/GossipTopics/GossipTopics';
 import type { JSX } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CpuChipIcon } from '@heroicons/react/20/solid';
@@ -19,6 +18,7 @@ import {
   BreakdownList,
   ClientArrivalChart,
   ContributorHistory,
+  GossipTopics,
   LocationsBreakdown,
   NetworkArrivalChart,
   NodeMap,
@@ -227,7 +227,7 @@ export function IndexPage(): JSX.Element {
         </div>
 
         <NodesTable rows={rows} />
-        {!contributor && <GossipTopics now={now} />}
+        {!contributor && <GossipTopics />}
       </div>
     </Container>
   );

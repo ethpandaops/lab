@@ -1,1 +1,1 @@
-export { usePayloadOutcomes } from './usePayloadOutcomes';
+export { outcomeAt, usePayloadOutcomes, type PayloadOutcomes } from './usePayloadOutcomes';

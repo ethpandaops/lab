@@ -1,4 +1,3 @@
-import { ForkSlotOutcomes } from './components/ForkSlotOutcomes/ForkSlotOutcomes';
 import { useParams, useNavigate, Link } from '@tanstack/react-router';
 import { useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
@@ -34,6 +33,7 @@ import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
 import { EntityReadiness } from './components/EntityReadiness';
+import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
