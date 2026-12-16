@@ -75,7 +75,8 @@ export function useSlotViewData(currentSlot: number): SlotViewData {
   const { currentNetwork } = useNetwork();
 
   // Gloas (ePBS): the payload lifecycle queries only exist post-gloas.
-  const isGloas = isForkAtOrAfter(getForkForSlot(currentSlot, currentNetwork), 'gloas');
+  const slotFork = getForkForSlot(currentSlot, currentNetwork);
+  const isGloas = isForkAtOrAfter(slotFork, 'gloas');
 
   // Convert slot to timestamp for API calls
   const slotStartDateTime = useMemo(() => {
@@ -362,6 +363,7 @@ export function useSlotViewData(currentSlot: number): SlotViewData {
     ptcChunks: ptcArrivalsQuery.data?.fct_payload_attestation_first_seen_chunked_50ms,
     proposer: blockProposerQuery.data?.fct_block_proposer?.[0],
     currentSlot,
+    fork: slotFork,
   });
 
   const {

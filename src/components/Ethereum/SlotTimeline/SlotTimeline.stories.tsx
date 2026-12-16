@@ -81,7 +81,7 @@ export const MidPhase: Story = {
 };
 
 export const LatePhase: Story = {
-  name: 'Late Phase (Aggregations)',
+  name: 'Late Phase (Aggregation)',
   args: {
     phases: DEFAULT_BEACON_SLOT_PHASES,
     currentTime: 10000,

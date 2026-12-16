@@ -25,20 +25,13 @@ export interface DataColumnDataAvailabilityProps {
    * First seen data points for each data column (128 columns total)
    * Each point represents when a specific column was first seen
    * This data is replicated across all blob rows in the visualization
-   *
-   * Color scheme is based on 4000ms deadline:
-   * - 0-1000ms: Green (very early)
-   * - 1000-2000ms: Lime (early)
-   * - 2000-3000ms: Yellow (on time)
-   * - 3000-4000ms: Orange (cutting it close)
-   * - >4000ms: Red (missed deadline)
    */
   firstSeenData?: DataColumnFirstSeenPoint[];
   /**
-   * Maximum time value for color scale (in milliseconds)
-   * @default 4000
+   * When the slot's blob data must be available, in ms from slot start (getSlotDeadlines
+   * dataAvailabilityMs). Columns seen before it count as on time, and it tops the color scale.
    */
-  maxTime?: number;
+  deadlineMs: number;
   /**
    * Optional className for styling
    */

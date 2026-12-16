@@ -23,7 +23,7 @@ import { Button } from '@/components/Elements/Button';
 import { Tab } from '@/components/Navigation/Tab';
 import { ScrollableTabs } from '@/components/Navigation/ScrollableTabs';
 import { formatEpoch } from '@/utils';
-import { getForkForSlot, isForkAtOrAfter, SLOTS_PER_EPOCH } from '@/utils/beacon';
+import { getForkForSlot, getSlotDeadlines, isForkAtOrAfter, SLOTS_PER_EPOCH } from '@/utils/beacon';
 import { weiToEth } from '@/utils/ethereum';
 import { useBeaconClock } from '@/hooks/useBeaconClock';
 import { useNetwork } from '@/hooks/useNetwork';
@@ -328,6 +328,7 @@ export function DetailPage(): React.JSX.Element {
                   anchorId="block-arrival-times-chart"
                   relativeSlots={{ epoch }}
                   syncGroup="slot-number"
+                  attestationDeadlineMs={getSlotDeadlines(getForkForSlot(startSlot, currentNetwork)).attestationMs}
                 />
               </div>
             </TabPanel>

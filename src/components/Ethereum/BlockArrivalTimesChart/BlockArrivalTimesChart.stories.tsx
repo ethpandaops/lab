@@ -10,6 +10,9 @@ const meta = {
   parameters: {
     layout: 'padded',
   },
+  args: {
+    attestationDeadlineMs: 4000,
+  },
   decorators: [
     Story => (
       <div className="min-w-150 rounded-sm bg-surface p-6">

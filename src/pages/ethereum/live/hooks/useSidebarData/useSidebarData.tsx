@@ -7,10 +7,9 @@ import type {
   FctPayloadAttestationFirstSeenChunked50Ms,
   FctBlockProposer,
 } from '@/api/types.gen';
-import type { SlotPhase } from '@/utils/beacon';
+import type { ForkVersion, SlotPhase } from '@/utils/beacon';
 import type { TimelineItem } from '@/components/Lists/ScrollingTimeline/ScrollingTimeline.types';
 import { getSlotPhases } from '@/utils/beacon';
-import { useForks } from '@/hooks/useForks';
 import { Badge } from '@/components/Elements/Badge';
 
 /**
@@ -31,6 +30,8 @@ export interface UseSidebarDataParams {
   ptcChunks?: FctPayloadAttestationFirstSeenChunked50Ms[];
   proposer: FctBlockProposer | undefined;
   currentSlot: number;
+  /** The fork of currentSlot, which sets its phases */
+  fork: ForkVersion;
 }
 
 export function useSidebarData({
@@ -41,12 +42,12 @@ export function useSidebarData({
   ptcChunks,
   proposer: _proposer,
   currentSlot,
+  fork,
 }: UseSidebarDataParams): {
   phases: SlotPhase[];
   items: TimelineItem[];
 } {
-  const { activeFork } = useForks();
-  const phases = useMemo(() => getSlotPhases(activeFork?.name), [activeFork?.name]);
+  const phases = useMemo(() => getSlotPhases(fork), [fork]);
 
   const items = useMemo<TimelineItem[]>(() => {
     const allItems: TimelineItem[] = [];

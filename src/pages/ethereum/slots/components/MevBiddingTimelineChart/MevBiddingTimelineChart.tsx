@@ -3,6 +3,8 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { ScatterAndLineChart } from '@/components/Charts/ScatterAndLine';
 import type { LineSeries, ScatterSeries } from '@/components/Charts/ScatterAndLine/ScatterAndLine.types';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { useNetwork } from '@/hooks/useNetwork';
+import { getForkForSlot, getSlotDeadlines, SECONDS_PER_SLOT } from '@/utils/beacon';
 import { weiToEth } from '@/utils';
 import { truncateAddress } from '@/utils/ethereum';
 import type { MevBiddingTimelineChartProps, BuilderSeries } from './MevBiddingTimelineChart.types';
@@ -34,11 +36,10 @@ function generateBuilderColor(
 /**
  * MevBiddingTimelineChart - Visualizes MEV bid evolution before and during the slot
  *
- * Shows how MEV bids from different builders evolved from 8 seconds before slot start
+ * Shows how bids from different builders evolved from 8 seconds before slot start
  * to 4 seconds after, with each builder represented as a separate line series.
- * Highlights the winning bid.
- *
- * Timeline: -8s to +4s (relative to slot start at 0s)
+ * Highlights the winning bid. Gossip bids for a Gloas slot (payloadBidSlot) start at
+ * the previous slot's payload attestation deadline (-3s) instead.
  *
  * @example
  * ```tsx
@@ -58,6 +59,7 @@ function generateBuilderColor(
  * ```
  */
 export function MevBiddingTimelineChart({
+  payloadBidSlot,
   biddingData,
   winningMevValue,
   winningBuilder,
@@ -66,6 +68,12 @@ export function MevBiddingTimelineChart({
   yAxisTitle = 'MEV Value (ETH)',
 }: MevBiddingTimelineChartProps): JSX.Element {
   const themeColors = useThemeColors();
+  const { currentNetwork } = useNetwork();
+  const bidsOpenMs =
+    payloadBidSlot === undefined
+      ? null
+      : getSlotDeadlines(getForkForSlot(payloadBidSlot, currentNetwork)).payloadAttestationMs;
+  const xMin = bidsOpenMs === null ? -8000 : bidsOpenMs - SECONDS_PER_SLOT * 1000;
 
   // Process data into line and scatter series for chart
   const { lineSeries, scatterSeries, maxValue } = useMemo(() => {
@@ -246,9 +254,9 @@ export function MevBiddingTimelineChart({
             scatterSeries={scatterSeries}
             xAxisTitle="Slot Time (s)"
             yAxisTitle={yAxisTitle}
-            xMin={-8000}
+            xMin={xMin}
             xMax={4000}
-            xInterval={2000}
+            xInterval={bidsOpenMs === null ? 2000 : 1000}
             yMax={maxValue > 0 ? maxValue * 1.1 : 10}
             xAxisFormatter={xAxisFormatter}
             yAxisFormatter={yAxisFormatter}

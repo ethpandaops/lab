@@ -6,9 +6,11 @@ import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { SelectMenu } from '@/components/Forms/SelectMenu';
 import { Toggle } from '@/components/Forms/Toggle';
 import { useCanHover } from '@/hooks/useCanHover';
+import { useNetwork } from '@/hooks/useNetwork';
+import { getForkForSlot, getSlotDeadlines } from '@/utils/beacon';
 import type { SlotProgressTimelineProps, TraceSpan } from './SlotProgressTimeline.types';
 import { SPAN_COLORS } from './constants';
-import { formatMs, msToPercent } from './SlotProgressTimeline.utils';
+import { formatMs, getDeadlineMarkers, msToPercent } from './SlotProgressTimeline.utils';
 import { useTraceSpans } from './useTraceSpans';
 import { TimelineHeader } from './TimelineHeader';
 import { TimelineGrid } from './TimelineGrid';
@@ -42,6 +44,9 @@ export function SlotProgressTimeline({
   onContributorChange,
 }: SlotProgressTimelineProps): JSX.Element {
   const canHover = useCanHover();
+  const { currentNetwork } = useNetwork();
+  const slotDeadlines = getSlotDeadlines(getForkForSlot(slot, currentNetwork));
+  const deadlines = getDeadlineMarkers(slotDeadlines);
   const [hoveredSpan, setHoveredSpan] = useState<TraceSpan | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number; containerWidth: number } | null>(null);
   const [collapsedSpans, setCollapsedSpans] = useState<Set<string>>(() => new Set());
@@ -234,7 +239,11 @@ export function SlotProgressTimeline({
 
             {/* Trace Rows */}
             <div className="relative rounded-xs border border-border bg-surface">
-              <TimelineGrid labelWidth={LABEL_WIDTH} />
+              <TimelineGrid
+                labelWidth={LABEL_WIDTH}
+                blockWindowMs={slotDeadlines.attestationMs}
+                deadlines={deadlines}
+              />
 
               {/* Span rows */}
               {visibleSpans.map(span => {
@@ -337,7 +346,7 @@ export function SlotProgressTimeline({
         )}
       </div>
 
-      <TimelineLegend />
+      <TimelineLegend deadlines={deadlines} />
     </Card>
   );
 }

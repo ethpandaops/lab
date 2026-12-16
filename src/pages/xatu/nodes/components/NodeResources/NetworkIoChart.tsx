@@ -3,7 +3,6 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import type { SeriesData, MarkLineConfig } from '@/components/Charts/MultiLine/MultiLine.types';
 import { getDataVizColors } from '@/utils';
-import { DEFAULT_BEACON_SLOT_PHASES } from '@/utils/beacon';
 import type { FctNodeNetworkIoByProcess } from '@/api/types.gen';
 import { type AnnotationType, type AnnotationEvent, type HighlightRange } from './types';
 import { AnnotationSwimLanes } from './AnnotationSwimLanes';
@@ -42,12 +41,11 @@ interface NetworkIoChartProps {
   selectedNode: string | null;
   annotations: AnnotationEvent[];
   enabledAnnotations: Set<AnnotationType>;
+  /** Slot phase boundaries for the slot's fork, empty when the slot phases annotation is off */
+  phaseMarkLines: MarkLineConfig[];
   highlight: HighlightRange | null;
   onHighlight: (range: HighlightRange | null) => void;
 }
-
-const { DATA_COLORS } = getDataVizColors();
-const PHASE_BOUNDARY_COLORS = [DATA_COLORS.cyan, DATA_COLORS.green, DATA_COLORS.amber];
 
 interface EChartsTooltipParam {
   marker: string;
@@ -61,6 +59,7 @@ export function NetworkIoChart({
   selectedNode,
   annotations,
   enabledAnnotations,
+  phaseMarkLines,
   highlight,
   onHighlight,
 }: NetworkIoChartProps): JSX.Element {
@@ -141,31 +140,6 @@ export function NetworkIoChart({
     return chartSeries;
   }, [data, selectedNode, CHART_CATEGORICAL_COLORS]);
 
-  const markLines = useMemo((): MarkLineConfig[] => {
-    if (!enabledAnnotations.has('slot_phases')) return [];
-
-    const lines: MarkLineConfig[] = [];
-    let cumulativeSec = 0;
-
-    // Every phase after the first gets a line where it starts
-    for (const [i, phase] of DEFAULT_BEACON_SLOT_PHASES.entries()) {
-      if (i > 0) {
-        lines.push({
-          xValue: cumulativeSec,
-          label: phase.label,
-          labelPosition: 'insideEndTop',
-          color: PHASE_BOUNDARY_COLORS[i] ?? DATA_COLORS.slate,
-          lineStyle: 'dotted',
-          lineWidth: 1,
-          distance: [0, -8],
-        });
-      }
-      cumulativeSec += phase.duration / 1000;
-    }
-
-    return lines;
-  }, [enabledAnnotations]);
-
   const nodeCount = new Set(data.map(d => d.meta_client_name)).size;
   const shortNodeName = selectedNode?.split('/').pop() ?? '';
 
@@ -207,7 +181,7 @@ export function NetworkIoChart({
               height={inModal ? 500 : 350}
               showLegend
               legendPosition="bottom"
-              markLines={markLines}
+              markLines={phaseMarkLines}
               syncGroup="slot-time"
               onChartReady={handleChartReady}
               tooltipFormatter={(params: unknown) => {

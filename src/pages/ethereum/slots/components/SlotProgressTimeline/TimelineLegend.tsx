@@ -1,9 +1,15 @@
 import type { JSX } from 'react';
+import clsx from 'clsx';
+import type { DeadlineMarker } from './SlotProgressTimeline.utils';
+
+interface TimelineLegendProps {
+  deadlines: DeadlineMarker[];
+}
 
 /**
- * Legend showing the meaning of colors in the timeline.
+ * Legend showing the meaning of colors in the timeline, and the slot's deadlines.
  */
-export function TimelineLegend(): JSX.Element {
+export function TimelineLegend({ deadlines }: TimelineLegendProps): JSX.Element {
   return (
     <div className="mt-4 flex flex-wrap gap-4 border-t border-border pt-4 text-xs">
       <div className="flex items-center gap-2">
@@ -34,9 +40,15 @@ export function TimelineLegend(): JSX.Element {
         <div className="size-3 rounded-xs bg-data-emerald" />
         <span className="text-muted">Attestations</span>
       </div>
-      <div className="ml-auto flex items-center gap-2">
-        <div className="h-4 w-px bg-success-50" />
-        <span className="text-muted">Attestation Deadline (4s)</span>
+      <div className="ml-auto flex flex-wrap gap-4">
+        {deadlines.map(deadline => (
+          <div key={deadline.label} className="flex items-center gap-2">
+            <div className={clsx('h-4 w-px', deadline.className)} />
+            <span className="text-muted">
+              {deadline.label} ({deadline.ms / 1000}s)
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );

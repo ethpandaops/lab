@@ -5,6 +5,8 @@ import { Tab } from '@/components/Navigation/Tab';
 import { BlobDataAvailability } from '@/pages/ethereum/live/components/BlobDataAvailability';
 import { DataColumnDataAvailability } from '@/pages/ethereum/live/components/DataColumnDataAvailability';
 import { AttestationArrivals } from '@/pages/ethereum/live/components/AttestationArrivals';
+import { useNetwork } from '@/hooks/useNetwork';
+import { getForkForSlot, getSlotDeadlines } from '@/utils/beacon';
 import type { BottomBarProps } from './BottomBar.types';
 
 function BottomBarComponent({
@@ -24,6 +26,8 @@ function BottomBarComponent({
   mode: _mode,
 }: BottomBarProps): JSX.Element {
   const [selectedTab, setSelectedTab] = useState(0);
+  const { currentNetwork } = useNetwork();
+  const dataAvailabilityMs = getSlotDeadlines(getForkForSlot(currentSlot, currentNetwork)).dataAvailabilityMs;
 
   // Determine which availability component to show based on active fork
   // This uses wallclock time (current epoch) to avoid fetching data before deciding which view to show
@@ -57,6 +61,7 @@ function BottomBarComponent({
               blobCount={dataColumnBlobCount}
               blockBlobCount={blockBlobCount}
               firstSeenData={dataColumnFirstSeenData}
+              deadlineMs={dataAvailabilityMs}
             />
           )}
 
@@ -116,6 +121,7 @@ function BottomBarComponent({
                   blobCount={dataColumnBlobCount}
                   blockBlobCount={blockBlobCount}
                   firstSeenData={dataColumnFirstSeenData}
+                  deadlineMs={dataAvailabilityMs}
                 />
               </TabPanel>
             )}

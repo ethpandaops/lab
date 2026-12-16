@@ -69,4 +69,6 @@ export interface BlockArrivalTimesChartProps {
    * Charts with the same syncGroup will have synchronized tooltips and axis pointers
    */
   syncGroup?: string;
+  /** Attestation deadline of the charted slots' fork, in ms from slot start (getSlotDeadlines) */
+  attestationDeadlineMs: number;
 }
