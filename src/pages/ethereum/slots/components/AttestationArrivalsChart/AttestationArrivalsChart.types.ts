@@ -11,6 +11,11 @@ export interface AttestationArrivalsChartProps {
   /** Shown when there are no arrivals, in place of the default empty state */
   emptyMessage?: string;
   /**
+   * Which deadline of the slot's fork to mark: committee attestations, or PTC payload attestations
+   * @default 'attestation'
+   */
+  deadline?: 'attestation' | 'payloadAttestation';
+  /**
    * Array of attestation data points from fct_attestation_first_seen_chunked_50ms
    * Must include block_root and slot information
    */

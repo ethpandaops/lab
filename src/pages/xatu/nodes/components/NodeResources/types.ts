@@ -35,7 +35,7 @@ export interface HighlightRange {
 }
 
 export const ANNOTATION_OPTIONS: { value: AnnotationType; label: string; description: string }[] = [
-  { value: 'slot_phases', label: 'Slot Phases', description: 'Block / Attestation / Aggregation phase boundaries' },
+  { value: 'slot_phases', label: 'Slot Phases', description: "Phase boundaries for the slot's fork" },
   { value: 'block', label: 'Block Arrival', description: 'When block gossip was received' },
   { value: 'head', label: 'Head Update', description: 'When chain head was updated' },
   { value: 'execution', label: 'Execution', description: 'Engine newPayload call duration' },

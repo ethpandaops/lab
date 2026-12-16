@@ -48,10 +48,9 @@ function AvailabilityStatus({
  * Displays a heatmap showing when each data column was first seen:
  * - X-axis: 128 data columns (0-127)
  * - Y-axis: Blobs (shows range "0 → n" when >6 blobs, individual labels otherwise)
- * - Cell color: Non-linear gradient based on time when column was first seen
- *   - Green (0-3s) → Yellow (3-3.5s) → Red (3.5-4s)
- *   - Pure green for first 3 seconds, rapid transition to red in final second
- *   - 4000ms deadline for "on time" determination
+ * - Cell color: Non-linear gradient based on time when column was first seen, scaled to the deadline
+ *   - Green for the first 75% of the deadline → Yellow → Red at the deadline
+ *   - The deadline is when the slot's blob data must be available (getSlotDeadlines dataAvailabilityMs)
  *   - 1px spacing between columns for better visibility
  * - Each row shows the same column data (columns are independent of blobs)
  * - Fixed height of 400px regardless of blob count
@@ -60,7 +59,7 @@ function AvailabilityStatus({
  * 1. Data availability: "Data available" (green, >= 64 columns before the deadline), "No blobs" when
  *    the block carries none, "Waiting for columns" until the deadline passes in the slot replay, and
  *    "Data not available" (red) only once the deadline has passed with fewer than 64 columns
- * 2. On-time count: "n columns published on time" - counts columns arriving < 4000ms
+ * 2. On-time count: "n columns published on time" - counts columns arriving before the deadline
  *
  * Both indicators respect the provided dataset and only count the visible columns.
  *
@@ -71,6 +70,7 @@ function AvailabilityStatus({
  * ```tsx
  * <DataColumnDataAvailability
  *   blobCount={6}
+ *   deadlineMs={getSlotDeadlines(fork).dataAvailabilityMs}
  *   firstSeenData={[
  *     { columnId: 0, time: 1200 },
  *     { columnId: 1, time: 1300 },
@@ -82,15 +82,14 @@ function DataColumnDataAvailabilityComponent({
   blobCount,
   blockBlobCount,
   firstSeenData = [],
-  maxTime = 4000,
+  deadlineMs,
   className,
 }: DataColumnDataAvailabilityProps): JSX.Element {
   const { PERFORMANCE_TIME_COLORS } = getDataVizColors();
 
-  // Calculate on-time columns (< 4000ms deadline)
   const onTimeColumnCount = useMemo(() => {
-    return firstSeenData.filter(point => point.time < 4000).length;
-  }, [firstSeenData]);
+    return firstSeenData.filter(point => point.time < deadlineMs).length;
+  }, [firstSeenData, deadlineMs]);
 
   // Prepare heatmap data for HeatmapChart component
   const { heatmapData, xLabels, yLabels } = useMemo(() => {
@@ -125,7 +124,7 @@ function DataColumnDataAvailabilityComponent({
           <AvailabilityStatus
             blobCount={blockBlobCount === undefined ? blobCount : blockBlobCount}
             onTimeColumnCount={onTimeColumnCount}
-            deadlineMs={4000}
+            deadlineMs={deadlineMs}
           />
           <span className="text-xs text-muted">{onTimeColumnCount} on time</span>
         </div>
@@ -138,24 +137,24 @@ function DataColumnDataAvailabilityComponent({
           yAxisTitle="Blobs"
           height="100%"
           min={0}
-          max={maxTime}
+          max={deadlineMs}
           visualMapType="continuous"
           colorGradient={[
-            // 0-3s (0-75%): Stay green - repeat to hold green longer
+            // 0-75%: Stay green - repeat to hold green longer
             PERFORMANCE_TIME_COLORS.excellent,
             PERFORMANCE_TIME_COLORS.excellent,
             PERFORMANCE_TIME_COLORS.excellent,
             PERFORMANCE_TIME_COLORS.excellent,
-            // 3-3.5s (75-87.5%): green → yellow
+            // 75-87.5%: green → yellow
             PERFORMANCE_TIME_COLORS.fair,
-            // 3.5-4s (87.5-100%): yellow → red
+            // 87.5-100%: yellow → red
             PERFORMANCE_TIME_COLORS.poor,
           ]}
           showVisualMap={true}
           showCellBorders={true}
           animationDuration={0}
           emphasisDisabled={false}
-          visualMapText={['4s', '0s']}
+          visualMapText={[`${deadlineMs / 1000}s`, '0s']}
           tooltipFormatter={(params, xLabels, yLabels) => {
             const [x, y, value] = params.value;
             return `<strong>Data Column:</strong> ${xLabels[x]}<br/><strong>Blob:</strong> ${yLabels[y]}<br/><strong>First Seen:</strong> ${value.toFixed(0)}ms`;

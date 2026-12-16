@@ -1009,6 +1009,7 @@ export function DetailPage(): JSX.Element {
                   />
                   {payloadBidRaceData.length > 0 && (
                     <MevBiddingTimelineChart
+                      slot={slot}
                       biddingData={payloadBidRaceData}
                       winningMevValue={payloadData.bid?.value}
                       winningBuilder={payloadData.bid ? `builder-${payloadData.bid.builder_index}` : undefined}
@@ -1040,6 +1041,7 @@ export function DetailPage(): JSX.Element {
                       totalExpectedValidators={payloadData.ptcVote?.ptc_validators_seen ?? 0}
                       title="PTC Payload Attestation Arrivals"
                       anchorId="ptc-arrivals"
+                      deadline="payloadAttestation"
                     />
                   )}
                 </div>
@@ -1074,6 +1076,7 @@ export function DetailPage(): JSX.Element {
                   {mevBiddingData.length > 0 && (
                     <div className="lg:col-span-2">
                       <MevBiddingTimelineChart
+                        slot={slot}
                         biddingData={mevBiddingData}
                         winningMevValue={winningMevValue}
                         winningBuilder={winningBuilder}

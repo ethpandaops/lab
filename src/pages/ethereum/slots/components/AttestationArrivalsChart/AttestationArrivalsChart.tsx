@@ -4,7 +4,8 @@ import { MultiLineChart } from '@/components/Charts/MultiLine';
 import type { AttestationArrivalsChartProps } from './AttestationArrivalsChart.types';
 import type { SeriesData } from '@/components/Charts/MultiLine/MultiLine.types';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { ATTESTATION_DEADLINE_MS, formatSlot } from '@/utils';
+import { useNetwork } from '@/hooks/useNetwork';
+import { formatSlot, getForkForSlot, getSlotDeadlines } from '@/utils';
 
 /** Width of the attestation arrival buckets in fct_attestation_first_seen_chunked_50ms */
 const CHUNK_MS = 50;
@@ -14,7 +15,7 @@ const CHUNK_MS = 50;
  *
  * Attestations arriving per 50ms across the slot, one series per block they voted for. Votes for
  * this block are the filled area; votes for an older block (a missed head) are drawn in warning and
- * danger so they stand out against it.
+ * danger so they stand out against it. Arrivals after the deadline for the slot's fork are shaded.
  *
  * @example
  * ```tsx
@@ -34,8 +35,12 @@ export function AttestationArrivalsChart({
   title = 'Attestation Arrivals by Block Vote',
   anchorId = 'attestation-arrivals',
   emptyMessage = 'No attestation data available',
+  deadline = 'attestation',
 }: AttestationArrivalsChartProps): JSX.Element {
   const themeColors = useThemeColors();
+  const { currentNetwork } = useNetwork();
+  const deadlines = getSlotDeadlines(getForkForSlot(currentSlot, currentNetwork));
+  const deadlineMs = deadline === 'payloadAttestation' ? deadlines.payloadAttestationMs : deadlines.attestationMs;
   // Create a map of block_root -> slot for quick lookup
   const blockSlotMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -136,16 +141,20 @@ export function AttestationArrivalsChart({
             series={series}
             xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: 12 }}
             yAxis={{ name: 'Per 50 ms', minInterval: 1 }}
-            markLines={[{ xValue: ATTESTATION_DEADLINE_MS / 1000, color: themeColors.muted }]}
-            markAreas={[
-              {
-                xStart: ATTESTATION_DEADLINE_MS / 1000,
-                xEnd: 12,
-                color: themeColors.muted,
-                opacity: 0.04,
-                label: 'After the attestation deadline',
-              },
-            ]}
+            markLines={deadlineMs === null ? [] : [{ xValue: deadlineMs / 1000, color: themeColors.muted }]}
+            markAreas={
+              deadlineMs === null
+                ? []
+                : [
+                    {
+                      xStart: deadlineMs / 1000,
+                      xEnd: 12,
+                      color: themeColors.muted,
+                      opacity: 0.04,
+                      label: deadline === 'payloadAttestation' ? 'Late votes' : 'After the attestation deadline',
+                    },
+                  ]
+            }
             height="100%"
             animationDuration={150}
             showLegend

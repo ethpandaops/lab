@@ -18,6 +18,8 @@ interface MevBidData {
  * Props for MevBiddingTimelineChart component
  */
 export interface MevBiddingTimelineChartProps {
+  /** The slot the bids are for; its fork sets the time window */
+  slot: number;
   /**
    * Array of MEV bid data points
    */

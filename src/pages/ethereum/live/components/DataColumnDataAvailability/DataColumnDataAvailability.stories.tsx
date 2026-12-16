@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 import { useEffect, useState } from 'react';
 import { DataColumnDataAvailability } from './DataColumnDataAvailability';
 import type { DataColumnFirstSeenPoint } from './DataColumnDataAvailability.types';
@@ -11,6 +12,9 @@ const meta: Meta<typeof DataColumnDataAvailability> = {
   component: DataColumnDataAvailability,
   parameters: {
     layout: 'centered',
+  },
+  args: {
+    deadlineMs: 4000,
   },
   tags: ['autodocs'],
   decorators: [
@@ -143,6 +147,7 @@ export const Interactive: Story = {
         <DataColumnDataAvailability
           blobCount={blobCount}
           firstSeenData={fullColumnData.filter(point => point.time <= currentTime)}
+          deadlineMs={4000}
         />
       </div>
     );
@@ -254,5 +259,24 @@ export const AllLate: Story = {
       columnId: i,
       time: 4500 + random() * 2000, // All between 4500-6500ms
     })),
+  },
+};
+
+/**
+ * Gloas - columns seen after 4s still count as on time, because the PTC judges availability at 9s
+ */
+export const GloasDeadline: Story = {
+  args: {
+    blobCount: 6,
+    deadlineMs: 9000,
+    firstSeenData: Array.from({ length: 128 }, (_, i) => ({
+      columnId: i,
+      time: 4500 + random() * 2000,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('128 on time')).toBeInTheDocument();
+    await expect(canvas.getByText('Data available')).toBeInTheDocument();
   },
 };

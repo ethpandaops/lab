@@ -21,7 +21,7 @@ const DATA_HUES = [
   'rose',
   'slate',
 ] as const;
-type DataHue = (typeof DATA_HUES)[number];
+export type DataHue = (typeof DATA_HUES)[number];
 
 // Cache object to avoid re-reading DOM on every call
 const cache: { colors: ReturnType<typeof computeDataVizColors> | null } = { colors: null };

@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { getDataVizColors } from '@/utils/dataVizColors';
-import { ATTESTATION_DEADLINE_MS } from '@/utils/beacon';
 
 import type { BlockArrivalTimesChartProps } from './BlockArrivalTimesChart.types';
 
@@ -32,6 +31,7 @@ import type { BlockArrivalTimesChartProps } from './BlockArrivalTimesChart.types
  *   }))}
  *   xAxis={{ name: 'Slot' }}
  *   subtitle="Block arrival times per slot"
+ *   attestationDeadlineMs={getSlotDeadlines(fork).attestationMs}
  * />
  * ```
  */
@@ -46,11 +46,11 @@ export function BlockArrivalTimesChart({
   modalSize = 'full',
   relativeSlots,
   syncGroup,
+  attestationDeadlineMs,
 }: BlockArrivalTimesChartProps): React.JSX.Element {
   const { CHART_CATEGORICAL_COLORS, DATA_COLORS } = getDataVizColors();
 
-  // Attestation deadline (end of Block phase)
-  const attestationDeadlineSeconds = ATTESTATION_DEADLINE_MS / 1000;
+  const attestationDeadlineSeconds = attestationDeadlineMs / 1000;
 
   const { series, minX, maxY } = useMemo(() => {
     if (data.length === 0) {
@@ -120,7 +120,7 @@ export function BlockArrivalTimesChart({
         showArea: false,
         visible: false, // Hidden by default
       },
-      // Attestation deadline - horizontal line at 4 seconds (simple approach - just a regular series)
+      // Attestation deadline - horizontal line (simple approach - just a regular series)
       {
         name: 'Attestation deadline',
         data: data.map(d => [d.x, attestationDeadlineSeconds] as [number, number]),

@@ -8,6 +8,10 @@ import { Checkbox } from '@/components/Forms/Checkbox';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import { extractClusterFromNodeName } from '@/constants/eip7870';
 import { CONSENSUS_CLIENTS_SET, EXECUTION_CLIENTS_SET, getClientLayer } from '@/utils/ethereum';
+import { getForkForSlot, getSlotPhases } from '@/utils/beacon';
+import { getDataVizColors } from '@/utils/dataVizColors';
+import { useNetwork } from '@/hooks/useNetwork';
+import type { MarkLineConfig } from '@/components/Charts/MultiLine/MultiLine.types';
 import { intEngineNewPayloadServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import type {
   FctBlockFirstSeenByNode,
@@ -68,6 +72,34 @@ export function NodeResourcesPanel({
     () => new Set<AnnotationType>(['slot_phases', 'block', 'head', 'execution', 'data_columns'])
   );
   const [highlight, setHighlight] = useState<HighlightRange | null>(null);
+  const { currentNetwork } = useNetwork();
+  const slotFork = getForkForSlot(slot, currentNetwork);
+
+  const phaseMarkLines = useMemo((): MarkLineConfig[] => {
+    if (!enabledAnnotations.has('slot_phases')) return [];
+
+    const { DATA_COLORS } = getDataVizColors();
+    const lines: MarkLineConfig[] = [];
+    let cumulativeSec = 0;
+
+    // Every phase after the first gets a line where it starts
+    for (const [i, phase] of getSlotPhases(slotFork).entries()) {
+      if (i > 0) {
+        lines.push({
+          xValue: cumulativeSec,
+          label: phase.label,
+          labelPosition: 'insideEndTop',
+          color: DATA_COLORS[phase.hue ?? 'slate'],
+          lineStyle: 'dotted',
+          lineWidth: 1,
+          distance: [0, -8],
+        });
+      }
+      cumulativeSec += phase.duration / 1000;
+    }
+
+    return lines;
+  }, [enabledAnnotations, slotFork]);
 
   // Always fetch execution timing data so the toggle can show availability
   const { data: executionData } = useQuery({
@@ -353,6 +385,7 @@ export function NodeResourcesPanel({
           onMetricChange={setMetric}
           annotations={annotations}
           enabledAnnotations={enabledAnnotations}
+          phaseMarkLines={phaseMarkLines}
           highlight={highlight}
           onHighlight={setHighlight}
         />
@@ -363,6 +396,7 @@ export function NodeResourcesPanel({
           onMetricChange={setMemMetric}
           annotations={annotations}
           enabledAnnotations={enabledAnnotations}
+          phaseMarkLines={phaseMarkLines}
           highlight={highlight}
           onHighlight={setHighlight}
         />
@@ -371,6 +405,7 @@ export function NodeResourcesPanel({
           selectedNode={effectiveSelectedNode}
           annotations={annotations}
           enabledAnnotations={enabledAnnotations}
+          phaseMarkLines={phaseMarkLines}
           highlight={highlight}
           onHighlight={setHighlight}
         />
@@ -379,6 +414,7 @@ export function NodeResourcesPanel({
           selectedNode={effectiveSelectedNode}
           annotations={annotations}
           enabledAnnotations={enabledAnnotations}
+          phaseMarkLines={phaseMarkLines}
           highlight={highlight}
           onHighlight={setHighlight}
         />

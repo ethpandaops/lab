@@ -1,6 +1,7 @@
 import type { Network } from '@/hooks/useConfig';
 import { getActiveFork } from './forks';
 import { isForkAtOrAfter } from './forkOrder';
+import type { DataHue } from './dataVizColors';
 
 /**
  * Beacon chain timing constants
@@ -9,10 +10,66 @@ export const SECONDS_PER_SLOT = 12;
 export const SLOTS_PER_EPOCH = 32;
 
 /**
- * Attestation deadline in milliseconds (duration of block propagation phase).
- * Blocks should be propagated within this time for validators to attest.
+ * Slot deadlines from the consensus config, in basis points (1/10000) of the slot duration.
+ * Sync committee messages and contributions share the attestation and aggregate deadlines.
+ * @see https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/validator.md
+ * @see https://github.com/ethereum/consensus-specs/blob/master/specs/gloas/validator.md
  */
-export const ATTESTATION_DEADLINE_MS = 4000;
+const ATTESTATION_DUE_BPS = 3333;
+const AGGREGATE_DUE_BPS = 6667;
+const ATTESTATION_DUE_BPS_GLOAS = 2500;
+const PAYLOAD_DUE_BPS = 5000;
+const PAYLOAD_ATTESTATION_DUE_BPS = 7500;
+
+/** Rounds half up to the millisecond, like the spec's get_slot_component_duration_ms */
+function bpsToMs(bps: number, slotDurationMs: number): number {
+  return Math.floor((bps * slotDurationMs + 5000) / 10000);
+}
+
+/**
+ * The deadlines inside one slot, in milliseconds from slot start.
+ */
+export interface SlotDeadlines {
+  /** Attestations and sync committee messages are due. A block seen later gets no proposer boost. */
+  attestationMs: number;
+  /** Gloas: the PTC votes the payload present only if its envelope was seen by now. Null before Gloas. */
+  payloadMs: number | null;
+  /**
+   * Gloas: PTC votes are due, and builder bids for the next slot are accepted from this time.
+   * Null before Gloas.
+   */
+  payloadAttestationMs: number | null;
+  /**
+   * When the slot's blob data must be available: the attestation deadline before Gloas, and the PTC
+   * deadline from Gloas on, since the PTC counts blobs unavailable only after it.
+   */
+  dataAvailabilityMs: number;
+}
+
+/**
+ * Get the deadlines inside a slot of the given fork. Pass the slot's own fork (getForkForSlot), not
+ * the network's current one, so slots before a fork keep their old deadlines.
+ *
+ * @example
+ * ```tsx
+ * getSlotDeadlines('fulu').attestationMs // 4000
+ * getSlotDeadlines('gloas').payloadAttestationMs // 9000
+ * ```
+ */
+export function getSlotDeadlines(fork: ForkVersion, slotDurationMs = SECONDS_PER_SLOT * 1000): SlotDeadlines {
+  if (!isForkAtOrAfter(fork, 'gloas')) {
+    const attestationMs = bpsToMs(ATTESTATION_DUE_BPS, slotDurationMs);
+    return { attestationMs, payloadMs: null, payloadAttestationMs: null, dataAvailabilityMs: attestationMs };
+  }
+
+  const payloadAttestationMs = bpsToMs(PAYLOAD_ATTESTATION_DUE_BPS, slotDurationMs);
+  return {
+    attestationMs: bpsToMs(ATTESTATION_DUE_BPS_GLOAS, slotDurationMs),
+    payloadMs: bpsToMs(PAYLOAD_DUE_BPS, slotDurationMs),
+    payloadAttestationMs,
+    dataAvailabilityMs: payloadAttestationMs,
+  };
+}
 
 /**
  * Represents a phase within a beacon chain slot
@@ -28,12 +85,14 @@ export interface SlotPhase {
   textClassName?: string;
   /** Optional description for accessibility */
   description?: string;
+  /** Data-viz hue of the phase, for charts that mark where it starts */
+  hue?: DataHue;
 }
 
 /**
- * A slot phase boundary expressed in basis points of the slot duration,
- * mirroring how the consensus config specifies deadlines (ATTESTATION_DUE_BPS
- * etc). Each phase runs from the previous phase's end to endBps.
+ * A slot phase boundary expressed in basis points of the slot duration, on the
+ * same scale as the consensus config deadlines. Each phase runs from the
+ * previous phase's end to endBps.
  */
 interface SlotPhaseSpec {
   label: string;
@@ -42,26 +101,29 @@ interface SlotPhaseSpec {
   className: string;
   textClassName: string;
   description: string;
+  hue: DataHue;
 }
 
 /**
- * Pre-gloas slot structure: attestations due at 1/3 of the slot, aggregates
- * at 2/3 (ATTESTATION_DUE_BPS 3333, AGGREGATE_DUE_BPS 6667).
+ * Pre-gloas slot structure: the block is due before attestations at 1/3 of the
+ * slot, and attestations before aggregates at 2/3.
  */
 const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
   {
     label: 'Block',
-    endBps: 3333,
+    endBps: ATTESTATION_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-cyan-50',
     textClassName: 'text-phase-cyan font-bold',
     description: 'Proposer broadcasts block',
+    hue: 'cyan',
   },
   {
     label: 'Attestations',
-    endBps: 6667,
+    endBps: AGGREGATE_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-green-50',
     textClassName: 'text-phase-green font-bold',
     description: 'Validators attest to block',
+    hue: 'green',
   },
   {
     label: 'Aggregations',
@@ -69,44 +131,49 @@ const PRE_GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
     className: 'bg-surface border-b-4 border-b-data-amber-50',
     textClassName: 'text-phase-amber font-bold',
     description: 'Attestations aggregated',
+    hue: 'amber',
   },
 ];
 
 /**
  * Gloas (ePBS, EIP-7732) slot structure. The block only commits to a builder
- * bid; the execution payload is revealed separately and judged by the Payload
- * Timeliness Committee. Deadlines from the consensus config:
- * ATTESTATION_DUE_BPS_GLOAS 2500, AGGREGATE_DUE_BPS_GLOAS 5000,
- * PAYLOAD_DUE_BPS / PAYLOAD_ATTESTATION_DUE_BPS 7500.
+ * bid; the builder reveals the execution payload separately, and the Payload
+ * Timeliness Committee votes on whether it arrived by the payload deadline.
+ * Aggregates are due with the payload.
  */
 const GLOAS_PHASE_SPECS: SlotPhaseSpec[] = [
   {
     label: 'Block',
-    endBps: 2500,
+    endBps: ATTESTATION_DUE_BPS_GLOAS,
     className: 'bg-surface border-b-4 border-b-data-cyan-50',
     textClassName: 'text-phase-cyan font-bold',
     description: 'Proposer broadcasts block committing to a builder bid',
+    hue: 'cyan',
   },
   {
     label: 'Attestations',
-    endBps: 5000,
+    endBps: PAYLOAD_DUE_BPS,
     className: 'bg-surface border-b-4 border-b-data-green-50',
     textClassName: 'text-phase-green font-bold',
-    description: 'Validators attest to block',
-  },
-  {
-    label: 'Payload',
-    endBps: 7500,
-    className: 'bg-surface border-b-4 border-b-data-purple-50',
-    textClassName: 'text-phase-purple font-bold',
-    description: 'Builder reveals the execution payload',
+    description: 'Validators attest to block while the builder reveals the payload',
+    hue: 'green',
   },
   {
     label: 'PTC',
+    endBps: PAYLOAD_ATTESTATION_DUE_BPS,
+    className: 'bg-surface border-b-4 border-b-data-purple-50',
+    textClassName: 'text-phase-purple font-bold',
+    description:
+      'Attestations aggregated while the Payload Timeliness Committee votes on whether the payload arrived by the payload deadline and its blobs are available',
+    hue: 'purple',
+  },
+  {
+    label: 'Bids',
     endBps: 10000,
     className: 'bg-surface border-b-4 border-b-data-amber-50',
     textClassName: 'text-phase-amber font-bold',
-    description: 'Payload Timeliness Committee attests whether the payload arrived',
+    description: 'Builders bid for the next slot',
+    hue: 'amber',
   },
 ];
 
@@ -114,13 +181,14 @@ function phasesFromSpec(specs: SlotPhaseSpec[], slotDurationMs: number): SlotPha
   let previousEndMs = 0;
 
   return specs.map(spec => {
-    const endMs = Math.round((spec.endBps / 10000) * slotDurationMs);
+    const endMs = bpsToMs(spec.endBps, slotDurationMs);
     const phase: SlotPhase = {
       label: spec.label,
       duration: endMs - previousEndMs,
       className: spec.className,
       textClassName: spec.textClassName,
       description: spec.description,
+      hue: spec.hue,
     };
     previousEndMs = endMs;
 
