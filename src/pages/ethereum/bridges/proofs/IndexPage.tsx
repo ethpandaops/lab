@@ -102,7 +102,7 @@ export function IndexPage(): JSX.Element {
               description="Lighter’s row fills in once its batches are indexed up to today."
             />
           )}
-          {chain !== 'layerzero' && !(chain === 'lighter' && batchesIndexing) && <ProofsTable rows={proofRows} />}
+          {chain !== 'layerzero' && !(batchesIndexing && proofRows.length === 0) && <ProofsTable rows={proofRows} />}
           {claimChain && <ContestedTable rows={contested} />}
           {packets.length > 0 && <LayerZeroCard rows={packets} />}
           {chain === 'layerzero' && packets.length === 0 && (

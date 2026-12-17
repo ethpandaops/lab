@@ -263,14 +263,15 @@ function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractC
   let upgraded = 0;
   for (const type of types) {
     const ofType = rows.filter(row => typeOf(row) === type);
-    const events = type === 'app_settings' ? [] : [...new Set(ofType.map(row => row.event_name ?? ''))];
-    for (const event of events.filter(name => EVENT_NOUNS[name])) {
-      const nouns = EVENT_NOUNS[event] as [string, string, 'address' | 'subject'];
+    const byNoun = new Map<string, FctBridgeContractChange[]>();
+    for (const row of type === 'app_settings' ? [] : ofType) {
+      const noun = EVENT_NOUNS[row.event_name ?? '']?.[0];
+      if (noun) byNoun.set(noun, [...(byNoun.get(noun) ?? []), row]);
+    }
+    for (const nounRows of byNoun.values()) {
+      const nouns = EVENT_NOUNS[nounRows[0]?.event_name ?? ''] as [string, string, 'address' | 'subject'];
       add(
-        distinct(
-          ofType.filter(row => row.event_name === event),
-          row => row[nouns[2]]
-        ),
+        distinct(nounRows, row => row[nouns[2]]),
         nouns
       );
     }

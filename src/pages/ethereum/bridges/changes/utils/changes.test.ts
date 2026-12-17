@@ -222,6 +222,15 @@ describe('changeEvents', () => {
     expect(changeEvents(rows, undefined)[0]?.sentence).toBe(
       'OP Mainnet changes: 2 new game implementations, 1 portal authorization, 1 owner change and 1 config change.'
     );
+    const [admin] = changeEvents(
+      [
+        ...rows,
+        change({ address: '0xa', label: 'Rollup', change_type: 'admin', event_name: 'owner_function_called' }),
+        change({ address: '0xb', label: 'Bridge', change_type: 'admin', event_name: 'target_call_executed' }),
+      ],
+      undefined
+    );
+    expect(admin?.sentence).toContain('2 admin actions');
     const [withUpgrade] = changeEvents(
       [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
       undefined
