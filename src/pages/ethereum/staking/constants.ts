@@ -129,7 +129,7 @@ export const STAKING_RANGE_OPTIONS = [
 export const STAKING_TABS = ['overview', 'lido', 'etherfi', 'cbeth', 'rocketpool', 'restaking'] as const;
 
 export const stakingSearchSchema = z.object({
-  tab: z.enum(STAKING_TABS).optional().catch(undefined),
+  tab: z.enum(STAKING_TABS).default('overview').catch('overview'),
   t: z.enum(['30d', '90d', '1y', 'all']).optional().catch(undefined),
 });
 

@@ -1,6 +1,5 @@
 import type { JSX } from 'react';
 import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
-import { useSearch } from '@tanstack/react-router';
 
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
@@ -19,7 +18,6 @@ import { RestakingTab } from './RestakingTab';
  */
 export function IndexPage(): JSX.Element {
   const { selectedIndex, onChange } = useTabState(STAKING_TABS.map(id => ({ id })));
-  const { tab } = useSearch({ from: '/ethereum/staking/' });
 
   return (
     <Container>
@@ -27,7 +25,7 @@ export function IndexPage(): JSX.Element {
         title="Staking"
         description="Exchange rate, yield, flows and withdrawal queues of liquid staking protocols, and EigenLayer restaking"
       />
-      <TabGroup selectedIndex={tab ? selectedIndex : 0} onChange={onChange}>
+      <TabGroup selectedIndex={selectedIndex} onChange={onChange}>
         <ScrollableTabs>
           <Tab>Overview</Tab>
           {STAKING_PROTOCOLS.map(p => (

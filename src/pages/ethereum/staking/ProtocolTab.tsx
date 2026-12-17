@@ -120,7 +120,7 @@ export function ProtocolTab({ protocol }: ProtocolTabProps): JSX.Element {
               ? `${protocol.name} history is still being indexed`
               : `No ${protocol.name} data for this network`
           }
-          description={summary.rates === 'indexing' ? 'This page fills in once it is complete.' : undefined}
+          description={summary.rates === 'indexing' ? 'This tab fills in once it is complete.' : undefined}
         />
       )}
 
