@@ -57,7 +57,7 @@ export function useEntityCredentials(
     const latest = new Map<string, EntityCredentials>();
     const start = new Map<string, { stakeEth: number; compoundingEth: number }>();
     for (const row of data.rows) {
-      const key = row.entity || 'unknown';
+      const key = row.organisation || 'unknown';
       const ct = row.credential_type as CredentialType;
       const stakeEth = (row.active_effective_balance ?? 0) / GWEI;
       if (row.day_start_date === data.fromDay) {

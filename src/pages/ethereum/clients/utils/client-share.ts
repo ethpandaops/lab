@@ -255,9 +255,9 @@ export interface EntityOption {
   validators: number;
 }
 
-/** API filter for an entity filter value */
-export function entityQuery(entity: string): { entity_eq: string } {
-  return { entity_eq: entity };
+/** API filter for an entity filter value on the tables keyed by organisation */
+export function entityQuery(entity: string): { organisation_eq: string } {
+  return { organisation_eq: entity };
 }
 
 /**

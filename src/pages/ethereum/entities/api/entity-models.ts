@@ -1,22 +1,22 @@
 /**
- * Per-entity performance tables (xatu-cbt#346), called by path until the generated client serves them.
+ * Per-entity performance tables, keyed by organisation and operator organisation, in the shape `fetchAllPages` takes.
  */
-import { client as apiClient } from '@/api/client.gen';
+import {
+  fctAttestationVoteCorrectnessByEntityDailyServiceList,
+  fctBlockProposalByEntityDailyServiceList,
+  fctBlockProposerByEntityServiceList,
+  fctValidatorPerformanceByEntityRollingServiceList,
+} from '@/api/sdk.gen';
 import type { fetchAllPages } from '@/utils/api-pagination';
-import type { AttestationColumns, ProposalColumns } from '@/pages/ethereum/entities/utils/performance';
+
+export type {
+  FctAttestationVoteCorrectnessByEntityDaily,
+  FctBlockProposalByEntityDaily,
+  FctBlockProposerByEntity,
+  FctValidatorPerformanceByEntityRolling,
+} from '@/api/types.gen';
 
 type ListFn = Parameters<typeof fetchAllPages>[0];
-
-/** A list call by table path, in the shape `fetchAllPages` takes */
-function listByPath(table: string): ListFn {
-  return params =>
-    apiClient.get({
-      url: `/api/v1/${table}`,
-      query: params.query,
-      signal: params.signal,
-      throwOnError: true,
-    }) as Promise<{ data: unknown }>;
-}
 
 export const ENTITY_TABLES = {
   rolling: 'fct_validator_performance_by_entity_rolling',
@@ -25,33 +25,8 @@ export const ENTITY_TABLES = {
   proposers: 'fct_block_proposer_by_entity',
 } as const;
 
-export interface FctValidatorPerformanceByEntityRolling extends AttestationColumns, ProposalColumns {
-  period?: string;
-  entity?: string;
-  period_start_date_time?: number;
-  period_end_date_time?: number;
-}
-
-export interface FctAttestationVoteCorrectnessByEntityDaily extends AttestationColumns {
-  day_start_date?: string;
-  entity?: string;
-  validator_count?: number;
-}
-
-export interface FctBlockProposalByEntityDaily extends ProposalColumns {
-  day_start_date?: string;
-  entity?: string;
-}
-
-export interface FctBlockProposerByEntity {
-  slot?: number;
-  slot_start_date_time?: number;
-  entity?: string;
-  proposer_validator_index?: number;
-  status?: string;
-}
-
-export const fctValidatorPerformanceByEntityRollingList = listByPath(ENTITY_TABLES.rolling);
-export const fctAttestationVoteCorrectnessByEntityDailyList = listByPath(ENTITY_TABLES.attestationsDaily);
-export const fctBlockProposalByEntityDailyList = listByPath(ENTITY_TABLES.proposalsDaily);
-export const fctBlockProposerByEntityList = listByPath(ENTITY_TABLES.proposers);
+export const fctValidatorPerformanceByEntityRollingList = fctValidatorPerformanceByEntityRollingServiceList as ListFn;
+export const fctAttestationVoteCorrectnessByEntityDailyList =
+  fctAttestationVoteCorrectnessByEntityDailyServiceList as ListFn;
+export const fctBlockProposalByEntityDailyList = fctBlockProposalByEntityDailyServiceList as ListFn;
+export const fctBlockProposerByEntityList = fctBlockProposerByEntityServiceList as ListFn;

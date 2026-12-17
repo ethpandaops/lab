@@ -520,7 +520,7 @@ export function useSlotViewData(currentSlot: number): SlotViewData {
     };
   }, [mevBiddingQuery.data, relayBidsQuery.data]);
 
-  const proposerEntity = proposerEntityQuery.data?.fct_block_proposer_entity?.[0]?.entity ?? null;
+  const proposerEntity = proposerEntityQuery.data?.fct_block_proposer_entity?.[0]?.organisation ?? null;
 
   // Gloas (ePBS): the payload lifecycle — bid race depth, envelope propagation,
   // and the PTC verdict. Null pre-gloas so the HUD keeps its relay-era layout.

@@ -76,12 +76,14 @@ describe('graffitiBlocksQuery', () => {
       execution_client_eq: 'geth',
       graffiti_format_eq: 'codes_long',
       graffiti_text_contains: 'Lido',
-      entity_eq: 'lido',
+      organisation_eq: 'lido',
     });
   });
 
   it('breaks ties on non-time columns by newest first', () => {
-    expect(graffitiBlocksQuery({ sort: 'entity asc' }, GENESIS).order_by).toBe('entity asc,slot_start_date_time desc');
+    expect(graffitiBlocksQuery({ sort: 'organisation asc' }, GENESIS).order_by).toBe(
+      'organisation asc,slot_start_date_time desc'
+    );
     // Columns the table cannot sort by fall back to newest first
     expect(graffitiBlocksQuery({ sort: 'block_root asc' }, GENESIS).order_by).toBe('slot_start_date_time desc');
   });
@@ -105,7 +107,7 @@ describe('table state updates', () => {
 
   it('reads sort only for allowed columns', () => {
     expect(parseSort('proposer_index asc', ['proposer_index'])).toEqual({ field: 'proposer_index', desc: false });
-    expect(parseSort('entity asc', ['proposer_index'])).toEqual({ field: 'slot_start_date_time', desc: true });
+    expect(parseSort('organisation asc', ['proposer_index'])).toEqual({ field: 'slot_start_date_time', desc: true });
   });
 });
 

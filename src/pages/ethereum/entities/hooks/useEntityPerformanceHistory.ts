@@ -46,7 +46,7 @@ export function useEntityPerformanceHistory(
   start: number | undefined,
   end: number | undefined
 ): UseEntityPerformanceHistoryResult {
-  const filters = start === undefined ? null : { entity_eq: entity };
+  const filters = start === undefined ? null : { organisation_eq: entity };
   const attestations = useDailyByClient<FctAttestationVoteCorrectnessByEntityDaily & { day_start_date?: string }>(
     fctAttestationVoteCorrectnessByEntityDailyList,
     ENTITY_TABLES.attestationsDaily,

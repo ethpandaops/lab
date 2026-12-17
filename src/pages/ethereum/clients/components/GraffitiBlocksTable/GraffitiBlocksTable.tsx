@@ -97,7 +97,7 @@ export function GraffitiBlocksTable({
     ...(hideEntity
       ? []
       : [
-          columnHelper.accessor('entity', {
+          columnHelper.accessor('organisation', {
             header: 'Entity',
             cell: info => <Entity entity={info.getValue()} />,
             meta: { cellClassName: 'text-foreground' },

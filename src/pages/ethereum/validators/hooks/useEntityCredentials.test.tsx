@@ -20,7 +20,7 @@ const network: Network = {
 const GWEI = 1e9;
 const row = (day: string, entity: string, credential: string, validators: number, eth: number): object => ({
   day_start_date: day,
-  entity,
+  organisation: entity,
   credential_type: credential,
   active_validator_count: validators,
   active_effective_balance: eth * GWEI,

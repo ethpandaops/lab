@@ -46,7 +46,7 @@ export function useStakeShareHistory(
       fetchAllPages<FctValidatorStakeByEntityDaily>(
         fctValidatorStakeByEntityDailyServiceList,
         {
-          query: { ...dayFilter, entity_in_values: entities.join(','), page_size: PAGE_SIZE },
+          query: { ...dayFilter, organisation_in_values: entities.join(','), page_size: PAGE_SIZE },
         },
         'fct_validator_stake_by_entity_daily',
         signal
@@ -71,7 +71,7 @@ export function useStakeShareHistory(
   // An entity missing from a day with a network total had no stake that day
   const byEntity = new Map(entities.map(e => [e, totals.map(t => (t === null ? null : 0)) as (number | null)[]]));
   for (const row of stake.data ?? []) {
-    const series = byEntity.get(row.entity ?? '');
+    const series = byEntity.get(row.organisation ?? '');
     const i = dayIndex.get(row.day_start_date ?? '');
     if (!series || i === undefined || series[i] === null) continue;
     series[i] = (series[i] ?? 0) + (row.active_effective_balance ?? 0) / GWEI;

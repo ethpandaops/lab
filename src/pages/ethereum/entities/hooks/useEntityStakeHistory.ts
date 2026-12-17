@@ -40,7 +40,7 @@ export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResu
       fetchAllPages<FctValidatorStakeByEntityDaily>(
         fctValidatorStakeByEntityDailyServiceList,
         // The daily table only filters its date key by value; every date starts with 20
-        { query: { entity_eq: entity, day_start_date_like: '20%', page_size: 10_000 } },
+        { query: { organisation_eq: entity, day_start_date_like: '20%', page_size: 10_000 } },
         'fct_validator_stake_by_entity_daily',
         signal
       ),

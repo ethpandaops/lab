@@ -370,21 +370,21 @@ describe('summariseUnresolved', () => {
     const rows = toVersionCounts([
       {
         day_start_date: '2026-11-01',
-        entity: 'binance',
+        organisation: 'binance',
         release_status: 'commit_zero',
         commit_prefix: '0000',
         block_count: 4,
       },
       {
         day_start_date: '2026-11-02',
-        entity: 'kiln',
+        organisation: 'kiln',
         release_status: 'commit_zero',
         commit_prefix: '00',
         block_count: 1,
       },
       {
         day_start_date: '2026-11-01',
-        entity: 'coinbase',
+        organisation: 'coinbase',
         version: 'v8.3.1',
         release_status: 'commit_unmatched',
         commit_prefix: 'ca93',
@@ -392,7 +392,7 @@ describe('summariseUnresolved', () => {
       },
       {
         day_start_date: '2026-11-01',
-        entity: 'kiln',
+        organisation: 'kiln',
         version: 'v8.3.2',
         release_status: 'commit_mismatch',
         commit_prefix: 'a376',
@@ -400,7 +400,7 @@ describe('summariseUnresolved', () => {
       },
       {
         day_start_date: '2026-11-01',
-        entity: 'coinbase',
+        organisation: 'coinbase',
         version: 'v8.3.2',
         release_status: 'commit_match',
         block_count: 9,

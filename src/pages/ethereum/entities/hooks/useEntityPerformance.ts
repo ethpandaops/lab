@@ -51,7 +51,8 @@ export function useEntityPerformance(period: EntitiesWindow): UseEntityPerforman
     let network = EMPTY_COUNTS;
     for (const row of query.data ?? []) {
       const counts = toCounts(row);
-      entities.set(row.entity || 'unknown', counts);
+      const entity = row.organisation || 'unknown';
+      entities.set(entity, addCounts(entities.get(entity) ?? EMPTY_COUNTS, counts));
       network = addCounts(network, counts);
     }
     const first = query.data?.[0];

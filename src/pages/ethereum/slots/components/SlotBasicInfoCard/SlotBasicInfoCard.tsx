@@ -387,7 +387,7 @@ export function SlotBasicInfoCard({
                   <dd className="mt-1 text-sm text-foreground">
                     {entityStart === undefined ? (
                       <>
-                        <Entity entity={proposerEntity?.entity} />
+                        <Entity entity={proposerEntity?.organisation} />
                         {proposerIndex !== undefined && proposerIndex !== null && (
                           <span className="ml-2 text-muted">
                             (Validator <Validator index={proposerIndex} />)

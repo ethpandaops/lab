@@ -100,7 +100,7 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
       const i = dayIndex.get(row.day_start_date ?? '');
       if (i === undefined) continue;
       daysWithRows.add(i);
-      const name = row.entity || 'unknown';
+      const name = row.organisation || 'unknown';
       const entity =
         byEntity.get(name) ??
         ({

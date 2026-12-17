@@ -244,7 +244,7 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
       break;
     }
     case 'entity':
-      entry.entity = str(row.entity);
+      entry.entity = str(row.organisation);
       break;
     case 'block':
     case 'final': {
@@ -272,7 +272,7 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
       entry.graffiti = {
         cl: str(row.consensus_client) ?? 'unknown',
         el: str(row.execution_client) ?? 'unknown',
-        entity: str(row.entity),
+        entity: str(row.organisation),
       };
       break;
     case 'outcome': {
@@ -332,7 +332,7 @@ function slotStatus(facts: SlotFacts): SlotStatus | null {
 }
 
 function matchesEntity(entity: string | null | undefined, filter: string): boolean {
-  return !!entity && entity === entityQuery(filter).entity_eq;
+  return !!entity && entity === entityQuery(filter).organisation_eq;
 }
 
 function hasRange(min: number | undefined, max: number | undefined): boolean {

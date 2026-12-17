@@ -30,7 +30,7 @@ export function useConsolidationsByEntity(entity?: string): {
   error: Error | null;
 } {
   const { currentNetwork } = useNetwork();
-  const filter = entity === undefined ? {} : { entity_eq: entity };
+  const filter = entity === undefined ? {} : { organisation_eq: entity };
 
   const query = useQuery({
     queryKey: ['validators', 'consolidations-by-entity', currentNetwork?.name, entity ?? '*'],
@@ -45,17 +45,20 @@ export function useConsolidationsByEntity(entity?: string): {
     placeholderData: keepPreviousData,
   });
 
-  const days = useMemo(
-    () =>
-      (query.data ?? []).map(row => ({
-        day: row.day_start_date ?? '',
-        entity: row.entity || 'unknown',
-        consolidatedEth: (row.consolidated_effective_balance ?? 0) / GWEI,
-        switchedEth: (row.switched_effective_balance ?? 0) / GWEI,
-        mergedEth: (row.merged_effective_balance ?? 0) / GWEI,
-      })),
-    [query.data]
-  );
+  const days = useMemo(() => {
+    const byDayEntity = new Map<string, EntityMoveDay>();
+    for (const row of query.data ?? []) {
+      const day = row.day_start_date ?? '';
+      const entity = row.organisation || 'unknown';
+      const key = `${day}|${entity}`;
+      const entry = byDayEntity.get(key) ?? { day, entity, consolidatedEth: 0, switchedEth: 0, mergedEth: 0 };
+      entry.consolidatedEth += (row.consolidated_effective_balance ?? 0) / GWEI;
+      entry.switchedEth += (row.switched_effective_balance ?? 0) / GWEI;
+      entry.mergedEth += (row.merged_effective_balance ?? 0) / GWEI;
+      byDayEntity.set(key, entry);
+    }
+    return [...byDayEntity.values()];
+  }, [query.data]);
 
   return { days, isLoading: query.isLoading, error: query.error as Error | null };
 }
