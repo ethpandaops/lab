@@ -9,6 +9,8 @@ import { Epoch } from '@/components/Ethereum/Epoch';
 import { useNetwork } from '@/hooks/useNetwork';
 import { epochToTimestamp } from '@/utils';
 import type { DimValidatorStatus } from '@/api/types.gen';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { ValidatorIdentity as Identity } from '@/pages/ethereum/validators/hooks/useValidatorIdentity';
 
 /** Status and balances at one point in time */
@@ -90,9 +92,13 @@ function EpochDate({ epoch }: { epoch: number }): JSX.Element {
   );
 }
 
+/** Ids of a role to look up, none when the validator has no label for it */
+const ids = (label: string | null): string[] => (label ? [label] : []);
+
 /**
- * One validator: status, balances, keys, entity and lifecycle. With `endState`, status and balances are
- * those on the range's last day, and credentials are labelled as current.
+ * One validator: status, balances, keys, who stands behind it and lifecycle. With `endState`, status and balances are
+ * those on the range's last day, and credentials are labelled as current. Principal and custodian show only where
+ * Stakalytics names someone.
  */
 export function ValidatorIdentityCard({
   identity,
@@ -105,6 +111,13 @@ export function ValidatorIdentityCard({
 }): JSX.Element {
   const state = endState ?? identity;
   const maxEffective = identity.credentialType === '0x02' ? 2048 : 32;
+  const organisations = useValidatorLabels('organisation', ids(identity.entity));
+  const allocators = useValidatorLabels('allocator', ids(identity.allocator));
+  const operators = useValidatorLabels('operator', ids(identity.operator));
+  const operatorOrganisations = useValidatorLabels('operator_organisation', ids(identity.operatorOrganisation));
+  const principals = useValidatorLabels('principal', ids(identity.principal));
+  const custodians = useValidatorLabels('custodian', ids(identity.custodian));
+  const unknown = <span className="text-muted">Unknown</span>;
 
   return (
     <Card
@@ -157,8 +170,22 @@ export function ValidatorIdentityCard({
           )}
         </Fact>
         <Fact label="Entity">
-          {identity.entity ? <Entity entity={identity.entity} /> : <span className="text-muted">Unknown</span>}
+          {identity.entity ? (
+            <Entity entity={identity.entity} label={labelName(organisations.labels, identity.entity)} />
+          ) : (
+            unknown
+          )}
         </Fact>
+        <Fact label="Allocator">{identity.allocator ? labelName(allocators.labels, identity.allocator) : unknown}</Fact>
+        <Fact label="Operator">
+          {identity.operator
+            ? labelName(operators.labels, identity.operator)
+            : identity.operatorOrganisation
+              ? labelName(operatorOrganisations.labels, identity.operatorOrganisation)
+              : unknown}
+        </Fact>
+        {identity.principal && <Fact label="Principal">{labelName(principals.labels, identity.principal)}</Fact>}
+        {identity.custodian && <Fact label="Custodian">{labelName(custodians.labels, identity.custodian)}</Fact>}
         <Fact label="Eligible">
           {identity.activationEligibilityEpoch !== null ? (
             <EpochDate epoch={identity.activationEligibilityEpoch} />
@@ -214,6 +241,8 @@ export function ValidatorSetCard({
     if (i.entity) entities.set(i.entity, (entities.get(i.entity) ?? 0) + 1);
     if (i.withdrawalAddress) addresses.add(i.withdrawalAddress);
   }
+  const onlyEntity = entities.size === 1 ? [...entities.keys()][0] : undefined;
+  const entityNames = useValidatorLabels('organisation', onlyEntity ? [onlyEntity] : []);
   const credentials = (['0x02', '0x01', '0x00'] as const)
     .map(ct => {
       const members = states.filter((_, n) => identities[n]?.credentialType === ct);
@@ -245,7 +274,11 @@ export function ValidatorSetCard({
           {addresses.size.toLocaleString()}
         </Fact>
         <Fact label="Entities">
-          {entities.size === 1 ? <Entity entity={[...entities.keys()][0]} /> : entities.size || '—'}
+          {onlyEntity ? (
+            <Entity entity={onlyEntity} label={labelName(entityNames.labels, onlyEntity)} />
+          ) : (
+            entities.size || '—'
+          )}
         </Fact>
       </dl>
       <table className="mt-5 w-full text-sm/6">
