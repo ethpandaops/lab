@@ -62,9 +62,9 @@ export function IndexPage(): JSX.Element {
   const selected = summary[type];
   const labels = days.map(formatDayLabel);
 
-  const noData = !bounds.isPending && days.length === 0;
+  const error = bounds.error ? new Error('Could not load data coverage') : requests.error;
+  const noData = !bounds.isPending && !error && days.length === 0;
   const isLoading = bounds.isPending || requests.isLoading;
-  const error = requests.error;
 
   return (
     <Container>

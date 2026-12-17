@@ -6,6 +6,7 @@ import { Stats } from '@/components/DataDisplay/Stats';
 import { Epoch } from '@/components/Ethereum/Epoch';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useTableBounds } from '@/hooks/useBounds';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 
 /**
  * The newest epoch Xatu's nodes reported finalized, how long after its start the first node did, and how many agree on
@@ -24,6 +25,7 @@ export function LatestFinality(): JSX.Element | null {
     }),
     enabled: !!bounds.data,
     refetchInterval: 60_000,
+    retry: GLAMSTERDAM_RETRY,
     placeholderData: keepPreviousData,
   });
 

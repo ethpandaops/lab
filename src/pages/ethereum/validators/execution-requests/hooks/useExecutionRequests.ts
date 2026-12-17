@@ -4,6 +4,7 @@ import { fctExecutionRequestOutcomeDailyServiceList, fctExecutionRequestOutcomeS
 import type { FctExecutionRequestOutcome, FctExecutionRequestOutcomeDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 import { currentUtcDate } from '@/utils/time';
 
 const DAY = 86_400;
@@ -25,14 +26,15 @@ export function useExecutionRequests(days: string[]): {
   const first = days[0];
   const last = days.at(-1);
   const enabled = !!currentNetwork && !!first && !!last;
+  const today = currentUtcDate();
   const daily = useQuery({
-    queryKey: ['execution-requests', 'daily', currentNetwork?.name],
+    queryKey: ['execution-requests', 'daily', currentNetwork?.name, today],
     queryFn: ({ signal }) =>
       fetchAllPages<FctExecutionRequestOutcomeDaily>(
         fctExecutionRequestOutcomeDailyServiceList,
         {
           query: {
-            day_start_date_ne: currentUtcDate(),
+            day_start_date_ne: today,
             request_type_ne: 'deposit',
             order_by: 'day_start_date, request_type, status, rejection_reason',
             page_size: 10_000,
@@ -42,6 +44,7 @@ export function useExecutionRequests(days: string[]): {
         signal
       ),
     enabled,
+    retry: GLAMSTERDAM_RETRY,
   });
   const from = first ? Date.parse(`${first}T00:00:00Z`) / 1000 : 0;
   const to = last ? Date.parse(`${last}T00:00:00Z`) / 1000 + DAY : 0;
@@ -64,6 +67,7 @@ export function useExecutionRequests(days: string[]): {
         signal
       ),
     enabled,
+    retry: GLAMSTERDAM_RETRY,
     placeholderData: keepPreviousData,
   });
 

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import { NetworkContext } from '@/contexts/NetworkContext';
 import { renderHook, server, waitFor } from '@/test-utils';
+import { createQueryClient } from '@/utils/query-client';
 import { gloasNetwork } from '@/test-utils/handlers';
 
 import { useExecutionRequests } from './useExecutionRequests';
@@ -57,7 +58,10 @@ describe('useExecutionRequests', () => {
       http.get('*/fct_execution_request_outcome', () => HttpResponse.json({ fct_execution_request_outcome: [] }))
     );
 
-    const { result } = renderHook(() => useExecutionRequests(['2026-12-10']), { wrapper });
+    const { result } = renderHook(() => useExecutionRequests(['2026-12-10']), {
+      wrapper,
+      client: createQueryClient({ retry: false, retryDelay: 0 }),
+    });
     await waitFor(() => expect(result.current.error).not.toBeNull());
   });
 
