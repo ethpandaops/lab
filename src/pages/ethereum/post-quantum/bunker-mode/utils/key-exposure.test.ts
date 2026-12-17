@@ -7,6 +7,7 @@ import {
   exposureDays,
   flowDays,
   holdersOf,
+  largeMoves,
   neverSignedShare,
   type BunkerVerdict,
   type HolderFilter,
@@ -38,12 +39,14 @@ const transition = (
   address_count: number,
   before: number,
   after: number,
-  eth_tier = 1
+  eth_tier = 1,
+  first_signed = from_key_exposure === 'never_signed' && to_key_exposure !== 'contract'
 ): FctAddressKeyExposureTransitionDaily => ({
   day_start_date: day,
   from_key_exposure,
   to_key_exposure,
   eth_tier,
+  first_signed,
   address_count,
   balance_before: wei(before),
   balance_after: wei(after),
@@ -79,20 +82,22 @@ describe('exposureDays and holdersOf', () => {
 });
 
 describe('flowDays', () => {
-  it('counts never-signed holders that signed and moved everything out, at what they held before', () => {
+  it('splits first signings into holders that kept their ETH there and those that moved it out, at what they held before', () => {
     const [day] = flowDays(
       [
         transition('2026-12-03', 'below_1_eth', 'never_signed', 4, 0, 800),
         transition('2026-12-03', 'never_signed', 'signed', 2, 300, 120),
         transition('2026-12-03', 'never_signed', 'below_1_eth', 5, 900, 0),
+        transition('2026-12-03', 'never_signed', 'below_1_eth', 3, 60, 0, 1, false),
         transition('2026-12-03', 'never_signed', 'contract', 1, 50, 50),
-        transition('2026-12-03', 'below_1_eth', 'signed', 9, 0, 400),
-        transition('2026-12-03', 'never_signed', 'never_signed', 70, 9_000, 9_100),
+        transition('2026-12-03', 'below_1_eth', 'signed', 9, 0, 400, 1, true),
+        transition('2026-12-03', 'never_signed', 'never_signed', 70, 9_000, 9_100, 1, false),
       ],
       ['2026-12-03']
     );
     expect(day?.newHolders).toEqual({ count: 4, eth: 800 });
-    expect(day?.signedHolders).toEqual({ count: 7, eth: 1_200 });
+    expect(day?.signedKept).toEqual({ count: 2, eth: 300 });
+    expect(day?.signedMovedOut).toEqual({ count: 5, eth: 900 });
   });
 
   it('keeps moves whose larger balance is in the band or above', () => {
@@ -106,14 +111,67 @@ describe('flowDays', () => {
       1000
     );
     expect(day?.newHolders).toEqual({ count: 1, eth: 5_000 });
-    expect(day?.signedHolders).toEqual({ count: 2, eth: 30_000 });
+    expect(day?.signedKept).toEqual({ count: 2, eth: 30_000 });
   });
 
   it('gives days without moves zero, and ignores days outside the list', () => {
     const days = flowDays([transition('2026-12-05', 'below_1_eth', 'never_signed', 4, 0, 800)], ['2026-12-04']);
-    expect(days).toEqual([
-      { day: '2026-12-04', newHolders: { count: 0, eth: 0 }, signedHolders: { count: 0, eth: 0 } },
+    const none = { count: 0, eth: 0 };
+    expect(days).toEqual([{ day: '2026-12-04', newHolders: none, signedKept: none, signedMovedOut: none }]);
+  });
+});
+
+describe('largeMoves', () => {
+  const balances = (entries: [string, string, number][]): Map<string, { exposure: string; eth: number }> =>
+    new Map(entries.map(([address, exposure, eth]) => [address, { exposure, eth }]));
+
+  it('counts changes of 10,000 ETH or more in never-signed ETH, both ways, against the last day total', () => {
+    const moves = largeMoves(
+      balances([
+        ['0xleft', 'never_signed', 86_000],
+        ['0xsmall', 'never_signed', 50_000],
+        ['0xsigned', 'never_signed', 40_000],
+      ]),
+      balances([
+        ['0xnew', 'never_signed', 100_000],
+        ['0xsmall', 'never_signed', 59_000],
+        ['0xsigned', 'signed', 40_000],
+      ]),
+      { first: 3000, last: 3000 },
+      everyone,
+      1_000_000
+    );
+    expect(moves.map(m => [m.address, m.from, m.to, m.points])).toEqual([
+      ['0xnew', 0, 100_000, 10],
+      ['0xleft', 86_000, 0, -8.6],
+      ['0xsigned', 40_000, 0, -4],
     ]);
+  });
+
+  it('counts ETH only while the address is in the holder bands, at each day’s price', () => {
+    const moves = largeMoves(
+      balances([
+        ['0xa', 'never_signed', 300_000],
+        ['0xb', 'never_signed', 90_000],
+      ]),
+      balances([
+        ['0xa', 'never_signed', 300_000],
+        ['0xb', 'never_signed', 120_000],
+      ]),
+      { first: 4000, last: 3000 },
+      usdAtLeast(1e9),
+      2_000_000
+    );
+    expect(moves.map(m => [m.address, m.from, m.to])).toEqual([['0xa', 300_000, 0]]);
+    expect(
+      largeMoves(
+        balances([['0xb', 'never_signed', 90_000]]),
+        balances([['0xb', 'never_signed', 120_000]]),
+        { first: 3000, last: 3000 },
+        ethAtLeast(100_000),
+        1_000_000
+      )
+    ).toEqual([{ address: '0xb', from: 0, to: 120_000, points: 12 }]);
   });
 });
 
