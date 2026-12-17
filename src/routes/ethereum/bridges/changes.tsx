@@ -1,35 +1,19 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { IndexPage } from '@/pages/ethereum/bridges/changes';
-import { changesSearchSchema } from '@/pages/ethereum/bridges/constants';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+import { TYPE_GROUPS } from '@/pages/ethereum/bridges/changes/utils/changes';
+
+/** The Changes page became a tab of /ethereum/bridges; an old link opens it with its filters, its kind as a group */
 export const Route = createFileRoute('/ethereum/bridges/changes')({
-  component: IndexPage,
-  validateSearch: changesSearchSchema,
-  beforeLoad: () => ({
-    getBreadcrumb: () => ({ label: 'Changes' }),
-  }),
-  head: () => ({
-    meta: [
-      { title: `Bridge Contract Changes | ${import.meta.env.VITE_BASE_TITLE}` },
-      {
-        name: 'description',
-        content: 'Upgrades, owner and admin changes, pauses and config changes on rollup bridge contracts',
-      },
-      { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/changes` },
-      { property: 'og:type', content: 'website' },
-      { property: 'og:title', content: `Bridge Contract Changes | ${import.meta.env.VITE_BASE_TITLE}` },
-      {
-        property: 'og:description',
-        content: 'Upgrades, owner and admin changes, pauses and config changes on rollup bridge contracts',
-      },
-      { property: 'og:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/changes.png` },
-      { name: 'twitter:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/changes` },
-      { name: 'twitter:title', content: `Bridge Contract Changes | ${import.meta.env.VITE_BASE_TITLE}` },
-      {
-        name: 'twitter:description',
-        content: 'Upgrades, owner and admin changes, pauses and config changes on rollup bridge contracts',
-      },
-      { name: 'twitter:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/changes.png` },
-    ],
-  }),
+  beforeLoad: ({ search }) => {
+    const { type, ...rest } = search as Record<string, unknown>;
+    const kinds =
+      typeof type === 'string' && Object.hasOwn(TYPE_GROUPS, type)
+        ? TYPE_GROUPS[type as keyof typeof TYPE_GROUPS]
+        : undefined;
+    throw redirect({
+      to: '/ethereum/bridges',
+      search: { ...rest, tab: 'changes', ...(kinds ? { kinds } : {}) },
+      hash: true,
+    });
+  },
 });

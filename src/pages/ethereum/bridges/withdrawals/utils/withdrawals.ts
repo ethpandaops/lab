@@ -5,17 +5,10 @@ import type { BadgeColor } from '@/components/Elements/Badge';
 export const hasProofStep = (rows: FctBridgeWithdrawalDaily[], chain: string): boolean =>
   rows.some(row => row.chain === chain && row.proven_count !== null && row.proven_count !== undefined);
 
-/** What completing a withdrawal is called on a chain: finalized on OP Stack, executed on Arbitrum, paid out on Lighter */
-export function completedName(chain: string): string {
-  if (chain === 'lighter') return 'Paid out';
-  if (chain === 'arbitrum_one' || chain === 'robinhood_chain') return 'Executed';
-  return 'Finalized';
-}
-
 /** Why an open withdrawal waits on its owner, with how the list shows it */
 export const WAITING_STATES = {
   needs_reproof: { label: 'Needs a new proof', color: 'blue' },
-  open_past_window: { label: 'Matured, not finalized', color: 'gray' },
+  open_past_window: { label: 'Matured, not paid out', color: 'gray' },
 } as const satisfies Record<string, { label: string; color: BadgeColor }>;
 
 export type WaitingState = keyof typeof WAITING_STATES;

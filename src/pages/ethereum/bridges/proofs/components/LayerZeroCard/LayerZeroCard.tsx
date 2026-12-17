@@ -15,7 +15,7 @@ export function LayerZeroCard({ rows }: LayerZeroCardProps): JSX.Element {
   return (
     <Card
       title="LayerZero messages into Ethereum"
-      subtitle="Last 30 days. A packet is committed once all its required DVNs and enough of its optional DVNs have verified it. Delivered includes packets the app cleared without running"
+      subtitle="Last 30 days. Delivered includes packets an app cleared without running them"
     >
       <div className="grid grid-cols-3 items-start gap-4">
         <MiniStat label="Committed" value={sum('committed_count')} />

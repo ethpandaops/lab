@@ -4,12 +4,11 @@ import { useSearch } from '@tanstack/react-router';
 import { fctBridgeWithdrawalDailyServiceList } from '@/api/sdk.gen';
 import type { FctBridgeWithdrawalDaily } from '@/api/types.gen';
 import { Alert } from '@/components/Feedback/Alert';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
   BRIDGE_CHAIN_IDS,
+  BRIDGE_CHAINS,
   BRIDGE_GATES,
   BRIDGE_TABLES,
   DAY_SECONDS,
@@ -42,7 +41,7 @@ const OP_CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
  * Rollup withdrawals: each chain's completed withdrawals per day, how long OP Stack withdrawals take from proof to
  * finalized, open OP Stack withdrawals with no matching L2 message, and those waiting on their owner
  */
-export function IndexPage(): JSX.Element {
+export function WithdrawalsTab(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
   const chain = selected && CHAINS.includes(selected) ? selected : undefined;
   const nowMs = useNow(60_000);
@@ -90,11 +89,7 @@ export function IndexPage(): JSX.Element {
   const chartRows = chain ? daily.rows.filter(row => row.chain === chain) : daily.rows;
 
   return (
-    <Container>
-      <Header
-        title="Withdrawals"
-        description="Rollup withdrawals to Ethereum: daily counts, time to finalize, and open ones with no matching L2 message or waiting on their owner"
-      />
+    <>
       {(ready || status === 'loading') && (
         <div className="mb-6">
           <ChainFilter chains={CHAINS} disabled={isLoading} />
@@ -108,6 +103,12 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
+          {selected && !chain && (
+            <Alert
+              variant="info"
+              title={`${BRIDGE_CHAINS[selected]} has no rollup withdrawals, so this tab shows every chain`}
+            />
+          )}
           {withdrawalsIndexing && (
             <Alert
               variant="info"
@@ -123,16 +124,16 @@ export function IndexPage(): JSX.Element {
             <ExceptionsTable
               rows={ofChain(notSent.rows)}
               title="Needs a look"
-              subtitle="Open proven withdrawals where two L2 endpoints found no matching message"
-              emptyMessage="No open withdrawals without a matching L2 message"
+              subtitle="Proven withdrawals with no matching message on the rollup. Challenger won: the proof was rejected"
+              emptyMessage="No proven withdrawals without a matching message"
             />
           )}
           {opStack && (
             <ExceptionsTable
               rows={ofChain(waiting)}
               title="Waiting on their owner"
-              subtitle="Open withdrawals proven in the last 30 days that need a new proof, or matured and aren’t finalized"
-              emptyMessage="No open withdrawals waiting on their owner"
+              subtitle="Proven in the last 30 days and not yet paid out"
+              emptyMessage="No withdrawals waiting on their owner"
               state={row => {
                 const state = waitingState(row);
                 return state && WAITING_STATES[state];
@@ -144,6 +145,6 @@ export function IndexPage(): JSX.Element {
           )}
         </div>
       )}
-    </Container>
+    </>
   );
 }

@@ -1,1 +1,1 @@
-export { IndexPage } from './IndexPage';
+export { ProofsTab } from './ProofsTab';

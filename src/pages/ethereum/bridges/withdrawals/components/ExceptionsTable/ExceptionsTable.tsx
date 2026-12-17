@@ -7,6 +7,7 @@ import { Card } from '@/components/Layout/Card';
 import { formatEthValue, weiToEth } from '@/utils/ethereum';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
 import { CLAIM_STATUS, chainName } from '@/pages/ethereum/bridges/utils/bridges';
+import { ChainName } from '@/pages/ethereum/bridges/components/ChainName';
 
 import type { ExceptionsTableProps, ProvenCellProps } from './ExceptionsTable.types';
 
@@ -38,7 +39,7 @@ const columns: DataTableColumn<FctOpWithdrawal>[] = [
     accessorFn: row => chainName(row.chain),
     cell: ({ row }) => (
       <>
-        {chainName(row.original.chain)}
+        <ChainName chain={row.original.chain} />
         <span className="block text-xs sm:hidden">
           <ProvenCell withdrawal={row.original} />
         </span>

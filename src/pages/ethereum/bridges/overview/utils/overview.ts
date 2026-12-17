@@ -1,7 +1,7 @@
 import type { FctBridgeContractChange, FctBridgeEscrowBalanceDaily } from '@/api/types.gen';
-import type { BridgeChain } from '@/pages/ethereum/bridges/constants';
+import type { BridgeChain, ChangeGroup } from '@/pages/ethereum/bridges/constants';
 import { shiftDay } from '@/utils/glamsterdam';
-import { changeEvents, protocolEvents } from '@/pages/ethereum/bridges/changes/utils/changes';
+import { changeEvents, protocolEvents, type ChangeEvent } from '@/pages/ethereum/bridges/changes/utils/changes';
 import {
   ethHeldByDay,
   latestDay,
@@ -13,6 +13,10 @@ import {
   type FinalizationTimes,
   type ProofCadence,
 } from '@/pages/ethereum/bridges/utils/bridges';
+
+/** The time and main group of a chain's latest contract change */
+const lastChangeOf = (event: ChangeEvent | undefined): ChainSummary['lastChange'] =>
+  event?.groups[0] ? { time: event.time, group: event.groups[0] } : undefined;
 
 export interface ChainSummary {
   chain: BridgeChain;
@@ -27,8 +31,8 @@ export interface ChainSummary {
   cadence: ProofCadence[];
   /** Median seconds from latest proof to finalization over the window */
   medianToFinalize?: number;
-  /** Unix seconds of the latest contract change */
-  lastChange?: number;
+  /** The latest contract change: when (unix seconds) and its main group */
+  lastChange?: { time: number; group: ChangeGroup };
 }
 
 /**
@@ -75,7 +79,7 @@ export function chainSummaries({
           .map(({ kind, averageGap, longestGap }) => ({ kind, averageGap, longestGap })),
       ],
       medianToFinalize: finalization.find(times => times.chain === chain)?.median ?? undefined,
-      lastChange: protocolEvents(changeEvents(changes, chain))[0]?.time,
+      lastChange: lastChangeOf(protocolEvents(changeEvents(changes, chain))[0]),
     };
   });
 }

@@ -1,32 +1,26 @@
 import type { JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { SelectMenu } from '@/components/Forms/SelectMenu';
-import { BRIDGE_CHAIN_IDS, BRIDGE_CHAINS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
+import { BRIDGE_CHAIN_IDS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
+import { ChainName } from '@/pages/ethereum/bridges/components/ChainName';
+import { FilterChips } from '@/pages/ethereum/bridges/components/FilterChips';
 
 import type { ChainFilterProps } from './ChainFilter.types';
 
-/** The Bridges chain filter, kept in the `chain` search param so it stays on a shared link */
+/** The Bridges chain filter as chips, kept in the `chain` search param so it carries across tabs and shared links */
 export function ChainFilter({ chains = BRIDGE_CHAIN_IDS, disabled = false }: ChainFilterProps): JSX.Element {
   const navigate = useNavigate();
   const { chain } = useSearch({ from: '/ethereum/bridges' });
   return (
-    <div className="w-48">
-      <SelectMenu<BridgeChain | ''>
-        label="Chain"
-        showLabel
-        options={[{ value: '', label: 'All chains' }, ...chains.map(id => ({ value: id, label: BRIDGE_CHAINS[id] }))]}
-        value={chain && chains.includes(chain) ? chain : ''}
-        onChange={value =>
-          navigate({
-            to: '.',
-            search: prev => ({ ...prev, chain: value || undefined }),
-            replace: true,
-            resetScroll: false,
-          })
-        }
-        disabled={disabled}
-      />
-    </div>
+    <FilterChips<BridgeChain>
+      label="Chain"
+      allLabel="All chains"
+      options={chains.map(id => ({ value: id, label: <ChainName chain={id} /> }))}
+      selected={chain && chains.includes(chain) ? [chain] : []}
+      onChange={([value]) =>
+        navigate({ to: '.', search: prev => ({ ...prev, chain: value }), replace: true, resetScroll: false })
+      }
+      disabled={disabled}
+    />
   );
 }

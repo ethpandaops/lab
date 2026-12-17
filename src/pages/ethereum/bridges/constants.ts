@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The chains the bridge tables cover, in the order the pages list them, keyed by their `chain` value in xatu-cbt */
+/** The chains the bridge tables cover, in the order the tabs list them, keyed by their `chain` value in xatu-cbt */
 export const BRIDGE_CHAINS = {
   base: 'Base',
   arbitrum_one: 'Arbitrum One',
@@ -15,39 +15,53 @@ export type BridgeChain = keyof typeof BRIDGE_CHAINS;
 
 export const BRIDGE_CHAIN_IDS = Object.keys(BRIDGE_CHAINS) as BridgeChain[];
 
-/** Change types in the order a sentence lists them, with their chip label */
-export const CHANGE_TYPES = {
-  upgrade: 'Upgrade',
-  custody: 'Custody',
-  pause: 'Pause',
-  unpause: 'Unpause',
-  owner: 'Owner',
-  admin: 'Admin',
-  permission: 'Permission',
-  verifier: 'Verifier',
-  game_type: 'Game type',
-  dvn_config: 'DVN config',
-  config: 'Config',
-  initialize: 'Initialize',
-  app_settings: 'LayerZero app settings',
+/**
+ * Each chain's official logo mark from its brand kit (sources in public/images/external/chains/README.md), with a
+ * variant for dark themes where the mark would vanish on them. A chain without an official SVG that its terms clearly
+ * allow here shows its name alone.
+ */
+const LOGOS = '/images/external/chains';
+
+export const CHAIN_LOGOS: Partial<Record<BridgeChain, { light: string; dark?: string }>> = {
+  arbitrum_one: { light: `${LOGOS}/arbitrum_one.svg` },
+  op_mainnet: { light: `${LOGOS}/op_mainnet.svg` },
+  unichain: { light: `${LOGOS}/unichain.svg` },
+  lighter: { light: `${LOGOS}/lighter.svg`, dark: `${LOGOS}/lighter-dark.svg` },
+  layerzero: { light: `${LOGOS}/layerzero.svg`, dark: `${LOGOS}/layerzero-dark.svg` },
+};
+
+/**
+ * The groups the Changes tab sorts contract changes into, most consequential first, with their chip label. LayerZero
+ * apps' own settings are a group apart, shown only when picked.
+ */
+export const CHANGE_GROUPS = {
+  pauses: 'Pauses',
+  upgrades: 'Upgrades',
+  control: 'Control',
+  proof: 'Proof system',
+  setup: 'Config',
+  apps: 'LayerZero app settings',
 } as const;
 
-export type ChangeType = keyof typeof CHANGE_TYPES;
+export type ChangeGroup = keyof typeof CHANGE_GROUPS;
 
-/** Search params of the Changes page: the kind of change to list, unset for every kind */
-export const changesSearchSchema = z.object({
-  type: z
-    .enum(Object.keys(CHANGE_TYPES) as [ChangeType, ...ChangeType[]])
-    .optional()
-    .catch(undefined),
-});
+/** The groups in the order a reader looks for them, as the chips and summaries list them */
+export const CHANGE_GROUP_ORDER: ChangeGroup[] = ['upgrades', 'control', 'pauses', 'proof', 'setup', 'apps'];
 
-/** Search params shared by every Bridges page: the chain filter, unset for every chain */
+/** The tabs of the Bridges page, in the order they show; the first opens by default */
+export const BRIDGE_TABS = ['overview', 'withdrawals', 'proofs', 'changes'] as const;
+
+/**
+ * Search params of the Bridges page: the tab, the chain filter that every tab shares (unset for every chain), and the
+ * comma-separated change groups the Changes tab lists, such as "upgrades,control" (unset for every protocol change)
+ */
 export const bridgesSearchSchema = z.object({
+  tab: z.enum(BRIDGE_TABS).default('overview').catch('overview'),
   chain: z
     .enum(BRIDGE_CHAIN_IDS as [BridgeChain, ...BridgeChain[]])
     .optional()
     .catch(undefined),
+  kinds: z.string().optional().catch(undefined),
 });
 
 export const DAY_SECONDS = 86_400;
@@ -58,7 +72,7 @@ export const SUMMARY_DAYS = 30;
 /** Days the ETH held chart and the change timeline cover */
 export const HISTORY_DAYS = 90;
 
-/** The tables each part of the Bridges pages reads */
+/** The tables each part of the Bridges page reads */
 export const BRIDGE_TABLES = {
   escrow: 'fct_bridge_escrow_balance_daily',
   layerzero: 'fct_layerzero_packet_daily',
@@ -80,7 +94,7 @@ export const ROLLUP_SOURCES = {
 } as const;
 
 /**
- * The table whose bounds entry says each part of the Bridges pages has data. The bounds list incremental tables only,
+ * The table whose bounds entry says each part of the Bridges page has data. The bounds list incremental tables only,
  * so a scheduled table is checked through an incremental one it reads; all are bridge models that run on mainnet only.
  * Lighter's batches in the proof rollup come from int_lighter_batch.
  */

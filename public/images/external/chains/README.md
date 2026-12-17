@@ -1,0 +1,9 @@
+The chain logos the Bridges page shows beside each chain's name. Each is the project's official mark from its own brand kit, unaltered. The marks are trademarks of their owners and are used under each kit's terms to name the chain.
+
+- `arbitrum_one.svg`: Arbitrum, primary logomark in full colour, `Primary_Logomark_RGB.svg` from the Arbitrum Foundation brand kit (https://arbitrumfoundation.notion.site/Arbitrum-DAO-brand-guidelines-1fa90457c32680a5b387d8725d3a6d5d; the same mark is on https://arbitrum.io/brand-kit). Use: the brand kit's guidelines.
+- `op_mainnet.svg`: OP Mainnet, `OP Mainnet/SVG/OP_mainnet.svg` from the brand assets on https://www.optimism.io/brand. Use: the brand page ("Use only when referring to the Optimism blockchain") and the Optimism terms.
+- `unichain.svg`: Unichain, `Unichain Logo Assets/Unichain Icon - Vibrant.svg` from https://unichain.org/assets/zip/unichain-brand-kit.zip, linked from https://www.unichain.org/brand-kit. Use: the brand kit ("Use only the official logos").
+- `lighter.svg` and `lighter-dark.svg`: Lighter, `dark_iconmark.svg` and `light_iconmark.svg` from https://lighter.xyz/media/brand/lighter-svg-logos.zip, linked from https://lighter.xyz/brand-kit. The kit states no terms. The light mark is for dark themes.
+- `layerzero.svg` and `layerzero-dark.svg`: LayerZero, `LayerZero_emblem.svg` in black and white from the LayerZero Media Kit (https://publicdocs.notion.site/Logos-6b360844dfda417489bc80d18c1b4f18), linked from layerzero.network. Use: the LayerZero terms ("as permitted by our published brand guidelines"). The white emblem is for dark themes.
+
+Robinhood Chain has no official standalone SVG mark (its kit ships the feather symbol only as a JPG and forbids cropping the lockup), so it shows its name alone. Base shows its name alone too, because its terms don't clearly allow this use of the mark.

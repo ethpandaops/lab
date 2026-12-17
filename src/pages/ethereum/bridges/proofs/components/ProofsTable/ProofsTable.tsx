@@ -9,6 +9,7 @@ import {
   proofsChainName,
   type ChainProofs,
 } from '@/pages/ethereum/bridges/utils/bridges';
+import { ChainNames } from '@/pages/ethereum/bridges/components/ChainName';
 
 import type { ProofsTableProps } from './ProofsTable.types';
 
@@ -25,7 +26,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     enableSorting: false,
     cell: ({ row }) => (
       <>
-        {proofsChainName(row.original)}
+        <ChainNames chains={[row.original.chain, ...row.original.sharedWith]} />
         {row.original.replacedAfter !== undefined && (
           <span className="block text-xs text-muted">
             until {formatDayLabel(toUtcDate(row.original.replacedAfter))}
@@ -43,7 +44,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
   },
   {
     id: 'created',
-    header: 'Created',
+    header: 'Posted',
     accessorKey: 'created',
     sortDescFirst: true,
     cell: ({ row }) => count(row.original.created),
@@ -101,8 +102,8 @@ const columns: DataTableColumn<ChainProofs>[] = [
 export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
   return (
     <Card
-      title="Cadence and status"
-      subtitle="Created in the last 30 days. Resolved for: defender won, assertion confirmed, or batch verified"
+      title="Proofs posted"
+      subtitle="Posted in the last 30 days. Resolved for: the proof stood"
       allowContentOverflow
     >
       <DataTable
