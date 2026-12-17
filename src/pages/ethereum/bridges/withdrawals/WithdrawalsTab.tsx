@@ -4,8 +4,6 @@ import { useSearch } from '@tanstack/react-router';
 import { fctBridgeWithdrawalDailyServiceList } from '@/api/sdk.gen';
 import type { FctBridgeWithdrawalDaily } from '@/api/types.gen';
 import { Alert } from '@/components/Feedback/Alert';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
@@ -42,7 +40,7 @@ const OP_CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
  * Rollup withdrawals: each chain's completed withdrawals per day, how long OP Stack withdrawals take from proof to
  * finalized, open OP Stack withdrawals with no matching L2 message, and those waiting on their owner
  */
-export function IndexPage(): JSX.Element {
+export function WithdrawalsTab(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
   const chain = selected && CHAINS.includes(selected) ? selected : undefined;
   const nowMs = useNow(60_000);
@@ -90,11 +88,7 @@ export function IndexPage(): JSX.Element {
   const chartRows = chain ? daily.rows.filter(row => row.chain === chain) : daily.rows;
 
   return (
-    <Container>
-      <Header
-        title="Withdrawals"
-        description="Rollup withdrawals to Ethereum: daily counts, time to finalize, and open ones with no matching L2 message or waiting on their owner"
-      />
+    <>
       {(ready || status === 'loading') && (
         <div className="mb-6">
           <ChainFilter chains={CHAINS} disabled={isLoading} />
@@ -144,6 +138,6 @@ export function IndexPage(): JSX.Element {
           )}
         </div>
       )}
-    </Container>
+    </>
   );
 }

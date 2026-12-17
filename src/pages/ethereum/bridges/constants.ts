@@ -34,18 +34,21 @@ export const CHANGE_TYPES = {
 
 export type ChangeType = keyof typeof CHANGE_TYPES;
 
-/** Search params of the Changes page: the kind of change to list, unset for every kind */
-export const changesSearchSchema = z.object({
-  type: z
-    .enum(Object.keys(CHANGE_TYPES) as [ChangeType, ...ChangeType[]])
-    .optional()
-    .catch(undefined),
-});
+/** The tabs of the Bridges page, in the order they show; the first opens by default */
+export const BRIDGE_TABS = ['overview', 'withdrawals', 'proofs', 'changes'] as const;
 
-/** Search params shared by every Bridges page: the chain filter, unset for every chain */
+/**
+ * Search params of the Bridges page: the tab, the chain filter that every tab shares (unset for every chain), and the
+ * kind of change the Changes tab lists (unset for every kind)
+ */
 export const bridgesSearchSchema = z.object({
+  tab: z.enum(BRIDGE_TABS).optional().catch(undefined),
   chain: z
     .enum(BRIDGE_CHAIN_IDS as [BridgeChain, ...BridgeChain[]])
+    .optional()
+    .catch(undefined),
+  type: z
+    .enum(Object.keys(CHANGE_TYPES) as [ChangeType, ...ChangeType[]])
     .optional()
     .catch(undefined),
 });

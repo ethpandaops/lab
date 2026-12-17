@@ -3,8 +3,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { Alert } from '@/components/Feedback/Alert';
 import { SelectMenu } from '@/components/Forms/SelectMenu';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd } from '@/utils/time';
 import { BRIDGE_GATES, CHANGE_TYPES, type ChangeType } from '@/pages/ethereum/bridges/constants';
@@ -20,10 +18,9 @@ import { changeEvents, protocolEvents } from './utils/changes';
 const TABLES = [BRIDGE_GATES.changes];
 
 /** Bridge contract changes over the last 90 days, one plain sentence per transaction */
-export function IndexPage(): JSX.Element {
-  const { chain } = useSearch({ from: '/ethereum/bridges' });
-  const { type } = useSearch({ from: '/ethereum/bridges/changes' });
-  const navigate = useNavigate({ from: '/ethereum/bridges/changes' });
+export function ChangesTab(): JSX.Element {
+  const { chain, type } = useSearch({ from: '/ethereum/bridges' });
+  const navigate = useNavigate({ from: '/ethereum/bridges/' });
   const nowMs = useNow(60_000);
   const { status, has } = useBridgeTables(TABLES);
   const ready = status === 'ready';
@@ -38,11 +35,7 @@ export function IndexPage(): JSX.Element {
   const shown = type ? events.filter(event => event.types.includes(type)) : protocolEvents(events);
 
   return (
-    <Container>
-      <Header
-        title="Contract changes"
-        description="Upgrades, owner and admin changes, pauses and config changes on bridge contracts"
-      />
+    <>
       {(ready || status === 'loading') && (
         <div className="mb-6 flex flex-wrap gap-3">
           <ChainFilter disabled={isLoading} />
@@ -73,6 +66,6 @@ export function IndexPage(): JSX.Element {
           }
         />
       )}
-    </Container>
+    </>
   );
 }

@@ -1,1 +1,1 @@
-export { IndexPage } from './IndexPage';
+export { ChangesTab } from './ChangesTab';

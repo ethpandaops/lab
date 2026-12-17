@@ -4,8 +4,6 @@ import { useSearch } from '@tanstack/react-router';
 import { fctBridgeEscrowBalanceDailyServiceList, fctBridgeProofDailyServiceList } from '@/api/sdk.gen';
 import type { FctBridgeEscrowBalanceDaily, FctBridgeProofDaily } from '@/api/types.gen';
 import { Alert } from '@/components/Feedback/Alert';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
@@ -51,7 +49,7 @@ const TABLES = [
  * batches withdrawals are proven against, how long withdrawals take from proof to finalized and when its contracts last
  * changed, and the ETH each bridge held per day with the days its contracts changed.
  */
-export function IndexPage(): JSX.Element {
+export function OverviewTab(): JSX.Element {
   const { chain } = useSearch({ from: '/ethereum/bridges' });
   const nowMs = useNow(60_000);
   const { status, has, current, daysWhole } = useBridgeTables(TABLES);
@@ -98,11 +96,7 @@ export function IndexPage(): JSX.Element {
   const charted = chains.filter(id => chartDays.some(day => held.get(day)?.has(id)));
 
   return (
-    <Container>
-      <Header
-        title="Bridges"
-        description="ETH each bridge holds on Ethereum, how often each rollup proposes state, withdrawal times and contract changes"
-      />
+    <>
       {(ready || status === 'loading') && (
         <div className="mb-6">
           <ChainFilter disabled={isLoading} />
@@ -142,6 +136,6 @@ export function IndexPage(): JSX.Element {
           )}
         </div>
       )}
-    </Container>
+    </>
   );
 }

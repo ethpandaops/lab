@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { Link } from '@tanstack/react-router';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
@@ -94,7 +95,13 @@ const columns: DataTableColumn<ChainSummary>[] = [
     sortDescFirst: true,
     cell: ({ row }) =>
       row.original.lastChange !== undefined ? (
-        formatDayLabel(toUtcDate(row.original.lastChange))
+        <Link
+          to="/ethereum/bridges"
+          search={{ tab: 'changes', chain: row.original.chain }}
+          className="text-primary hover:underline"
+        >
+          {formatDayLabel(toUtcDate(row.original.lastChange))}
+        </Link>
       ) : (
         <span className="text-muted">None in 90 d</span>
       ),

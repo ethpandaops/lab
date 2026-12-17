@@ -4,8 +4,6 @@ import { useSearch } from '@tanstack/react-router';
 import { fctBridgeProofDailyServiceList, fctLayerzeroPacketDailyServiceList } from '@/api/sdk.gen';
 import type { FctBridgeProofDaily, FctLayerzeroPacketDaily } from '@/api/types.gen';
 import { Alert } from '@/components/Feedback/Alert';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
@@ -33,7 +31,7 @@ const TABLES = [BRIDGE_GATES.disputeGames, BRIDGE_GATES.assertions, BRIDGE_GATES
  * Bridge proofs: each chain's dispute games, assertions and batches over the last 30 days, the contested ones, and
  * LayerZero messages into Ethereum.
  */
-export function IndexPage(): JSX.Element {
+export function ProofsTab(): JSX.Element {
   const { chain } = useSearch({ from: '/ethereum/bridges' });
   const nowMs = useNow(60_000);
   const { status, has, daysWhole } = useBridgeTables(TABLES);
@@ -78,11 +76,7 @@ export function IndexPage(): JSX.Element {
   const packets = !chain || chain === 'layerzero' ? layerzero.rows : [];
 
   return (
-    <Container>
-      <Header
-        title="Proofs"
-        description="Dispute games, assertions and batches that secure each bridge, and LayerZero messages into Ethereum"
-      />
+    <>
       {(ready || status === 'loading') && (
         <div className="mb-6">
           <ChainFilter disabled={isLoading} />
@@ -113,6 +107,6 @@ export function IndexPage(): JSX.Element {
           )}
         </div>
       )}
-    </Container>
+    </>
   );
 }
