@@ -1203,6 +1203,18 @@ import type {
   FctExecutionReceiptSizeHourlyServiceListData,
   FctExecutionReceiptSizeHourlyServiceListErrors,
   FctExecutionReceiptSizeHourlyServiceListResponses,
+  FctExecutionRequestOutcomeDailyServiceGetData,
+  FctExecutionRequestOutcomeDailyServiceGetErrors,
+  FctExecutionRequestOutcomeDailyServiceGetResponses,
+  FctExecutionRequestOutcomeDailyServiceListData,
+  FctExecutionRequestOutcomeDailyServiceListErrors,
+  FctExecutionRequestOutcomeDailyServiceListResponses,
+  FctExecutionRequestOutcomeServiceGetData,
+  FctExecutionRequestOutcomeServiceGetErrors,
+  FctExecutionRequestOutcomeServiceGetResponses,
+  FctExecutionRequestOutcomeServiceListData,
+  FctExecutionRequestOutcomeServiceListErrors,
+  FctExecutionRequestOutcomeServiceListResponses,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetErrors,
   FctExecutionStateSizeDailyServiceGetResponses,
@@ -1239,6 +1251,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListErrors,
   FctExecutionTransactionsHourlyServiceListResponses,
+  FctFinalizedCheckpointAgreementServiceGetData,
+  FctFinalizedCheckpointAgreementServiceGetErrors,
+  FctFinalizedCheckpointAgreementServiceGetResponses,
+  FctFinalizedCheckpointAgreementServiceListData,
+  FctFinalizedCheckpointAgreementServiceListErrors,
+  FctFinalizedCheckpointAgreementServiceListResponses,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses,
@@ -2379,6 +2397,12 @@ import type {
   IntExecutionStateSizeByBlockServiceListData,
   IntExecutionStateSizeByBlockServiceListErrors,
   IntExecutionStateSizeByBlockServiceListResponses,
+  IntFinalizedCheckpointByNodeServiceGetData,
+  IntFinalizedCheckpointByNodeServiceGetErrors,
+  IntFinalizedCheckpointByNodeServiceGetResponses,
+  IntFinalizedCheckpointByNodeServiceListData,
+  IntFinalizedCheckpointByNodeServiceListErrors,
+  IntFinalizedCheckpointByNodeServiceListResponses,
   IntPeerDailyOrderByPeerIdServiceGetData,
   IntPeerDailyOrderByPeerIdServiceGetErrors,
   IntPeerDailyOrderByPeerIdServiceGetResponses,
@@ -2637,6 +2661,12 @@ import type {
   IntTransactionResourceGasServiceListData,
   IntTransactionResourceGasServiceListErrors,
   IntTransactionResourceGasServiceListResponses,
+  IntVerifierPrecompileCallServiceGetData,
+  IntVerifierPrecompileCallServiceGetErrors,
+  IntVerifierPrecompileCallServiceGetResponses,
+  IntVerifierPrecompileCallServiceListData,
+  IntVerifierPrecompileCallServiceListErrors,
+  IntVerifierPrecompileCallServiceListResponses,
   IntWatchlistEthOutflowServiceGetData,
   IntWatchlistEthOutflowServiceGetErrors,
   IntWatchlistEthOutflowServiceGetResponses,
@@ -3445,6 +3475,14 @@ import {
   zFctExecutionReceiptSizeHourlyServiceGetResponse,
   zFctExecutionReceiptSizeHourlyServiceListData,
   zFctExecutionReceiptSizeHourlyServiceListResponse,
+  zFctExecutionRequestOutcomeDailyServiceGetData,
+  zFctExecutionRequestOutcomeDailyServiceGetResponse,
+  zFctExecutionRequestOutcomeDailyServiceListData,
+  zFctExecutionRequestOutcomeDailyServiceListResponse,
+  zFctExecutionRequestOutcomeServiceGetData,
+  zFctExecutionRequestOutcomeServiceGetResponse,
+  zFctExecutionRequestOutcomeServiceListData,
+  zFctExecutionRequestOutcomeServiceListResponse,
   zFctExecutionStateSizeDailyServiceGetData,
   zFctExecutionStateSizeDailyServiceGetResponse,
   zFctExecutionStateSizeDailyServiceListData,
@@ -3469,6 +3507,10 @@ import {
   zFctExecutionTransactionsHourlyServiceGetResponse,
   zFctExecutionTransactionsHourlyServiceListData,
   zFctExecutionTransactionsHourlyServiceListResponse,
+  zFctFinalizedCheckpointAgreementServiceGetData,
+  zFctFinalizedCheckpointAgreementServiceGetResponse,
+  zFctFinalizedCheckpointAgreementServiceListData,
+  zFctFinalizedCheckpointAgreementServiceListResponse,
   zFctGossipsubMessageByNodeByTopicHourlyServiceGetData,
   zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
   zFctGossipsubMessageByNodeByTopicHourlyServiceListData,
@@ -4229,6 +4271,10 @@ import {
   zIntExecutionStateSizeByBlockServiceGetResponse,
   zIntExecutionStateSizeByBlockServiceListData,
   zIntExecutionStateSizeByBlockServiceListResponse,
+  zIntFinalizedCheckpointByNodeServiceGetData,
+  zIntFinalizedCheckpointByNodeServiceGetResponse,
+  zIntFinalizedCheckpointByNodeServiceListData,
+  zIntFinalizedCheckpointByNodeServiceListResponse,
   zIntPeerDailyOrderByPeerIdServiceGetData,
   zIntPeerDailyOrderByPeerIdServiceGetResponse,
   zIntPeerDailyOrderByPeerIdServiceListData,
@@ -4401,6 +4447,10 @@ import {
   zIntTransactionResourceGasServiceGetResponse,
   zIntTransactionResourceGasServiceListData,
   zIntTransactionResourceGasServiceListResponse,
+  zIntVerifierPrecompileCallServiceGetData,
+  zIntVerifierPrecompileCallServiceGetResponse,
+  zIntVerifierPrecompileCallServiceListData,
+  zIntVerifierPrecompileCallServiceListResponse,
   zIntWatchlistEthOutflowServiceGetData,
   zIntWatchlistEthOutflowServiceGetResponse,
   zIntWatchlistEthOutflowServiceListData,
@@ -11988,6 +12038,82 @@ export const fctExecutionReceiptSizeHourlyServiceGet = <ThrowOnError extends boo
 /**
  * List records
  *
+ * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
+ */
+export const fctExecutionRequestOutcomeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestOutcomeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestOutcomeServiceListResponses,
+    FctExecutionRequestOutcomeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctExecutionRequestOutcomeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestOutcomeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestOutcomeServiceGetResponses,
+    FctExecutionRequestOutcomeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Daily execution layer requests by type, outcome and rejection reason, by the day the outcome was decided (for deposits, the day they left the pending deposit queue)
+ */
+export const fctExecutionRequestOutcomeDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestOutcomeDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestOutcomeDailyServiceListResponses,
+    FctExecutionRequestOutcomeDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionRequestOutcomeDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestOutcomeDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestOutcomeDailyServiceGetResponses,
+    FctExecutionRequestOutcomeDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Execution layer state size at the last canonical block of each UTC day. Starts at the day of block 1, the genesis block is not given a row of its own
  */
 export const fctExecutionStateSizeDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -12210,6 +12336,44 @@ export const fctExecutionTransactionsHourlyServiceGet = <ThrowOnError extends bo
     requestValidator: async data => await zFctExecutionTransactionsHourlyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctExecutionTransactionsHourlyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_execution_transactions_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * How many sentry beacon nodes reported each epoch finalized and how many agree on its checkpoint root
+ */
+export const fctFinalizedCheckpointAgreementServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctFinalizedCheckpointAgreementServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctFinalizedCheckpointAgreementServiceListResponses,
+    FctFinalizedCheckpointAgreementServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctFinalizedCheckpointAgreementServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctFinalizedCheckpointAgreementServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_finalized_checkpoint_agreement',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const fctFinalizedCheckpointAgreementServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctFinalizedCheckpointAgreementServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctFinalizedCheckpointAgreementServiceGetResponses,
+    FctFinalizedCheckpointAgreementServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctFinalizedCheckpointAgreementServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctFinalizedCheckpointAgreementServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_finalized_checkpoint_agreement/{epoch_start_date_time}',
     ...options,
   });
 
@@ -19427,6 +19591,44 @@ export const intExecutionStateSizeByBlockServiceGet = <ThrowOnError extends bool
 /**
  * List records
  *
+ * Finalized checkpoint each sentry beacon node reported per epoch, with client-specific event fields normalized
+ */
+export const intFinalizedCheckpointByNodeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntFinalizedCheckpointByNodeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntFinalizedCheckpointByNodeServiceListResponses,
+    IntFinalizedCheckpointByNodeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntFinalizedCheckpointByNodeServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntFinalizedCheckpointByNodeServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_finalized_checkpoint_by_node',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const intFinalizedCheckpointByNodeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntFinalizedCheckpointByNodeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntFinalizedCheckpointByNodeServiceGetResponses,
+    IntFinalizedCheckpointByNodeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntFinalizedCheckpointByNodeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntFinalizedCheckpointByNodeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_finalized_checkpoint_by_node/{epoch_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per consensus peer per day, from our libp2p sentries (heartbeats, identify, metadata and status exchanges) and the discovery crawler (ENRs). Sentry values win over ENR values. Crawlers, probes, light clients and our own sentries are excluded. Holds no addresses. Residential peers are country-only: city and autonomous system are kept for hosting peers only.
  */
 export const intPeerDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -21048,6 +21250,44 @@ export const intTransactionResourceGasServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zIntTransactionResourceGasServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntTransactionResourceGasServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_transaction_resource_gas/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ */
+export const intVerifierPrecompileCallServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntVerifierPrecompileCallServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntVerifierPrecompileCallServiceListResponses,
+    IntVerifierPrecompileCallServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntVerifierPrecompileCallServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntVerifierPrecompileCallServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_verifier_precompile_call',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intVerifierPrecompileCallServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntVerifierPrecompileCallServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntVerifierPrecompileCallServiceGetResponses,
+    IntVerifierPrecompileCallServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntVerifierPrecompileCallServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntVerifierPrecompileCallServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_verifier_precompile_call/{block_number}',
     ...options,
   });
 
