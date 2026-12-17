@@ -61,7 +61,7 @@ export function chainSummaries({
       heldWith: ethHeld === undefined && day ? sharedCustodian(escrow, chain, day) : undefined,
       holdsFor,
       cadence: proofCadence(claims, chain),
-      medianToFinalize: finalization.find(times => times.chain === chain)?.median,
+      medianToFinalize: finalization.find(times => times.chain === chain)?.median ?? undefined,
     };
   });
 }

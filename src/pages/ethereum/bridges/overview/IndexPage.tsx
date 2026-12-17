@@ -14,7 +14,6 @@ import {
   BRIDGE_TABLES,
   DAY_SECONDS,
   HISTORY_DAYS,
-  PROOF_LOOKBACK_DAYS,
   SUMMARY_DAYS,
 } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
@@ -59,8 +58,7 @@ export function IndexPage(): JSX.Element {
     assertions: ready && has(BRIDGE_GATES.assertions),
   });
   const withdrawals = useWithdrawals(
-    today - PROOF_LOOKBACK_DAYS * DAY_SECONDS,
-    { finalized_eq: true },
+    { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
     ready && has(BRIDGE_GATES.opWithdrawals)
   );
 

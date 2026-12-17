@@ -7,22 +7,21 @@ import { fetchAllPages } from '@/utils/api-pagination';
 import { BRIDGE_TABLES } from '@/pages/ethereum/bridges/constants';
 import { samePlaceholder } from '@/pages/ethereum/bridges/utils/queries';
 
-/** Every OP Stack withdrawal last proven from `since` (unix seconds) on that matches `filters` */
+/** Every OP Stack withdrawal that matches `filters`, which bound a time column so the key changes with the day */
 export function useWithdrawals(
-  since: number,
   filters: Record<string, unknown>,
   enabled: boolean
 ): { rows: FctOpWithdrawal[]; isLoading: boolean; error: Error | null } {
   const { currentNetwork } = useNetwork();
   const query = useQuery({
-    queryKey: ['bridges', BRIDGE_TABLES.opWithdrawals, currentNetwork?.name, since, filters],
+    queryKey: ['bridges', BRIDGE_TABLES.opWithdrawals, currentNetwork?.name, filters],
     queryFn: ({ signal }) =>
       fetchAllPages<FctOpWithdrawal>(
         fctOpWithdrawalServiceList,
         {
           query: {
+            chain_ne: '',
             ...filters,
-            last_proven_date_time_gte: since,
             order_by: 'last_proven_date_time',
             page_size: 10_000,
           },

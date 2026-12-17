@@ -296,33 +296,33 @@ export const proofKindName = (kind: Claim['kind']): string => (kind === 'asserti
 export interface FinalizationTimes {
   chain: string;
   finalized: number;
-  /** Seconds from proof to finalization */
-  median: number;
-  p90: number;
+  /** Seconds from proof to finalization, over the withdrawals one account proved; null when there are none */
+  median: number | null;
+  p90: number | null;
 }
 
 /** The nearest-rank quantile of sorted values */
-const quantile = (sorted: number[], q: number): number =>
-  sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))] as number;
+const quantile = (sorted: number[], q: number): number | null =>
+  sorted.length ? (sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))] as number) : null;
 
 /**
  * Each chain's withdrawals finalized in [start, end): how many, and the median and p90 time from their proof to
- * finalization. Only withdrawals one account proved count, since the portal keeps a proof per account and the timing
- * would otherwise start from whichever proof came last, not the one the finalization used.
+ * finalization. The times count only withdrawals one account proved, since the portal keeps a proof per account and
+ * the timing would otherwise start from whichever proof came last, not the one the finalization used.
  */
 export function finalizationTimes(withdrawals: FctOpWithdrawal[], start: number, end: number): FinalizationTimes[] {
-  const byChain = new Map<string, number[]>();
+  const byChain = new Map<string, { finalized: number; durations: number[] }>();
   for (const withdrawal of withdrawals) {
     const finalized = withdrawal.finalized_date_time;
     const proven = withdrawal.last_proven_date_time;
-    if (!withdrawal.finalized || !finalized || !proven || finalized < start || finalized >= end || !withdrawal.chain) {
-      continue;
-    }
-    if ((withdrawal.proof_submitters?.length ?? 0) > 1) continue;
-    byChain.set(withdrawal.chain, [...(byChain.get(withdrawal.chain) ?? []), finalized - proven]);
+    if (!withdrawal.finalized || !finalized || finalized < start || finalized >= end || !withdrawal.chain) continue;
+    const entry = byChain.get(withdrawal.chain) ?? { finalized: 0, durations: [] };
+    entry.finalized += 1;
+    if (proven && (withdrawal.proof_submitters?.length ?? 0) <= 1) entry.durations.push(finalized - proven);
+    byChain.set(withdrawal.chain, entry);
   }
-  return [...byChain].map(([chain, durations]) => {
+  return [...byChain].map(([chain, { finalized, durations }]) => {
     const sorted = durations.sort((a, b) => a - b);
-    return { chain, finalized: sorted.length, median: quantile(sorted, 0.5), p90: quantile(sorted, 0.9) };
+    return { chain, finalized, median: quantile(sorted, 0.5), p90: quantile(sorted, 0.9) };
   });
 }
