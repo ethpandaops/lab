@@ -92,7 +92,7 @@ const columns: DataTableColumn<WithdrawalException>[] = [
         DASH
       );
     },
-    meta: { cellClassName: 'whitespace-nowrap' },
+    meta: { cellClassName: 'whitespace-normal' },
   },
 ];
 
