@@ -21,6 +21,7 @@ import { EntitiesTable } from './components/EntitiesTable';
 import { NetworkGap } from './components/NetworkGap';
 import { PerformanceStats } from './components/PerformanceStats';
 import { StakalyticsCredit } from './components/StakalyticsCredit';
+import { TableFromNote } from './components/TableFromNote';
 import { StakeMovers } from './components/StakeMovers';
 import {
   AGGREGATE_ENTITIES,
@@ -187,6 +188,13 @@ export function IndexPage(): JSX.Element {
         <Alert variant="error" title={`Could not load ${nouns.nouns}`} description={stake.error.message} />
       )}
       {!stake.error && (stake.isLoading || labelsLoading) && <EntitiesSkeleton />}
+      {!stake.error && !stake.isLoading && !labelsLoading && (
+        <TableFromNote
+          tables={['fct_validator_stake_by_entity_daily']}
+          rangeStart={window === 'all' ? undefined : stake.rangeStart}
+          className="mb-6"
+        />
+      )}
       {!stake.error && !stake.isLoading && !labelsLoading && named.length === 0 && (
         <Alert variant="info" title={`No ${nouns.noun} data for this network`} />
       )}

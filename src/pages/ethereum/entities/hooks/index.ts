@@ -7,3 +7,4 @@ export * from './useEntityBlocksByStatus';
 export * from './useValidatorLabels';
 export * from './useEntityPrincipals';
 export * from './useEntityLookup';
+export * from './useTableFrom';

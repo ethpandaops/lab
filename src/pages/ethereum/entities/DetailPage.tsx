@@ -12,7 +12,10 @@ import { Header } from '@/components/Layout/Header';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { ScrollableTabs } from '@/components/Navigation/ScrollableTabs';
 import { Tab } from '@/components/Navigation/Tab';
+import { useNetwork } from '@/hooks/useNetwork';
 import { useNetworkChangeRedirect } from '@/hooks/useNetworkChangeRedirect';
+import { epochToTimestamp } from '@/utils';
+import { toUtcDate } from '@/utils/time';
 import { useTabState } from '@/hooks/useTabState';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { Route } from '@/routes/ethereum/entities/$entity';
@@ -25,6 +28,9 @@ import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
 import { PerformanceStats } from './components/PerformanceStats';
 import { StakalyticsCredit } from './components/StakalyticsCredit';
+import { TableFromNote } from './components/TableFromNote';
+import { ENTITY_TABLES } from './api/entity-models';
+import { addDays, dayOf } from './utils/overview';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
 import {
@@ -83,6 +89,16 @@ export function DetailPage(): JSX.Element {
   const windowDays = DETAIL_WINDOW_DAYS[window];
 
   const stake = useEntityLatestStake(entity);
+  // Each section's first day, for its note while entity history backfills; the whole history has none
+  const rangeStart = windowDays === null || !stake.day ? undefined : addDays(stake.day, 1 - windowDays);
+  const { currentNetwork } = useNetwork();
+  const electraEpoch = currentNetwork?.forks?.consensus?.electra?.epoch;
+  const electraDay =
+    currentNetwork && electraEpoch !== undefined
+      ? toUtcDate(epochToTimestamp(electraEpoch, currentNetwork.genesis_time))
+      : undefined;
+  // Compounding never reads before Electra
+  const compoundingStart = [rangeStart, electraDay].filter(Boolean).sort().at(-1);
   const performance = useEntityPerformance(window);
   const own = performance.entities.get(entity);
   const history = useEntityPerformanceHistory(entity, performance.start, performance.end);
@@ -236,6 +252,12 @@ export function DetailPage(): JSX.Element {
                 <PerformanceStats own={own} network={performance.network} />
               )}
               {own && (
+                <TableFromNote
+                  tables={[ENTITY_TABLES.attestationsDaily, ENTITY_TABLES.proposalsDaily]}
+                  rangeStart={performance.start !== undefined ? dayOf(performance.start) : undefined}
+                />
+              )}
+              {own && (
                 <PerformanceTrend
                   entity={title}
                   days={history.days}
@@ -247,12 +269,17 @@ export function DetailPage(): JSX.Element {
               )}
             </TabPanel>
 
-            <TabPanel>
+            <TabPanel className="flex flex-col gap-4">
+              <TableFromNote
+                tables={['fct_validator_stake_by_entity_daily', 'fct_validator_consolidation_by_entity_daily']}
+                rangeStart={compoundingStart}
+              />
               <EntityCompounding entity={entity} windowDays={windowDays} control={windowControl} />
             </TabPanel>
 
             <TabPanel className="flex flex-col gap-4">
               <div className="self-start">{windowControl}</div>
+              <TableFromNote tables={['fct_validator_stake_by_label_daily']} rangeStart={rangeStart} />
               <EntityStakeChart entity={entity} windowDays={windowDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
 
@@ -264,6 +291,13 @@ export function DetailPage(): JSX.Element {
 
             <TabPanel className="flex flex-col gap-4">
               <div className="self-start">{windowControl}</div>
+              <TableFromNote
+                tables={[
+                  'fct_block_graffiti_client_by_entity_daily',
+                  'fct_block_graffiti_client_version_by_entity_daily',
+                ]}
+                rangeStart={rangeStart}
+              />
               <EntityClients entity={entityName} days={windowDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
           </TabPanels>
