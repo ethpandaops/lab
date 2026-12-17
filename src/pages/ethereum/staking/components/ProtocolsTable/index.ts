@@ -1,0 +1,1 @@
+export { ProtocolsTable } from './ProtocolsTable';
