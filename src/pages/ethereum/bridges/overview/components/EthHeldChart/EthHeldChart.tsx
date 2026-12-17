@@ -19,12 +19,12 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
   const held = ethHeldByDay(escrow);
   const labels = days.map(formatDayLabel);
   const changed = new Map<string, Set<string>>();
-  for (const event of changeEvents(changes, undefined)) {
-    if (!event.affectsFunds) continue;
-    const label = formatDayLabel(toUtcDate(event.time));
-    const names = changed.get(label) ?? new Set<string>();
-    chains.filter(chain => event.chains.includes(chain)).forEach(chain => names.add(custodyName(chain)));
-    if (names.size) changed.set(label, names);
+  for (const chain of chains) {
+    for (const event of changeEvents(changes, chain)) {
+      if (!event.affectsFunds) continue;
+      const label = formatDayLabel(toUtcDate(event.time));
+      changed.set(label, (changed.get(label) ?? new Set<string>()).add(custodyName(chain)));
+    }
   }
   const markLines: MarkLineConfig[] = [...changed]
     .filter(([label]) => labels.includes(label))
