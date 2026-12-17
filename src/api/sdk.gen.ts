@@ -2991,6 +2991,12 @@ import type {
   IntStorageSlotStateByBlockServiceListData,
   IntStorageSlotStateByBlockServiceListErrors,
   IntStorageSlotStateByBlockServiceListResponses,
+  IntStorageSlotStateServiceGetData,
+  IntStorageSlotStateServiceGetErrors,
+  IntStorageSlotStateServiceGetResponses,
+  IntStorageSlotStateServiceListData,
+  IntStorageSlotStateServiceListErrors,
+  IntStorageSlotStateServiceListResponses,
   IntStorageSlotStateWithExpiryByAddressServiceGetData,
   IntStorageSlotStateWithExpiryByAddressServiceGetErrors,
   IntStorageSlotStateWithExpiryByAddressServiceGetResponses,
@@ -5093,6 +5099,10 @@ import {
   zIntStorageSlotStateByBlockServiceGetResponse,
   zIntStorageSlotStateByBlockServiceListData,
   zIntStorageSlotStateByBlockServiceListResponse,
+  zIntStorageSlotStateServiceGetData,
+  zIntStorageSlotStateServiceGetResponse,
+  zIntStorageSlotStateServiceListData,
+  zIntStorageSlotStateServiceListResponse,
   zIntStorageSlotStateWithExpiryByAddressServiceGetData,
   zIntStorageSlotStateWithExpiryByAddressServiceGetResponse,
   zIntStorageSlotStateWithExpiryByAddressServiceListData,
@@ -10161,6 +10171,44 @@ export const fctBlockProposerRewardByValidatorWeeklyServiceGet = <ThrowOnError e
 /**
  * List records
  *
+ * One timeline of upgrades, admin, owner, pause, permission and configuration changes of every contract in dim_bridge_contract and the LayerZero settings of its apps, from the bridge change models. EIP-1967 upgrades keep one row per proxy and transaction
+ */
+export const fctBridgeContractChangeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBridgeContractChangeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBridgeContractChangeServiceListResponses,
+    FctBridgeContractChangeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeContractChangeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeContractChangeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_contract_change',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_date_time
+ */
+export const fctBridgeContractChangeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBridgeContractChangeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBridgeContractChangeServiceGetResponses,
+    FctBridgeContractChangeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeContractChangeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeContractChangeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_contract_change/{block_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
  */
 export const fctBridgeEscrowBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -10193,6 +10241,82 @@ export const fctBridgeEscrowBalanceDailyServiceGet = <ThrowOnError extends boole
     requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_bridge_escrow_balance_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * State claims per day, chain and kind: OP Stack dispute games, Arbitrum assertions and Lighter batches, with how many were contested, resolved each way and still open
+ */
+export const fctBridgeProofDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBridgeProofDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBridgeProofDailyServiceListResponses,
+    FctBridgeProofDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeProofDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeProofDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_proof_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBridgeProofDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBridgeProofDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBridgeProofDailyServiceGetResponses,
+    FctBridgeProofDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeProofDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeProofDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_proof_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Withdrawals per day and chain across the OP Stack, Arbitrum and Lighter bridges: proofs, finalizations, open withdrawals at the end of the day and time to finalize
+ */
+export const fctBridgeWithdrawalDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBridgeWithdrawalDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBridgeWithdrawalDailyServiceListResponses,
+    FctBridgeWithdrawalDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeWithdrawalDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeWithdrawalDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_withdrawal_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBridgeWithdrawalDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBridgeWithdrawalDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBridgeWithdrawalDailyServiceGetResponses,
+    FctBridgeWithdrawalDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeWithdrawalDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeWithdrawalDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_withdrawal_daily/{day_start_date}',
     ...options,
   });
 
@@ -18736,6 +18860,44 @@ export const fctValidatorStakeByEntityGroupDailyServiceGet = <ThrowOnError exten
 /**
  * List records
  *
+ * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
+ */
+export const fctVerifierCallDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctVerifierCallDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctVerifierCallDailyServiceListResponses,
+    FctVerifierCallDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctVerifierCallDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctVerifierCallDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_verifier_call_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctVerifierCallDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctVerifierCallDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctVerifierCallDailyServiceGetResponses,
+    FctVerifierCallDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctVerifierCallDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctVerifierCallDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_verifier_call_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per EIP-7702 delegation that took effect: an account's code set to, replaced with or cleared from a delegation indicator
  */
 export const intAccountDelegationServiceList = <ThrowOnError extends boolean = false>(
@@ -23765,6 +23927,44 @@ export const intStorageSlotReadServiceGet = <ThrowOnError extends boolean = fals
 /**
  * List records
  *
+ * Cumulative storage slot state per block per address - tracks active slots and effective bytes with per-block deltas
+ */
+export const intStorageSlotStateServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntStorageSlotStateServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntStorageSlotStateServiceListResponses,
+    IntStorageSlotStateServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntStorageSlotStateServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntStorageSlotStateServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_storage_slot_state',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intStorageSlotStateServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntStorageSlotStateServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntStorageSlotStateServiceGetResponses,
+    IntStorageSlotStateServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntStorageSlotStateServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntStorageSlotStateServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_storage_slot_state/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Cumulative storage slot state per block per address - ordered by address for efficient address-based queries
  */
 export const intStorageSlotStateByAddressServiceList = <ThrowOnError extends boolean = false>(
@@ -24520,157 +24720,5 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * One timeline of upgrades, admin, owner, pause, permission and configuration changes of every contract in dim_bridge_contract, from the bridge change models. EIP-1967 upgrades keep one row per proxy and transaction
- */
-export const fctBridgeContractChangeServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBridgeContractChangeServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBridgeContractChangeServiceListResponses,
-    FctBridgeContractChangeServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeContractChangeServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeContractChangeServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_contract_change',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by block_date_time
- */
-export const fctBridgeContractChangeServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBridgeContractChangeServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBridgeContractChangeServiceGetResponses,
-    FctBridgeContractChangeServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeContractChangeServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeContractChangeServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_contract_change/{block_date_time}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * State claims per day, chain and kind: OP Stack dispute games, Arbitrum assertions and Lighter batches, with how many were contested, resolved each way and still open
- */
-export const fctBridgeProofDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBridgeProofDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBridgeProofDailyServiceListResponses,
-    FctBridgeProofDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeProofDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeProofDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_proof_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBridgeProofDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBridgeProofDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBridgeProofDailyServiceGetResponses,
-    FctBridgeProofDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeProofDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeProofDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_proof_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Withdrawals per day and chain across the OP Stack, Arbitrum and Lighter bridges: proofs, finalizations, open withdrawals at the end of the day and time to finalize
- */
-export const fctBridgeWithdrawalDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBridgeWithdrawalDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBridgeWithdrawalDailyServiceListResponses,
-    FctBridgeWithdrawalDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeWithdrawalDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeWithdrawalDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_withdrawal_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBridgeWithdrawalDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBridgeWithdrawalDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBridgeWithdrawalDailyServiceGetResponses,
-    FctBridgeWithdrawalDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeWithdrawalDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeWithdrawalDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_withdrawal_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
- */
-export const fctVerifierCallDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctVerifierCallDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctVerifierCallDailyServiceListResponses,
-    FctVerifierCallDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctVerifierCallDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctVerifierCallDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_verifier_call_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctVerifierCallDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctVerifierCallDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctVerifierCallDailyServiceGetResponses,
-    FctVerifierCallDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctVerifierCallDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctVerifierCallDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_verifier_call_daily/{day_start_date}',
     ...options,
   });

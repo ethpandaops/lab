@@ -1,11 +1,15 @@
-import type { WithdrawalException } from '@/pages/ethereum/bridges/withdrawals/utils/withdrawals';
+import type { FctOpWithdrawal } from '@/api/types.gen';
+import type { BadgeColor } from '@/components/Elements/Badge';
 
 export interface ExceptionsTableProps {
-  rows: WithdrawalException[];
-  /** Withdrawals with no matching L2 message left out of the list; undefined when every one is listed */
-  unlisted?: number;
+  rows: FctOpWithdrawal[];
+  title: string;
+  subtitle: string;
+  emptyMessage: string;
+  /** Adds a column with each withdrawal's state, such as why it waits on its owner */
+  state?: (withdrawal: FctOpWithdrawal) => { label: string; color: BadgeColor } | undefined;
 }
 
 export interface ProvenCellProps {
-  row: WithdrawalException;
+  withdrawal: FctOpWithdrawal;
 }

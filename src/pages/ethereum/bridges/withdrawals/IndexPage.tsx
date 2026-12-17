@@ -27,7 +27,7 @@ import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsChart } from './components/WithdrawalsChart';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
-import { listedExceptions, NOT_SENT_LISTING, withdrawalExceptions } from './utils/withdrawals';
+import { SHOW_NEEDS_REPROOF, WAITING_STATES, waitingState } from './utils/withdrawals';
 
 const TABLES = [BRIDGE_GATES.withdrawals, BRIDGE_GATES.opWithdrawals];
 
@@ -38,8 +38,8 @@ const CHAINS: readonly BridgeChain[] = BRIDGE_CHAIN_IDS.filter(id => id !== 'lay
 const OP_CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
 
 /**
- * Rollup withdrawals: each chain's finalized withdrawals per day, how long OP Stack withdrawals take from proof to
- * finalized, and open OP Stack withdrawals that need a look
+ * Rollup withdrawals: each chain's completed withdrawals per day, how long OP Stack withdrawals take from proof to
+ * finalized, open OP Stack withdrawals with no matching L2 message, and those waiting on their owner
  */
 export function IndexPage(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
@@ -63,33 +63,35 @@ export function IndexPage(): JSX.Element {
     { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
     enabled
   );
+  const notSent = useWithdrawals(
+    { finalized_eq: false, l2_sent_confirmed_false_eq: true, last_proven_date_time_lt: today + DAY_SECONDS },
+    enabled
+  );
   const open = { finalized_eq: false, last_proven_date_time_gte: start };
-  const notSent = useWithdrawals({ ...open, l2_sent_confirmed_false_eq: true }, enabled);
-  const mismatched = useWithdrawals({ ...open, hash_matches_eq: false }, enabled);
-  const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled);
   const pastWindow = useWithdrawals({ ...open, open_past_window_eq: true }, enabled);
+  const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled && SHOW_NEEDS_REPROOF);
 
-  const flaggedReads = [notSent, mismatched, reproving, pastWindow];
-  const reads = [daily, finalized, ...flaggedReads];
+  const reads = [daily, finalized, notSent, pastWindow, reproving];
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
     chain ? rows.filter(row => row.chain === chain) : rows;
   const empty = reads.every(read => read.rows.length === 0);
-  const flagged = [
+  const waiting = [
     ...new Map(
-      flaggedReads.flatMap(read => read.rows).map(row => [`${row.chain}-${row.withdrawal_hash}`, row])
+      [...reproving.rows, ...pastWindow.rows].map(row => [`${row.chain}-${row.withdrawal_hash}`, row])
     ).values(),
-  ];
+  ]
+    .filter(row => waitingState(row))
+    .sort((a, b) => (a.last_proven_date_time ?? 0) - (b.last_proven_date_time ?? 0));
   const opStack = !chain || OP_CHAINS.includes(chain);
   const chartRows = chain ? daily.rows.filter(row => row.chain === chain) : daily.rows;
-  const exceptions = listedExceptions(withdrawalExceptions(ofChain(flagged), start), NOT_SENT_LISTING);
 
   return (
     <Container>
       <Header
         title="Withdrawals"
-        description="Rollup withdrawals to Ethereum: daily counts, time from proof to finalized, and open ones that need a look"
+        description="Rollup withdrawals to Ethereum: daily counts, time to finalize, and open ones with no matching L2 message or waiting on their owner"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -110,8 +112,26 @@ export function IndexPage(): JSX.Element {
           {opStack && <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />}
           {opStack && (
             <ExceptionsTable
-              rows={exceptions.rows}
-              unlisted={NOT_SENT_LISTING === 'all' ? undefined : exceptions.unlisted}
+              rows={ofChain(notSent.rows)}
+              title="Needs a look"
+              subtitle="Open proven withdrawals where two L2 endpoints found no matching message"
+              emptyMessage="No open withdrawals without a matching L2 message"
+            />
+          )}
+          {opStack && (
+            <ExceptionsTable
+              rows={ofChain(waiting)}
+              title="Waiting on their owner"
+              subtitle={
+                SHOW_NEEDS_REPROOF
+                  ? 'Open withdrawals proven in the last 30 days that need a new proof, or matured and aren’t finalized'
+                  : 'Open withdrawals proven in the last 30 days that matured and aren’t finalized'
+              }
+              emptyMessage="No open withdrawals waiting on their owner"
+              state={row => {
+                const state = waitingState(row);
+                return state && WAITING_STATES[state];
+              }}
             />
           )}
           {!opStack && chartRows.length === 0 && (

@@ -47,7 +47,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     accessorKey: 'created',
     sortDescFirst: true,
     cell: ({ row }) => count(row.original.created),
-    meta: { cellClassName: `${numeric} text-foreground`, columnClassName: 'hidden sm:table-cell' },
+    meta: { cellClassName: `${numeric} text-foreground` },
   },
   {
     id: 'contested',
@@ -55,7 +55,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     accessorKey: 'contested',
     sortDescFirst: true,
     cell: ({ row }) => (row.original.kind === 'lighter_batch' ? DASH : count(row.original.contested)),
-    meta: { cellClassName: numeric, columnClassName: 'hidden sm:table-cell' },
+    meta: { cellClassName: numeric },
   },
   {
     id: 'for',
@@ -79,7 +79,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     accessorFn: row => row.averageGap ?? undefined,
     sortUndefined: 'last',
     cell: ({ row }) => duration(row.original.averageGap),
-    meta: { cellClassName: numeric },
+    meta: { cellClassName: numeric, columnClassName: 'hidden sm:table-cell' },
   },
   {
     id: 'longest',
@@ -88,7 +88,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     sortUndefined: 'last',
     sortDescFirst: true,
     cell: ({ row }) => duration(row.original.longestGap),
-    meta: { cellClassName: numeric },
+    meta: { cellClassName: numeric, columnClassName: 'hidden sm:table-cell' },
   },
 ];
 
