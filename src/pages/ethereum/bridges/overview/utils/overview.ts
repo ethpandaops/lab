@@ -20,14 +20,16 @@ export interface ChainSummary {
   ethHeldBefore?: number;
   /** The chain whose contracts hold this chain's ETH */
   heldWith?: string;
+  /** Other chains whose ETH this chain's contracts hold */
+  holdsFor: string[];
   cadence: ProofCadence[];
   /** Median seconds from latest proof to finalization over the window */
   medianToFinalize?: number;
 }
 
 /**
- * One summary per chain: ETH its bridge holds on the latest day and its change over `days`, how often it posted claims
- * in [start, now), and its median time from proof to finalized. When chains moved into a shared contract during the
+ * One summary per chain: ETH its bridge holds on the latest day and its change over `days`, how often it proposed
+ * state, and its median time from proof to finalized. When chains moved into a shared contract during the
  * window, the earlier balance sums every chain it now holds, so the move isn't read as a change.
  */
 export function chainSummaries({
@@ -36,16 +38,12 @@ export function chainSummaries({
   days,
   claims,
   finalization,
-  start,
-  now,
 }: {
   chains: readonly BridgeChain[];
   escrow: FctBridgeEscrowBalanceDaily[];
   days: number;
   claims: Claim[];
   finalization: FinalizationTimes[];
-  start: number;
-  now: number;
 }): ChainSummary[] {
   const held = ethHeldByDay(escrow);
   const day = latestDay(escrow);
@@ -53,14 +51,16 @@ export function chainSummaries({
   return chains.map(chain => {
     const ethHeld = day ? held.get(day)?.get(chain) : undefined;
     const heldThen = before ? held.get(before) : undefined;
-    const covered = day ? [chain, ...sharedChains(escrow, chain, day)] : [chain];
+    const holdsFor = day ? sharedChains(escrow, chain, day) : [];
+    const covered = [chain, ...holdsFor];
     const earlier = covered.map(id => heldThen?.get(id)).filter((eth): eth is number => eth !== undefined);
     return {
       chain,
       ethHeld,
       ethHeldBefore: earlier.length ? earlier.reduce((sum, eth) => sum + eth, 0) : undefined,
       heldWith: ethHeld === undefined && day ? sharedCustodian(escrow, chain, day) : undefined,
-      cadence: proofCadence(claims, chain, start, now),
+      holdsFor,
+      cadence: proofCadence(claims, chain),
       medianToFinalize: finalization.find(times => times.chain === chain)?.median,
     };
   });

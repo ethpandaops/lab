@@ -1,60 +1,51 @@
 import type { JSX } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
-import { Badge, type BadgeColor } from '@/components/Elements/Badge';
+import { Badge } from '@/components/Elements/Badge';
 import { Card } from '@/components/Layout/Card';
 import { truncateAddress } from '@/utils/ethereum';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
-import { proofKindName, proofsChainName, type Claim } from '@/pages/ethereum/bridges/utils/bridges';
+import { CLAIM_STATUS, proofKindName, proofsChainName, type Claim } from '@/pages/ethereum/bridges/utils/bridges';
 
-import type { ContestedTableProps } from './ContestedTable.types';
+import type { ClaimLinkProps, ContestedTableProps } from './ContestedTable.types';
 
-const STATUS: Record<string, { label: string; color: BadgeColor }> = {
-  in_progress: { label: 'In progress', color: 'blue' },
-  challenger_wins: { label: 'Challenger won', color: 'red' },
-  defender_wins: { label: 'Defender won', color: 'green' },
-  pending: { label: 'Pending', color: 'blue' },
-  confirmed: { label: 'Confirmed', color: 'green' },
-  rejected: { label: 'Rejected', color: 'red' },
-  superseded: { label: 'Superseded', color: 'gray' },
-};
+/** A game's address or an assertion's transaction on Etherscan */
+function ClaimLink({ claim }: ClaimLinkProps): JSX.Element {
+  const href =
+    claim.kind === 'dispute_game'
+      ? `https://etherscan.io/address/${claim.id}`
+      : claim.transactionHash && `https://etherscan.io/tx/${claim.transactionHash}`;
+  if (!href) return <span className="font-mono">{truncateAddress(claim.id)}</span>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-mono text-primary hover:underline"
+      title={`${proofKindName(claim.kind)} ${claim.id}`}
+    >
+      {truncateAddress(claim.id)}
+    </a>
+  );
+}
 
 const columns: DataTableColumn<Claim>[] = [
   {
     id: 'chain',
     header: 'Chain',
     accessorFn: proofsChainName,
-    meta: { cellClassName: 'text-foreground' },
+    meta: { cellClassName: 'text-foreground whitespace-normal', columnClassName: 'hidden sm:table-cell' },
   },
   {
     id: 'claim',
     header: 'Game or assertion',
     enableSorting: false,
-    cell: ({ row }) =>
-      row.original.kind === 'dispute_game' ? (
-        <a
-          href={`https://etherscan.io/address/${row.original.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-mono text-primary hover:underline"
-          title={`${proofKindName(row.original.kind)} ${row.original.id}`}
-        >
-          {truncateAddress(row.original.id)}
-        </a>
-      ) : row.original.transactionHash ? (
-        <a
-          href={`https://etherscan.io/tx/${row.original.transactionHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-mono text-primary hover:underline"
-          title={`${proofKindName(row.original.kind)} ${row.original.id}`}
-        >
-          {truncateAddress(row.original.id)}
-        </a>
-      ) : (
-        <span className="font-mono">{truncateAddress(row.original.id)}</span>
-      ),
-    meta: { columnClassName: 'hidden sm:table-cell' },
+    cell: ({ row }) => (
+      <>
+        <ClaimLink claim={row.original} />
+        <span className="block text-xs text-muted sm:hidden">{proofsChainName(row.original)}</span>
+      </>
+    ),
   },
   {
     id: 'created',
@@ -69,14 +60,14 @@ const columns: DataTableColumn<Claim>[] = [
     header: 'Moves or rivals',
     accessorKey: 'challenges',
     sortDescFirst: true,
-    meta: { cellClassName: 'tabular-nums text-right', columnClassName: 'hidden sm:table-cell' },
+    meta: { cellClassName: 'tabular-nums', columnClassName: 'hidden sm:table-cell' },
   },
   {
     id: 'status',
     header: 'Status',
     accessorKey: 'status',
     cell: ({ row }) => {
-      const status = STATUS[row.original.status] ?? { label: row.original.status, color: 'gray' as const };
+      const status = CLAIM_STATUS[row.original.status] ?? { label: row.original.status, color: 'gray' as const };
       return (
         <Badge color={status.color} variant="flat">
           {status.label}

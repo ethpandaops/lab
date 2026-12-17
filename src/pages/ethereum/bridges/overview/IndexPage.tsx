@@ -51,10 +51,10 @@ export function IndexPage(): JSX.Element {
     fctBridgeEscrowBalanceDailyServiceList,
     BRIDGE_TABLES.escrow,
     historyDays,
-    { is_custody_eq: true },
+    { is_custody_eq: true, token_address_eq: '' },
     ready && has(BRIDGE_GATES.escrow)
   );
-  const claims = useClaims(start, {
+  const claims = useClaims(start, today, {
     games: ready && has(BRIDGE_GATES.disputeGames),
     assertions: ready && has(BRIDGE_GATES.assertions),
   });
@@ -76,7 +76,7 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Bridges"
-        description="ETH held on Ethereum by each bridge, how often it posts proofs, and how long withdrawals take from proof to finalized"
+        description="ETH held on Ethereum by each bridge, how often each rollup proposes state, and how long withdrawals take from proof to finalized"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -84,8 +84,9 @@ export function IndexPage(): JSX.Element {
         </div>
       )}
       {status === 'missing' && <NoBridgeData reason="network" />}
-      {status === 'error' && <Alert variant="error" title="Could not load bridge data" />}
-      {error && <Alert variant="error" title="Could not load bridge data" description={error.message} />}
+      {(status === 'error' || error) && (
+        <Alert variant="error" title="Could not load bridge data" description={error?.message} />
+      )}
       {!error && isLoading && <OverviewSkeleton />}
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
@@ -97,8 +98,6 @@ export function IndexPage(): JSX.Element {
               days: SUMMARY_DAYS,
               claims: claims.claims,
               finalization: finalizationTimes(withdrawals.rows, start, today),
-              start,
-              now: Math.floor(nowMs / 1000),
             })}
             day={latestDay(escrow.rows)}
           />

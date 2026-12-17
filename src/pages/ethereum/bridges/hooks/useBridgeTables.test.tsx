@@ -27,16 +27,16 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
-const TABLES = ['fct_bridge_escrow_balance_daily', 'int_bridge_contract_change'];
+const TABLES = ['fct_bridge_escrow_balance_daily', 'int_op_dispute_game'];
 
 describe('useBridgeTables', () => {
   it('is ready when any of the tables has rows, and says which', async () => {
     server.use(
-      http.get('*/api/v1/mainnet/bounds', () => HttpResponse.json({ int_bridge_contract_change: { min: 1, max: 2 } }))
+      http.get('*/api/v1/mainnet/bounds', () => HttpResponse.json({ int_op_dispute_game: { min: 1, max: 2 } }))
     );
     const { result } = renderHook(() => useBridgeTables(TABLES), { wrapper });
     await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(result.current.has('int_bridge_contract_change')).toBe(true);
+    expect(result.current.has('int_op_dispute_game')).toBe(true);
     expect(result.current.has('fct_bridge_escrow_balance_daily')).toBe(false);
   });
 

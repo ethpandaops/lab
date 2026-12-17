@@ -4,6 +4,7 @@ import { fctOpWithdrawalServiceList } from '@/api/sdk.gen';
 import type { FctOpWithdrawal } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
+import { BRIDGE_TABLES } from '@/pages/ethereum/bridges/constants';
 import { samePlaceholder } from '@/pages/ethereum/bridges/utils/queries';
 
 /** Every OP Stack withdrawal last proven from `since` (unix seconds) on that matches `filters` */
@@ -14,7 +15,7 @@ export function useWithdrawals(
 ): { rows: FctOpWithdrawal[]; isLoading: boolean; error: Error | null } {
   const { currentNetwork } = useNetwork();
   const query = useQuery({
-    queryKey: ['bridges', 'fct_op_withdrawal', currentNetwork?.name, since, filters],
+    queryKey: ['bridges', BRIDGE_TABLES.opWithdrawals, currentNetwork?.name, since, filters],
     queryFn: ({ signal }) =>
       fetchAllPages<FctOpWithdrawal>(
         fctOpWithdrawalServiceList,
@@ -26,7 +27,7 @@ export function useWithdrawals(
             page_size: 10_000,
           },
         },
-        'fct_op_withdrawal',
+        BRIDGE_TABLES.opWithdrawals,
         signal
       ),
     enabled: enabled && !!currentNetwork,

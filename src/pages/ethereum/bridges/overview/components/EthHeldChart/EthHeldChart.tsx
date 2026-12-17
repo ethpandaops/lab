@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { formatDayLabel } from '@/utils/time';
-import { chainColor, chainName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
+import { chainColor, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
 
 import type { EthHeldChartProps } from './EthHeldChart.types';
 
@@ -15,7 +15,7 @@ export function EthHeldChart({ escrow, days, chains }: EthHeldChartProps): JSX.E
       {({ inModal }) => (
         <MultiLineChart
           series={chains.map(chain => ({
-            name: chainName(chain),
+            name: custodyName(chain),
             data: days.map(day => {
               const eth = held.get(day)?.get(chain);
               return eth === undefined ? null : Math.round(eth);

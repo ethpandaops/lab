@@ -10,12 +10,13 @@ export interface WithdrawalException {
 /** The name of each kind of exception, in the order the list shows them */
 export const EXCEPTION_NAMES: Record<ExceptionKind, string> = {
   not_sent: 'No matching L2 message',
-  hash_mismatch: 'Proof does not match its hash',
+  hash_mismatch: 'Decoded data doesn’t re-hash',
 };
 
 /**
  * Open withdrawals last proven from `since` (unix seconds) on that fail a check: two L2 endpoints agree the L2 never
- * sent the message, or the proven data doesn't hash to the withdrawal. Not-sent first, then oldest first.
+ * sent the message, or Lab's decode of the proven data doesn't re-hash to the withdrawal. Not-sent first, then oldest
+ * first.
  */
 export function withdrawalExceptions(withdrawals: FctOpWithdrawal[], since: number): WithdrawalException[] {
   const exceptions: WithdrawalException[] = [];

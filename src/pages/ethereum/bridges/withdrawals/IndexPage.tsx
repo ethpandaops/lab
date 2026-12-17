@@ -49,6 +49,7 @@ export function IndexPage(): JSX.Element {
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
     chain ? rows.filter(row => row.chain === chain) : rows;
+  const empty = finalized.rows.length === 0 && notSent.rows.length === 0 && mismatched.rows.length === 0;
   const flagged = [
     ...new Map([...notSent.rows, ...mismatched.rows].map(row => [`${row.chain}-${row.withdrawal_hash}`, row])).values(),
   ];
@@ -65,11 +66,12 @@ export function IndexPage(): JSX.Element {
         </div>
       )}
       {status === 'missing' && <NoBridgeData reason="network" />}
-      {status === 'error' && <Alert variant="error" title="Could not load withdrawals" />}
-      {error && <Alert variant="error" title="Could not load withdrawals" description={error.message} />}
+      {(status === 'error' || error) && (
+        <Alert variant="error" title="Could not load withdrawals" description={error?.message} />
+      )}
       {!error && isLoading && <WithdrawalsSkeleton />}
-      {!error && ready && !isLoading && finalized.rows.length === 0 && <NoBridgeData reason="rows" />}
-      {!error && ready && !isLoading && finalized.rows.length > 0 && (
+      {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
+      {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
           <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />
           <ExceptionsTable rows={withdrawalExceptions(ofChain(flagged), start)} />
