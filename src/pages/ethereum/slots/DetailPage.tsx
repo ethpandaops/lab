@@ -32,6 +32,7 @@ import { useSlotPayloadData } from './hooks/useSlotPayloadData';
 import { useAttestationVotesByBlockRoot } from './hooks/useAttestationVotesByBlockRoot';
 import { useSlotTableCoverage, noDataBefore } from './hooks/useSlotTableCoverage';
 import { SlotBasicInfoCard } from './components/SlotBasicInfoCard';
+import { ForkChoiceAtReorg } from './components/ForkChoiceAtReorg';
 import { SlotArrivals } from './components/SlotArrivals';
 import { SlotPayloadCard } from './components/SlotPayloadCard';
 import { SlotDownloadModal } from './components/SlotDownloadModal';
@@ -495,7 +496,16 @@ export function DetailPage(): JSX.Element {
         <Alert
           variant="warning"
           title="Orphaned Block"
-          description="This block was proposed but later removed from the canonical chain due to a reorganization. The data shown is from the orphaned block."
+          description={
+            <>
+              This block was proposed but later removed from the canonical chain due to a reorganization. The data shown
+              is from the orphaned block.
+              <ForkChoiceAtReorg
+                slotStartDateTime={slotTimestamp}
+                blockRoot={rawEffectiveBlockData?.block_root ?? ''}
+              />
+            </>
+          }
           className="mb-6"
         />
       )}

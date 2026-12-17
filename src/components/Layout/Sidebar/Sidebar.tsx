@@ -33,10 +33,10 @@ import {
   ScaleIcon,
   Squares2X2Icon,
   EyeSlashIcon,
+  InboxArrowDownIcon,
   ArrowDownTrayIcon,
   DocumentCheckIcon,
   WrenchScrewdriverIcon,
-  InboxArrowDownIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
