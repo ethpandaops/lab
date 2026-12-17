@@ -43,7 +43,7 @@ export function FilterChips<T extends string>({
         {options.map(chip)}
         {extraOptions.length > 0 && (
           <span className="inline-flex items-center gap-2">
-            <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-5 w-px shrink-0 bg-border max-sm:hidden" aria-hidden />
             {extraOptions.map(chip)}
           </span>
         )}
