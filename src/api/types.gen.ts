@@ -32598,6 +32598,138 @@ export type Status = {
   message?: string;
 };
 
+/**
+ * How many sentry beacon nodes reported each epoch finalized and how many agree on its checkpoint root
+ */
+export type FctFinalizedCheckpointAgreement = {
+  /**
+   * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie
+   */
+  block_root?: string;
+  /**
+   * Distinct finalized checkpoint block roots reported for the epoch
+   */
+  block_root_count?: number;
+  /**
+   * Sentries whose beacon node reported block_root
+   */
+  block_root_node_count?: number;
+  /**
+   * Finalized checkpoint epoch
+   */
+  epoch?: number;
+  /**
+   * Start of the finalized checkpoint epoch in UTC
+   */
+  epoch_start_date_time?: number;
+  /**
+   * When a sentry first received a finalized checkpoint event for the epoch
+   */
+  first_event_date_time?: number;
+  /**
+   * Sentries whose beacon node reported any finalized checkpoint for the epoch
+   */
+  node_count?: number;
+  /**
+   * Sentries that reported the epoch per consensus client implementation
+   */
+  node_count_by_implementation?: {
+    [key: string]: number;
+  };
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Response for getting a single fct_finalized_checkpoint_agreement record
+ */
+export type GetFctFinalizedCheckpointAgreementResponse = {
+  item?: FctFinalizedCheckpointAgreement;
+};
+
+/**
+ * Response for getting a single int_finalized_checkpoint_by_node record
+ */
+export type GetIntFinalizedCheckpointByNodeResponse = {
+  item?: IntFinalizedCheckpointByNode;
+};
+
+/**
+ * Finalized checkpoint each sentry beacon node reported per epoch, with client-specific event fields normalized
+ */
+export type IntFinalizedCheckpointByNode = {
+  /**
+   * Finalized checkpoint block root the beacon node reported first
+   */
+  block_root?: string;
+  /**
+   * Finalized checkpoint epoch
+   */
+  epoch?: number;
+  /**
+   * Start of the finalized checkpoint epoch in UTC
+   */
+  epoch_start_date_time?: number;
+  /**
+   * Whether the first event was execution optimistic
+   */
+  execution_optimistic?: boolean;
+  /**
+   * When the sentry first received the finalized checkpoint event
+   */
+  first_event_date_time?: number;
+  /**
+   * Name of the client that generated the event
+   */
+  meta_client_name?: string;
+  /**
+   * Consensus client implementation of the beacon node
+   */
+  meta_consensus_implementation?: string;
+  /**
+   * Consensus client version of the beacon node
+   */
+  meta_consensus_version?: string;
+  /**
+   * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed
+   */
+  reported_block_root_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Response for listing fct_finalized_checkpoint_agreement records
+ */
+export type ListFctFinalizedCheckpointAgreementResponse = {
+  /**
+   * The list of fct_finalized_checkpoint_agreement.
+   */
+  fct_finalized_checkpoint_agreement?: Array<FctFinalizedCheckpointAgreement>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_finalized_checkpoint_by_node records
+ */
+export type ListIntFinalizedCheckpointByNodeResponse = {
+  /**
+   * The list of int_finalized_checkpoint_by_node.
+   */
+  int_finalized_checkpoint_by_node?: Array<IntFinalizedCheckpointByNode>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
 export type AdminCbtIncrementalServiceListData = {
   body?: never;
   path?: never;
@@ -247653,3 +247785,875 @@ export type IntWatchlistEthOutflowServiceGetResponses = {
 
 export type IntWatchlistEthOutflowServiceGetResponse =
   IntWatchlistEthOutflowServiceGetResponses[keyof IntWatchlistEthOutflowServiceGetResponses];
+
+export type FctFinalizedCheckpointAgreementServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Finalized checkpoint epoch (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Finalized checkpoint epoch (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: eq)
+     */
+    node_count_eq?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: ne)
+     */
+    node_count_ne?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: lt)
+     */
+    node_count_lt?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: lte)
+     */
+    node_count_lte?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: gt)
+     */
+    node_count_gt?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: gte)
+     */
+    node_count_gte?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: between_min)
+     */
+    node_count_between_min?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: between_max_value)
+     */
+    node_count_between_max_value?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: in_values) (comma-separated list)
+     */
+    node_count_in_values?: string;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: not_in_values) (comma-separated list)
+     */
+    node_count_not_in_values?: string;
+    /**
+     * Sentries whose beacon node reported block_root (filter: eq)
+     */
+    block_root_node_count_eq?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: ne)
+     */
+    block_root_node_count_ne?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: lt)
+     */
+    block_root_node_count_lt?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: lte)
+     */
+    block_root_node_count_lte?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: gt)
+     */
+    block_root_node_count_gt?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: gte)
+     */
+    block_root_node_count_gte?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: between_min)
+     */
+    block_root_node_count_between_min?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: between_max_value)
+     */
+    block_root_node_count_between_max_value?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: in_values) (comma-separated list)
+     */
+    block_root_node_count_in_values?: string;
+    /**
+     * Sentries whose beacon node reported block_root (filter: not_in_values) (comma-separated list)
+     */
+    block_root_node_count_not_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: eq)
+     */
+    block_root_count_eq?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: ne)
+     */
+    block_root_count_ne?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: lt)
+     */
+    block_root_count_lt?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: lte)
+     */
+    block_root_count_lte?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: gt)
+     */
+    block_root_count_gt?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: gte)
+     */
+    block_root_count_gte?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: between_min)
+     */
+    block_root_count_between_min?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: between_max_value)
+     */
+    block_root_count_between_max_value?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: in_values) (comma-separated list)
+     */
+    block_root_count_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: not_in_values) (comma-separated list)
+     */
+    block_root_count_not_in_values?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_key)
+     */
+    node_count_by_implementation_key_value_key?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_eq)
+     */
+    node_count_by_implementation_key_value_value_filter_eq?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_ne)
+     */
+    node_count_by_implementation_key_value_value_filter_ne?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_lt)
+     */
+    node_count_by_implementation_key_value_value_filter_lt?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_lte)
+     */
+    node_count_by_implementation_key_value_value_filter_lte?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_gt)
+     */
+    node_count_by_implementation_key_value_value_filter_gt?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_gte)
+     */
+    node_count_by_implementation_key_value_value_filter_gte?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_between_min)
+     */
+    node_count_by_implementation_key_value_value_filter_between_min?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_between_max_value)
+     */
+    node_count_by_implementation_key_value_value_filter_between_max_value?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_in_values) (comma-separated list)
+     */
+    node_count_by_implementation_key_value_value_filter_in_values?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_not_in_values) (comma-separated list)
+     */
+    node_count_by_implementation_key_value_value_filter_not_in_values?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: has_key)
+     */
+    node_count_by_implementation_has_key?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: not_has_key)
+     */
+    node_count_by_implementation_not_has_key?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: has_any_key_values)
+     */
+    node_count_by_implementation_has_any_key_values?: Array<string>;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: has_all_keys_values)
+     */
+    node_count_by_implementation_has_all_keys_values?: Array<string>;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: eq)
+     */
+    first_event_date_time_eq?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: ne)
+     */
+    first_event_date_time_ne?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: lt)
+     */
+    first_event_date_time_lt?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: lte)
+     */
+    first_event_date_time_lte?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: gt)
+     */
+    first_event_date_time_gt?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: gte)
+     */
+    first_event_date_time_gte?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: between_min)
+     */
+    first_event_date_time_between_min?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: between_max_value)
+     */
+    first_event_date_time_between_max_value?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: in_values) (comma-separated list)
+     */
+    first_event_date_time_in_values?: string;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: not_in_values) (comma-separated list)
+     */
+    first_event_date_time_not_in_values?: string;
+    /**
+     * The maximum number of fct_finalized_checkpoint_agreement to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctFinalizedCheckpointAgreement` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_finalized_checkpoint_agreement';
+};
+
+export type FctFinalizedCheckpointAgreementServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctFinalizedCheckpointAgreementServiceListError =
+  FctFinalizedCheckpointAgreementServiceListErrors[keyof FctFinalizedCheckpointAgreementServiceListErrors];
+
+export type FctFinalizedCheckpointAgreementServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctFinalizedCheckpointAgreementResponse;
+};
+
+export type FctFinalizedCheckpointAgreementServiceListResponse =
+  FctFinalizedCheckpointAgreementServiceListResponses[keyof FctFinalizedCheckpointAgreementServiceListResponses];
+
+export type FctFinalizedCheckpointAgreementServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC
+     */
+    epoch_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_finalized_checkpoint_agreement/{epoch_start_date_time}';
+};
+
+export type FctFinalizedCheckpointAgreementServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctFinalizedCheckpointAgreementServiceGetError =
+  FctFinalizedCheckpointAgreementServiceGetErrors[keyof FctFinalizedCheckpointAgreementServiceGetErrors];
+
+export type FctFinalizedCheckpointAgreementServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctFinalizedCheckpointAgreementResponse;
+};
+
+export type FctFinalizedCheckpointAgreementServiceGetResponse =
+  FctFinalizedCheckpointAgreementServiceGetResponses[keyof FctFinalizedCheckpointAgreementServiceGetResponses];
+
+export type IntFinalizedCheckpointByNodeServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Name of the client that generated the event (filter: eq)
+     */
+    meta_client_name_eq?: string;
+    /**
+     * Name of the client that generated the event (filter: ne)
+     */
+    meta_client_name_ne?: string;
+    /**
+     * Name of the client that generated the event (filter: contains)
+     */
+    meta_client_name_contains?: string;
+    /**
+     * Name of the client that generated the event (filter: starts_with)
+     */
+    meta_client_name_starts_with?: string;
+    /**
+     * Name of the client that generated the event (filter: ends_with)
+     */
+    meta_client_name_ends_with?: string;
+    /**
+     * Name of the client that generated the event (filter: like)
+     */
+    meta_client_name_like?: string;
+    /**
+     * Name of the client that generated the event (filter: not_like)
+     */
+    meta_client_name_not_like?: string;
+    /**
+     * Name of the client that generated the event (filter: in_values) (comma-separated list)
+     */
+    meta_client_name_in_values?: string;
+    /**
+     * Name of the client that generated the event (filter: not_in_values) (comma-separated list)
+     */
+    meta_client_name_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Finalized checkpoint epoch (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Finalized checkpoint epoch (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: eq)
+     */
+    reported_block_root_count_eq?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: ne)
+     */
+    reported_block_root_count_ne?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: lt)
+     */
+    reported_block_root_count_lt?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: lte)
+     */
+    reported_block_root_count_lte?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: gt)
+     */
+    reported_block_root_count_gt?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: gte)
+     */
+    reported_block_root_count_gte?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: between_min)
+     */
+    reported_block_root_count_between_min?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: between_max_value)
+     */
+    reported_block_root_count_between_max_value?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: in_values) (comma-separated list)
+     */
+    reported_block_root_count_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: not_in_values) (comma-separated list)
+     */
+    reported_block_root_count_not_in_values?: string;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: eq)
+     */
+    first_event_date_time_eq?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: ne)
+     */
+    first_event_date_time_ne?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: lt)
+     */
+    first_event_date_time_lt?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: lte)
+     */
+    first_event_date_time_lte?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: gt)
+     */
+    first_event_date_time_gt?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: gte)
+     */
+    first_event_date_time_gte?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: between_min)
+     */
+    first_event_date_time_between_min?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: between_max_value)
+     */
+    first_event_date_time_between_max_value?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: in_values) (comma-separated list)
+     */
+    first_event_date_time_in_values?: string;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: not_in_values) (comma-separated list)
+     */
+    first_event_date_time_not_in_values?: string;
+    /**
+     * Whether the first event was execution optimistic (filter: eq)
+     */
+    execution_optimistic_eq?: boolean;
+    /**
+     * Whether the first event was execution optimistic (filter: ne)
+     */
+    execution_optimistic_ne?: boolean;
+    /**
+     * Consensus client implementation of the beacon node (filter: eq)
+     */
+    meta_consensus_implementation_eq?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: ne)
+     */
+    meta_consensus_implementation_ne?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: contains)
+     */
+    meta_consensus_implementation_contains?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: starts_with)
+     */
+    meta_consensus_implementation_starts_with?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: ends_with)
+     */
+    meta_consensus_implementation_ends_with?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: like)
+     */
+    meta_consensus_implementation_like?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: not_like)
+     */
+    meta_consensus_implementation_not_like?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: in_values) (comma-separated list)
+     */
+    meta_consensus_implementation_in_values?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: not_in_values) (comma-separated list)
+     */
+    meta_consensus_implementation_not_in_values?: string;
+    /**
+     * Consensus client version of the beacon node (filter: eq)
+     */
+    meta_consensus_version_eq?: string;
+    /**
+     * Consensus client version of the beacon node (filter: ne)
+     */
+    meta_consensus_version_ne?: string;
+    /**
+     * Consensus client version of the beacon node (filter: contains)
+     */
+    meta_consensus_version_contains?: string;
+    /**
+     * Consensus client version of the beacon node (filter: starts_with)
+     */
+    meta_consensus_version_starts_with?: string;
+    /**
+     * Consensus client version of the beacon node (filter: ends_with)
+     */
+    meta_consensus_version_ends_with?: string;
+    /**
+     * Consensus client version of the beacon node (filter: like)
+     */
+    meta_consensus_version_like?: string;
+    /**
+     * Consensus client version of the beacon node (filter: not_like)
+     */
+    meta_consensus_version_not_like?: string;
+    /**
+     * Consensus client version of the beacon node (filter: in_values) (comma-separated list)
+     */
+    meta_consensus_version_in_values?: string;
+    /**
+     * Consensus client version of the beacon node (filter: not_in_values) (comma-separated list)
+     */
+    meta_consensus_version_not_in_values?: string;
+    /**
+     * The maximum number of int_finalized_checkpoint_by_node to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntFinalizedCheckpointByNode` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_finalized_checkpoint_by_node';
+};
+
+export type IntFinalizedCheckpointByNodeServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntFinalizedCheckpointByNodeServiceListError =
+  IntFinalizedCheckpointByNodeServiceListErrors[keyof IntFinalizedCheckpointByNodeServiceListErrors];
+
+export type IntFinalizedCheckpointByNodeServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntFinalizedCheckpointByNodeResponse;
+};
+
+export type IntFinalizedCheckpointByNodeServiceListResponse =
+  IntFinalizedCheckpointByNodeServiceListResponses[keyof IntFinalizedCheckpointByNodeServiceListResponses];
+
+export type IntFinalizedCheckpointByNodeServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC
+     */
+    epoch_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/int_finalized_checkpoint_by_node/{epoch_start_date_time}';
+};
+
+export type IntFinalizedCheckpointByNodeServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntFinalizedCheckpointByNodeServiceGetError =
+  IntFinalizedCheckpointByNodeServiceGetErrors[keyof IntFinalizedCheckpointByNodeServiceGetErrors];
+
+export type IntFinalizedCheckpointByNodeServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntFinalizedCheckpointByNodeResponse;
+};
+
+export type IntFinalizedCheckpointByNodeServiceGetResponse =
+  IntFinalizedCheckpointByNodeServiceGetResponses[keyof IntFinalizedCheckpointByNodeServiceGetResponses];

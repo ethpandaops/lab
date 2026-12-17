@@ -416,6 +416,8 @@ import {
   fctExecutionTransactionsDailyServiceList,
   fctExecutionTransactionsHourlyServiceGet,
   fctExecutionTransactionsHourlyServiceList,
+  fctFinalizedCheckpointAgreementServiceGet,
+  fctFinalizedCheckpointAgreementServiceList,
   fctGossipsubMessageByNodeByTopicHourlyServiceGet,
   fctGossipsubMessageByNodeByTopicHourlyServiceList,
   fctHeadFirstSeenByNodeDailyServiceGet,
@@ -796,6 +798,8 @@ import {
   intExecutionBlockSlotServiceList,
   intExecutionStateSizeByBlockServiceGet,
   intExecutionStateSizeByBlockServiceList,
+  intFinalizedCheckpointByNodeServiceGet,
+  intFinalizedCheckpointByNodeServiceList,
   intPeerDailyOrderByPeerIdServiceGet,
   intPeerDailyOrderByPeerIdServiceList,
   intPeerDailyServiceGet,
@@ -2123,6 +2127,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListError,
   FctExecutionTransactionsHourlyServiceListResponse,
+  FctFinalizedCheckpointAgreementServiceGetData,
+  FctFinalizedCheckpointAgreementServiceGetError,
+  FctFinalizedCheckpointAgreementServiceGetResponse,
+  FctFinalizedCheckpointAgreementServiceListData,
+  FctFinalizedCheckpointAgreementServiceListError,
+  FctFinalizedCheckpointAgreementServiceListResponse,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetError,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
@@ -3263,6 +3273,12 @@ import type {
   IntExecutionStateSizeByBlockServiceListData,
   IntExecutionStateSizeByBlockServiceListError,
   IntExecutionStateSizeByBlockServiceListResponse,
+  IntFinalizedCheckpointByNodeServiceGetData,
+  IntFinalizedCheckpointByNodeServiceGetError,
+  IntFinalizedCheckpointByNodeServiceGetResponse,
+  IntFinalizedCheckpointByNodeServiceListData,
+  IntFinalizedCheckpointByNodeServiceListError,
+  IntFinalizedCheckpointByNodeServiceListResponse,
   IntPeerDailyOrderByPeerIdServiceGetData,
   IntPeerDailyOrderByPeerIdServiceGetError,
   IntPeerDailyOrderByPeerIdServiceGetResponse,
@@ -29196,4 +29212,124 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
+  });
+
+export const fctFinalizedCheckpointAgreementServiceListQueryKey = (
+  options?: Options<FctFinalizedCheckpointAgreementServiceListData>
+) => createQueryKey('fctFinalizedCheckpointAgreementServiceList', options);
+
+/**
+ * List records
+ *
+ * How many sentry beacon nodes reported each epoch finalized and how many agree on its checkpoint root
+ */
+export const fctFinalizedCheckpointAgreementServiceListOptions = (
+  options?: Options<FctFinalizedCheckpointAgreementServiceListData>
+) =>
+  queryOptions<
+    FctFinalizedCheckpointAgreementServiceListResponse,
+    FctFinalizedCheckpointAgreementServiceListError,
+    FctFinalizedCheckpointAgreementServiceListResponse,
+    ReturnType<typeof fctFinalizedCheckpointAgreementServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctFinalizedCheckpointAgreementServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctFinalizedCheckpointAgreementServiceListQueryKey(options),
+  });
+
+export const fctFinalizedCheckpointAgreementServiceGetQueryKey = (
+  options: Options<FctFinalizedCheckpointAgreementServiceGetData>
+) => createQueryKey('fctFinalizedCheckpointAgreementServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const fctFinalizedCheckpointAgreementServiceGetOptions = (
+  options: Options<FctFinalizedCheckpointAgreementServiceGetData>
+) =>
+  queryOptions<
+    FctFinalizedCheckpointAgreementServiceGetResponse,
+    FctFinalizedCheckpointAgreementServiceGetError,
+    FctFinalizedCheckpointAgreementServiceGetResponse,
+    ReturnType<typeof fctFinalizedCheckpointAgreementServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctFinalizedCheckpointAgreementServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctFinalizedCheckpointAgreementServiceGetQueryKey(options),
+  });
+
+export const intFinalizedCheckpointByNodeServiceListQueryKey = (
+  options?: Options<IntFinalizedCheckpointByNodeServiceListData>
+) => createQueryKey('intFinalizedCheckpointByNodeServiceList', options);
+
+/**
+ * List records
+ *
+ * Finalized checkpoint each sentry beacon node reported per epoch, with client-specific event fields normalized
+ */
+export const intFinalizedCheckpointByNodeServiceListOptions = (
+  options?: Options<IntFinalizedCheckpointByNodeServiceListData>
+) =>
+  queryOptions<
+    IntFinalizedCheckpointByNodeServiceListResponse,
+    IntFinalizedCheckpointByNodeServiceListError,
+    IntFinalizedCheckpointByNodeServiceListResponse,
+    ReturnType<typeof intFinalizedCheckpointByNodeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intFinalizedCheckpointByNodeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intFinalizedCheckpointByNodeServiceListQueryKey(options),
+  });
+
+export const intFinalizedCheckpointByNodeServiceGetQueryKey = (
+  options: Options<IntFinalizedCheckpointByNodeServiceGetData>
+) => createQueryKey('intFinalizedCheckpointByNodeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const intFinalizedCheckpointByNodeServiceGetOptions = (
+  options: Options<IntFinalizedCheckpointByNodeServiceGetData>
+) =>
+  queryOptions<
+    IntFinalizedCheckpointByNodeServiceGetResponse,
+    IntFinalizedCheckpointByNodeServiceGetError,
+    IntFinalizedCheckpointByNodeServiceGetResponse,
+    ReturnType<typeof intFinalizedCheckpointByNodeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intFinalizedCheckpointByNodeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intFinalizedCheckpointByNodeServiceGetQueryKey(options),
   });

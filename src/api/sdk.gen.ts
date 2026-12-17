@@ -1239,6 +1239,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListErrors,
   FctExecutionTransactionsHourlyServiceListResponses,
+  FctFinalizedCheckpointAgreementServiceGetData,
+  FctFinalizedCheckpointAgreementServiceGetErrors,
+  FctFinalizedCheckpointAgreementServiceGetResponses,
+  FctFinalizedCheckpointAgreementServiceListData,
+  FctFinalizedCheckpointAgreementServiceListErrors,
+  FctFinalizedCheckpointAgreementServiceListResponses,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetErrors,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetResponses,
@@ -2379,6 +2385,12 @@ import type {
   IntExecutionStateSizeByBlockServiceListData,
   IntExecutionStateSizeByBlockServiceListErrors,
   IntExecutionStateSizeByBlockServiceListResponses,
+  IntFinalizedCheckpointByNodeServiceGetData,
+  IntFinalizedCheckpointByNodeServiceGetErrors,
+  IntFinalizedCheckpointByNodeServiceGetResponses,
+  IntFinalizedCheckpointByNodeServiceListData,
+  IntFinalizedCheckpointByNodeServiceListErrors,
+  IntFinalizedCheckpointByNodeServiceListResponses,
   IntPeerDailyOrderByPeerIdServiceGetData,
   IntPeerDailyOrderByPeerIdServiceGetErrors,
   IntPeerDailyOrderByPeerIdServiceGetResponses,
@@ -3469,6 +3481,10 @@ import {
   zFctExecutionTransactionsHourlyServiceGetResponse,
   zFctExecutionTransactionsHourlyServiceListData,
   zFctExecutionTransactionsHourlyServiceListResponse,
+  zFctFinalizedCheckpointAgreementServiceGetData,
+  zFctFinalizedCheckpointAgreementServiceGetResponse,
+  zFctFinalizedCheckpointAgreementServiceListData,
+  zFctFinalizedCheckpointAgreementServiceListResponse,
   zFctGossipsubMessageByNodeByTopicHourlyServiceGetData,
   zFctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
   zFctGossipsubMessageByNodeByTopicHourlyServiceListData,
@@ -4229,6 +4245,10 @@ import {
   zIntExecutionStateSizeByBlockServiceGetResponse,
   zIntExecutionStateSizeByBlockServiceListData,
   zIntExecutionStateSizeByBlockServiceListResponse,
+  zIntFinalizedCheckpointByNodeServiceGetData,
+  zIntFinalizedCheckpointByNodeServiceGetResponse,
+  zIntFinalizedCheckpointByNodeServiceListData,
+  zIntFinalizedCheckpointByNodeServiceListResponse,
   zIntPeerDailyOrderByPeerIdServiceGetData,
   zIntPeerDailyOrderByPeerIdServiceGetResponse,
   zIntPeerDailyOrderByPeerIdServiceListData,
@@ -21086,5 +21106,81 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * How many sentry beacon nodes reported each epoch finalized and how many agree on its checkpoint root
+ */
+export const fctFinalizedCheckpointAgreementServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctFinalizedCheckpointAgreementServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctFinalizedCheckpointAgreementServiceListResponses,
+    FctFinalizedCheckpointAgreementServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctFinalizedCheckpointAgreementServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctFinalizedCheckpointAgreementServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_finalized_checkpoint_agreement',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const fctFinalizedCheckpointAgreementServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctFinalizedCheckpointAgreementServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctFinalizedCheckpointAgreementServiceGetResponses,
+    FctFinalizedCheckpointAgreementServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctFinalizedCheckpointAgreementServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctFinalizedCheckpointAgreementServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_finalized_checkpoint_agreement/{epoch_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Finalized checkpoint each sentry beacon node reported per epoch, with client-specific event fields normalized
+ */
+export const intFinalizedCheckpointByNodeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntFinalizedCheckpointByNodeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntFinalizedCheckpointByNodeServiceListResponses,
+    IntFinalizedCheckpointByNodeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntFinalizedCheckpointByNodeServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntFinalizedCheckpointByNodeServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_finalized_checkpoint_by_node',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const intFinalizedCheckpointByNodeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntFinalizedCheckpointByNodeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntFinalizedCheckpointByNodeServiceGetResponses,
+    IntFinalizedCheckpointByNodeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntFinalizedCheckpointByNodeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntFinalizedCheckpointByNodeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_finalized_checkpoint_by_node/{epoch_start_date_time}',
     ...options,
   });
