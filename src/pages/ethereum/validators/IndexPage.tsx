@@ -433,7 +433,7 @@ export function IndexPage(): JSX.Element {
 
               <PopoutCard
                 title="Entry and exit queues"
-                subtitle="Entry includes pending top-ups"
+                subtitle="Entry includes pending top-ups. Partial withdrawals use the exit churn"
                 anchorId="queues"
                 modalSize="full"
               >
@@ -457,6 +457,15 @@ export function IndexPage(): JSX.Element {
                         showArea: true,
                         areaOpacity: 0.3,
                         showSymbol: false,
+                      },
+                      {
+                        name: 'Partial withdrawals',
+                        data: snapshotDays.map(d =>
+                          d.partialWithdrawalQueueEth === null ? null : -Math.round(d.partialWithdrawalQueueEth)
+                        ),
+                        color: themeColors.warning,
+                        showSymbol: false,
+                        lineStyle: 'dashed',
                       },
                     ]}
                     xAxis={{ type: 'category', labels: snapshotLabels, tooltipLabels: tooltipLabels(snapshotDays) }}
