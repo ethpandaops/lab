@@ -14,6 +14,7 @@ import {
   BRIDGE_TABLES,
   DAY_SECONDS,
   HISTORY_DAYS,
+  ROLLUP_SOURCES,
   SUMMARY_DAYS,
 } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
@@ -78,7 +79,7 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.proofs,
     summaryDays,
     { kind_eq: 'lighter_batch' },
-    ready && has(BRIDGE_GATES.proofs)
+    ready && ROLLUP_SOURCES.proofs.every(current)
   );
   const changes = useContractChanges(today, ready && has(BRIDGE_GATES.changes));
   const withdrawals = useWithdrawals(

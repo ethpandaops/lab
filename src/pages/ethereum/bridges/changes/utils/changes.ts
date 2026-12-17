@@ -46,7 +46,7 @@ const COUNT_NOUNS: Record<ChangeType, [string, string]> = {
   game_type: ['dispute game change', 'dispute game changes'],
   dvn_config: ['DVN setting change', 'DVN setting changes'],
   config: ['config change', 'config changes'],
-  initialize: ['initialize', 'initializes'],
+  initialize: ['initialization', 'initializations'],
   app_settings: ['app setting change', 'app setting changes'],
 };
 
@@ -115,18 +115,28 @@ const isAppSetting = (row: FctBridgeContractChange): boolean =>
 /** The app of a LayerZero setting: the part of its subject before `@`, or the contract that set it */
 const appOf = (row: FctBridgeContractChange): string => row.subject?.split('@')[0] || row.address || '';
 
+/** The distinct values, in numeric order */
+const numeric = (values: (string | undefined)[]): string[] =>
+  [...new Set(values.map(value => value || '?'))].sort((a, b) => Number(a) - Number(b));
+
+/** "game type 0", or "game types 0, 1 and 4" */
+function gameTypes(values: (string | undefined)[]): string {
+  const types = numeric(values);
+  return `${types.length === 1 ? 'game type' : 'game types'} ${list(types)}`;
+}
+
 /** Events that read differently from the rest of their change type, with the sentence each makes */
 const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractChange[]) => string> = {
   upgrade_announced: subject => `Upgrade announced on ${subject}`,
   upgrade_cancelled: subject => `Upgrade cancelled on ${subject}`,
   upgrade_executed: subject => `Governance action executed through ${subject}`,
   implementation_set: (subject, rows) =>
-    `New dispute game implementation for game type ${list([...new Set(rows.map(row => row.subject || '?'))])} on ${subject}`,
+    `New dispute game implementation for ${gameTypes(rows.map(row => row.subject))} on ${subject}`,
   retirement_timestamp_set: subject => `Earlier dispute games retired on ${subject}`,
   dispute_game_blacklisted: (subject, rows) =>
     `${rows.length === 1 ? 'Dispute game' : `${rows.length} dispute games`} blacklisted on ${subject}`,
   respected_game_type_set: (subject, rows) =>
-    `Respected game type set to ${list([...new Set(rows.map(row => row.new_value || '?'))])} on ${subject}`,
+    `Respected game type set to ${list(numeric(rows.map(row => row.new_value)))} on ${subject}`,
   portal_authorized: subject => `Portal authorized on ${subject}`,
   lockbox_authorized: subject => `Lockbox authorized on ${subject}`,
   owner_function_called: subject => `Admin action on ${subject}`,
@@ -222,7 +232,7 @@ function sentences(type: ChangeType, rows: FctBridgeContractChange[]): string[] 
   ];
 }
 
-/** "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializes", counting contracts per kind */
+/** "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializations", counting contracts per kind */
 function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractChange[]): string {
   const counts = types.map(type => {
     const ofType = rows.filter(row => typeOf(row) === type);

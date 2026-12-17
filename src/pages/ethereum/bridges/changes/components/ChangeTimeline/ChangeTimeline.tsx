@@ -41,10 +41,7 @@ const columns: DataTableColumn<ChangeEvent>[] = [
         </div>
         <p className="text-sm text-foreground">{row.original.sentence}</p>
         {row.original.details && (
-          <Disclosure
-            title={`Each change (${row.original.details.length})`}
-            panelClassName="mb-1 border border-border bg-surface px-3 py-2"
-          >
+          <Disclosure title="Details" panelClassName="mb-1 border border-border bg-surface px-3 py-2">
             <ul className="flex list-disc flex-col gap-1 pl-4 text-sm text-foreground">
               {row.original.details.map(detail => (
                 <li key={detail}>{detail}</li>

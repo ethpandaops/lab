@@ -12,24 +12,11 @@ import { BRIDGE_CHAIN_IDS, BRIDGE_CHAINS, DAY_SECONDS, type BridgeChain } from '
 
 const HOUR = 3600;
 
-/** Names of the other systems the registry lists, such as the rollups that call proof verifiers */
-const OTHER_NAMES: Record<string, string> = {
-  agglayer: 'AggLayer',
-  linea: 'Linea',
-  scroll: 'Scroll',
-  sp1: 'SP1 gateway',
-  starknet: 'Starknet',
-  zk_stack: 'ZK Stack',
-  zksync_era: 'ZKsync Era',
-};
-const OTHER_IDS = Object.keys(OTHER_NAMES);
-
 /** The display name of a bridge table's `chain` value, such as "OP Mainnet" for op_mainnet */
 export function chainName(chain: string | undefined): string {
   if (!chain) return 'Unlisted';
   return (
     BRIDGE_CHAINS[chain as BridgeChain] ??
-    OTHER_NAMES[chain] ??
     chain
       .split('_')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -47,15 +34,13 @@ const COLOR_SLOTS: Record<BridgeChain, number> = {
   lighter: 5,
   layerzero: 7,
 };
-const PROVEN_SLOT = 6;
-const FIRST_OTHER_SLOT = 8;
+/** The purple slot, far from every rollup's colour; LayerZero, which shares it, never charts withdrawals */
+const PROVEN_SLOT = 7;
 
-/** The chart colour of a chain, the same on every Bridges chart; other systems take the slots after the bridges */
+/** The chart colour of a chain, the same on every Bridges chart */
 export function chainColor(chain: string | undefined): string {
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const other = OTHER_IDS.indexOf(chain ?? '');
-  const slot = COLOR_SLOTS[chain as BridgeChain] ?? (other >= 0 ? FIRST_OTHER_SLOT + other : palette.length - 1);
-  return palette[slot % palette.length] as string;
+  return palette[(COLOR_SLOTS[chain as BridgeChain] ?? palette.length - 1) % palette.length] as string;
 }
 
 /** The chart colour of a chain's proven withdrawals, apart from every chain's own colour */

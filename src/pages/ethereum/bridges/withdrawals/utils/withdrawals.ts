@@ -12,9 +12,6 @@ export function completedName(chain: string): string {
   return 'Finalized';
 }
 
-/** Whether Waiting on their owner lists withdrawals that need a new proof */
-export const SHOW_NEEDS_REPROOF = true;
-
 /** Why an open withdrawal waits on its owner, with how the list shows it */
 export const WAITING_STATES = {
   needs_reproof: { label: 'Needs a new proof', color: 'blue' },
@@ -26,7 +23,7 @@ export type WaitingState = keyof typeof WAITING_STATES;
 /** The state an open withdrawal waits in, if any: a new proof comes first, since it can't finalize without one */
 export function waitingState(withdrawal: FctOpWithdrawal): WaitingState | undefined {
   if (withdrawal.finalized) return undefined;
-  if (SHOW_NEEDS_REPROOF && withdrawal.needs_reproof) return 'needs_reproof';
+  if (withdrawal.needs_reproof) return 'needs_reproof';
   if (withdrawal.open_past_window) return 'open_past_window';
   return undefined;
 }

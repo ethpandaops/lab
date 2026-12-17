@@ -134,6 +134,18 @@ describe('changeEvents', () => {
           label: 'DisputeGameFactory',
         }),
         change({
+          transaction_hash: '0xgame',
+          event_name: 'implementation_set',
+          subject: '10',
+          label: 'DisputeGameFactory',
+        }),
+        change({
+          transaction_hash: '0xgame',
+          event_name: 'implementation_set',
+          subject: '9',
+          label: 'DisputeGameFactory',
+        }),
+        change({
           transaction_hash: '0xlz',
           chain: 'layerzero',
           change_type: 'dvn_config',
@@ -161,7 +173,7 @@ describe('changeEvents', () => {
       events.find(e => e.transactionHash === hash && (!kind || e.types.includes(kind as never)))?.sentence;
     expect(byHash('0xsafe')).toBe('Admin changed on OptimismPortal.');
     expect(byHash('0xlighter')).toBe('Upgrade announced on UpgradeGatekeeper.');
-    expect(byHash('0xgame')).toBe('New dispute game implementation for game type 0 on DisputeGameFactory.');
+    expect(byHash('0xgame')).toBe('New dispute game implementation for game types 0, 9 and 10 on DisputeGameFactory.');
     expect(byHash('0xlz', 'app_settings')).toBe('Settings changed for 1 LayerZero app.');
     expect(byHash('0xlz', 'dvn_config')).toBe('Default DVN settings changed for 1 pathway.');
     expect(protocolEvents(events).some(e => e.types.includes('app_settings'))).toBe(false);

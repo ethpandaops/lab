@@ -13,6 +13,7 @@ import {
   BRIDGE_GATES,
   BRIDGE_TABLES,
   DAY_SECONDS,
+  ROLLUP_SOURCES,
   SUMMARY_DAYS,
   type BridgeChain,
 } from '@/pages/ethereum/bridges/constants';
@@ -27,7 +28,7 @@ import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsChart } from './components/WithdrawalsChart';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
-import { SHOW_NEEDS_REPROOF, WAITING_STATES, waitingState } from './utils/withdrawals';
+import { WAITING_STATES, waitingState } from './utils/withdrawals';
 
 const TABLES = [BRIDGE_GATES.withdrawals, BRIDGE_GATES.opWithdrawals];
 
@@ -45,7 +46,7 @@ export function IndexPage(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
   const chain = selected && CHAINS.includes(selected) ? selected : undefined;
   const nowMs = useNow(60_000);
-  const { status, has } = useBridgeTables(TABLES);
+  const { status, has, current } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
   const today = completeBucketEnd('day', nowMs);
@@ -56,7 +57,7 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.withdrawals,
     days,
     {},
-    ready && has(BRIDGE_GATES.withdrawals)
+    ready && ROLLUP_SOURCES.withdrawals.every(current)
   );
   const enabled = ready && has(BRIDGE_GATES.opWithdrawals);
   const finalized = useWithdrawals(
@@ -67,9 +68,9 @@ export function IndexPage(): JSX.Element {
     { finalized_eq: false, l2_sent_confirmed_false_eq: true, last_proven_date_time_lt: today + DAY_SECONDS },
     enabled
   );
-  const open = { finalized_eq: false, last_proven_date_time_gte: start };
+  const open = { finalized_eq: false, l2_sent_confirmed_false_eq: false, last_proven_date_time_gte: start };
   const pastWindow = useWithdrawals({ ...open, open_past_window_eq: true }, enabled);
-  const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled && SHOW_NEEDS_REPROOF);
+  const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled);
 
   const reads = [daily, finalized, notSent, pastWindow, reproving];
   const error = reads.find(read => read.error)?.error;
@@ -122,11 +123,7 @@ export function IndexPage(): JSX.Element {
             <ExceptionsTable
               rows={ofChain(waiting)}
               title="Waiting on their owner"
-              subtitle={
-                SHOW_NEEDS_REPROOF
-                  ? 'Open withdrawals proven in the last 30 days that need a new proof, or matured and aren’t finalized'
-                  : 'Open withdrawals proven in the last 30 days that matured and aren’t finalized'
-              }
+              subtitle="Open withdrawals proven in the last 30 days that need a new proof, or matured and aren’t finalized"
               emptyMessage="No open withdrawals waiting on their owner"
               state={row => {
                 const state = waitingState(row);

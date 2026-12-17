@@ -14,7 +14,7 @@ const countSeries = { step: 'middle' as const, showArea: true, areaOpacity: 0.3 
 
 /**
  * Withdrawals per day: for one chain, how many were first proven and how many completed; for every chain, each
- * chain's completed withdrawals. A day without a row had none.
+ * rollup's completed withdrawals, leaving out Lighter, whose volume would flatten the rest. A day without a row had none.
  */
 export function WithdrawalsChart({ rows, days, chain }: WithdrawalsChartProps): JSX.Element {
   const perDay = (forChain: string, field: 'proven_count' | 'finalized_count'): number[] =>
@@ -36,8 +36,9 @@ export function WithdrawalsChart({ rows, days, chain }: WithdrawalsChartProps): 
     ];
   } else {
     title = 'Withdrawals completed per day';
-    subtitle = 'Finalized on OP Stack, executed on Arbitrum chains, paid out on Lighter. Each UTC day';
-    series = BRIDGE_CHAIN_IDS.filter(id => rows.some(row => row.chain === id)).map(id => ({
+    subtitle =
+      'Finalized on OP Stack, executed on Arbitrum chains. Lighter pays out many more, so pick it to see its own. Each UTC day';
+    series = BRIDGE_CHAIN_IDS.filter(id => id !== 'lighter' && rows.some(row => row.chain === id)).map(id => ({
       name: chainName(id),
       data: perDay(id, 'finalized_count'),
       color: chainColor(id),
