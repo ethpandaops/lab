@@ -54,7 +54,7 @@ const TABLES = [
 export function IndexPage(): JSX.Element {
   const { chain } = useSearch({ from: '/ethereum/bridges' });
   const nowMs = useNow(60_000);
-  const { status, has, current } = useBridgeTables(TABLES);
+  const { status, has, current, daysWhole } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
   const historyDays = completeUtcDays(HISTORY_DAYS + 1, nowMs);
@@ -79,7 +79,7 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.proofs,
     summaryDays,
     { kind_eq: 'lighter_batch' },
-    ready && ROLLUP_SOURCES.proofs.every(current)
+    ready && daysWhole(ROLLUP_SOURCES.proofs, nowMs)
   );
   const changes = useContractChanges(today, ready && has(BRIDGE_GATES.changes));
   const withdrawals = useWithdrawals(

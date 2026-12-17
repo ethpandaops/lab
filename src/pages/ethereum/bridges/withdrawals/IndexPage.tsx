@@ -46,7 +46,7 @@ export function IndexPage(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
   const chain = selected && CHAINS.includes(selected) ? selected : undefined;
   const nowMs = useNow(60_000);
-  const { status, has, current } = useBridgeTables(TABLES);
+  const { status, has, daysWhole } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
   const today = completeBucketEnd('day', nowMs);
@@ -57,8 +57,9 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.withdrawals,
     days,
     {},
-    ready && ROLLUP_SOURCES.withdrawals.every(current)
+    ready && daysWhole(ROLLUP_SOURCES.withdrawals, nowMs)
   );
+  const withdrawalsIndexing = ready && !daysWhole(ROLLUP_SOURCES.withdrawals, nowMs);
   const enabled = ready && has(BRIDGE_GATES.opWithdrawals);
   const finalized = useWithdrawals(
     { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
@@ -77,7 +78,7 @@ export function IndexPage(): JSX.Element {
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
     chain ? rows.filter(row => row.chain === chain) : rows;
-  const empty = reads.every(read => read.rows.length === 0);
+  const empty = !withdrawalsIndexing && reads.every(read => read.rows.length === 0);
   const waiting = [
     ...new Map(
       [...reproving.rows, ...pastWindow.rows].map(row => [`${row.chain}-${row.withdrawal_hash}`, row])
@@ -107,6 +108,13 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
+          {withdrawalsIndexing && (
+            <Alert
+              variant="info"
+              title="Withdrawals per day are still being indexed"
+              description="The chart fills in once every chain's withdrawals are indexed up to today."
+            />
+          )}
           {chartRows.length > 0 && (
             <WithdrawalsChart rows={chartRows} days={writtenDays(days, daily.rows)} chain={chain} />
           )}
@@ -131,7 +139,7 @@ export function IndexPage(): JSX.Element {
               }}
             />
           )}
-          {!opStack && chartRows.length === 0 && (
+          {!opStack && !withdrawalsIndexing && chartRows.length === 0 && (
             <Alert variant="info" title="No withdrawals for this chain in the last 30 days" />
           )}
         </div>

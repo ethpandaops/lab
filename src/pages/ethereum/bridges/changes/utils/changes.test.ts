@@ -187,7 +187,7 @@ describe('changeEvents', () => {
     expect(marksChart(change({ change_type: 'owner' }))).toBe(false);
   });
 
-  it('summarizes a transaction with more than three changes and keeps each one apart, but not one with three', () => {
+  it('summarizes a transaction with more than three sentences and keeps each one apart, but not one with three', () => {
     const rows = [
       change({ address: '0xp' }),
       change({ address: '0xs', label: 'SystemConfig', role: 'system_config', change_type: 'owner' }),
@@ -209,6 +209,57 @@ describe('changeEvents', () => {
       'OptimismPortal upgraded. Custody moved on ETHLockbox. Owner changed on SystemConfig.'
     );
     expect(small?.details).toBeUndefined();
+  });
+
+  it('counts game implementations and authorizations apart from upgrades, and calls the entry an upgrade only with one', () => {
+    const rows = [
+      change({ address: '0xf', label: 'DisputeGameFactory', event_name: 'implementation_set', subject: '0' }),
+      change({ address: '0xf', label: 'DisputeGameFactory', event_name: 'implementation_set', subject: '1' }),
+      change({ address: '0xl', label: 'ETHLockbox', change_type: 'custody', event_name: 'portal_authorized' }),
+      change({ address: '0xs', label: 'SystemConfig', change_type: 'owner' }),
+      change({ address: '0xc', label: 'L1CrossDomainMessenger', change_type: 'config' }),
+    ];
+    expect(changeEvents(rows, undefined)[0]?.sentence).toBe(
+      'OP Mainnet changes: 2 new game implementations, 1 portal authorization, 1 owner change and 1 config change.'
+    );
+    const [admin] = changeEvents(
+      [
+        ...rows,
+        change({ address: '0xa', label: 'Rollup', change_type: 'admin', event_name: 'owner_function_called' }),
+        change({ address: '0xb', label: 'Bridge', change_type: 'admin', event_name: 'target_call_executed' }),
+      ],
+      undefined
+    );
+    expect(admin?.sentence).toContain('2 admin actions');
+    const [blacklist] = changeEvents(
+      [
+        ...rows,
+        change({
+          address: '0xr',
+          label: 'AnchorStateRegistry',
+          change_type: 'game_type',
+          event_name: 'dispute_game_blacklisted',
+          log_index: 1,
+        }),
+        change({
+          address: '0xr',
+          label: 'AnchorStateRegistry',
+          change_type: 'game_type',
+          event_name: 'dispute_game_blacklisted',
+          log_index: 2,
+        }),
+      ],
+      undefined
+    );
+    expect(blacklist?.sentence).toContain('2 blacklisted games');
+    expect(blacklist?.details).toContain('2 dispute games blacklisted on AnchorStateRegistry.');
+    const [withUpgrade] = changeEvents(
+      [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
+      undefined
+    );
+    expect(withUpgrade?.sentence).toBe(
+      'OP Mainnet upgrade: 2 new game implementations, 2 upgrades, 1 portal authorization, 1 owner change and 1 config change.'
+    );
   });
 
   it('counts contracts when chains share a label', () => {

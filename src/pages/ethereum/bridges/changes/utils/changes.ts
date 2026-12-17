@@ -24,13 +24,13 @@ export interface ChangeEvent {
   time: number;
   chains: string[];
   types: ChangeType[];
-  /** One plain sentence; for a transaction with more than three changes, a summary of them */
+  /** Plain sentences; for a transaction that takes more than three, a summary of them */
   sentence: string;
-  /** Each change as a sentence, when `sentence` summarizes more than three */
+  /** Each sentence, when `sentence` summarizes more than three */
   details?: string[];
 }
 
-/** Changes a transaction may carry before its entry is summarized */
+/** Sentences a transaction may take before its entry is summarized */
 const ITEMIZED = 3;
 
 /** Singular and plural nouns of each kind of change, for a summary's counts */
@@ -48,6 +48,24 @@ const COUNT_NOUNS: Record<ChangeType, [string, string]> = {
   config: ['config change', 'config changes'],
   initialize: ['initialization', 'initializations'],
   app_settings: ['app setting change', 'app setting changes'],
+};
+
+type EventCount = 'address' | 'subject' | 'event';
+
+/** Nouns of the events that read on their own, and what a summary counts for each: contracts, game types, or events */
+const EVENT_NOUNS: Record<string, [string, string, EventCount]> = {
+  upgrade_announced: ['upgrade announced', 'upgrades announced', 'address'],
+  upgrade_cancelled: ['upgrade cancelled', 'upgrades cancelled', 'address'],
+  upgrade_executed: ['governance action', 'governance actions', 'address'],
+  implementation_set: ['new game implementation', 'new game implementations', 'subject'],
+  retirement_timestamp_set: ['game retirement', 'game retirements', 'address'],
+  dispute_game_blacklisted: ['blacklisted game', 'blacklisted games', 'event'],
+  respected_game_type_set: ['respected game type change', 'respected game type changes', 'address'],
+  portal_authorized: ['portal authorization', 'portal authorizations', 'address'],
+  lockbox_authorized: ['lockbox authorization', 'lockbox authorizations', 'address'],
+  owner_function_called: ['admin action', 'admin actions', 'address'],
+  target_call_executed: ['admin action', 'admin actions', 'address'],
+  desert_mode: ['desert mode entry', 'desert mode entries', 'address'],
 };
 
 const LISTED = 3;
@@ -232,23 +250,60 @@ function sentences(type: ChangeType, rows: FctBridgeContractChange[]): string[] 
   ];
 }
 
-/** "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializations", counting contracts per kind */
+/**
+ * "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializations". Each count is of the contracts
+ * a sentence covers, so events that read on their own, such as a new game implementation, count apart from upgrades;
+ * the entry is called an upgrade only when an existing contract was upgraded, not when it only deployed new ones.
+ */
 function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractChange[]): string {
-  const counts = types.map(type => {
+  const counts: string[] = [];
+  const add = (count: number, [one, many]: [string, string, ...unknown[]]): void => {
+    if (count > 0) counts.push(`${count.toLocaleString('en-US')} ${count === 1 ? one : many}`);
+  };
+  const distinct = (of: FctBridgeContractChange[], key: (row: FctBridgeContractChange) => string | undefined): number =>
+    new Set(of.map(key)).size;
+  let upgraded = 0;
+  for (const type of types) {
     const ofType = rows.filter(row => typeOf(row) === type);
-    const count = new Set(
-      ofType.map(row => (type === 'app_settings' ? appOf(row) : type === 'dvn_config' ? row.subject : row.address))
-    ).size;
-    const [one, many] = COUNT_NOUNS[type];
-    return `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
-  });
+    const byNoun = new Map<string, FctBridgeContractChange[]>();
+    for (const row of type === 'app_settings' ? [] : ofType) {
+      const noun = EVENT_NOUNS[row.event_name ?? '']?.[0];
+      if (noun) byNoun.set(noun, [...(byNoun.get(noun) ?? []), row]);
+    }
+    for (const nounRows of byNoun.values()) {
+      const nouns = EVENT_NOUNS[nounRows[0]?.event_name ?? ''] as [string, string, EventCount];
+      add(
+        nouns[2] === 'event' ? nounRows.length : distinct(nounRows, row => row[nouns[2] as 'address' | 'subject']),
+        nouns
+      );
+    }
+    const rest = ofType.filter(row => type === 'app_settings' || !EVENT_NOUNS[row.event_name ?? '']);
+    if (type === 'upgrade') {
+      upgraded = distinct(
+        rest.filter(row => !isDeploy(row)),
+        row => row.address
+      );
+      add(upgraded, COUNT_NOUNS.upgrade);
+      add(
+        distinct(rest.filter(isDeploy), row => row.address),
+        ['deployment', 'deployments']
+      );
+    } else {
+      add(
+        distinct(rest, row =>
+          type === 'app_settings' ? appOf(row) : type === 'dvn_config' ? row.subject : row.address
+        ),
+        COUNT_NOUNS[type]
+      );
+    }
+  }
   const subject = chains.length ? `${chains.map(chainName).join(' + ')} ` : '';
-  return `${subject}${types.includes('upgrade') ? 'upgrade' : 'changes'}: ${list(counts)}.`;
+  return `${subject}${upgraded > 0 ? 'upgrade' : 'changes'}: ${list(counts)}.`;
 }
 
 /**
  * The changes covering `chain` (every chain when unset), one event per transaction, newest first. Each event is one
- * plain sentence per kind of change, or past three changes a summary with each change apart; a contract initialized in the transaction that upgraded it counts only as
+ * plain sentence per kind of change, or past three sentences a summary with each sentence apart; a contract initialized in the transaction that upgraded it counts only as
  * upgraded, since an upgrade usually initializes the new code, and an owner or admin set back to where it started is
  * left out. A LayerZero app's own settings make their own events, of kind `app_settings`.
  */

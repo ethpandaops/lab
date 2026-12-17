@@ -56,6 +56,24 @@ describe('useBridgeTables', () => {
     expect(result.current.current('fct_layerzero_packet_daily')).toBe(false);
   });
 
+  it('says a rollup’s days are whole only once its sources reach the start of today', async () => {
+    server.use(
+      http.get('*/api/v1/mainnet/bounds', () =>
+        HttpResponse.json({
+          int_op_dispute_game: { min: 1, max: 24_000_000 },
+          int_lighter_batch: { min: 1, max: 23_999_700 },
+        })
+      )
+    );
+    const { result } = renderHook(() => useBridgeTables(TABLES), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const at = (time: string): number => Date.parse(`2026-12-17T${time}Z`);
+    expect(result.current.current('int_lighter_batch')).toBe(true);
+    expect(result.current.daysWhole(['int_lighter_batch'], at('00:30:00'))).toBe(false);
+    expect(result.current.daysWhole(['int_lighter_batch', 'int_op_dispute_game'], at('02:00:00'))).toBe(true);
+    expect(result.current.daysWhole(['int_lighter_batch', 'int_lighter_withdrawal'], at('02:00:00'))).toBe(false);
+  });
+
   it('is missing on a network whose bounds list none of the tables', async () => {
     server.use(http.get('*/api/v1/mainnet/bounds', () => HttpResponse.json({ fct_block: { min: 1, max: 2 } })));
     const { result } = renderHook(() => useBridgeTables(TABLES), { wrapper });

@@ -125,7 +125,16 @@ export function ChainSummaryTable({ rows, day, showHeld, showLastChange }: Chain
       allowContentOverflow
     >
       <DataTable
-        data={showHeld ? rows : rows.filter(row => row.cadence.length > 0 || row.medianToFinalize !== undefined)}
+        data={
+          showHeld
+            ? rows
+            : rows.filter(
+                row =>
+                  row.cadence.length > 0 ||
+                  row.medianToFinalize !== undefined ||
+                  (showLastChange && row.lastChange !== undefined)
+              )
+        }
         columns={(showHeld ? columns : indexingColumns).filter(column => showLastChange || column.id !== 'lastChange')}
         pageSize={10}
         hideGlobalFilter

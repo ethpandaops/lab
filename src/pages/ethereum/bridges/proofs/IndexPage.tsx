@@ -30,13 +30,13 @@ import { ProofsTable } from './components/ProofsTable';
 const TABLES = [BRIDGE_GATES.disputeGames, BRIDGE_GATES.assertions, BRIDGE_GATES.proofs, BRIDGE_GATES.layerzero];
 
 /**
- * Bridge proofs: each chain's dispute games, assertions and batches over the last 30 days, the contested ones, LayerZero
- * messages into Ethereum and calls into proof verifiers.
+ * Bridge proofs: each chain's dispute games, assertions and batches over the last 30 days, the contested ones, and
+ * LayerZero messages into Ethereum.
  */
 export function IndexPage(): JSX.Element {
   const { chain } = useSearch({ from: '/ethereum/bridges' });
   const nowMs = useNow(60_000);
-  const { status, has, current } = useBridgeTables(TABLES);
+  const { status, has, daysWhole } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
   const today = completeBucketEnd('day', nowMs);
@@ -51,8 +51,10 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.proofs,
     days,
     { kind_eq: 'lighter_batch' },
-    ready && ROLLUP_SOURCES.proofs.every(current)
+    ready && daysWhole(ROLLUP_SOURCES.proofs, nowMs)
   );
+  const lighterShown = !chain || chain === 'lighter';
+  const batchesIndexing = ready && has(BRIDGE_GATES.proofs) && !daysWhole(ROLLUP_SOURCES.proofs, nowMs);
   const layerzero = useDailyRows<FctLayerzeroPacketDaily>(
     fctLayerzeroPacketDailyServiceList,
     BRIDGE_TABLES.layerzero,
@@ -64,7 +66,7 @@ export function IndexPage(): JSX.Element {
   const dailyReads = [batches, layerzero];
   const error = [claims, ...dailyReads].find(read => read.error)?.error;
   const isLoading = status === 'loading' || [claims, ...dailyReads].some(read => read.isLoading);
-  const empty = claims.claims.length === 0 && dailyReads.every(read => read.rows.length === 0);
+  const empty = !batchesIndexing && claims.claims.length === 0 && dailyReads.every(read => read.rows.length === 0);
   const proofRows = [
     ...chainProofs(claims.claims, chain),
     ...(!chain || chain === 'lighter' ? batchProofs(batches.rows, days, claims.claims) : []),
@@ -94,7 +96,16 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
-          {chain !== 'layerzero' && <ProofsTable rows={proofRows} />}
+          {batchesIndexing && lighterShown && (
+            <Alert
+              variant="info"
+              title="Lighter’s batches are still being indexed"
+              description="Lighter’s row fills in once its batches are indexed up to today."
+            />
+          )}
+          {chain !== 'layerzero' && !(lighterShown && batchesIndexing && proofRows.length === 0) && (
+            <ProofsTable rows={proofRows} />
+          )}
           {claimChain && <ContestedTable rows={contested} />}
           {packets.length > 0 && <LayerZeroCard rows={packets} />}
           {chain === 'layerzero' && packets.length === 0 && (
