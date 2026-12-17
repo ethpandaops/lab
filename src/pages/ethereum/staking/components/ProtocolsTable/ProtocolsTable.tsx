@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 
 import { Table } from '@/components/Lists/Table';
 import type { Column } from '@/components/Lists/Table/Table.types';
@@ -31,18 +31,21 @@ function muted(label: string, reason: string): JSX.Element {
 
 /**
  * One row per liquid staking protocol with its latest exchange rate, APR, withdrawal queue and recent net flow. Each
- * row opens the protocol's page.
+ * row opens the protocol's tab, keeping the range.
  */
 export function ProtocolsTable({ summaries, nowMs }: ProtocolsTableProps): JSX.Element {
   const navigate = useNavigate();
+  const search = useSearch({ from: '/ethereum/staking/' });
 
   const columns: Column<ProtocolSummary>[] = [
     {
       header: 'Protocol',
       accessor: s => (
         <Link
-          to="/ethereum/staking/$protocol"
-          params={{ protocol: s.protocol.id }}
+          to="/ethereum/staking"
+          search={{ ...search, tab: s.protocol.id }}
+          replace
+          resetScroll={false}
           className="font-medium text-primary hover:underline"
           onClick={e => e.stopPropagation()}
         >
@@ -106,7 +109,14 @@ export function ProtocolsTable({ summaries, nowMs }: ProtocolsTableProps): JSX.E
       columns={columns}
       variant="nested"
       getRowKey={s => s.protocol.id}
-      onRowClick={s => navigate({ to: '/ethereum/staking/$protocol', params: { protocol: s.protocol.id } })}
+      onRowClick={s =>
+        navigate({
+          to: '/ethereum/staking',
+          search: { ...search, tab: s.protocol.id },
+          replace: true,
+          resetScroll: false,
+        })
+      }
     />
   );
 }

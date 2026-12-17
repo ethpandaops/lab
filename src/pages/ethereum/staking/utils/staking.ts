@@ -299,3 +299,22 @@ export function trailingNetFlow(days: FlowDay[]): Array<{ day: string; net: numb
     return { day: d.day, net: days.slice(i - TRAILING_DAYS + 1, i + 1).reduce((sum, x) => sum + x.net, 0) };
   });
 }
+
+/**
+ * Grid classes for a strip of `count` stats that leave no empty cell: columns that divide the count, or a last cell
+ * spanning the gap. Each class is written out whole so Tailwind finds it.
+ */
+export const getStatsGridClass = (count: number): string => {
+  switch (count) {
+    case 3:
+      return 'grid grid-cols-1 sm:grid-cols-3';
+    case 5:
+      return 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 *:last:col-span-2 md:*:last:col-span-2 xl:*:last:col-span-1';
+    case 6:
+      return 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6';
+    case 7:
+      return 'grid grid-cols-2 md:grid-cols-4 *:last:col-span-2';
+    default:
+      return 'grid grid-cols-2 md:grid-cols-4';
+  }
+};

@@ -4,6 +4,6 @@ export const Route = createFileRoute('/ethereum/staking')({
   component: Outlet,
   beforeLoad: () => ({
     getTitle: () => 'Staking',
-    getBreadcrumb: () => ({ label: 'Staking', clickable: false }),
+    getBreadcrumb: () => ({ label: 'Staking' }),
   }),
 });

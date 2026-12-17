@@ -49,17 +49,30 @@ function lastValue(data: unknown[]): number | null {
 /** Pixel gap end labels need between them (11px text plus breathing room) */
 const END_LABEL_GAP_PX = 18;
 
-/** Legend key drawn like the mark it names: a filled block for areas and bands, a line (dashed when the series is) otherwise */
+/**
+ * Legend key drawn like the mark it names: a filled block for areas and bands, a dot for points drawn without a line,
+ * a line (dashed when the series is) otherwise
+ */
 function LegendSwatch({
   series,
   color,
   active,
 }: {
-  series: { showArea?: boolean; lineStyle?: string; lineWidth?: number; seriesType?: string };
+  series: { showArea?: boolean; showSymbol?: boolean; lineStyle?: string; lineWidth?: number; seriesType?: string };
   color: string;
   active: boolean;
 }): React.JSX.Element {
   const block = series.seriesType === 'bar' || (series.showArea && series.lineWidth === 0);
+  const dot = !block && series.lineWidth === 0 && series.showSymbol === true;
+  if (dot) {
+    return (
+      <span
+        aria-hidden
+        className={clsx('size-1.5 rounded-full transition-opacity', active ? 'opacity-100' : 'opacity-30')}
+        style={{ backgroundColor: color }}
+      />
+    );
+  }
   return block ? (
     <span
       aria-hidden

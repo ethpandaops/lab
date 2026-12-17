@@ -1,12 +1,10 @@
 import type { JSX } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Stats } from '@/components/DataDisplay/Stats';
+import type { Stat } from '@/components/DataDisplay/Stats/Stats.types';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { fctEigenlayerDailyServiceList } from '@/api/sdk.gen';
 import { useNow } from '@/hooks/useNow';
@@ -17,17 +15,12 @@ import { fitAxis } from '@/utils/axis';
 
 import { OperatorsTable, SlashingsTable } from './components/RestakingTables';
 import { StakingSkeleton } from './components/StakingSkeleton';
-import {
-  EIGENLAYER_FIRST_DAY,
-  EIGENLAYER_SOURCES,
-  EIGENLAYER_START_BLOCK,
-  STAKING_RANGE_OPTIONS,
-  type StakingRange,
-} from './constants';
+import { EIGENLAYER_FIRST_DAY, EIGENLAYER_SOURCES, EIGENLAYER_START_BLOCK, STAKING_RANGE_OPTIONS } from './constants';
 import { useGates } from './hooks/useGates';
 import { useRestaking } from './hooks/useRestaking';
+import { useStakingRange } from './hooks/useStakingRange';
 import { BALANCE_CHANGE_DAYS, balanceChange, slashingEvents } from './utils/restaking';
-import { completeRows, daySeconds, formatCount, formatSignedEth, rangeStart } from './utils/staking';
+import { completeRows, daySeconds, formatCount, formatSignedEth, rangeStart, getStatsGridClass } from './utils/staking';
 
 const GWEI_PER_ETH = 1e9;
 
@@ -36,10 +29,8 @@ const GWEI_PER_ETH = 1e9;
  * the latest day, restaked validators per day over the range (all of it by default), every operator, and any
  * slashings.
  */
-export function RestakingPage(): JSX.Element {
-  const navigate = useNavigate();
-  const search = useSearch({ from: '/ethereum/staking/restaking' });
-  const range: StakingRange = search.t ?? 'all';
+export function RestakingTab(): JSX.Element {
+  const [range, setRange] = useStakingRange('all');
   const nowMs = useNow(60_000);
   const today = currentUtcDate(nowMs);
   const gates = useGates(
@@ -76,11 +67,31 @@ export function RestakingPage(): JSX.Element {
   );
   const isLoading = gates.isLoading || restaking.isLoading;
   const error = gates.error ?? restaking.error;
+  const latestStats: Stat[] = latest
+    ? [
+        { id: 'validators', name: 'Restaked validators', value: formatCount(latest.restaked_validator_count) },
+        {
+          id: 'balance',
+          name: 'Proven balance',
+          value: `${((latest.restaked_balance_gwei ?? 0) / GWEI_PER_ETH / 1e6).toFixed(2)}M ETH`,
+          ...(change === null
+            ? {}
+            : {
+                delta: {
+                  value: `${formatSignedEth(change)} in ${BALANCE_CHANGE_DAYS}d`,
+                  type: 'neutral' as const,
+                },
+              }),
+          subtitle: 'Pods prove it at checkpoints, so it trails the beacon chain',
+        },
+        { id: 'pods', name: 'EigenPods', value: formatCount(latest.pod_count) },
+        { id: 'stakers', name: 'Delegated stakers', value: formatCount(latest.delegated_staker_count) },
+        { id: 'operators', name: 'Registered operators', value: formatCount(latest.operator_count) },
+      ]
+    : [];
 
   return (
-    <Container>
-      <Header title="Restaking" description="Validators restaked through EigenLayer, its operators and slashings" />
-
+    <div className="flex flex-col gap-6">
       {error && <Alert variant="error" title="Could not load restaking data" description={error.message} />}
       {!error && isLoading && <StakingSkeleton />}
       {!error && !isLoading && !complete && (
@@ -99,29 +110,7 @@ export function RestakingPage(): JSX.Element {
       {!error && !isLoading && complete && latest && (
         <div className="flex flex-col gap-10">
           <InspectSection title="Latest" meta={formatDayLabel(latest.day_start_date ?? today)}>
-            <Stats
-              gridClassName="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
-              stats={[
-                { id: 'validators', name: 'Restaked validators', value: formatCount(latest.restaked_validator_count) },
-                {
-                  id: 'balance',
-                  name: 'Proven balance',
-                  value: `${((latest.restaked_balance_gwei ?? 0) / GWEI_PER_ETH / 1e6).toFixed(2)}M ETH`,
-                  ...(change === null
-                    ? {}
-                    : {
-                        delta: {
-                          value: `${formatSignedEth(change)} in ${BALANCE_CHANGE_DAYS}d`,
-                          type: 'neutral' as const,
-                        },
-                      }),
-                  subtitle: 'Pods prove it at checkpoints, so it trails the beacon chain',
-                },
-                { id: 'pods', name: 'EigenPods', value: formatCount(latest.pod_count) },
-                { id: 'stakers', name: 'Delegated stakers', value: formatCount(latest.delegated_staker_count) },
-                { id: 'operators', name: 'Registered operators', value: formatCount(latest.operator_count) },
-              ]}
-            />
+            <Stats stats={latestStats} gridClassName={getStatsGridClass(latestStats.length)} />
           </InspectSection>
 
           <InspectSection
@@ -131,14 +120,7 @@ export function RestakingPage(): JSX.Element {
               <SegmentedControl
                 options={STAKING_RANGE_OPTIONS}
                 value={range}
-                onChange={value =>
-                  navigate({
-                    to: '/ethereum/staking/restaking',
-                    search: { t: value },
-                    replace: true,
-                    resetScroll: false,
-                  })
-                }
+                onChange={setRange}
                 ariaLabel="Time range"
               />
             }
@@ -186,6 +168,6 @@ export function RestakingPage(): JSX.Element {
           )}
         </div>
       )}
-    </Container>
+    </div>
   );
 }
