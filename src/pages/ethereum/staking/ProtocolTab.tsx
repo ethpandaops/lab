@@ -1,13 +1,11 @@
 import type { JSX } from 'react';
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 
 import { Stats } from '@/components/DataDisplay/Stats';
 import type { Stat } from '@/components/DataDisplay/Stats/Stats.types';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useNetwork } from '@/hooks/useNetwork';
@@ -19,19 +17,13 @@ import { formatDayLabel } from '@/utils/time';
 import { ExitsByOperatorTable } from './components/ExitsByOperatorTable';
 import { AprChart, FlowsChart, QueueFlowChart, QueueOpenChart } from './components/StakingCharts';
 import { StakingSkeleton } from './components/StakingSkeleton';
-import {
-  DEFAULT_STAKING_RANGE,
-  LIDO_EXIT_SOURCES,
-  LIDO_FIRST_EXIT_DAY,
-  stakingProtocol,
-  type StakingProtocol,
-  type StakingRange,
-} from './constants';
+import { DEFAULT_STAKING_RANGE, LIDO_EXIT_SOURCES, LIDO_FIRST_EXIT_DAY } from './constants';
 import { useGates, useProtocolGates, type Gate } from './hooks/useGates';
 import { LIDO_EXIT_DAYS, useLidoExits } from './hooks/useLidoExits';
 import { useRateUpdates } from './hooks/useRateUpdates';
 import { useStakingDays } from './hooks/useStakingDays';
-import type { ProtocolViewProps, UnknownProtocolProps } from './ProtocolPage.types';
+import { useStakingRange } from './hooks/useStakingRange';
+import type { ProtocolTabProps } from './ProtocolTab.types';
 import {
   completeDays,
   completeRows,
@@ -45,52 +37,15 @@ import {
   summarize,
   rangeOptions,
   rangeStart,
+  getStatsGridClass,
 } from './utils/staking';
-
-/** What the page covers, e.g. "rETH exchange rate, yield and flows" */
-function description(protocol: StakingProtocol): string {
-  const parts = [
-    'exchange rate',
-    'yield',
-    ...(protocol.noFlows ? [] : ['flows']),
-    ...(protocol.noQueue ? [] : ['withdrawal queue']),
-  ];
-  return `${protocol.token} ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
-}
-
-/** Page for a protocol id the route doesn't know */
-function UnknownProtocol({ id }: UnknownProtocolProps): JSX.Element {
-  return (
-    <Container>
-      <Header title="Staking" />
-      <Alert
-        variant="info"
-        title={`No staking protocol called ${id}`}
-        description={
-          <Link to="/ethereum/staking/overview" className="text-primary hover:underline">
-            See every protocol
-          </Link>
-        }
-      />
-    </Container>
-  );
-}
 
 /**
  * One liquid staking protocol: its latest rate, APR and queue, then over the range its 7-day APR with each rate update,
  * the ETH deposited and paid out, and the withdrawal queue. Lido adds exit requests by node operator.
  */
-export function ProtocolPage(): JSX.Element {
-  const { protocol: id } = useParams({ from: '/ethereum/staking/$protocol' });
-  const protocol = stakingProtocol(id);
-  return protocol ? <ProtocolView key={protocol.id} protocol={protocol} /> : <UnknownProtocol id={id} />;
-}
-
-/** The page for a known protocol */
-function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
-  const navigate = useNavigate();
-  const search = useSearch({ from: '/ethereum/staking/$protocol' });
-  const range: StakingRange = search.t ?? DEFAULT_STAKING_RANGE;
+export function ProtocolTab({ protocol }: ProtocolTabProps): JSX.Element {
+  const [range, setRange] = useStakingRange(DEFAULT_STAKING_RANGE);
   const nowMs = useNow(60_000);
   const { currentNetwork } = useNetwork();
   const exitGate: Gate = {
@@ -154,9 +109,7 @@ function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
     : [];
 
   return (
-    <Container>
-      <Header title={protocol.name} description={description(protocol)} />
-
+    <div className="flex flex-col gap-6">
       {error && <Alert variant="error" title={`Could not load ${protocol.name}`} description={error.message} />}
       {!error && isLoading && <StakingSkeleton />}
       {!error && !isLoading && !summary.rate && (
@@ -174,7 +127,17 @@ function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
       {!error && !isLoading && summary.rate && (
         <div className="flex flex-col gap-10">
           <InspectSection title="Latest" meta={formatDayLabel(summary.rate.day_start_date ?? '')}>
-            <Stats stats={stats} gridClassName="grid grid-cols-2 md:grid-cols-4" />
+            <Stats stats={stats} gridClassName={getStatsGridClass(stats.length)} />
+            {summary.flows === 'indexing' ? (
+              <p className="text-sm text-muted">
+                {protocol.noQueue ? 'Flows appear' : 'Flows and the withdrawal queue appear'} once their history is
+                indexed.
+              </p>
+            ) : (
+              (protocol.noFlows ?? protocol.noQueue) && (
+                <p className="text-sm text-muted">{protocol.noFlows ?? protocol.noQueue?.reason}</p>
+              )
+            )}
             <p className="text-sm text-muted">
               Validators and stake share are on the{' '}
               <Link
@@ -195,15 +158,7 @@ function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
               <SegmentedControl
                 options={rangeOptions(range, data.isPlaceholderData)}
                 value={range}
-                onChange={value =>
-                  navigate({
-                    to: '/ethereum/staking/$protocol',
-                    params: { protocol: protocol.id },
-                    search: { t: value },
-                    replace: true,
-                    resetScroll: false,
-                  })
-                }
+                onChange={setRange}
                 ariaLabel="Time range"
               />
             }
@@ -259,16 +214,7 @@ function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
                     )}
                   </PopoutCard>
                 </div>
-              ) : summary.flows === 'indexing' ? (
-                <p className="text-sm text-muted">
-                  {protocol.noQueue ? 'Flows appear' : 'Flows and the withdrawal queue appear'} once their history is
-                  indexed.
-                </p>
-              ) : (
-                (protocol.noQueue || protocol.noFlows) && (
-                  <p className="text-sm text-muted">{protocol.noFlows ?? protocol.noQueue?.reason}</p>
-                )
-              )}
+              ) : null}
             </div>
           </InspectSection>
 
@@ -277,7 +223,7 @@ function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
               title="Exit requests by node operator"
               anchorId="exits"
               meta={`Last ${LIDO_EXIT_DAYS} days`}
-              note="Time to exit runs from Lido's first request for a validator to the slot its exit started"
+              note="Time to exit runs from Lido's first request for a validator to the block that started its exit"
             >
               {lidoExits.error && (
                 <Alert variant="error" title="Could not load exit requests" description={lidoExits.error.message} />
@@ -290,6 +236,6 @@ function ProtocolView({ protocol }: ProtocolViewProps): JSX.Element {
           )}
         </div>
       )}
-    </Container>
+    </div>
   );
 }

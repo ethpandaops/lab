@@ -63,8 +63,6 @@ import { Route as XatuContributorsIdRouteImport } from './routes/xatu/contributo
 import { Route as EthereumValidatorsInspectRouteImport } from './routes/ethereum/validators/inspect'
 import { Route as EthereumValidatorsExecutionRequestsRouteImport } from './routes/ethereum/validators/execution-requests'
 import { Route as EthereumValidatorsConsolidationsRouteImport } from './routes/ethereum/validators/consolidations'
-import { Route as EthereumStakingRestakingRouteImport } from './routes/ethereum/staking/restaking'
-import { Route as EthereumStakingOverviewRouteImport } from './routes/ethereum/staking/overview'
 import { Route as EthereumStakingProtocolRouteImport } from './routes/ethereum/staking/$protocol'
 import { Route as EthereumSlotsSlotRouteImport } from './routes/ethereum/slots/$slot'
 import { Route as EthereumPostQuantumReadinessRouteImport } from './routes/ethereum/post-quantum/readiness'
@@ -397,17 +395,6 @@ const EthereumValidatorsConsolidationsRoute =
     path: '/consolidations',
     getParentRoute: () => EthereumValidatorsRoute,
   } as any)
-const EthereumStakingRestakingRoute =
-  EthereumStakingRestakingRouteImport.update({
-    id: '/restaking',
-    path: '/restaking',
-    getParentRoute: () => EthereumStakingRoute,
-  } as any)
-const EthereumStakingOverviewRoute = EthereumStakingOverviewRouteImport.update({
-  id: '/overview',
-  path: '/overview',
-  getParentRoute: () => EthereumStakingRoute,
-} as any)
 const EthereumStakingProtocolRoute = EthereumStakingProtocolRouteImport.update({
   id: '/$protocol',
   path: '/$protocol',
@@ -768,8 +755,6 @@ export interface FileRoutesByFullPath {
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
-  '/ethereum/staking/overview': typeof EthereumStakingOverviewRoute
-  '/ethereum/staking/restaking': typeof EthereumStakingRestakingRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
   '/ethereum/validators/execution-requests': typeof EthereumValidatorsExecutionRequestsRoute
   '/ethereum/validators/inspect': typeof EthereumValidatorsInspectRoute
@@ -851,8 +836,6 @@ export interface FileRoutesByTo {
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
-  '/ethereum/staking/overview': typeof EthereumStakingOverviewRoute
-  '/ethereum/staking/restaking': typeof EthereumStakingRestakingRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
   '/ethereum/validators/execution-requests': typeof EthereumValidatorsExecutionRequestsRoute
   '/ethereum/validators/inspect': typeof EthereumValidatorsInspectRoute
@@ -960,8 +943,6 @@ export interface FileRoutesById {
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
-  '/ethereum/staking/overview': typeof EthereumStakingOverviewRoute
-  '/ethereum/staking/restaking': typeof EthereumStakingRestakingRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
   '/ethereum/validators/execution-requests': typeof EthereumValidatorsExecutionRequestsRoute
   '/ethereum/validators/inspect': typeof EthereumValidatorsInspectRoute
@@ -1071,8 +1052,6 @@ export interface FileRouteTypes {
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
-    | '/ethereum/staking/overview'
-    | '/ethereum/staking/restaking'
     | '/ethereum/validators/consolidations'
     | '/ethereum/validators/execution-requests'
     | '/ethereum/validators/inspect'
@@ -1154,8 +1133,6 @@ export interface FileRouteTypes {
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
-    | '/ethereum/staking/overview'
-    | '/ethereum/staking/restaking'
     | '/ethereum/validators/consolidations'
     | '/ethereum/validators/execution-requests'
     | '/ethereum/validators/inspect'
@@ -1262,8 +1239,6 @@ export interface FileRouteTypes {
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
-    | '/ethereum/staking/overview'
-    | '/ethereum/staking/restaking'
     | '/ethereum/validators/consolidations'
     | '/ethereum/validators/execution-requests'
     | '/ethereum/validators/inspect'
@@ -1698,20 +1673,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/ethereum/validators/consolidations'
       preLoaderRoute: typeof EthereumValidatorsConsolidationsRouteImport
       parentRoute: typeof EthereumValidatorsRoute
-    }
-    '/ethereum/staking/restaking': {
-      id: '/ethereum/staking/restaking'
-      path: '/restaking'
-      fullPath: '/ethereum/staking/restaking'
-      preLoaderRoute: typeof EthereumStakingRestakingRouteImport
-      parentRoute: typeof EthereumStakingRoute
-    }
-    '/ethereum/staking/overview': {
-      id: '/ethereum/staking/overview'
-      path: '/overview'
-      fullPath: '/ethereum/staking/overview'
-      preLoaderRoute: typeof EthereumStakingOverviewRouteImport
-      parentRoute: typeof EthereumStakingRoute
     }
     '/ethereum/staking/$protocol': {
       id: '/ethereum/staking/$protocol'
@@ -2431,15 +2392,11 @@ const EthereumSlotsRouteWithChildren = EthereumSlotsRoute._addFileChildren(
 
 interface EthereumStakingRouteChildren {
   EthereumStakingProtocolRoute: typeof EthereumStakingProtocolRoute
-  EthereumStakingOverviewRoute: typeof EthereumStakingOverviewRoute
-  EthereumStakingRestakingRoute: typeof EthereumStakingRestakingRoute
   EthereumStakingIndexRoute: typeof EthereumStakingIndexRoute
 }
 
 const EthereumStakingRouteChildren: EthereumStakingRouteChildren = {
   EthereumStakingProtocolRoute: EthereumStakingProtocolRoute,
-  EthereumStakingOverviewRoute: EthereumStakingOverviewRoute,
-  EthereumStakingRestakingRoute: EthereumStakingRestakingRoute,
   EthereumStakingIndexRoute: EthereumStakingIndexRoute,
 }
 

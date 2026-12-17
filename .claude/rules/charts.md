@@ -14,7 +14,7 @@
 - Lines default to 1.5px; series over 600 points are LTTB-sampled to the plot's resolution
 - Share stacks (every layer filled) render as opaque bands; confidence bands (`createBandSeries`) stay translucent
 - Fork and other mark lines draw at half strength with title-case names; crowded marks merge into one label ("Istanbul · Muir Glacier", or "Fusaka +2" for three or more)
-- The legend is one wrapping row of groups; swatches match the mark (line, dashed line, or block for areas and bands)
+- The legend is one wrapping row of groups; swatches match the mark (line, dashed line, block for areas and bands, or dot for points drawn without a line)
 - The zoom track only appears once a chart is zoomed
 
 **Axis Ranges & Intervals:**

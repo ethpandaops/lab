@@ -103,8 +103,6 @@ export const STAKING_PROTOCOLS: StakingProtocol[] = [
   },
 ];
 
-export const stakingProtocol = (id: string): StakingProtocol | undefined => STAKING_PROTOCOLS.find(p => p.id === id);
-
 /** Tries before a staking query shows its error, so a table cbt-api doesn't serve fails instead of loading forever */
 export const QUERY_RETRIES = 3;
 
@@ -127,7 +125,11 @@ export const STAKING_RANGE_OPTIONS = [
   { value: 'all', label: 'All' },
 ] as const;
 
+/** The page's tabs in order, by their `?tab=` id */
+export const STAKING_TABS = ['overview', 'lido', 'etherfi', 'cbeth', 'rocketpool', 'restaking'] as const;
+
 export const stakingSearchSchema = z.object({
+  tab: z.enum(STAKING_TABS).optional().catch(undefined),
   t: z.enum(['30d', '90d', '1y', 'all']).optional().catch(undefined),
 });
 

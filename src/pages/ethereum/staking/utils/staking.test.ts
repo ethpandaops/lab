@@ -7,6 +7,7 @@ import { completeUtcDays, currentUtcDate } from '@/utils/time';
 
 import {
   covers,
+  getStatsGridClass,
   flowDays,
   queueDays,
   rangeFilter,
@@ -173,5 +174,14 @@ describe('trailingNetFlow', () => {
     const sums = trailingNetFlow([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14].map(flow)).map(d => d.net);
     expect(sums.at(-2)).toBeNull();
     expect(sums.at(-1)).toBe(8 + 9 + 10 + 11 + 12 + 13 + 14);
+  });
+});
+
+describe('getStatsGridClass', () => {
+  it('fills every row at phone and desktop widths, spanning the last cell where a row would be short', () => {
+    expect(getStatsGridClass(3)).toBe('grid grid-cols-1 sm:grid-cols-3');
+    expect(getStatsGridClass(4)).toBe('grid grid-cols-2 md:grid-cols-4');
+    expect(getStatsGridClass(7)).toContain('*:last:col-span-2');
+    expect(getStatsGridClass(5)).toContain('xl:grid-cols-5');
   });
 });
