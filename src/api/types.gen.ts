@@ -32598,6 +32598,849 @@ export type Status = {
   message?: string;
 };
 
+/**
+ * The current state of every Arbitrum rollup assertion, before and after BoLD
+ */
+export type FctArbitrumAssertion = {
+  /**
+   * Assertion hash, or the node hash before BoLD
+   */
+  assertion_hash?: string;
+  /**
+   * Timestamp of that block
+   */
+  block_date_time?: number;
+  /**
+   * Block the assertion was made in
+   */
+  block_number?: number;
+  /**
+   * Arbitrum chain of the rollup, such as arbitrum_one
+   */
+  chain?: string;
+  /**
+   * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions
+   */
+  confirm_period_blocks?: number | null;
+  /**
+   * Whether the confirmed L2 block hash and send root equal the claimed ones
+   */
+  confirmation_matches_claim?: boolean | null;
+  /**
+   * Block the assertion was confirmed in
+   */
+  confirmed_block_number?: number | null;
+  /**
+   * Timestamp of that block
+   */
+  confirmed_date_time?: number | null;
+  /**
+   * Transaction that confirmed the assertion
+   */
+  confirmed_transaction_hash?: string | null;
+  /**
+   * Sequencer batch the claimed state has read up to
+   */
+  inbox_batch?: number;
+  /**
+   * L2 block hash the assertion claims
+   */
+  l2_block_hash?: string;
+  /**
+   * Claimed machine status: 0 running, 1 finished, 2 errored
+   */
+  machine_status?: number;
+  /**
+   * Node number, for rollups before BoLD
+   */
+  node_num?: number | null;
+  /**
+   * Whether an Outbox recorded the confirmed send root in the confirming transaction
+   */
+  outbox_root_set?: boolean | null;
+  /**
+   * Assertion this one builds on
+   */
+  parent_assertion_hash?: string;
+  /**
+   * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable
+   */
+  rejected_block_number?: number | null;
+  /**
+   * Timestamp of that block
+   */
+  rejected_date_time?: number | null;
+  /**
+   * Stake required to make the assertion, in the stake token base unit, for BoLD assertions
+   */
+  required_stake?: string | null;
+  /**
+   * Rollup contract the assertion was made on, lowercase 0x-prefixed
+   */
+  rollup?: string;
+  /**
+   * Root of L2 to L1 messages the assertion claims
+   */
+  send_root?: string;
+  /**
+   * Other assertions with the same parent. Above zero means rival claims, and so a challenge
+   */
+  sibling_count?: number;
+  /**
+   * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first)
+   */
+  status?: string;
+  /**
+   * Transaction that made the assertion
+   */
+  transaction_hash?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * WASM module root the assertion is checked against
+   */
+  wasm_module_root?: string;
+};
+
+/**
+ * One timeline of upgrades, admin, owner, pause, permission and configuration changes of every contract in dim_bridge_contract, from the bridge change models. EIP-1967 upgrades keep one row per proxy and transaction
+ */
+export type FctBridgeContractChange = {
+  /**
+   * Contract that changed, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Timestamp of the block
+   */
+  block_date_time?: number;
+  /**
+   * Block of the change
+   */
+  block_number?: number;
+  /**
+   * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero
+   */
+  chain?: string;
+  /**
+   * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config
+   */
+  change_type?: string;
+  /**
+   * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set
+   */
+  event_name?: string;
+  /**
+   * Entry within an event that sets several values, 0 otherwise
+   */
+  item_index?: number;
+  /**
+   * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it
+   */
+  label?: string;
+  /**
+   * Position of the event in the block, 0 for changes read from storage
+   */
+  log_index?: number;
+  /**
+   * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold
+   */
+  new_value?: string;
+  /**
+   * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty
+   */
+  previous_value?: string;
+  /**
+   * Bridge protocol family, from dim_bridge_contract
+   */
+  protocol?: string;
+  /**
+   * Role of the contract in dim_bridge_contract at the block of the change
+   */
+  role?: string;
+  /**
+   * Other chains the contract serves, from dim_bridge_contract at the block of the change
+   */
+  shared_with?: Array<string>;
+  /**
+   * Model the change comes from
+   */
+  source?: string;
+  /**
+   * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise
+   */
+  subject?: string;
+  /**
+   * Transaction that made the change
+   */
+  transaction_hash?: string;
+  /**
+   * Position of its transaction in the block
+   */
+  transaction_index?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
+ */
+export type FctBridgeEscrowBalanceDaily = {
+  /**
+   * Bridge contract holding the balance, lowercase 0x-prefixed
+   */
+  address?: string;
+  /**
+   * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative
+   */
+  balance?: string;
+  /**
+   * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them
+   */
+  chain?: string;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates
+   */
+  inflow?: string;
+  /**
+   * Whether dim_bridge_contract has the contract holding bridged ETH, or bridged tokens, at the last block of the day. It describes the contract, so every token at a token bridge counts, spam included
+   */
+  is_custody?: boolean;
+  /**
+   * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out
+   */
+  outflow?: string;
+  /**
+   * Role of the contract, from dim_bridge_contract
+   */
+  role?: string;
+  /**
+   * Other chains whose funds the contract holds, from dim_bridge_contract
+   */
+  shared_with?: Array<string>;
+  /**
+   * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH
+   */
+  token_address?: string;
+  /**
+   * ETH balance changes or token transfers in and out during the day
+   */
+  transfer_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Proofs securing rollup bridges per day, chain and kind
+ */
+export type FctBridgeProofDaily = {
+  /**
+   * Chain the proofs secure
+   */
+  chain?: string;
+  /**
+   * Of those created during the day, games with any move or assertions with a sibling
+   */
+  contested_count?: number;
+  /**
+   * Games, assertions or batches created during the day
+   */
+  created_count?: number;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * dispute_game, assertion or lighter_batch
+   */
+  kind?: string;
+  /**
+   * Timestamp of the day's latest creation
+   */
+  latest_created_date_time?: number | null;
+  /**
+   * Longest seconds from the previous creation, over the day's creations
+   */
+  max_gap_seconds?: number | null;
+  /**
+   * Created by the end of the day and unresolved then
+   */
+  open_count?: number;
+  /**
+   * Median seconds from the previous creation, over the day's creations
+   */
+  p50_gap_seconds?: number | null;
+  /**
+   * Resolved against the claim during the day: challenger_wins, rejected or reverted
+   */
+  resolved_against_count?: number;
+  /**
+   * Resolved for the claim during the day: defender_wins, confirmed or verified
+   */
+  resolved_for_count?: number;
+  /**
+   * Other chains the same proofs secure
+   */
+  shared_with?: Array<string>;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Rollup withdrawals to Ethereum per day and chain
+ */
+export type FctBridgeWithdrawalDaily = {
+  /**
+   * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter
+   */
+  chain?: string;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Withdrawals finalized during the day, or executed for chains with no proof step
+   */
+  finalized_count?: number;
+  /**
+   * ETH sent by those withdrawals, in wei
+   */
+  finalized_value?: string;
+  /**
+   * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash
+   */
+  hash_mismatch_count?: number | null;
+  /**
+   * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only
+   */
+  not_sent_count?: number | null;
+  /**
+   * Withdrawals proven and not finalized at the end of the day
+   */
+  open_count?: number | null;
+  /**
+   * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay
+   */
+  open_past_window_count?: number | null;
+  /**
+   * Median seconds from the proof a finalization used to the finalization, over the day's finalizations
+   */
+  p50_proof_to_finalization_seconds?: number | null;
+  /**
+   * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day
+   */
+  p50_proof_to_finalization_seconds_30d?: number | null;
+  /**
+   * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations
+   */
+  p90_proof_to_finalization_seconds?: number | null;
+  /**
+   * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day
+   */
+  p90_proof_to_finalization_seconds_30d?: number | null;
+  /**
+   * Withdrawals first proven during the day, NULL for chains with no proof step on L1
+   */
+  proven_count?: number | null;
+  /**
+   * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day
+   */
+  reproving_count?: number | null;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
+ */
+export type FctLayerzeroPacketDaily = {
+  /**
+   * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them
+   */
+  committed_count?: number;
+  /**
+   * The day (UTC) of the events
+   */
+  day_start_date?: string;
+  /**
+   * Packets the endpoint marked delivered during the day, by executing or clearing them
+   */
+  delivered_count?: number;
+  /**
+   * LzReceiveAlert events with the committed payload during the day
+   */
+  lz_receive_alert_count?: number;
+  /**
+   * LayerZero endpoint ID of the source chain
+   */
+  src_eid?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
+ */
+export type FctOpDisputeGame = {
+  /**
+   * Bond paid to create the game, in wei
+   */
+  bond?: string | null;
+  /**
+   * Chain of the factory, such as op_mainnet or base
+   */
+  chain?: string;
+  /**
+   * Block the game was created in
+   */
+  created_block_number?: number;
+  /**
+   * Timestamp of that block
+   */
+  created_date_time?: number;
+  /**
+   * Account that called the factory
+   */
+  creator?: string | null;
+  /**
+   * DisputeGameFactory proxy, lowercase 0x-prefixed
+   */
+  factory?: string;
+  /**
+   * Dispute game proxy, lowercase 0x-prefixed
+   */
+  game_address?: string;
+  /**
+   * Position of the game in the factory
+   */
+  game_index?: number;
+  /**
+   * Game type
+   */
+  game_type?: number;
+  /**
+   * L2 block number, or L2 timestamp for super-root games
+   */
+  l2_sequence_number?: number | null;
+  /**
+   * Timestamp of the block of the latest move
+   */
+  last_move_date_time?: number | null;
+  /**
+   * Counter-claims posted against the root claim and later claims
+   */
+  move_count?: number;
+  /**
+   * Block the game resolved in
+   */
+  resolved_block_number?: number | null;
+  /**
+   * Timestamp of that block
+   */
+  resolved_date_time?: number | null;
+  /**
+   * Root claim the game was created with
+   */
+  root_claim?: string;
+  /**
+   * Other chains whose withdrawals the factory games secure
+   */
+  shared_with?: Array<string>;
+  /**
+   * in_progress, challenger_wins or defender_wins
+   */
+  status?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
+ */
+export type FctOpWithdrawal = {
+  /**
+   * OP Stack chain, such as op_mainnet, base or unichain
+   */
+  chain?: string;
+  /**
+   * Dispute game of the proof the finalization used once finalized, or of the latest proof before
+   */
+  dispute_game_address?: string | null;
+  /**
+   * Moves posted in that game
+   */
+  dispute_game_move_count?: number | null;
+  /**
+   * Status of that game: in_progress, challenger_wins or defender_wins
+   */
+  dispute_game_status?: string | null;
+  /**
+   * Whether a WithdrawalFinalized event was emitted
+   */
+  finalized?: boolean;
+  /**
+   * Block of the finalization
+   */
+  finalized_block_number?: number | null;
+  /**
+   * Timestamp of the finalization
+   */
+  finalized_date_time?: number | null;
+  /**
+   * Submitter whose proof the finalization used, on OptimismPortal2
+   */
+  finalized_proof_submitter?: string | null;
+  /**
+   * Whether the finalized withdrawal call succeeded
+   */
+  finalized_success?: boolean | null;
+  /**
+   * Transaction of the finalization
+   */
+  finalized_transaction_hash?: string | null;
+  /**
+   * Block of the first proof
+   */
+  first_proven_block_number?: number | null;
+  /**
+   * Timestamp of the first proof
+   */
+  first_proven_date_time?: number | null;
+  /**
+   * Whether the latest decoded proof re-hashes to withdrawal_hash
+   */
+  hash_matches?: boolean | null;
+  /**
+   * Latest answer from int_op_withdrawal_check on whether L2 sent the withdrawal, NULL when no read has answered yet
+   */
+  l2_sent?: boolean | null;
+  /**
+   * Whether two L2 endpoints agreed the withdrawal was not sent and no read has found it sent
+   */
+  l2_sent_confirmed_false?: boolean;
+  /**
+   * Transaction of the latest proof
+   */
+  last_proof_transaction_hash?: string | null;
+  /**
+   * Block of the latest proof
+   */
+  last_proven_block_number?: number | null;
+  /**
+   * Timestamp of the latest proof
+   */
+  last_proven_date_time?: number | null;
+  /**
+   * Dispute game of the latest proof
+   */
+  latest_proof_dispute_game_address?: string | null;
+  /**
+   * Status of that game: in_progress, challenger_wins or defender_wins
+   */
+  latest_proof_dispute_game_status?: string | null;
+  /**
+   * Whether the withdrawal is not finalized and no proof of it points at the chain's current dispute game factory
+   */
+  needs_reproof?: boolean;
+  /**
+   * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser
+   */
+  nonce_version?: number | null;
+  /**
+   * Whether the withdrawal is open with a valid proof whose latest valid proof is older than the chain's proof maturity delay
+   */
+  open_past_window?: boolean;
+  /**
+   * WithdrawalProven events for this withdrawal
+   */
+  proof_count?: number;
+  /**
+   * Distinct proof submitters, or callers before submitters were emitted
+   */
+  proof_submitters?: Array<string>;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Calldata length in bytes, from the latest decoded proof
+   */
+  withdrawal_data_size?: number | null;
+  /**
+   * Gas limit, from the latest decoded proof
+   */
+  withdrawal_gas_limit?: string | null;
+  /**
+   * Withdrawal hash, lowercase 0x-prefixed
+   */
+  withdrawal_hash?: string;
+  /**
+   * L2 sender, from the latest proof
+   */
+  withdrawal_sender?: string | null;
+  /**
+   * L1 target, from the latest proof
+   */
+  withdrawal_target?: string | null;
+  /**
+   * ETH value in wei, from the latest decoded proof
+   */
+  withdrawal_value?: string | null;
+};
+
+/**
+ * Proof verifier calls per day and verifier
+ */
+export type FctVerifierCallDaily = {
+  /**
+   * Calls into the verifier during the day
+   */
+  call_count?: number;
+  /**
+   * Chain of the first registry contract on the call path, or empty
+   */
+  chain?: string;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Gas used by those calls
+   */
+  gas?: number;
+  /**
+   * Label of the first registry contract on the call path, or empty
+   */
+  label?: string;
+  /**
+   * Precompiles the verifier called during the day
+   */
+  precompile_addresses?: Array<string>;
+  /**
+   * Calls to each precompile in precompile_addresses
+   */
+  precompile_call_counts?: Array<number>;
+  /**
+   * Gas used by each precompile in precompile_addresses
+   */
+  precompile_gas?: Array<number>;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * The verifier, lowercase 0x-prefixed
+   */
+  verifier_address?: string;
+};
+
+/**
+ * Response for getting a single fct_arbitrum_assertion record
+ */
+export type GetFctArbitrumAssertionResponse = {
+  item?: FctArbitrumAssertion;
+};
+
+/**
+ * Response for getting a single fct_bridge_contract_change record
+ */
+export type GetFctBridgeContractChangeResponse = {
+  item?: FctBridgeContractChange;
+};
+
+/**
+ * Response for getting a single fct_bridge_escrow_balance_daily record
+ */
+export type GetFctBridgeEscrowBalanceDailyResponse = {
+  item?: FctBridgeEscrowBalanceDaily;
+};
+
+/**
+ * Response for getting a single fct_bridge_proof_daily record
+ */
+export type GetFctBridgeProofDailyResponse = {
+  item?: FctBridgeProofDaily;
+};
+
+/**
+ * Response for getting a single fct_bridge_withdrawal_daily record
+ */
+export type GetFctBridgeWithdrawalDailyResponse = {
+  item?: FctBridgeWithdrawalDaily;
+};
+
+/**
+ * Response for getting a single fct_layerzero_packet_daily record
+ */
+export type GetFctLayerzeroPacketDailyResponse = {
+  item?: FctLayerzeroPacketDaily;
+};
+
+/**
+ * Response for getting a single fct_op_dispute_game record
+ */
+export type GetFctOpDisputeGameResponse = {
+  item?: FctOpDisputeGame;
+};
+
+/**
+ * Response for getting a single fct_op_withdrawal record
+ */
+export type GetFctOpWithdrawalResponse = {
+  item?: FctOpWithdrawal;
+};
+
+/**
+ * Response for getting a single fct_verifier_call_daily record
+ */
+export type GetFctVerifierCallDailyResponse = {
+  item?: FctVerifierCallDaily;
+};
+
+/**
+ * Response for listing fct_arbitrum_assertion records
+ */
+export type ListFctArbitrumAssertionResponse = {
+  /**
+   * The list of fct_arbitrum_assertion.
+   */
+  fct_arbitrum_assertion?: Array<FctArbitrumAssertion>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_bridge_contract_change records
+ */
+export type ListFctBridgeContractChangeResponse = {
+  /**
+   * The list of fct_bridge_contract_change.
+   */
+  fct_bridge_contract_change?: Array<FctBridgeContractChange>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_bridge_escrow_balance_daily records
+ */
+export type ListFctBridgeEscrowBalanceDailyResponse = {
+  /**
+   * The list of fct_bridge_escrow_balance_daily.
+   */
+  fct_bridge_escrow_balance_daily?: Array<FctBridgeEscrowBalanceDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_bridge_proof_daily records
+ */
+export type ListFctBridgeProofDailyResponse = {
+  /**
+   * The list of fct_bridge_proof_daily.
+   */
+  fct_bridge_proof_daily?: Array<FctBridgeProofDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_bridge_withdrawal_daily records
+ */
+export type ListFctBridgeWithdrawalDailyResponse = {
+  /**
+   * The list of fct_bridge_withdrawal_daily.
+   */
+  fct_bridge_withdrawal_daily?: Array<FctBridgeWithdrawalDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_layerzero_packet_daily records
+ */
+export type ListFctLayerzeroPacketDailyResponse = {
+  /**
+   * The list of fct_layerzero_packet_daily.
+   */
+  fct_layerzero_packet_daily?: Array<FctLayerzeroPacketDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_op_dispute_game records
+ */
+export type ListFctOpDisputeGameResponse = {
+  /**
+   * The list of fct_op_dispute_game.
+   */
+  fct_op_dispute_game?: Array<FctOpDisputeGame>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_op_withdrawal records
+ */
+export type ListFctOpWithdrawalResponse = {
+  /**
+   * The list of fct_op_withdrawal.
+   */
+  fct_op_withdrawal?: Array<FctOpWithdrawal>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_verifier_call_daily records
+ */
+export type ListFctVerifierCallDailyResponse = {
+  /**
+   * The list of fct_verifier_call_daily.
+   */
+  fct_verifier_call_daily?: Array<FctVerifierCallDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
 export type AdminCbtIncrementalServiceListData = {
   body?: never;
   path?: never;
@@ -247653,3 +248496,6016 @@ export type IntWatchlistEthOutflowServiceGetResponses = {
 
 export type IntWatchlistEthOutflowServiceGetResponse =
   IntWatchlistEthOutflowServiceGetResponses[keyof IntWatchlistEthOutflowServiceGetResponses];
+
+export type FctArbitrumAssertionServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: eq)
+     */
+    assertion_hash_eq?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: ne)
+     */
+    assertion_hash_ne?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: contains)
+     */
+    assertion_hash_contains?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: starts_with)
+     */
+    assertion_hash_starts_with?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: ends_with)
+     */
+    assertion_hash_ends_with?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: like)
+     */
+    assertion_hash_like?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: not_like)
+     */
+    assertion_hash_not_like?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: in_values) (comma-separated list)
+     */
+    assertion_hash_in_values?: string;
+    /**
+     * Assertion hash, or the node hash before BoLD (filter: not_in_values) (comma-separated list)
+     */
+    assertion_hash_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: eq)
+     */
+    rollup_eq?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: ne)
+     */
+    rollup_ne?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: contains)
+     */
+    rollup_contains?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: starts_with)
+     */
+    rollup_starts_with?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: ends_with)
+     */
+    rollup_ends_with?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: like)
+     */
+    rollup_like?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: not_like)
+     */
+    rollup_not_like?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    rollup_in_values?: string;
+    /**
+     * Rollup contract the assertion was made on, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    rollup_not_in_values?: string;
+    /**
+     * Node number, for rollups before BoLD (filter: eq)
+     */
+    node_num_eq?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: ne)
+     */
+    node_num_ne?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: lt)
+     */
+    node_num_lt?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: lte)
+     */
+    node_num_lte?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: gt)
+     */
+    node_num_gt?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: gte)
+     */
+    node_num_gte?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: between_min)
+     */
+    node_num_between_min?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: between_max_value)
+     */
+    node_num_between_max_value?: number;
+    /**
+     * Node number, for rollups before BoLD (filter: in_values) (comma-separated list)
+     */
+    node_num_in_values?: string;
+    /**
+     * Node number, for rollups before BoLD (filter: not_in_values) (comma-separated list)
+     */
+    node_num_not_in_values?: string;
+    /**
+     * Assertion this one builds on (filter: eq)
+     */
+    parent_assertion_hash_eq?: string;
+    /**
+     * Assertion this one builds on (filter: ne)
+     */
+    parent_assertion_hash_ne?: string;
+    /**
+     * Assertion this one builds on (filter: contains)
+     */
+    parent_assertion_hash_contains?: string;
+    /**
+     * Assertion this one builds on (filter: starts_with)
+     */
+    parent_assertion_hash_starts_with?: string;
+    /**
+     * Assertion this one builds on (filter: ends_with)
+     */
+    parent_assertion_hash_ends_with?: string;
+    /**
+     * Assertion this one builds on (filter: like)
+     */
+    parent_assertion_hash_like?: string;
+    /**
+     * Assertion this one builds on (filter: not_like)
+     */
+    parent_assertion_hash_not_like?: string;
+    /**
+     * Assertion this one builds on (filter: in_values) (comma-separated list)
+     */
+    parent_assertion_hash_in_values?: string;
+    /**
+     * Assertion this one builds on (filter: not_in_values) (comma-separated list)
+     */
+    parent_assertion_hash_not_in_values?: string;
+    /**
+     * Block the assertion was made in (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block the assertion was made in (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block the assertion was made in (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block the assertion was made in (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block the assertion was made in (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block the assertion was made in (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block the assertion was made in (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block the assertion was made in (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block the assertion was made in (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block the assertion was made in (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Transaction that made the assertion (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * Transaction that made the assertion (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * Transaction that made the assertion (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * Transaction that made the assertion (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * Transaction that made the assertion (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * Transaction that made the assertion (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * Transaction that made the assertion (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * Transaction that made the assertion (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * Transaction that made the assertion (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * L2 block hash the assertion claims (filter: eq)
+     */
+    l2_block_hash_eq?: string;
+    /**
+     * L2 block hash the assertion claims (filter: ne)
+     */
+    l2_block_hash_ne?: string;
+    /**
+     * L2 block hash the assertion claims (filter: contains)
+     */
+    l2_block_hash_contains?: string;
+    /**
+     * L2 block hash the assertion claims (filter: starts_with)
+     */
+    l2_block_hash_starts_with?: string;
+    /**
+     * L2 block hash the assertion claims (filter: ends_with)
+     */
+    l2_block_hash_ends_with?: string;
+    /**
+     * L2 block hash the assertion claims (filter: like)
+     */
+    l2_block_hash_like?: string;
+    /**
+     * L2 block hash the assertion claims (filter: not_like)
+     */
+    l2_block_hash_not_like?: string;
+    /**
+     * L2 block hash the assertion claims (filter: in_values) (comma-separated list)
+     */
+    l2_block_hash_in_values?: string;
+    /**
+     * L2 block hash the assertion claims (filter: not_in_values) (comma-separated list)
+     */
+    l2_block_hash_not_in_values?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: eq)
+     */
+    send_root_eq?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: ne)
+     */
+    send_root_ne?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: contains)
+     */
+    send_root_contains?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: starts_with)
+     */
+    send_root_starts_with?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: ends_with)
+     */
+    send_root_ends_with?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: like)
+     */
+    send_root_like?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: not_like)
+     */
+    send_root_not_like?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: in_values) (comma-separated list)
+     */
+    send_root_in_values?: string;
+    /**
+     * Root of L2 to L1 messages the assertion claims (filter: not_in_values) (comma-separated list)
+     */
+    send_root_not_in_values?: string;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: eq)
+     */
+    inbox_batch_eq?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: ne)
+     */
+    inbox_batch_ne?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: lt)
+     */
+    inbox_batch_lt?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: lte)
+     */
+    inbox_batch_lte?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: gt)
+     */
+    inbox_batch_gt?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: gte)
+     */
+    inbox_batch_gte?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: between_min)
+     */
+    inbox_batch_between_min?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: between_max_value)
+     */
+    inbox_batch_between_max_value?: number;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: in_values) (comma-separated list)
+     */
+    inbox_batch_in_values?: string;
+    /**
+     * Sequencer batch the claimed state has read up to (filter: not_in_values) (comma-separated list)
+     */
+    inbox_batch_not_in_values?: string;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: eq)
+     */
+    machine_status_eq?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: ne)
+     */
+    machine_status_ne?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: lt)
+     */
+    machine_status_lt?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: lte)
+     */
+    machine_status_lte?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: gt)
+     */
+    machine_status_gt?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: gte)
+     */
+    machine_status_gte?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: between_min)
+     */
+    machine_status_between_min?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: between_max_value)
+     */
+    machine_status_between_max_value?: number;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: in_values) (comma-separated list)
+     */
+    machine_status_in_values?: string;
+    /**
+     * Claimed machine status: 0 running, 1 finished, 2 errored (filter: not_in_values) (comma-separated list)
+     */
+    machine_status_not_in_values?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: eq)
+     */
+    wasm_module_root_eq?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: ne)
+     */
+    wasm_module_root_ne?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: contains)
+     */
+    wasm_module_root_contains?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: starts_with)
+     */
+    wasm_module_root_starts_with?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: ends_with)
+     */
+    wasm_module_root_ends_with?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: like)
+     */
+    wasm_module_root_like?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: not_like)
+     */
+    wasm_module_root_not_like?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: in_values) (comma-separated list)
+     */
+    wasm_module_root_in_values?: string;
+    /**
+     * WASM module root the assertion is checked against (filter: not_in_values) (comma-separated list)
+     */
+    wasm_module_root_not_in_values?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: eq)
+     */
+    required_stake_eq?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: ne)
+     */
+    required_stake_ne?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: contains)
+     */
+    required_stake_contains?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: starts_with)
+     */
+    required_stake_starts_with?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: ends_with)
+     */
+    required_stake_ends_with?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: like)
+     */
+    required_stake_like?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: not_like)
+     */
+    required_stake_not_like?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: in_values) (comma-separated list)
+     */
+    required_stake_in_values?: string;
+    /**
+     * Stake required to make the assertion, in the stake token base unit, for BoLD assertions (filter: not_in_values) (comma-separated list)
+     */
+    required_stake_not_in_values?: string;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: eq)
+     */
+    confirm_period_blocks_eq?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: ne)
+     */
+    confirm_period_blocks_ne?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: lt)
+     */
+    confirm_period_blocks_lt?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: lte)
+     */
+    confirm_period_blocks_lte?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: gt)
+     */
+    confirm_period_blocks_gt?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: gte)
+     */
+    confirm_period_blocks_gte?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: between_min)
+     */
+    confirm_period_blocks_between_min?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: between_max_value)
+     */
+    confirm_period_blocks_between_max_value?: number;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: in_values) (comma-separated list)
+     */
+    confirm_period_blocks_in_values?: string;
+    /**
+     * L1 blocks the assertion must wait before it can be confirmed, for BoLD assertions (filter: not_in_values) (comma-separated list)
+     */
+    confirm_period_blocks_not_in_values?: string;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: eq)
+     */
+    sibling_count_eq?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: ne)
+     */
+    sibling_count_ne?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: lt)
+     */
+    sibling_count_lt?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: lte)
+     */
+    sibling_count_lte?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: gt)
+     */
+    sibling_count_gt?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: gte)
+     */
+    sibling_count_gte?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: between_min)
+     */
+    sibling_count_between_min?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: between_max_value)
+     */
+    sibling_count_between_max_value?: number;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: in_values) (comma-separated list)
+     */
+    sibling_count_in_values?: string;
+    /**
+     * Other assertions with the same parent. Above zero means rival claims, and so a challenge (filter: not_in_values) (comma-separated list)
+     */
+    sibling_count_not_in_values?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: like)
+     */
+    status_like?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * pending, confirmed, rejected (by a NodeRejected event, or because a later assertion on the rollup was confirmed, which BoLD rollups signal no other way) or superseded (its rollup was replaced first) (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * Block the assertion was confirmed in (filter: eq)
+     */
+    confirmed_block_number_eq?: number;
+    /**
+     * Block the assertion was confirmed in (filter: ne)
+     */
+    confirmed_block_number_ne?: number;
+    /**
+     * Block the assertion was confirmed in (filter: lt)
+     */
+    confirmed_block_number_lt?: number;
+    /**
+     * Block the assertion was confirmed in (filter: lte)
+     */
+    confirmed_block_number_lte?: number;
+    /**
+     * Block the assertion was confirmed in (filter: gt)
+     */
+    confirmed_block_number_gt?: number;
+    /**
+     * Block the assertion was confirmed in (filter: gte)
+     */
+    confirmed_block_number_gte?: number;
+    /**
+     * Block the assertion was confirmed in (filter: between_min)
+     */
+    confirmed_block_number_between_min?: number;
+    /**
+     * Block the assertion was confirmed in (filter: between_max_value)
+     */
+    confirmed_block_number_between_max_value?: number;
+    /**
+     * Block the assertion was confirmed in (filter: in_values) (comma-separated list)
+     */
+    confirmed_block_number_in_values?: string;
+    /**
+     * Block the assertion was confirmed in (filter: not_in_values) (comma-separated list)
+     */
+    confirmed_block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    confirmed_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    confirmed_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    confirmed_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    confirmed_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    confirmed_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    confirmed_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    confirmed_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    confirmed_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    confirmed_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    confirmed_date_time_not_in_values?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: eq)
+     */
+    confirmed_transaction_hash_eq?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: ne)
+     */
+    confirmed_transaction_hash_ne?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: contains)
+     */
+    confirmed_transaction_hash_contains?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: starts_with)
+     */
+    confirmed_transaction_hash_starts_with?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: ends_with)
+     */
+    confirmed_transaction_hash_ends_with?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: like)
+     */
+    confirmed_transaction_hash_like?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: not_like)
+     */
+    confirmed_transaction_hash_not_like?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: in_values) (comma-separated list)
+     */
+    confirmed_transaction_hash_in_values?: string;
+    /**
+     * Transaction that confirmed the assertion (filter: not_in_values) (comma-separated list)
+     */
+    confirmed_transaction_hash_not_in_values?: string;
+    /**
+     * Whether the confirmed L2 block hash and send root equal the claimed ones (filter: eq)
+     */
+    confirmation_matches_claim_eq?: boolean;
+    /**
+     * Whether the confirmed L2 block hash and send root equal the claimed ones (filter: ne)
+     */
+    confirmation_matches_claim_ne?: boolean;
+    /**
+     * Whether an Outbox recorded the confirmed send root in the confirming transaction (filter: eq)
+     */
+    outbox_root_set_eq?: boolean;
+    /**
+     * Whether an Outbox recorded the confirmed send root in the confirming transaction (filter: ne)
+     */
+    outbox_root_set_ne?: boolean;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: eq)
+     */
+    rejected_block_number_eq?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: ne)
+     */
+    rejected_block_number_ne?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: lt)
+     */
+    rejected_block_number_lt?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: lte)
+     */
+    rejected_block_number_lte?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: gt)
+     */
+    rejected_block_number_gt?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: gte)
+     */
+    rejected_block_number_gte?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: between_min)
+     */
+    rejected_block_number_between_min?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: between_max_value)
+     */
+    rejected_block_number_between_max_value?: number;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: in_values) (comma-separated list)
+     */
+    rejected_block_number_in_values?: string;
+    /**
+     * Block of the NodeRejected event, or of the confirmation that made the assertion unconfirmable (filter: not_in_values) (comma-separated list)
+     */
+    rejected_block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    rejected_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    rejected_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    rejected_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    rejected_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    rejected_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    rejected_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    rejected_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    rejected_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    rejected_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    rejected_date_time_not_in_values?: string;
+    /**
+     * The maximum number of fct_arbitrum_assertion to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctArbitrumAssertion` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_arbitrum_assertion';
+};
+
+export type FctArbitrumAssertionServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctArbitrumAssertionServiceListError =
+  FctArbitrumAssertionServiceListErrors[keyof FctArbitrumAssertionServiceListErrors];
+
+export type FctArbitrumAssertionServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctArbitrumAssertionResponse;
+};
+
+export type FctArbitrumAssertionServiceListResponse =
+  FctArbitrumAssertionServiceListResponses[keyof FctArbitrumAssertionServiceListResponses];
+
+export type FctArbitrumAssertionServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Arbitrum chain of the rollup, such as arbitrum_one
+     */
+    chain: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_arbitrum_assertion/{chain}';
+};
+
+export type FctArbitrumAssertionServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctArbitrumAssertionServiceGetError =
+  FctArbitrumAssertionServiceGetErrors[keyof FctArbitrumAssertionServiceGetErrors];
+
+export type FctArbitrumAssertionServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctArbitrumAssertionResponse;
+};
+
+export type FctArbitrumAssertionServiceGetResponse =
+  FctArbitrumAssertionServiceGetResponses[keyof FctArbitrumAssertionServiceGetResponses];
+
+export type FctBridgeContractChangeServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Timestamp of the block (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of the block (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of the block (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of the block (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of the block (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of the block (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of the block (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of the block (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the block (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of the block (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract, such as op_mainnet, arbitrum_one, lighter or layerzero (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Contract that changed, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * Transaction that made the change (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * Transaction that made the change (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * Transaction that made the change (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * Transaction that made the change (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * Transaction that made the change (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * Transaction that made the change (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * Transaction that made the change (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * Transaction that made the change (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * Transaction that made the change (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: eq)
+     */
+    log_index_eq?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: ne)
+     */
+    log_index_ne?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: lt)
+     */
+    log_index_lt?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: lte)
+     */
+    log_index_lte?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: gt)
+     */
+    log_index_gt?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: gte)
+     */
+    log_index_gte?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: between_min)
+     */
+    log_index_between_min?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: between_max_value)
+     */
+    log_index_between_max_value?: number;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: in_values) (comma-separated list)
+     */
+    log_index_in_values?: string;
+    /**
+     * Position of the event in the block, 0 for changes read from storage (filter: not_in_values) (comma-separated list)
+     */
+    log_index_not_in_values?: string;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: eq)
+     */
+    item_index_eq?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: ne)
+     */
+    item_index_ne?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: lt)
+     */
+    item_index_lt?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: lte)
+     */
+    item_index_lte?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: gt)
+     */
+    item_index_gt?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: gte)
+     */
+    item_index_gte?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: between_min)
+     */
+    item_index_between_min?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: between_max_value)
+     */
+    item_index_between_max_value?: number;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: in_values) (comma-separated list)
+     */
+    item_index_in_values?: string;
+    /**
+     * Entry within an event that sets several values, 0 otherwise (filter: not_in_values) (comma-separated list)
+     */
+    item_index_not_in_values?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: eq)
+     */
+    event_name_eq?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: ne)
+     */
+    event_name_ne?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: contains)
+     */
+    event_name_contains?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: starts_with)
+     */
+    event_name_starts_with?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: ends_with)
+     */
+    event_name_ends_with?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: like)
+     */
+    event_name_like?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: not_like)
+     */
+    event_name_not_like?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: in_values) (comma-separated list)
+     */
+    event_name_in_values?: string;
+    /**
+     * The change as its source model names it, such as implementation_slot_set, ownership_transferred, validators_set or uln_config_set (filter: not_in_values) (comma-separated list)
+     */
+    event_name_not_in_values?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: eq)
+     */
+    new_value_eq?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: ne)
+     */
+    new_value_ne?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: contains)
+     */
+    new_value_contains?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: starts_with)
+     */
+    new_value_starts_with?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: ends_with)
+     */
+    new_value_ends_with?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: like)
+     */
+    new_value_like?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: not_like)
+     */
+    new_value_not_like?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: in_values) (comma-separated list)
+     */
+    new_value_in_values?: string;
+    /**
+     * Value after the change: an address, a number or a flag as text, or for LayerZero DVN settings the confirmations, required and optional DVNs and threshold (filter: not_in_values) (comma-separated list)
+     */
+    new_value_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Block of the change (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block of the change (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block of the change (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block of the change (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block of the change (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block of the change (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block of the change (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block of the change (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block of the change (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block of the change (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Position of its transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * Position of its transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * Position of its transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * Position of its transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * Position of its transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * Position of its transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * Position of its transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * Position of its transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * Position of its transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * Position of its transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: eq)
+     */
+    protocol_eq?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: ne)
+     */
+    protocol_ne?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: contains)
+     */
+    protocol_contains?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: starts_with)
+     */
+    protocol_starts_with?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: ends_with)
+     */
+    protocol_ends_with?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: like)
+     */
+    protocol_like?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: not_like)
+     */
+    protocol_not_like?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: in_values) (comma-separated list)
+     */
+    protocol_in_values?: string;
+    /**
+     * Bridge protocol family, from dim_bridge_contract (filter: not_in_values) (comma-separated list)
+     */
+    protocol_not_in_values?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: eq)
+     */
+    label_eq?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: ne)
+     */
+    label_ne?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: contains)
+     */
+    label_contains?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: starts_with)
+     */
+    label_starts_with?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: ends_with)
+     */
+    label_ends_with?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: like)
+     */
+    label_like?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: not_like)
+     */
+    label_not_like?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: in_values) (comma-separated list)
+     */
+    label_in_values?: string;
+    /**
+     * Human-readable contract name from dim_bridge_contract, empty for a LayerZero app outside it (filter: not_in_values) (comma-separated list)
+     */
+    label_not_in_values?: string;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: has)
+     */
+    shared_with_has?: string;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: has_all_values)
+     */
+    shared_with_has_all_values?: Array<string>;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: has_any_values)
+     */
+    shared_with_has_any_values?: Array<string>;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: length_eq)
+     */
+    shared_with_length_eq?: number;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: length_gt)
+     */
+    shared_with_length_gt?: number;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: length_gte)
+     */
+    shared_with_length_gte?: number;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: length_lt)
+     */
+    shared_with_length_lt?: number;
+    /**
+     * Other chains the contract serves, from dim_bridge_contract at the block of the change (filter: length_lte)
+     */
+    shared_with_length_lte?: number;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: eq)
+     */
+    role_eq?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: ne)
+     */
+    role_ne?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: contains)
+     */
+    role_contains?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: starts_with)
+     */
+    role_starts_with?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: ends_with)
+     */
+    role_ends_with?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: like)
+     */
+    role_like?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: not_like)
+     */
+    role_not_like?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: in_values) (comma-separated list)
+     */
+    role_in_values?: string;
+    /**
+     * Role of the contract in dim_bridge_contract at the block of the change (filter: not_in_values) (comma-separated list)
+     */
+    role_not_in_values?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: eq)
+     */
+    change_type_eq?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: ne)
+     */
+    change_type_ne?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: contains)
+     */
+    change_type_contains?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: starts_with)
+     */
+    change_type_starts_with?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: ends_with)
+     */
+    change_type_ends_with?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: like)
+     */
+    change_type_like?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: not_like)
+     */
+    change_type_not_like?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: in_values) (comma-separated list)
+     */
+    change_type_in_values?: string;
+    /**
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving or authorising custody of bridged funds), verifier, game_type, dvn_config or config (filter: not_in_values) (comma-separated list)
+     */
+    change_type_not_in_values?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: eq)
+     */
+    subject_eq?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: ne)
+     */
+    subject_ne?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: contains)
+     */
+    subject_contains?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: starts_with)
+     */
+    subject_starts_with?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: ends_with)
+     */
+    subject_ends_with?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: like)
+     */
+    subject_like?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: not_like)
+     */
+    subject_not_like?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: in_values) (comma-separated list)
+     */
+    subject_in_values?: string;
+    /**
+     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: not_in_values) (comma-separated list)
+     */
+    subject_not_in_values?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: eq)
+     */
+    previous_value_eq?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: ne)
+     */
+    previous_value_ne?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: contains)
+     */
+    previous_value_contains?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: starts_with)
+     */
+    previous_value_starts_with?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: ends_with)
+     */
+    previous_value_ends_with?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: like)
+     */
+    previous_value_like?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: not_like)
+     */
+    previous_value_not_like?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: in_values) (comma-separated list)
+     */
+    previous_value_in_values?: string;
+    /**
+     * Value before the change when the source records it, such as the previous implementation, owner or guardian, otherwise empty (filter: not_in_values) (comma-separated list)
+     */
+    previous_value_not_in_values?: string;
+    /**
+     * Model the change comes from (filter: eq)
+     */
+    source_eq?: string;
+    /**
+     * Model the change comes from (filter: ne)
+     */
+    source_ne?: string;
+    /**
+     * Model the change comes from (filter: contains)
+     */
+    source_contains?: string;
+    /**
+     * Model the change comes from (filter: starts_with)
+     */
+    source_starts_with?: string;
+    /**
+     * Model the change comes from (filter: ends_with)
+     */
+    source_ends_with?: string;
+    /**
+     * Model the change comes from (filter: like)
+     */
+    source_like?: string;
+    /**
+     * Model the change comes from (filter: not_like)
+     */
+    source_not_like?: string;
+    /**
+     * Model the change comes from (filter: in_values) (comma-separated list)
+     */
+    source_in_values?: string;
+    /**
+     * Model the change comes from (filter: not_in_values) (comma-separated list)
+     */
+    source_not_in_values?: string;
+    /**
+     * The maximum number of fct_bridge_contract_change to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctBridgeContractChange` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_bridge_contract_change';
+};
+
+export type FctBridgeContractChangeServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeContractChangeServiceListError =
+  FctBridgeContractChangeServiceListErrors[keyof FctBridgeContractChangeServiceListErrors];
+
+export type FctBridgeContractChangeServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctBridgeContractChangeResponse;
+};
+
+export type FctBridgeContractChangeServiceListResponse =
+  FctBridgeContractChangeServiceListResponses[keyof FctBridgeContractChangeServiceListResponses];
+
+export type FctBridgeContractChangeServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Timestamp of the block
+     */
+    block_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_bridge_contract_change/{block_date_time}';
+};
+
+export type FctBridgeContractChangeServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeContractChangeServiceGetError =
+  FctBridgeContractChangeServiceGetErrors[keyof FctBridgeContractChangeServiceGetErrors];
+
+export type FctBridgeContractChangeServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctBridgeContractChangeResponse;
+};
+
+export type FctBridgeContractChangeServiceGetResponse =
+  FctBridgeContractChangeServiceGetResponses[keyof FctBridgeContractChangeServiceGetResponses];
+
+export type FctBridgeEscrowBalanceDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Chain the contract bridges to, from dim_bridge_contract. A contract serving several chains carries its whole balance here, with the others in shared_with, because L1 does not split it between them (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: eq)
+     */
+    address_eq?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: ne)
+     */
+    address_ne?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: contains)
+     */
+    address_contains?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: starts_with)
+     */
+    address_starts_with?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: ends_with)
+     */
+    address_ends_with?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: like)
+     */
+    address_like?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: not_like)
+     */
+    address_not_like?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    address_in_values?: string;
+    /**
+     * Bridge contract holding the balance, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    address_not_in_values?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: eq)
+     */
+    token_address_eq?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: ne)
+     */
+    token_address_ne?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: contains)
+     */
+    token_address_contains?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: starts_with)
+     */
+    token_address_starts_with?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: ends_with)
+     */
+    token_address_ends_with?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: like)
+     */
+    token_address_like?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: not_like)
+     */
+    token_address_not_like?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: in_values) (comma-separated list)
+     */
+    token_address_in_values?: string;
+    /**
+     * ERC-20 token contract, lowercase 0x-prefixed, or empty for ETH (filter: not_in_values) (comma-separated list)
+     */
+    token_address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: eq)
+     */
+    role_eq?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: ne)
+     */
+    role_ne?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: contains)
+     */
+    role_contains?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: starts_with)
+     */
+    role_starts_with?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: ends_with)
+     */
+    role_ends_with?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: like)
+     */
+    role_like?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: not_like)
+     */
+    role_not_like?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: in_values) (comma-separated list)
+     */
+    role_in_values?: string;
+    /**
+     * Role of the contract, from dim_bridge_contract (filter: not_in_values) (comma-separated list)
+     */
+    role_not_in_values?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Balance at the end of the day in the smallest unit. ETH comes from balance diffs. Tokens are the sum of Transfer events in and out, so they drift from balanceOf for tokens that move balances without Transfer events or emit Transfer events without moving them, such as rebasing, upgraded or spam tokens, which can also turn negative (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: eq)
+     */
+    inflow_eq?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: ne)
+     */
+    inflow_ne?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: contains)
+     */
+    inflow_contains?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: starts_with)
+     */
+    inflow_starts_with?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: ends_with)
+     */
+    inflow_ends_with?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: like)
+     */
+    inflow_like?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: not_like)
+     */
+    inflow_not_like?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: in_values) (comma-separated list)
+     */
+    inflow_in_values?: string;
+    /**
+     * Amount that came in during the day: the net change of each transaction that raised an ETH balance, or the sum of token transfers in. Includes funds moved in from a retired contract when custody migrates (filter: not_in_values) (comma-separated list)
+     */
+    inflow_not_in_values?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: eq)
+     */
+    outflow_eq?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: ne)
+     */
+    outflow_ne?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: contains)
+     */
+    outflow_contains?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: starts_with)
+     */
+    outflow_starts_with?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: ends_with)
+     */
+    outflow_ends_with?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: like)
+     */
+    outflow_like?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: not_like)
+     */
+    outflow_not_like?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: in_values) (comma-separated list)
+     */
+    outflow_in_values?: string;
+    /**
+     * Amount that went out during the day: the net change of each transaction that lowered an ETH balance, or the sum of token transfers out (filter: not_in_values) (comma-separated list)
+     */
+    outflow_not_in_values?: string;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: eq)
+     */
+    transfer_count_eq?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: ne)
+     */
+    transfer_count_ne?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: lt)
+     */
+    transfer_count_lt?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: lte)
+     */
+    transfer_count_lte?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: gt)
+     */
+    transfer_count_gt?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: gte)
+     */
+    transfer_count_gte?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: between_min)
+     */
+    transfer_count_between_min?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: between_max_value)
+     */
+    transfer_count_between_max_value?: number;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: in_values) (comma-separated list)
+     */
+    transfer_count_in_values?: string;
+    /**
+     * ETH balance changes or token transfers in and out during the day (filter: not_in_values) (comma-separated list)
+     */
+    transfer_count_not_in_values?: string;
+    /**
+     * Whether dim_bridge_contract has the contract holding bridged ETH, or bridged tokens, at the last block of the day. It describes the contract, so every token at a token bridge counts, spam included (filter: eq)
+     */
+    is_custody_eq?: boolean;
+    /**
+     * Whether dim_bridge_contract has the contract holding bridged ETH, or bridged tokens, at the last block of the day. It describes the contract, so every token at a token bridge counts, spam included (filter: ne)
+     */
+    is_custody_ne?: boolean;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: has)
+     */
+    shared_with_has?: string;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: has_all_values)
+     */
+    shared_with_has_all_values?: Array<string>;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: has_any_values)
+     */
+    shared_with_has_any_values?: Array<string>;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: length_eq)
+     */
+    shared_with_length_eq?: number;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: length_gt)
+     */
+    shared_with_length_gt?: number;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: length_gte)
+     */
+    shared_with_length_gte?: number;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: length_lt)
+     */
+    shared_with_length_lt?: number;
+    /**
+     * Other chains whose funds the contract holds, from dim_bridge_contract (filter: length_lte)
+     */
+    shared_with_length_lte?: number;
+    /**
+     * The maximum number of fct_bridge_escrow_balance_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctBridgeEscrowBalanceDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_bridge_escrow_balance_daily';
+};
+
+export type FctBridgeEscrowBalanceDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeEscrowBalanceDailyServiceListError =
+  FctBridgeEscrowBalanceDailyServiceListErrors[keyof FctBridgeEscrowBalanceDailyServiceListErrors];
+
+export type FctBridgeEscrowBalanceDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctBridgeEscrowBalanceDailyResponse;
+};
+
+export type FctBridgeEscrowBalanceDailyServiceListResponse =
+  FctBridgeEscrowBalanceDailyServiceListResponses[keyof FctBridgeEscrowBalanceDailyServiceListResponses];
+
+export type FctBridgeEscrowBalanceDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_bridge_escrow_balance_daily/{day_start_date}';
+};
+
+export type FctBridgeEscrowBalanceDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeEscrowBalanceDailyServiceGetError =
+  FctBridgeEscrowBalanceDailyServiceGetErrors[keyof FctBridgeEscrowBalanceDailyServiceGetErrors];
+
+export type FctBridgeEscrowBalanceDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctBridgeEscrowBalanceDailyResponse;
+};
+
+export type FctBridgeEscrowBalanceDailyServiceGetResponse =
+  FctBridgeEscrowBalanceDailyServiceGetResponses[keyof FctBridgeEscrowBalanceDailyServiceGetResponses];
+
+export type FctBridgeProofDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Chain the proofs secure (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Chain the proofs secure (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Chain the proofs secure (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Chain the proofs secure (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Chain the proofs secure (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Chain the proofs secure (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Chain the proofs secure (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Chain the proofs secure (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Chain the proofs secure (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: eq)
+     */
+    kind_eq?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: ne)
+     */
+    kind_ne?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: contains)
+     */
+    kind_contains?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: starts_with)
+     */
+    kind_starts_with?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: ends_with)
+     */
+    kind_ends_with?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: like)
+     */
+    kind_like?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: not_like)
+     */
+    kind_not_like?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: in_values) (comma-separated list)
+     */
+    kind_in_values?: string;
+    /**
+     * dispute_game, assertion or lighter_batch (filter: not_in_values) (comma-separated list)
+     */
+    kind_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Other chains the same proofs secure (filter: has)
+     */
+    shared_with_has?: string;
+    /**
+     * Other chains the same proofs secure (filter: has_all_values)
+     */
+    shared_with_has_all_values?: Array<string>;
+    /**
+     * Other chains the same proofs secure (filter: has_any_values)
+     */
+    shared_with_has_any_values?: Array<string>;
+    /**
+     * Other chains the same proofs secure (filter: length_eq)
+     */
+    shared_with_length_eq?: number;
+    /**
+     * Other chains the same proofs secure (filter: length_gt)
+     */
+    shared_with_length_gt?: number;
+    /**
+     * Other chains the same proofs secure (filter: length_gte)
+     */
+    shared_with_length_gte?: number;
+    /**
+     * Other chains the same proofs secure (filter: length_lt)
+     */
+    shared_with_length_lt?: number;
+    /**
+     * Other chains the same proofs secure (filter: length_lte)
+     */
+    shared_with_length_lte?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: eq)
+     */
+    created_count_eq?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: ne)
+     */
+    created_count_ne?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: lt)
+     */
+    created_count_lt?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: lte)
+     */
+    created_count_lte?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: gt)
+     */
+    created_count_gt?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: gte)
+     */
+    created_count_gte?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: between_min)
+     */
+    created_count_between_min?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: between_max_value)
+     */
+    created_count_between_max_value?: number;
+    /**
+     * Games, assertions or batches created during the day (filter: in_values) (comma-separated list)
+     */
+    created_count_in_values?: string;
+    /**
+     * Games, assertions or batches created during the day (filter: not_in_values) (comma-separated list)
+     */
+    created_count_not_in_values?: string;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: eq)
+     */
+    contested_count_eq?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: ne)
+     */
+    contested_count_ne?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: lt)
+     */
+    contested_count_lt?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: lte)
+     */
+    contested_count_lte?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: gt)
+     */
+    contested_count_gt?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: gte)
+     */
+    contested_count_gte?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: between_min)
+     */
+    contested_count_between_min?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: between_max_value)
+     */
+    contested_count_between_max_value?: number;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: in_values) (comma-separated list)
+     */
+    contested_count_in_values?: string;
+    /**
+     * Of those created during the day, games with any move or assertions with a sibling (filter: not_in_values) (comma-separated list)
+     */
+    contested_count_not_in_values?: string;
+    /**
+     * Created by the end of the day and unresolved then (filter: eq)
+     */
+    open_count_eq?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: ne)
+     */
+    open_count_ne?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: lt)
+     */
+    open_count_lt?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: lte)
+     */
+    open_count_lte?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: gt)
+     */
+    open_count_gt?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: gte)
+     */
+    open_count_gte?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: between_min)
+     */
+    open_count_between_min?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: between_max_value)
+     */
+    open_count_between_max_value?: number;
+    /**
+     * Created by the end of the day and unresolved then (filter: in_values) (comma-separated list)
+     */
+    open_count_in_values?: string;
+    /**
+     * Created by the end of the day and unresolved then (filter: not_in_values) (comma-separated list)
+     */
+    open_count_not_in_values?: string;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: eq)
+     */
+    resolved_for_count_eq?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: ne)
+     */
+    resolved_for_count_ne?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: lt)
+     */
+    resolved_for_count_lt?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: lte)
+     */
+    resolved_for_count_lte?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: gt)
+     */
+    resolved_for_count_gt?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: gte)
+     */
+    resolved_for_count_gte?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: between_min)
+     */
+    resolved_for_count_between_min?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: between_max_value)
+     */
+    resolved_for_count_between_max_value?: number;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: in_values) (comma-separated list)
+     */
+    resolved_for_count_in_values?: string;
+    /**
+     * Resolved for the claim during the day: defender_wins, confirmed or verified (filter: not_in_values) (comma-separated list)
+     */
+    resolved_for_count_not_in_values?: string;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: eq)
+     */
+    resolved_against_count_eq?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: ne)
+     */
+    resolved_against_count_ne?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: lt)
+     */
+    resolved_against_count_lt?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: lte)
+     */
+    resolved_against_count_lte?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: gt)
+     */
+    resolved_against_count_gt?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: gte)
+     */
+    resolved_against_count_gte?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: between_min)
+     */
+    resolved_against_count_between_min?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: between_max_value)
+     */
+    resolved_against_count_between_max_value?: number;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: in_values) (comma-separated list)
+     */
+    resolved_against_count_in_values?: string;
+    /**
+     * Resolved against the claim during the day: challenger_wins, rejected or reverted (filter: not_in_values) (comma-separated list)
+     */
+    resolved_against_count_not_in_values?: string;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: eq)
+     */
+    p50_gap_seconds_eq?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: ne)
+     */
+    p50_gap_seconds_ne?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: lt)
+     */
+    p50_gap_seconds_lt?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: lte)
+     */
+    p50_gap_seconds_lte?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: gt)
+     */
+    p50_gap_seconds_gt?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: gte)
+     */
+    p50_gap_seconds_gte?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: between_min)
+     */
+    p50_gap_seconds_between_min?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: between_max_value)
+     */
+    p50_gap_seconds_between_max_value?: number;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: in_values) (comma-separated list)
+     */
+    p50_gap_seconds_in_values?: string;
+    /**
+     * Median seconds from the previous creation, over the day's creations (filter: not_in_values) (comma-separated list)
+     */
+    p50_gap_seconds_not_in_values?: string;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: eq)
+     */
+    max_gap_seconds_eq?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: ne)
+     */
+    max_gap_seconds_ne?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: lt)
+     */
+    max_gap_seconds_lt?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: lte)
+     */
+    max_gap_seconds_lte?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: gt)
+     */
+    max_gap_seconds_gt?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: gte)
+     */
+    max_gap_seconds_gte?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: between_min)
+     */
+    max_gap_seconds_between_min?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: between_max_value)
+     */
+    max_gap_seconds_between_max_value?: number;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: in_values) (comma-separated list)
+     */
+    max_gap_seconds_in_values?: string;
+    /**
+     * Longest seconds from the previous creation, over the day's creations (filter: not_in_values) (comma-separated list)
+     */
+    max_gap_seconds_not_in_values?: string;
+    /**
+     * Timestamp of the day's latest creation (filter: eq)
+     */
+    latest_created_date_time_eq?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: ne)
+     */
+    latest_created_date_time_ne?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: lt)
+     */
+    latest_created_date_time_lt?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: lte)
+     */
+    latest_created_date_time_lte?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: gt)
+     */
+    latest_created_date_time_gt?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: gte)
+     */
+    latest_created_date_time_gte?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: between_min)
+     */
+    latest_created_date_time_between_min?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: between_max_value)
+     */
+    latest_created_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the day's latest creation (filter: in_values) (comma-separated list)
+     */
+    latest_created_date_time_in_values?: string;
+    /**
+     * Timestamp of the day's latest creation (filter: not_in_values) (comma-separated list)
+     */
+    latest_created_date_time_not_in_values?: string;
+    /**
+     * The maximum number of fct_bridge_proof_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctBridgeProofDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_bridge_proof_daily';
+};
+
+export type FctBridgeProofDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeProofDailyServiceListError =
+  FctBridgeProofDailyServiceListErrors[keyof FctBridgeProofDailyServiceListErrors];
+
+export type FctBridgeProofDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctBridgeProofDailyResponse;
+};
+
+export type FctBridgeProofDailyServiceListResponse =
+  FctBridgeProofDailyServiceListResponses[keyof FctBridgeProofDailyServiceListResponses];
+
+export type FctBridgeProofDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_bridge_proof_daily/{day_start_date}';
+};
+
+export type FctBridgeProofDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeProofDailyServiceGetError =
+  FctBridgeProofDailyServiceGetErrors[keyof FctBridgeProofDailyServiceGetErrors];
+
+export type FctBridgeProofDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctBridgeProofDailyResponse;
+};
+
+export type FctBridgeProofDailyServiceGetResponse =
+  FctBridgeProofDailyServiceGetResponses[keyof FctBridgeProofDailyServiceGetResponses];
+
+export type FctBridgeWithdrawalDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Chain the withdrawals come from, such as op_mainnet, base, unichain, arbitrum_one, robinhood_chain or lighter (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: eq)
+     */
+    proven_count_eq?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: ne)
+     */
+    proven_count_ne?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: lt)
+     */
+    proven_count_lt?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: lte)
+     */
+    proven_count_lte?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: gt)
+     */
+    proven_count_gt?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: gte)
+     */
+    proven_count_gte?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: between_min)
+     */
+    proven_count_between_min?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: between_max_value)
+     */
+    proven_count_between_max_value?: number;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: in_values) (comma-separated list)
+     */
+    proven_count_in_values?: string;
+    /**
+     * Withdrawals first proven during the day, NULL for chains with no proof step on L1 (filter: not_in_values) (comma-separated list)
+     */
+    proven_count_not_in_values?: string;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: eq)
+     */
+    finalized_count_eq?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: ne)
+     */
+    finalized_count_ne?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: lt)
+     */
+    finalized_count_lt?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: lte)
+     */
+    finalized_count_lte?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: gt)
+     */
+    finalized_count_gt?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: gte)
+     */
+    finalized_count_gte?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: between_min)
+     */
+    finalized_count_between_min?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: between_max_value)
+     */
+    finalized_count_between_max_value?: number;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: in_values) (comma-separated list)
+     */
+    finalized_count_in_values?: string;
+    /**
+     * Withdrawals finalized during the day, or executed for chains with no proof step (filter: not_in_values) (comma-separated list)
+     */
+    finalized_count_not_in_values?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: eq)
+     */
+    finalized_value_eq?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: ne)
+     */
+    finalized_value_ne?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: contains)
+     */
+    finalized_value_contains?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: starts_with)
+     */
+    finalized_value_starts_with?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: ends_with)
+     */
+    finalized_value_ends_with?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: like)
+     */
+    finalized_value_like?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: not_like)
+     */
+    finalized_value_not_like?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: in_values) (comma-separated list)
+     */
+    finalized_value_in_values?: string;
+    /**
+     * ETH sent by those withdrawals, in wei (filter: not_in_values) (comma-separated list)
+     */
+    finalized_value_not_in_values?: string;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: eq)
+     */
+    open_count_eq?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: ne)
+     */
+    open_count_ne?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: lt)
+     */
+    open_count_lt?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: lte)
+     */
+    open_count_lte?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: gt)
+     */
+    open_count_gt?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: gte)
+     */
+    open_count_gte?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: between_min)
+     */
+    open_count_between_min?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: between_max_value)
+     */
+    open_count_between_max_value?: number;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: in_values) (comma-separated list)
+     */
+    open_count_in_values?: string;
+    /**
+     * Withdrawals proven and not finalized at the end of the day (filter: not_in_values) (comma-separated list)
+     */
+    open_count_not_in_values?: string;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: eq)
+     */
+    open_past_window_count_eq?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: ne)
+     */
+    open_past_window_count_ne?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: lt)
+     */
+    open_past_window_count_lt?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: lte)
+     */
+    open_past_window_count_lte?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: gt)
+     */
+    open_past_window_count_gt?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: gte)
+     */
+    open_past_window_count_gte?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: between_min)
+     */
+    open_past_window_count_between_min?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: between_max_value)
+     */
+    open_past_window_count_between_max_value?: number;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: in_values) (comma-separated list)
+     */
+    open_past_window_count_in_values?: string;
+    /**
+     * Open withdrawals with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: not_in_values) (comma-separated list)
+     */
+    open_past_window_count_not_in_values?: string;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: eq)
+     */
+    reproving_count_eq?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: ne)
+     */
+    reproving_count_ne?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: lt)
+     */
+    reproving_count_lt?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: lte)
+     */
+    reproving_count_lte?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: gt)
+     */
+    reproving_count_gt?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: gte)
+     */
+    reproving_count_gte?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: between_min)
+     */
+    reproving_count_between_min?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: between_max_value)
+     */
+    reproving_count_between_max_value?: number;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: in_values) (comma-separated list)
+     */
+    reproving_count_in_values?: string;
+    /**
+     * Open withdrawals whose every proof points at a dispute game factory the registry had retired by the end of the day (filter: not_in_values) (comma-separated list)
+     */
+    reproving_count_not_in_values?: string;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: eq)
+     */
+    not_sent_count_eq?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: ne)
+     */
+    not_sent_count_ne?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: lt)
+     */
+    not_sent_count_lt?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: lte)
+     */
+    not_sent_count_lte?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: gt)
+     */
+    not_sent_count_gt?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: gte)
+     */
+    not_sent_count_gte?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: between_min)
+     */
+    not_sent_count_between_min?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: between_max_value)
+     */
+    not_sent_count_between_max_value?: number;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: in_values) (comma-separated list)
+     */
+    not_sent_count_in_values?: string;
+    /**
+     * Open withdrawals two L2 endpoints agreed were not sent, OP Mainnet only (filter: not_in_values) (comma-separated list)
+     */
+    not_sent_count_not_in_values?: string;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: eq)
+     */
+    hash_mismatch_count_eq?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: ne)
+     */
+    hash_mismatch_count_ne?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: lt)
+     */
+    hash_mismatch_count_lt?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: lte)
+     */
+    hash_mismatch_count_lte?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: gt)
+     */
+    hash_mismatch_count_gt?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: gte)
+     */
+    hash_mismatch_count_gte?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: between_min)
+     */
+    hash_mismatch_count_between_min?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: between_max_value)
+     */
+    hash_mismatch_count_between_max_value?: number;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: in_values) (comma-separated list)
+     */
+    hash_mismatch_count_in_values?: string;
+    /**
+     * Withdrawals proven during the day whose decoded proof does not re-hash to the withdrawal hash (filter: not_in_values) (comma-separated list)
+     */
+    hash_mismatch_count_not_in_values?: string;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: eq)
+     */
+    p50_proof_to_finalization_seconds_eq?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: ne)
+     */
+    p50_proof_to_finalization_seconds_ne?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: lt)
+     */
+    p50_proof_to_finalization_seconds_lt?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: lte)
+     */
+    p50_proof_to_finalization_seconds_lte?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: gt)
+     */
+    p50_proof_to_finalization_seconds_gt?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: gte)
+     */
+    p50_proof_to_finalization_seconds_gte?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: between_min)
+     */
+    p50_proof_to_finalization_seconds_between_min?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: between_max_value)
+     */
+    p50_proof_to_finalization_seconds_between_max_value?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: in_values) (comma-separated list)
+     */
+    p50_proof_to_finalization_seconds_in_values?: string;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: not_in_values) (comma-separated list)
+     */
+    p50_proof_to_finalization_seconds_not_in_values?: string;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: eq)
+     */
+    p90_proof_to_finalization_seconds_eq?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: ne)
+     */
+    p90_proof_to_finalization_seconds_ne?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: lt)
+     */
+    p90_proof_to_finalization_seconds_lt?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: lte)
+     */
+    p90_proof_to_finalization_seconds_lte?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: gt)
+     */
+    p90_proof_to_finalization_seconds_gt?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: gte)
+     */
+    p90_proof_to_finalization_seconds_gte?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: between_min)
+     */
+    p90_proof_to_finalization_seconds_between_min?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: between_max_value)
+     */
+    p90_proof_to_finalization_seconds_between_max_value?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: in_values) (comma-separated list)
+     */
+    p90_proof_to_finalization_seconds_in_values?: string;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the day's finalizations (filter: not_in_values) (comma-separated list)
+     */
+    p90_proof_to_finalization_seconds_not_in_values?: string;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: eq)
+     */
+    p50_proof_to_finalization_seconds_30d_eq?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: ne)
+     */
+    p50_proof_to_finalization_seconds_30d_ne?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: lt)
+     */
+    p50_proof_to_finalization_seconds_30d_lt?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: lte)
+     */
+    p50_proof_to_finalization_seconds_30d_lte?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: gt)
+     */
+    p50_proof_to_finalization_seconds_30d_gt?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: gte)
+     */
+    p50_proof_to_finalization_seconds_30d_gte?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: between_min)
+     */
+    p50_proof_to_finalization_seconds_30d_between_min?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: between_max_value)
+     */
+    p50_proof_to_finalization_seconds_30d_between_max_value?: number;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: in_values) (comma-separated list)
+     */
+    p50_proof_to_finalization_seconds_30d_in_values?: string;
+    /**
+     * Median seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: not_in_values) (comma-separated list)
+     */
+    p50_proof_to_finalization_seconds_30d_not_in_values?: string;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: eq)
+     */
+    p90_proof_to_finalization_seconds_30d_eq?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: ne)
+     */
+    p90_proof_to_finalization_seconds_30d_ne?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: lt)
+     */
+    p90_proof_to_finalization_seconds_30d_lt?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: lte)
+     */
+    p90_proof_to_finalization_seconds_30d_lte?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: gt)
+     */
+    p90_proof_to_finalization_seconds_30d_gt?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: gte)
+     */
+    p90_proof_to_finalization_seconds_30d_gte?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: between_min)
+     */
+    p90_proof_to_finalization_seconds_30d_between_min?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: between_max_value)
+     */
+    p90_proof_to_finalization_seconds_30d_between_max_value?: number;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: in_values) (comma-separated list)
+     */
+    p90_proof_to_finalization_seconds_30d_in_values?: string;
+    /**
+     * 90th percentile seconds from the proof a finalization used to the finalization, over the finalizations in the 30 days ending that day (filter: not_in_values) (comma-separated list)
+     */
+    p90_proof_to_finalization_seconds_30d_not_in_values?: string;
+    /**
+     * The maximum number of fct_bridge_withdrawal_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctBridgeWithdrawalDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_bridge_withdrawal_daily';
+};
+
+export type FctBridgeWithdrawalDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeWithdrawalDailyServiceListError =
+  FctBridgeWithdrawalDailyServiceListErrors[keyof FctBridgeWithdrawalDailyServiceListErrors];
+
+export type FctBridgeWithdrawalDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctBridgeWithdrawalDailyResponse;
+};
+
+export type FctBridgeWithdrawalDailyServiceListResponse =
+  FctBridgeWithdrawalDailyServiceListResponses[keyof FctBridgeWithdrawalDailyServiceListResponses];
+
+export type FctBridgeWithdrawalDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_bridge_withdrawal_daily/{day_start_date}';
+};
+
+export type FctBridgeWithdrawalDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBridgeWithdrawalDailyServiceGetError =
+  FctBridgeWithdrawalDailyServiceGetErrors[keyof FctBridgeWithdrawalDailyServiceGetErrors];
+
+export type FctBridgeWithdrawalDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctBridgeWithdrawalDailyResponse;
+};
+
+export type FctBridgeWithdrawalDailyServiceGetResponse =
+  FctBridgeWithdrawalDailyServiceGetResponses[keyof FctBridgeWithdrawalDailyServiceGetResponses];
+
+export type FctLayerzeroPacketDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) of the events (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) of the events (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) of the events (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) of the events (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) of the events (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) of the events (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) of the events (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) of the events (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) of the events (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: eq)
+     */
+    src_eid_eq?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: ne)
+     */
+    src_eid_ne?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: lt)
+     */
+    src_eid_lt?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: lte)
+     */
+    src_eid_lte?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: gt)
+     */
+    src_eid_gt?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: gte)
+     */
+    src_eid_gte?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: between_min)
+     */
+    src_eid_between_min?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: between_max_value)
+     */
+    src_eid_between_max_value?: number;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: in_values) (comma-separated list)
+     */
+    src_eid_in_values?: string;
+    /**
+     * LayerZero endpoint ID of the source chain (filter: not_in_values) (comma-separated list)
+     */
+    src_eid_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: eq)
+     */
+    committed_count_eq?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: ne)
+     */
+    committed_count_ne?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: lt)
+     */
+    committed_count_lt?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: lte)
+     */
+    committed_count_lte?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: gt)
+     */
+    committed_count_gt?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: gte)
+     */
+    committed_count_gte?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: between_min)
+     */
+    committed_count_between_min?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: between_max_value)
+     */
+    committed_count_between_max_value?: number;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: in_values) (comma-separated list)
+     */
+    committed_count_in_values?: string;
+    /**
+     * Packets the endpoint committed during the day, once the DVNs the receiving app requires had verified them (filter: not_in_values) (comma-separated list)
+     */
+    committed_count_not_in_values?: string;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: eq)
+     */
+    delivered_count_eq?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: ne)
+     */
+    delivered_count_ne?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: lt)
+     */
+    delivered_count_lt?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: lte)
+     */
+    delivered_count_lte?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: gt)
+     */
+    delivered_count_gt?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: gte)
+     */
+    delivered_count_gte?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: between_min)
+     */
+    delivered_count_between_min?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: between_max_value)
+     */
+    delivered_count_between_max_value?: number;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: in_values) (comma-separated list)
+     */
+    delivered_count_in_values?: string;
+    /**
+     * Packets the endpoint marked delivered during the day, by executing or clearing them (filter: not_in_values) (comma-separated list)
+     */
+    delivered_count_not_in_values?: string;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: eq)
+     */
+    lz_receive_alert_count_eq?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: ne)
+     */
+    lz_receive_alert_count_ne?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: lt)
+     */
+    lz_receive_alert_count_lt?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: lte)
+     */
+    lz_receive_alert_count_lte?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: gt)
+     */
+    lz_receive_alert_count_gt?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: gte)
+     */
+    lz_receive_alert_count_gte?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: between_min)
+     */
+    lz_receive_alert_count_between_min?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: between_max_value)
+     */
+    lz_receive_alert_count_between_max_value?: number;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: in_values) (comma-separated list)
+     */
+    lz_receive_alert_count_in_values?: string;
+    /**
+     * LzReceiveAlert events with the committed payload during the day (filter: not_in_values) (comma-separated list)
+     */
+    lz_receive_alert_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_layerzero_packet_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctLayerzeroPacketDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_layerzero_packet_daily';
+};
+
+export type FctLayerzeroPacketDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctLayerzeroPacketDailyServiceListError =
+  FctLayerzeroPacketDailyServiceListErrors[keyof FctLayerzeroPacketDailyServiceListErrors];
+
+export type FctLayerzeroPacketDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctLayerzeroPacketDailyResponse;
+};
+
+export type FctLayerzeroPacketDailyServiceListResponse =
+  FctLayerzeroPacketDailyServiceListResponses[keyof FctLayerzeroPacketDailyServiceListResponses];
+
+export type FctLayerzeroPacketDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC) of the events
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_layerzero_packet_daily/{day_start_date}';
+};
+
+export type FctLayerzeroPacketDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctLayerzeroPacketDailyServiceGetError =
+  FctLayerzeroPacketDailyServiceGetErrors[keyof FctLayerzeroPacketDailyServiceGetErrors];
+
+export type FctLayerzeroPacketDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctLayerzeroPacketDailyResponse;
+};
+
+export type FctLayerzeroPacketDailyServiceGetResponse =
+  FctLayerzeroPacketDailyServiceGetResponses[keyof FctLayerzeroPacketDailyServiceGetResponses];
+
+export type FctOpDisputeGameServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: eq)
+     */
+    factory_eq?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: ne)
+     */
+    factory_ne?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: contains)
+     */
+    factory_contains?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: starts_with)
+     */
+    factory_starts_with?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: ends_with)
+     */
+    factory_ends_with?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: like)
+     */
+    factory_like?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: not_like)
+     */
+    factory_not_like?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    factory_in_values?: string;
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    factory_not_in_values?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: eq)
+     */
+    game_address_eq?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: ne)
+     */
+    game_address_ne?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: contains)
+     */
+    game_address_contains?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: starts_with)
+     */
+    game_address_starts_with?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: ends_with)
+     */
+    game_address_ends_with?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: like)
+     */
+    game_address_like?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: not_like)
+     */
+    game_address_not_like?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    game_address_in_values?: string;
+    /**
+     * Dispute game proxy, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    game_address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Chain of the factory, such as op_mainnet or base (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: has)
+     */
+    shared_with_has?: string;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: has_all_values)
+     */
+    shared_with_has_all_values?: Array<string>;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: has_any_values)
+     */
+    shared_with_has_any_values?: Array<string>;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: length_eq)
+     */
+    shared_with_length_eq?: number;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: length_gt)
+     */
+    shared_with_length_gt?: number;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: length_gte)
+     */
+    shared_with_length_gte?: number;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: length_lt)
+     */
+    shared_with_length_lt?: number;
+    /**
+     * Other chains whose withdrawals the factory games secure (filter: length_lte)
+     */
+    shared_with_length_lte?: number;
+    /**
+     * Position of the game in the factory (filter: eq)
+     */
+    game_index_eq?: number;
+    /**
+     * Position of the game in the factory (filter: ne)
+     */
+    game_index_ne?: number;
+    /**
+     * Position of the game in the factory (filter: lt)
+     */
+    game_index_lt?: number;
+    /**
+     * Position of the game in the factory (filter: lte)
+     */
+    game_index_lte?: number;
+    /**
+     * Position of the game in the factory (filter: gt)
+     */
+    game_index_gt?: number;
+    /**
+     * Position of the game in the factory (filter: gte)
+     */
+    game_index_gte?: number;
+    /**
+     * Position of the game in the factory (filter: between_min)
+     */
+    game_index_between_min?: number;
+    /**
+     * Position of the game in the factory (filter: between_max_value)
+     */
+    game_index_between_max_value?: number;
+    /**
+     * Position of the game in the factory (filter: in_values) (comma-separated list)
+     */
+    game_index_in_values?: string;
+    /**
+     * Position of the game in the factory (filter: not_in_values) (comma-separated list)
+     */
+    game_index_not_in_values?: string;
+    /**
+     * Game type (filter: eq)
+     */
+    game_type_eq?: number;
+    /**
+     * Game type (filter: ne)
+     */
+    game_type_ne?: number;
+    /**
+     * Game type (filter: lt)
+     */
+    game_type_lt?: number;
+    /**
+     * Game type (filter: lte)
+     */
+    game_type_lte?: number;
+    /**
+     * Game type (filter: gt)
+     */
+    game_type_gt?: number;
+    /**
+     * Game type (filter: gte)
+     */
+    game_type_gte?: number;
+    /**
+     * Game type (filter: between_min)
+     */
+    game_type_between_min?: number;
+    /**
+     * Game type (filter: between_max_value)
+     */
+    game_type_between_max_value?: number;
+    /**
+     * Game type (filter: in_values) (comma-separated list)
+     */
+    game_type_in_values?: string;
+    /**
+     * Game type (filter: not_in_values) (comma-separated list)
+     */
+    game_type_not_in_values?: string;
+    /**
+     * Root claim the game was created with (filter: eq)
+     */
+    root_claim_eq?: string;
+    /**
+     * Root claim the game was created with (filter: ne)
+     */
+    root_claim_ne?: string;
+    /**
+     * Root claim the game was created with (filter: contains)
+     */
+    root_claim_contains?: string;
+    /**
+     * Root claim the game was created with (filter: starts_with)
+     */
+    root_claim_starts_with?: string;
+    /**
+     * Root claim the game was created with (filter: ends_with)
+     */
+    root_claim_ends_with?: string;
+    /**
+     * Root claim the game was created with (filter: like)
+     */
+    root_claim_like?: string;
+    /**
+     * Root claim the game was created with (filter: not_like)
+     */
+    root_claim_not_like?: string;
+    /**
+     * Root claim the game was created with (filter: in_values) (comma-separated list)
+     */
+    root_claim_in_values?: string;
+    /**
+     * Root claim the game was created with (filter: not_in_values) (comma-separated list)
+     */
+    root_claim_not_in_values?: string;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: eq)
+     */
+    l2_sequence_number_eq?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: ne)
+     */
+    l2_sequence_number_ne?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: lt)
+     */
+    l2_sequence_number_lt?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: lte)
+     */
+    l2_sequence_number_lte?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: gt)
+     */
+    l2_sequence_number_gt?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: gte)
+     */
+    l2_sequence_number_gte?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: between_min)
+     */
+    l2_sequence_number_between_min?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: between_max_value)
+     */
+    l2_sequence_number_between_max_value?: number;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: in_values) (comma-separated list)
+     */
+    l2_sequence_number_in_values?: string;
+    /**
+     * L2 block number, or L2 timestamp for super-root games (filter: not_in_values) (comma-separated list)
+     */
+    l2_sequence_number_not_in_values?: string;
+    /**
+     * Account that called the factory (filter: eq)
+     */
+    creator_eq?: string;
+    /**
+     * Account that called the factory (filter: ne)
+     */
+    creator_ne?: string;
+    /**
+     * Account that called the factory (filter: contains)
+     */
+    creator_contains?: string;
+    /**
+     * Account that called the factory (filter: starts_with)
+     */
+    creator_starts_with?: string;
+    /**
+     * Account that called the factory (filter: ends_with)
+     */
+    creator_ends_with?: string;
+    /**
+     * Account that called the factory (filter: like)
+     */
+    creator_like?: string;
+    /**
+     * Account that called the factory (filter: not_like)
+     */
+    creator_not_like?: string;
+    /**
+     * Account that called the factory (filter: in_values) (comma-separated list)
+     */
+    creator_in_values?: string;
+    /**
+     * Account that called the factory (filter: not_in_values) (comma-separated list)
+     */
+    creator_not_in_values?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: eq)
+     */
+    bond_eq?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: ne)
+     */
+    bond_ne?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: contains)
+     */
+    bond_contains?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: starts_with)
+     */
+    bond_starts_with?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: ends_with)
+     */
+    bond_ends_with?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: like)
+     */
+    bond_like?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: not_like)
+     */
+    bond_not_like?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: in_values) (comma-separated list)
+     */
+    bond_in_values?: string;
+    /**
+     * Bond paid to create the game, in wei (filter: not_in_values) (comma-separated list)
+     */
+    bond_not_in_values?: string;
+    /**
+     * Block the game was created in (filter: eq)
+     */
+    created_block_number_eq?: number;
+    /**
+     * Block the game was created in (filter: ne)
+     */
+    created_block_number_ne?: number;
+    /**
+     * Block the game was created in (filter: lt)
+     */
+    created_block_number_lt?: number;
+    /**
+     * Block the game was created in (filter: lte)
+     */
+    created_block_number_lte?: number;
+    /**
+     * Block the game was created in (filter: gt)
+     */
+    created_block_number_gt?: number;
+    /**
+     * Block the game was created in (filter: gte)
+     */
+    created_block_number_gte?: number;
+    /**
+     * Block the game was created in (filter: between_min)
+     */
+    created_block_number_between_min?: number;
+    /**
+     * Block the game was created in (filter: between_max_value)
+     */
+    created_block_number_between_max_value?: number;
+    /**
+     * Block the game was created in (filter: in_values) (comma-separated list)
+     */
+    created_block_number_in_values?: string;
+    /**
+     * Block the game was created in (filter: not_in_values) (comma-separated list)
+     */
+    created_block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    created_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    created_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    created_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    created_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    created_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    created_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    created_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    created_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    created_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    created_date_time_not_in_values?: string;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: eq)
+     */
+    move_count_eq?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: ne)
+     */
+    move_count_ne?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: lt)
+     */
+    move_count_lt?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: lte)
+     */
+    move_count_lte?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: gt)
+     */
+    move_count_gt?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: gte)
+     */
+    move_count_gte?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: between_min)
+     */
+    move_count_between_min?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: between_max_value)
+     */
+    move_count_between_max_value?: number;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: in_values) (comma-separated list)
+     */
+    move_count_in_values?: string;
+    /**
+     * Counter-claims posted against the root claim and later claims (filter: not_in_values) (comma-separated list)
+     */
+    move_count_not_in_values?: string;
+    /**
+     * Timestamp of the block of the latest move (filter: eq)
+     */
+    last_move_date_time_eq?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: ne)
+     */
+    last_move_date_time_ne?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: lt)
+     */
+    last_move_date_time_lt?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: lte)
+     */
+    last_move_date_time_lte?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: gt)
+     */
+    last_move_date_time_gt?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: gte)
+     */
+    last_move_date_time_gte?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: between_min)
+     */
+    last_move_date_time_between_min?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: between_max_value)
+     */
+    last_move_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the block of the latest move (filter: in_values) (comma-separated list)
+     */
+    last_move_date_time_in_values?: string;
+    /**
+     * Timestamp of the block of the latest move (filter: not_in_values) (comma-separated list)
+     */
+    last_move_date_time_not_in_values?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: like)
+     */
+    status_like?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * in_progress, challenger_wins or defender_wins (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * Block the game resolved in (filter: eq)
+     */
+    resolved_block_number_eq?: number;
+    /**
+     * Block the game resolved in (filter: ne)
+     */
+    resolved_block_number_ne?: number;
+    /**
+     * Block the game resolved in (filter: lt)
+     */
+    resolved_block_number_lt?: number;
+    /**
+     * Block the game resolved in (filter: lte)
+     */
+    resolved_block_number_lte?: number;
+    /**
+     * Block the game resolved in (filter: gt)
+     */
+    resolved_block_number_gt?: number;
+    /**
+     * Block the game resolved in (filter: gte)
+     */
+    resolved_block_number_gte?: number;
+    /**
+     * Block the game resolved in (filter: between_min)
+     */
+    resolved_block_number_between_min?: number;
+    /**
+     * Block the game resolved in (filter: between_max_value)
+     */
+    resolved_block_number_between_max_value?: number;
+    /**
+     * Block the game resolved in (filter: in_values) (comma-separated list)
+     */
+    resolved_block_number_in_values?: string;
+    /**
+     * Block the game resolved in (filter: not_in_values) (comma-separated list)
+     */
+    resolved_block_number_not_in_values?: string;
+    /**
+     * Timestamp of that block (filter: eq)
+     */
+    resolved_date_time_eq?: number;
+    /**
+     * Timestamp of that block (filter: ne)
+     */
+    resolved_date_time_ne?: number;
+    /**
+     * Timestamp of that block (filter: lt)
+     */
+    resolved_date_time_lt?: number;
+    /**
+     * Timestamp of that block (filter: lte)
+     */
+    resolved_date_time_lte?: number;
+    /**
+     * Timestamp of that block (filter: gt)
+     */
+    resolved_date_time_gt?: number;
+    /**
+     * Timestamp of that block (filter: gte)
+     */
+    resolved_date_time_gte?: number;
+    /**
+     * Timestamp of that block (filter: between_min)
+     */
+    resolved_date_time_between_min?: number;
+    /**
+     * Timestamp of that block (filter: between_max_value)
+     */
+    resolved_date_time_between_max_value?: number;
+    /**
+     * Timestamp of that block (filter: in_values) (comma-separated list)
+     */
+    resolved_date_time_in_values?: string;
+    /**
+     * Timestamp of that block (filter: not_in_values) (comma-separated list)
+     */
+    resolved_date_time_not_in_values?: string;
+    /**
+     * The maximum number of fct_op_dispute_game to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctOpDisputeGame` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_op_dispute_game';
+};
+
+export type FctOpDisputeGameServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctOpDisputeGameServiceListError =
+  FctOpDisputeGameServiceListErrors[keyof FctOpDisputeGameServiceListErrors];
+
+export type FctOpDisputeGameServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctOpDisputeGameResponse;
+};
+
+export type FctOpDisputeGameServiceListResponse =
+  FctOpDisputeGameServiceListResponses[keyof FctOpDisputeGameServiceListResponses];
+
+export type FctOpDisputeGameServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * DisputeGameFactory proxy, lowercase 0x-prefixed
+     */
+    factory: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_op_dispute_game/{factory}';
+};
+
+export type FctOpDisputeGameServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctOpDisputeGameServiceGetError = FctOpDisputeGameServiceGetErrors[keyof FctOpDisputeGameServiceGetErrors];
+
+export type FctOpDisputeGameServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctOpDisputeGameResponse;
+};
+
+export type FctOpDisputeGameServiceGetResponse =
+  FctOpDisputeGameServiceGetResponses[keyof FctOpDisputeGameServiceGetResponses];
+
+export type FctOpWithdrawalServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: eq)
+     */
+    withdrawal_hash_eq?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: ne)
+     */
+    withdrawal_hash_ne?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: contains)
+     */
+    withdrawal_hash_contains?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: starts_with)
+     */
+    withdrawal_hash_starts_with?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: ends_with)
+     */
+    withdrawal_hash_ends_with?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: like)
+     */
+    withdrawal_hash_like?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: not_like)
+     */
+    withdrawal_hash_not_like?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    withdrawal_hash_in_values?: string;
+    /**
+     * Withdrawal hash, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_hash_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * L2 sender, from the latest proof (filter: eq)
+     */
+    withdrawal_sender_eq?: string;
+    /**
+     * L2 sender, from the latest proof (filter: ne)
+     */
+    withdrawal_sender_ne?: string;
+    /**
+     * L2 sender, from the latest proof (filter: contains)
+     */
+    withdrawal_sender_contains?: string;
+    /**
+     * L2 sender, from the latest proof (filter: starts_with)
+     */
+    withdrawal_sender_starts_with?: string;
+    /**
+     * L2 sender, from the latest proof (filter: ends_with)
+     */
+    withdrawal_sender_ends_with?: string;
+    /**
+     * L2 sender, from the latest proof (filter: like)
+     */
+    withdrawal_sender_like?: string;
+    /**
+     * L2 sender, from the latest proof (filter: not_like)
+     */
+    withdrawal_sender_not_like?: string;
+    /**
+     * L2 sender, from the latest proof (filter: in_values) (comma-separated list)
+     */
+    withdrawal_sender_in_values?: string;
+    /**
+     * L2 sender, from the latest proof (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_sender_not_in_values?: string;
+    /**
+     * L1 target, from the latest proof (filter: eq)
+     */
+    withdrawal_target_eq?: string;
+    /**
+     * L1 target, from the latest proof (filter: ne)
+     */
+    withdrawal_target_ne?: string;
+    /**
+     * L1 target, from the latest proof (filter: contains)
+     */
+    withdrawal_target_contains?: string;
+    /**
+     * L1 target, from the latest proof (filter: starts_with)
+     */
+    withdrawal_target_starts_with?: string;
+    /**
+     * L1 target, from the latest proof (filter: ends_with)
+     */
+    withdrawal_target_ends_with?: string;
+    /**
+     * L1 target, from the latest proof (filter: like)
+     */
+    withdrawal_target_like?: string;
+    /**
+     * L1 target, from the latest proof (filter: not_like)
+     */
+    withdrawal_target_not_like?: string;
+    /**
+     * L1 target, from the latest proof (filter: in_values) (comma-separated list)
+     */
+    withdrawal_target_in_values?: string;
+    /**
+     * L1 target, from the latest proof (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_target_not_in_values?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: eq)
+     */
+    withdrawal_value_eq?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: ne)
+     */
+    withdrawal_value_ne?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: contains)
+     */
+    withdrawal_value_contains?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: starts_with)
+     */
+    withdrawal_value_starts_with?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: ends_with)
+     */
+    withdrawal_value_ends_with?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: like)
+     */
+    withdrawal_value_like?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: not_like)
+     */
+    withdrawal_value_not_like?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: in_values) (comma-separated list)
+     */
+    withdrawal_value_in_values?: string;
+    /**
+     * ETH value in wei, from the latest decoded proof (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_value_not_in_values?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: eq)
+     */
+    withdrawal_gas_limit_eq?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: ne)
+     */
+    withdrawal_gas_limit_ne?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: contains)
+     */
+    withdrawal_gas_limit_contains?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: starts_with)
+     */
+    withdrawal_gas_limit_starts_with?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: ends_with)
+     */
+    withdrawal_gas_limit_ends_with?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: like)
+     */
+    withdrawal_gas_limit_like?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: not_like)
+     */
+    withdrawal_gas_limit_not_like?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: in_values) (comma-separated list)
+     */
+    withdrawal_gas_limit_in_values?: string;
+    /**
+     * Gas limit, from the latest decoded proof (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_gas_limit_not_in_values?: string;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: eq)
+     */
+    withdrawal_data_size_eq?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: ne)
+     */
+    withdrawal_data_size_ne?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: lt)
+     */
+    withdrawal_data_size_lt?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: lte)
+     */
+    withdrawal_data_size_lte?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: gt)
+     */
+    withdrawal_data_size_gt?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: gte)
+     */
+    withdrawal_data_size_gte?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: between_min)
+     */
+    withdrawal_data_size_between_min?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: between_max_value)
+     */
+    withdrawal_data_size_between_max_value?: number;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: in_values) (comma-separated list)
+     */
+    withdrawal_data_size_in_values?: string;
+    /**
+     * Calldata length in bytes, from the latest decoded proof (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_data_size_not_in_values?: string;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: eq)
+     */
+    nonce_version_eq?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: ne)
+     */
+    nonce_version_ne?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: lt)
+     */
+    nonce_version_lt?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: lte)
+     */
+    nonce_version_lte?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: gt)
+     */
+    nonce_version_gt?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: gte)
+     */
+    nonce_version_gte?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: between_min)
+     */
+    nonce_version_between_min?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: between_max_value)
+     */
+    nonce_version_between_max_value?: number;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: in_values) (comma-separated list)
+     */
+    nonce_version_in_values?: string;
+    /**
+     * Nonce version from the latest decoded proof: 1 for messages from L2ToL1MessagePasser (filter: not_in_values) (comma-separated list)
+     */
+    nonce_version_not_in_values?: string;
+    /**
+     * Whether the latest decoded proof re-hashes to withdrawal_hash (filter: eq)
+     */
+    hash_matches_eq?: boolean;
+    /**
+     * Whether the latest decoded proof re-hashes to withdrawal_hash (filter: ne)
+     */
+    hash_matches_ne?: boolean;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: eq)
+     */
+    proof_count_eq?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: ne)
+     */
+    proof_count_ne?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: lt)
+     */
+    proof_count_lt?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: lte)
+     */
+    proof_count_lte?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: gt)
+     */
+    proof_count_gt?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: gte)
+     */
+    proof_count_gte?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: between_min)
+     */
+    proof_count_between_min?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: between_max_value)
+     */
+    proof_count_between_max_value?: number;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: in_values) (comma-separated list)
+     */
+    proof_count_in_values?: string;
+    /**
+     * WithdrawalProven events for this withdrawal (filter: not_in_values) (comma-separated list)
+     */
+    proof_count_not_in_values?: string;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: has)
+     */
+    proof_submitters_has?: string;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: has_all_values)
+     */
+    proof_submitters_has_all_values?: Array<string>;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: has_any_values)
+     */
+    proof_submitters_has_any_values?: Array<string>;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: length_eq)
+     */
+    proof_submitters_length_eq?: number;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: length_gt)
+     */
+    proof_submitters_length_gt?: number;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: length_gte)
+     */
+    proof_submitters_length_gte?: number;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: length_lt)
+     */
+    proof_submitters_length_lt?: number;
+    /**
+     * Distinct proof submitters, or callers before submitters were emitted (filter: length_lte)
+     */
+    proof_submitters_length_lte?: number;
+    /**
+     * Block of the first proof (filter: eq)
+     */
+    first_proven_block_number_eq?: number;
+    /**
+     * Block of the first proof (filter: ne)
+     */
+    first_proven_block_number_ne?: number;
+    /**
+     * Block of the first proof (filter: lt)
+     */
+    first_proven_block_number_lt?: number;
+    /**
+     * Block of the first proof (filter: lte)
+     */
+    first_proven_block_number_lte?: number;
+    /**
+     * Block of the first proof (filter: gt)
+     */
+    first_proven_block_number_gt?: number;
+    /**
+     * Block of the first proof (filter: gte)
+     */
+    first_proven_block_number_gte?: number;
+    /**
+     * Block of the first proof (filter: between_min)
+     */
+    first_proven_block_number_between_min?: number;
+    /**
+     * Block of the first proof (filter: between_max_value)
+     */
+    first_proven_block_number_between_max_value?: number;
+    /**
+     * Block of the first proof (filter: in_values) (comma-separated list)
+     */
+    first_proven_block_number_in_values?: string;
+    /**
+     * Block of the first proof (filter: not_in_values) (comma-separated list)
+     */
+    first_proven_block_number_not_in_values?: string;
+    /**
+     * Timestamp of the first proof (filter: eq)
+     */
+    first_proven_date_time_eq?: number;
+    /**
+     * Timestamp of the first proof (filter: ne)
+     */
+    first_proven_date_time_ne?: number;
+    /**
+     * Timestamp of the first proof (filter: lt)
+     */
+    first_proven_date_time_lt?: number;
+    /**
+     * Timestamp of the first proof (filter: lte)
+     */
+    first_proven_date_time_lte?: number;
+    /**
+     * Timestamp of the first proof (filter: gt)
+     */
+    first_proven_date_time_gt?: number;
+    /**
+     * Timestamp of the first proof (filter: gte)
+     */
+    first_proven_date_time_gte?: number;
+    /**
+     * Timestamp of the first proof (filter: between_min)
+     */
+    first_proven_date_time_between_min?: number;
+    /**
+     * Timestamp of the first proof (filter: between_max_value)
+     */
+    first_proven_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the first proof (filter: in_values) (comma-separated list)
+     */
+    first_proven_date_time_in_values?: string;
+    /**
+     * Timestamp of the first proof (filter: not_in_values) (comma-separated list)
+     */
+    first_proven_date_time_not_in_values?: string;
+    /**
+     * Block of the latest proof (filter: eq)
+     */
+    last_proven_block_number_eq?: number;
+    /**
+     * Block of the latest proof (filter: ne)
+     */
+    last_proven_block_number_ne?: number;
+    /**
+     * Block of the latest proof (filter: lt)
+     */
+    last_proven_block_number_lt?: number;
+    /**
+     * Block of the latest proof (filter: lte)
+     */
+    last_proven_block_number_lte?: number;
+    /**
+     * Block of the latest proof (filter: gt)
+     */
+    last_proven_block_number_gt?: number;
+    /**
+     * Block of the latest proof (filter: gte)
+     */
+    last_proven_block_number_gte?: number;
+    /**
+     * Block of the latest proof (filter: between_min)
+     */
+    last_proven_block_number_between_min?: number;
+    /**
+     * Block of the latest proof (filter: between_max_value)
+     */
+    last_proven_block_number_between_max_value?: number;
+    /**
+     * Block of the latest proof (filter: in_values) (comma-separated list)
+     */
+    last_proven_block_number_in_values?: string;
+    /**
+     * Block of the latest proof (filter: not_in_values) (comma-separated list)
+     */
+    last_proven_block_number_not_in_values?: string;
+    /**
+     * Timestamp of the latest proof (filter: eq)
+     */
+    last_proven_date_time_eq?: number;
+    /**
+     * Timestamp of the latest proof (filter: ne)
+     */
+    last_proven_date_time_ne?: number;
+    /**
+     * Timestamp of the latest proof (filter: lt)
+     */
+    last_proven_date_time_lt?: number;
+    /**
+     * Timestamp of the latest proof (filter: lte)
+     */
+    last_proven_date_time_lte?: number;
+    /**
+     * Timestamp of the latest proof (filter: gt)
+     */
+    last_proven_date_time_gt?: number;
+    /**
+     * Timestamp of the latest proof (filter: gte)
+     */
+    last_proven_date_time_gte?: number;
+    /**
+     * Timestamp of the latest proof (filter: between_min)
+     */
+    last_proven_date_time_between_min?: number;
+    /**
+     * Timestamp of the latest proof (filter: between_max_value)
+     */
+    last_proven_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the latest proof (filter: in_values) (comma-separated list)
+     */
+    last_proven_date_time_in_values?: string;
+    /**
+     * Timestamp of the latest proof (filter: not_in_values) (comma-separated list)
+     */
+    last_proven_date_time_not_in_values?: string;
+    /**
+     * Transaction of the latest proof (filter: eq)
+     */
+    last_proof_transaction_hash_eq?: string;
+    /**
+     * Transaction of the latest proof (filter: ne)
+     */
+    last_proof_transaction_hash_ne?: string;
+    /**
+     * Transaction of the latest proof (filter: contains)
+     */
+    last_proof_transaction_hash_contains?: string;
+    /**
+     * Transaction of the latest proof (filter: starts_with)
+     */
+    last_proof_transaction_hash_starts_with?: string;
+    /**
+     * Transaction of the latest proof (filter: ends_with)
+     */
+    last_proof_transaction_hash_ends_with?: string;
+    /**
+     * Transaction of the latest proof (filter: like)
+     */
+    last_proof_transaction_hash_like?: string;
+    /**
+     * Transaction of the latest proof (filter: not_like)
+     */
+    last_proof_transaction_hash_not_like?: string;
+    /**
+     * Transaction of the latest proof (filter: in_values) (comma-separated list)
+     */
+    last_proof_transaction_hash_in_values?: string;
+    /**
+     * Transaction of the latest proof (filter: not_in_values) (comma-separated list)
+     */
+    last_proof_transaction_hash_not_in_values?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: eq)
+     */
+    dispute_game_address_eq?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: ne)
+     */
+    dispute_game_address_ne?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: contains)
+     */
+    dispute_game_address_contains?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: starts_with)
+     */
+    dispute_game_address_starts_with?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: ends_with)
+     */
+    dispute_game_address_ends_with?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: like)
+     */
+    dispute_game_address_like?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: not_like)
+     */
+    dispute_game_address_not_like?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: in_values) (comma-separated list)
+     */
+    dispute_game_address_in_values?: string;
+    /**
+     * Dispute game of the proof the finalization used once finalized, or of the latest proof before (filter: not_in_values) (comma-separated list)
+     */
+    dispute_game_address_not_in_values?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: eq)
+     */
+    dispute_game_status_eq?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: ne)
+     */
+    dispute_game_status_ne?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: contains)
+     */
+    dispute_game_status_contains?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: starts_with)
+     */
+    dispute_game_status_starts_with?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: ends_with)
+     */
+    dispute_game_status_ends_with?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: like)
+     */
+    dispute_game_status_like?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: not_like)
+     */
+    dispute_game_status_not_like?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: in_values) (comma-separated list)
+     */
+    dispute_game_status_in_values?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: not_in_values) (comma-separated list)
+     */
+    dispute_game_status_not_in_values?: string;
+    /**
+     * Moves posted in that game (filter: eq)
+     */
+    dispute_game_move_count_eq?: number;
+    /**
+     * Moves posted in that game (filter: ne)
+     */
+    dispute_game_move_count_ne?: number;
+    /**
+     * Moves posted in that game (filter: lt)
+     */
+    dispute_game_move_count_lt?: number;
+    /**
+     * Moves posted in that game (filter: lte)
+     */
+    dispute_game_move_count_lte?: number;
+    /**
+     * Moves posted in that game (filter: gt)
+     */
+    dispute_game_move_count_gt?: number;
+    /**
+     * Moves posted in that game (filter: gte)
+     */
+    dispute_game_move_count_gte?: number;
+    /**
+     * Moves posted in that game (filter: between_min)
+     */
+    dispute_game_move_count_between_min?: number;
+    /**
+     * Moves posted in that game (filter: between_max_value)
+     */
+    dispute_game_move_count_between_max_value?: number;
+    /**
+     * Moves posted in that game (filter: in_values) (comma-separated list)
+     */
+    dispute_game_move_count_in_values?: string;
+    /**
+     * Moves posted in that game (filter: not_in_values) (comma-separated list)
+     */
+    dispute_game_move_count_not_in_values?: string;
+    /**
+     * Dispute game of the latest proof (filter: eq)
+     */
+    latest_proof_dispute_game_address_eq?: string;
+    /**
+     * Dispute game of the latest proof (filter: ne)
+     */
+    latest_proof_dispute_game_address_ne?: string;
+    /**
+     * Dispute game of the latest proof (filter: contains)
+     */
+    latest_proof_dispute_game_address_contains?: string;
+    /**
+     * Dispute game of the latest proof (filter: starts_with)
+     */
+    latest_proof_dispute_game_address_starts_with?: string;
+    /**
+     * Dispute game of the latest proof (filter: ends_with)
+     */
+    latest_proof_dispute_game_address_ends_with?: string;
+    /**
+     * Dispute game of the latest proof (filter: like)
+     */
+    latest_proof_dispute_game_address_like?: string;
+    /**
+     * Dispute game of the latest proof (filter: not_like)
+     */
+    latest_proof_dispute_game_address_not_like?: string;
+    /**
+     * Dispute game of the latest proof (filter: in_values) (comma-separated list)
+     */
+    latest_proof_dispute_game_address_in_values?: string;
+    /**
+     * Dispute game of the latest proof (filter: not_in_values) (comma-separated list)
+     */
+    latest_proof_dispute_game_address_not_in_values?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: eq)
+     */
+    latest_proof_dispute_game_status_eq?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: ne)
+     */
+    latest_proof_dispute_game_status_ne?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: contains)
+     */
+    latest_proof_dispute_game_status_contains?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: starts_with)
+     */
+    latest_proof_dispute_game_status_starts_with?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: ends_with)
+     */
+    latest_proof_dispute_game_status_ends_with?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: like)
+     */
+    latest_proof_dispute_game_status_like?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: not_like)
+     */
+    latest_proof_dispute_game_status_not_like?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: in_values) (comma-separated list)
+     */
+    latest_proof_dispute_game_status_in_values?: string;
+    /**
+     * Status of that game: in_progress, challenger_wins or defender_wins (filter: not_in_values) (comma-separated list)
+     */
+    latest_proof_dispute_game_status_not_in_values?: string;
+    /**
+     * Whether a WithdrawalFinalized event was emitted (filter: eq)
+     */
+    finalized_eq?: boolean;
+    /**
+     * Whether a WithdrawalFinalized event was emitted (filter: ne)
+     */
+    finalized_ne?: boolean;
+    /**
+     * Whether the finalized withdrawal call succeeded (filter: eq)
+     */
+    finalized_success_eq?: boolean;
+    /**
+     * Whether the finalized withdrawal call succeeded (filter: ne)
+     */
+    finalized_success_ne?: boolean;
+    /**
+     * Block of the finalization (filter: eq)
+     */
+    finalized_block_number_eq?: number;
+    /**
+     * Block of the finalization (filter: ne)
+     */
+    finalized_block_number_ne?: number;
+    /**
+     * Block of the finalization (filter: lt)
+     */
+    finalized_block_number_lt?: number;
+    /**
+     * Block of the finalization (filter: lte)
+     */
+    finalized_block_number_lte?: number;
+    /**
+     * Block of the finalization (filter: gt)
+     */
+    finalized_block_number_gt?: number;
+    /**
+     * Block of the finalization (filter: gte)
+     */
+    finalized_block_number_gte?: number;
+    /**
+     * Block of the finalization (filter: between_min)
+     */
+    finalized_block_number_between_min?: number;
+    /**
+     * Block of the finalization (filter: between_max_value)
+     */
+    finalized_block_number_between_max_value?: number;
+    /**
+     * Block of the finalization (filter: in_values) (comma-separated list)
+     */
+    finalized_block_number_in_values?: string;
+    /**
+     * Block of the finalization (filter: not_in_values) (comma-separated list)
+     */
+    finalized_block_number_not_in_values?: string;
+    /**
+     * Timestamp of the finalization (filter: eq)
+     */
+    finalized_date_time_eq?: number;
+    /**
+     * Timestamp of the finalization (filter: ne)
+     */
+    finalized_date_time_ne?: number;
+    /**
+     * Timestamp of the finalization (filter: lt)
+     */
+    finalized_date_time_lt?: number;
+    /**
+     * Timestamp of the finalization (filter: lte)
+     */
+    finalized_date_time_lte?: number;
+    /**
+     * Timestamp of the finalization (filter: gt)
+     */
+    finalized_date_time_gt?: number;
+    /**
+     * Timestamp of the finalization (filter: gte)
+     */
+    finalized_date_time_gte?: number;
+    /**
+     * Timestamp of the finalization (filter: between_min)
+     */
+    finalized_date_time_between_min?: number;
+    /**
+     * Timestamp of the finalization (filter: between_max_value)
+     */
+    finalized_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the finalization (filter: in_values) (comma-separated list)
+     */
+    finalized_date_time_in_values?: string;
+    /**
+     * Timestamp of the finalization (filter: not_in_values) (comma-separated list)
+     */
+    finalized_date_time_not_in_values?: string;
+    /**
+     * Transaction of the finalization (filter: eq)
+     */
+    finalized_transaction_hash_eq?: string;
+    /**
+     * Transaction of the finalization (filter: ne)
+     */
+    finalized_transaction_hash_ne?: string;
+    /**
+     * Transaction of the finalization (filter: contains)
+     */
+    finalized_transaction_hash_contains?: string;
+    /**
+     * Transaction of the finalization (filter: starts_with)
+     */
+    finalized_transaction_hash_starts_with?: string;
+    /**
+     * Transaction of the finalization (filter: ends_with)
+     */
+    finalized_transaction_hash_ends_with?: string;
+    /**
+     * Transaction of the finalization (filter: like)
+     */
+    finalized_transaction_hash_like?: string;
+    /**
+     * Transaction of the finalization (filter: not_like)
+     */
+    finalized_transaction_hash_not_like?: string;
+    /**
+     * Transaction of the finalization (filter: in_values) (comma-separated list)
+     */
+    finalized_transaction_hash_in_values?: string;
+    /**
+     * Transaction of the finalization (filter: not_in_values) (comma-separated list)
+     */
+    finalized_transaction_hash_not_in_values?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: eq)
+     */
+    finalized_proof_submitter_eq?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: ne)
+     */
+    finalized_proof_submitter_ne?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: contains)
+     */
+    finalized_proof_submitter_contains?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: starts_with)
+     */
+    finalized_proof_submitter_starts_with?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: ends_with)
+     */
+    finalized_proof_submitter_ends_with?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: like)
+     */
+    finalized_proof_submitter_like?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: not_like)
+     */
+    finalized_proof_submitter_not_like?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: in_values) (comma-separated list)
+     */
+    finalized_proof_submitter_in_values?: string;
+    /**
+     * Submitter whose proof the finalization used, on OptimismPortal2 (filter: not_in_values) (comma-separated list)
+     */
+    finalized_proof_submitter_not_in_values?: string;
+    /**
+     * Latest answer from int_op_withdrawal_check on whether L2 sent the withdrawal, NULL when no read has answered yet (filter: eq)
+     */
+    l2_sent_eq?: boolean;
+    /**
+     * Latest answer from int_op_withdrawal_check on whether L2 sent the withdrawal, NULL when no read has answered yet (filter: ne)
+     */
+    l2_sent_ne?: boolean;
+    /**
+     * Whether two L2 endpoints agreed the withdrawal was not sent and no read has found it sent (filter: eq)
+     */
+    l2_sent_confirmed_false_eq?: boolean;
+    /**
+     * Whether two L2 endpoints agreed the withdrawal was not sent and no read has found it sent (filter: ne)
+     */
+    l2_sent_confirmed_false_ne?: boolean;
+    /**
+     * Whether the withdrawal is not finalized and no proof of it points at the chain's current dispute game factory (filter: eq)
+     */
+    needs_reproof_eq?: boolean;
+    /**
+     * Whether the withdrawal is not finalized and no proof of it points at the chain's current dispute game factory (filter: ne)
+     */
+    needs_reproof_ne?: boolean;
+    /**
+     * Whether the withdrawal is open with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: eq)
+     */
+    open_past_window_eq?: boolean;
+    /**
+     * Whether the withdrawal is open with a valid proof whose latest valid proof is older than the chain's proof maturity delay (filter: ne)
+     */
+    open_past_window_ne?: boolean;
+    /**
+     * The maximum number of fct_op_withdrawal to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctOpWithdrawal` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_op_withdrawal';
+};
+
+export type FctOpWithdrawalServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctOpWithdrawalServiceListError = FctOpWithdrawalServiceListErrors[keyof FctOpWithdrawalServiceListErrors];
+
+export type FctOpWithdrawalServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctOpWithdrawalResponse;
+};
+
+export type FctOpWithdrawalServiceListResponse =
+  FctOpWithdrawalServiceListResponses[keyof FctOpWithdrawalServiceListResponses];
+
+export type FctOpWithdrawalServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * OP Stack chain, such as op_mainnet, base or unichain
+     */
+    chain: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_op_withdrawal/{chain}';
+};
+
+export type FctOpWithdrawalServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctOpWithdrawalServiceGetError = FctOpWithdrawalServiceGetErrors[keyof FctOpWithdrawalServiceGetErrors];
+
+export type FctOpWithdrawalServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctOpWithdrawalResponse;
+};
+
+export type FctOpWithdrawalServiceGetResponse =
+  FctOpWithdrawalServiceGetResponses[keyof FctOpWithdrawalServiceGetResponses];
+
+export type FctVerifierCallDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: eq)
+     */
+    verifier_address_eq?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: ne)
+     */
+    verifier_address_ne?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: contains)
+     */
+    verifier_address_contains?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: starts_with)
+     */
+    verifier_address_starts_with?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: ends_with)
+     */
+    verifier_address_ends_with?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: like)
+     */
+    verifier_address_like?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: not_like)
+     */
+    verifier_address_not_like?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    verifier_address_in_values?: string;
+    /**
+     * The verifier, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    verifier_address_not_in_values?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: eq)
+     */
+    chain_eq?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: ne)
+     */
+    chain_ne?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: contains)
+     */
+    chain_contains?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: starts_with)
+     */
+    chain_starts_with?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: ends_with)
+     */
+    chain_ends_with?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: like)
+     */
+    chain_like?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: not_like)
+     */
+    chain_not_like?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: in_values) (comma-separated list)
+     */
+    chain_in_values?: string;
+    /**
+     * Chain of the first registry contract on the call path, or empty (filter: not_in_values) (comma-separated list)
+     */
+    chain_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: eq)
+     */
+    label_eq?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: ne)
+     */
+    label_ne?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: contains)
+     */
+    label_contains?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: starts_with)
+     */
+    label_starts_with?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: ends_with)
+     */
+    label_ends_with?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: like)
+     */
+    label_like?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: not_like)
+     */
+    label_not_like?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: in_values) (comma-separated list)
+     */
+    label_in_values?: string;
+    /**
+     * Label of the first registry contract on the call path, or empty (filter: not_in_values) (comma-separated list)
+     */
+    label_not_in_values?: string;
+    /**
+     * Calls into the verifier during the day (filter: eq)
+     */
+    call_count_eq?: number;
+    /**
+     * Calls into the verifier during the day (filter: ne)
+     */
+    call_count_ne?: number;
+    /**
+     * Calls into the verifier during the day (filter: lt)
+     */
+    call_count_lt?: number;
+    /**
+     * Calls into the verifier during the day (filter: lte)
+     */
+    call_count_lte?: number;
+    /**
+     * Calls into the verifier during the day (filter: gt)
+     */
+    call_count_gt?: number;
+    /**
+     * Calls into the verifier during the day (filter: gte)
+     */
+    call_count_gte?: number;
+    /**
+     * Calls into the verifier during the day (filter: between_min)
+     */
+    call_count_between_min?: number;
+    /**
+     * Calls into the verifier during the day (filter: between_max_value)
+     */
+    call_count_between_max_value?: number;
+    /**
+     * Calls into the verifier during the day (filter: in_values) (comma-separated list)
+     */
+    call_count_in_values?: string;
+    /**
+     * Calls into the verifier during the day (filter: not_in_values) (comma-separated list)
+     */
+    call_count_not_in_values?: string;
+    /**
+     * Gas used by those calls (filter: eq)
+     */
+    gas_eq?: number;
+    /**
+     * Gas used by those calls (filter: ne)
+     */
+    gas_ne?: number;
+    /**
+     * Gas used by those calls (filter: lt)
+     */
+    gas_lt?: number;
+    /**
+     * Gas used by those calls (filter: lte)
+     */
+    gas_lte?: number;
+    /**
+     * Gas used by those calls (filter: gt)
+     */
+    gas_gt?: number;
+    /**
+     * Gas used by those calls (filter: gte)
+     */
+    gas_gte?: number;
+    /**
+     * Gas used by those calls (filter: between_min)
+     */
+    gas_between_min?: number;
+    /**
+     * Gas used by those calls (filter: between_max_value)
+     */
+    gas_between_max_value?: number;
+    /**
+     * Gas used by those calls (filter: in_values) (comma-separated list)
+     */
+    gas_in_values?: string;
+    /**
+     * Gas used by those calls (filter: not_in_values) (comma-separated list)
+     */
+    gas_not_in_values?: string;
+    /**
+     * Precompiles the verifier called during the day (filter: has)
+     */
+    precompile_addresses_has?: string;
+    /**
+     * Precompiles the verifier called during the day (filter: has_all_values)
+     */
+    precompile_addresses_has_all_values?: Array<string>;
+    /**
+     * Precompiles the verifier called during the day (filter: has_any_values)
+     */
+    precompile_addresses_has_any_values?: Array<string>;
+    /**
+     * Precompiles the verifier called during the day (filter: length_eq)
+     */
+    precompile_addresses_length_eq?: number;
+    /**
+     * Precompiles the verifier called during the day (filter: length_gt)
+     */
+    precompile_addresses_length_gt?: number;
+    /**
+     * Precompiles the verifier called during the day (filter: length_gte)
+     */
+    precompile_addresses_length_gte?: number;
+    /**
+     * Precompiles the verifier called during the day (filter: length_lt)
+     */
+    precompile_addresses_length_lt?: number;
+    /**
+     * Precompiles the verifier called during the day (filter: length_lte)
+     */
+    precompile_addresses_length_lte?: number;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: has)
+     */
+    precompile_call_counts_has?: number;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: has_all_values)
+     */
+    precompile_call_counts_has_all_values?: Array<number>;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: has_any_values)
+     */
+    precompile_call_counts_has_any_values?: Array<number>;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: length_eq)
+     */
+    precompile_call_counts_length_eq?: number;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: length_gt)
+     */
+    precompile_call_counts_length_gt?: number;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: length_gte)
+     */
+    precompile_call_counts_length_gte?: number;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: length_lt)
+     */
+    precompile_call_counts_length_lt?: number;
+    /**
+     * Calls to each precompile in precompile_addresses (filter: length_lte)
+     */
+    precompile_call_counts_length_lte?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: has)
+     */
+    precompile_gas_has?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: has_all_values)
+     */
+    precompile_gas_has_all_values?: Array<number>;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: has_any_values)
+     */
+    precompile_gas_has_any_values?: Array<number>;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_eq)
+     */
+    precompile_gas_length_eq?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_gt)
+     */
+    precompile_gas_length_gt?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_gte)
+     */
+    precompile_gas_length_gte?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_lt)
+     */
+    precompile_gas_length_lt?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_lte)
+     */
+    precompile_gas_length_lte?: number;
+    /**
+     * The maximum number of fct_verifier_call_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctVerifierCallDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_verifier_call_daily';
+};
+
+export type FctVerifierCallDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctVerifierCallDailyServiceListError =
+  FctVerifierCallDailyServiceListErrors[keyof FctVerifierCallDailyServiceListErrors];
+
+export type FctVerifierCallDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctVerifierCallDailyResponse;
+};
+
+export type FctVerifierCallDailyServiceListResponse =
+  FctVerifierCallDailyServiceListResponses[keyof FctVerifierCallDailyServiceListResponses];
+
+export type FctVerifierCallDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_verifier_call_daily/{day_start_date}';
+};
+
+export type FctVerifierCallDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctVerifierCallDailyServiceGetError =
+  FctVerifierCallDailyServiceGetErrors[keyof FctVerifierCallDailyServiceGetErrors];
+
+export type FctVerifierCallDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctVerifierCallDailyResponse;
+};
+
+export type FctVerifierCallDailyServiceGetResponse =
+  FctVerifierCallDailyServiceGetResponses[keyof FctVerifierCallDailyServiceGetResponses];
