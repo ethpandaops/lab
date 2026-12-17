@@ -177,20 +177,19 @@ describe('batchProofs', () => {
     day_start_date,
     ...over,
   });
+  const days = ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'];
 
-  it('averages from the first day with batches, and counts the time from the latest batch to the newest claim', () => {
-    const days = ['2026-12-14', '2026-12-15', '2026-12-16'];
+  it('averages over every day from the first with batches, and counts the time from the latest batch to the newest claim', () => {
     const [row] = batchProofs(
       [
-        day('2026-12-15', { created_count: 100, max_gap_seconds: 2_000, latest_created_date_time: 1_000 }),
-        day('2026-12-16', { created_count: 60, max_gap_seconds: 1_500, latest_created_date_time: 5_000 }),
-        day('2026-12-16', { kind: 'dispute_game', chain: 'base', created_count: 1_000 }),
+        day('2026-12-14', { created_count: 100, max_gap_seconds: 2_000, latest_created_date_time: 1_000 }),
+        day('2026-12-15', { created_count: 80, max_gap_seconds: 1_500, latest_created_date_time: 5_000 }),
       ],
       days,
-      9_000
+      toClaims([{ chain: 'base', game_address: '0x1', created_date_time: 9_000 }], [])
     );
-    expect(row).toMatchObject({ kind: 'lighter_batch', created: 160, averageGap: 1_080, longestGap: 4_000 });
-    expect(batchProofs([], days, 9_000)).toEqual([]);
+    expect(row).toMatchObject({ kind: 'lighter_batch', created: 180, averageGap: 1_440, longestGap: 4_000 });
+    expect(batchProofs([], days, [])).toEqual([]);
   });
 });
 

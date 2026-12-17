@@ -78,8 +78,60 @@ function isNoOp(row: FctBridgeContractChange, group: FctBridgeContractChange[]):
   const same = group
     .filter(other => other.address === row.address && other.change_type === row.change_type)
     .sort((a, b) => (a.log_index ?? 0) - (b.log_index ?? 0) || (a.item_index ?? 0) - (b.item_index ?? 0));
-  return same[0]?.previous_value === same[same.length - 1]?.new_value;
+  const from = same[0]?.previous_value;
+  return !!from && from === same[same.length - 1]?.new_value;
 }
+
+/**
+ * Whether a row is one LayerZero app's own setting rather than a protocol change: its subject names the app
+ * (`app@eid`), or the contract isn't in the bridge registry
+ */
+export const isAppSetting = (row: FctBridgeContractChange): boolean =>
+  row.chain === 'layerzero' && (!row.role || (!!row.subject && !row.subject.startsWith('@')));
+
+/** The app of a LayerZero setting: the part of its subject before `@`, or the contract that set it */
+const appOf = (row: FctBridgeContractChange): string => row.subject?.split('@')[0] || row.address || '';
+
+/** Events that read differently from the rest of their change type, with the sentence each makes */
+const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractChange[]) => string> = {
+  upgrade_announced: subject => `Upgrade announced on ${subject}`,
+  upgrade_cancelled: subject => `Upgrade cancelled on ${subject}`,
+  upgrade_executed: subject => `Governance action executed through ${subject}`,
+  implementation_set: (subject, rows) =>
+    `New dispute game implementation for game type ${list([...new Set(rows.map(row => row.subject || '?'))])} on ${subject}`,
+  retirement_timestamp_set: subject => `Earlier dispute games retired on ${subject}`,
+  dispute_game_blacklisted: (subject, rows) =>
+    `${rows.length === 1 ? 'Dispute game' : `${rows.length} dispute games`} blacklisted on ${subject}`,
+  respected_game_type_set: (subject, rows) =>
+    `Respected game type set to ${list([...new Set(rows.map(row => row.new_value || '?'))])} on ${subject}`,
+  portal_authorized: subject => `Portal authorized on ${subject}`,
+  lockbox_authorized: subject => `Lockbox authorized on ${subject}`,
+  owner_function_called: subject => `Admin action on ${subject}`,
+  target_call_executed: subject => `Admin action on ${subject}`,
+  desert_mode: subject => `${subject} entered desert mode: exits by proof only`,
+};
+
+/** Events of a marked change type that can't move funds or stop withdrawals on their own */
+const NOT_MARKED = new Set([
+  'upgrade_announced',
+  'upgrade_cancelled',
+  'upgrade_executed',
+  'implementation_set',
+  'portal_authorized',
+  'lockbox_authorized',
+]);
+const MARKED_TYPES = new Set<string>(['upgrade', 'custody', 'pause', 'unpause', 'verifier']);
+const MARKED_EVENTS = new Set(['retirement_timestamp_set', 'dispute_game_blacklisted', 'desert_mode']);
+
+/**
+ * Whether a change can move funds or stop withdrawals, and so marks the ETH held chart: upgrades, custody moves,
+ * pauses, verifier changes, and retiring or blacklisting dispute games. Owner, admin and config changes, announced or
+ * cancelled upgrades, and new game implementations stay on the Changes page.
+ */
+export const marksChart = (row: FctBridgeContractChange): boolean =>
+  !isAppSetting(row) &&
+  !NOT_MARKED.has(row.event_name ?? '') &&
+  (MARKED_TYPES.has(row.change_type ?? '') || MARKED_EVENTS.has(row.event_name ?? ''));
 
 function clause(type: ChangeType, rows: FctBridgeContractChange[]): string {
   const many = new Set(rows.map(row => row.address)).size > 1;
@@ -109,8 +161,12 @@ function clause(type: ChangeType, rows: FctBridgeContractChange[]): string {
     case 'game_type':
       return contracts(rows, subject => `Dispute game types changed on ${subject}`);
     case 'dvn_config': {
-      const apps = new Set(rows.map(row => row.subject)).size;
-      return `DVN settings changed for ${apps.toLocaleString('en-US')} ${apps === 1 ? 'app' : 'apps'}`;
+      const endpoints = new Set(rows.map(row => row.subject)).size;
+      return `Default DVN settings changed for ${endpoints.toLocaleString('en-US')} ${endpoints === 1 ? 'pathway' : 'pathways'}`;
+    }
+    case 'app_settings': {
+      const apps = new Set(rows.map(appOf)).size;
+      return `Settings changed for ${apps.toLocaleString('en-US')} LayerZero ${apps === 1 ? 'app' : 'apps'}`;
     }
     case 'config':
       return contracts(rows, subject => `Config changed on ${subject}`);
@@ -119,42 +175,61 @@ function clause(type: ChangeType, rows: FctBridgeContractChange[]): string {
   }
 }
 
+const typeOf = (row: FctBridgeContractChange): ChangeType =>
+  isAppSetting(row) ? 'app_settings' : (row.change_type as ChangeType);
+
+/** The sentence of one kind of change: its events that read on their own first, then the rest */
+function sentence(type: ChangeType, rows: FctBridgeContractChange[]): string {
+  const byEvent = new Map<string, FctBridgeContractChange[]>();
+  const rest: FctBridgeContractChange[] = [];
+  for (const row of rows) {
+    if (type !== 'app_settings' && EVENT_PHRASES[row.event_name ?? '']) {
+      byEvent.set(row.event_name ?? '', [...(byEvent.get(row.event_name ?? '') ?? []), row]);
+    } else {
+      rest.push(row);
+    }
+  }
+  return [
+    ...[...byEvent].map(([event, eventRows]) =>
+      contracts(eventRows, subject => (EVENT_PHRASES[event] as (typeof EVENT_PHRASES)[string])(subject, eventRows))
+    ),
+    ...(rest.length ? [clause(type, rest)] : []),
+  ].join('. ');
+}
+
 /**
  * The changes covering `chain` (every chain when unset), one event per transaction, newest first. Each event is one
  * plain sentence per kind of change; a contract initialized in the transaction that upgraded it counts only as
  * upgraded, since an upgrade usually initializes the new code, and an owner or admin set back to where it started is
- * left out.
+ * left out. A LayerZero app's own settings make their own events, of kind `app_settings`.
  */
 export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain | undefined): ChangeEvent[] {
   const byTransaction = new Map<string, FctBridgeContractChange[]>();
   for (const row of rows) {
     if (!row.transaction_hash || !coversChain(row, chain)) continue;
-    const group = byTransaction.get(row.transaction_hash) ?? [];
-    group.push(row);
-    byTransaction.set(row.transaction_hash, group);
+    const key = `${row.transaction_hash}${isAppSetting(row) ? '|app' : ''}`;
+    byTransaction.set(key, [...(byTransaction.get(key) ?? []), row]);
   }
   const events: ChangeEvent[] = [];
-  for (const [transactionHash, group] of byTransaction) {
+  for (const group of byTransaction.values()) {
     const upgraded = new Set(group.filter(row => row.change_type === 'upgrade').map(row => row.address));
     const shown = group.filter(
       row => !(row.change_type === 'initialize' && upgraded.has(row.address)) && !isNoOp(row, group)
     );
     if (!shown.length) continue;
-    const types = (Object.keys(CHANGE_TYPES) as ChangeType[]).filter(type =>
-      shown.some(row => row.change_type === type)
-    );
+    const types = (Object.keys(CHANGE_TYPES) as ChangeType[]).filter(type => shown.some(row => typeOf(row) === type));
     const chains = [...new Set(shown.flatMap(row => [row.chain ?? '', ...(row.shared_with ?? [])]).filter(Boolean))];
     chains.sort((a, b) => BRIDGE_CHAIN_IDS.indexOf(a as BridgeChain) - BRIDGE_CHAIN_IDS.indexOf(b as BridgeChain));
     events.push({
-      transactionHash,
+      transactionHash: group[0]?.transaction_hash ?? '',
       time: Math.max(...group.map(row => row.block_date_time ?? 0)),
       chains,
       types,
       sentence: `${types
         .map(type =>
-          clause(
+          sentence(
             type,
-            shown.filter(row => row.change_type === type)
+            shown.filter(row => typeOf(row) === type)
           )
         )
         .join('. ')}.`,
@@ -162,3 +237,7 @@ export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain
   }
   return events.sort((a, b) => b.time - a.time);
 }
+
+/** Protocol changes, leaving out LayerZero apps' own settings */
+export const protocolEvents = (events: ChangeEvent[]): ChangeEvent[] =>
+  events.filter(event => !event.types.includes('app_settings'));

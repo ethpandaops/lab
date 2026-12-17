@@ -1,9 +1,7 @@
 import type {
   FctArbitrumAssertion,
-  FctBridgeContractChange,
   FctBridgeEscrowBalanceDaily,
   FctBridgeProofDaily,
-  FctBridgeWithdrawalDaily,
   FctOpDisputeGame,
   FctOpWithdrawal,
 } from '@/api/types.gen';
@@ -213,7 +211,7 @@ export function toClaims(games: FctOpDisputeGame[], assertions: FctArbitrumAsser
 export const isContested = (claim: Claim): boolean => claim.challenges > 0 || claim.status === 'rejected';
 
 /** What a chain posts on Ethereum to prove its state: a claim, or a Lighter batch */
-export type ProofKind = Claim['kind'] | 'lighter_batch';
+type ProofKind = Claim['kind'] | 'lighter_batch';
 
 export interface ChainProofs {
   chain: string;
@@ -323,24 +321,21 @@ export const proofKindName = (kind: ProofKind): string =>
   ({ dispute_game: 'Dispute game', assertion: 'Assertion', lighter_batch: 'Batch' })[kind];
 
 /**
- * Lighter's batches over the written `days`, one row like chainProofs gives for claims: how many, the mean gap from its
- * first day in the window on, and the longest gap, counting the time from its latest batch to `newest`
+ * Lighter's batches over `days`, from daily rows oldest first, as one row like chainProofs gives for claims: how many,
+ * the mean gap from its first day with batches on, and the longest gap, counting the time from its latest batch to the
+ * newest batch or claim of any chain
  */
-export function batchProofs(rows: FctBridgeProofDaily[], days: string[], newest: number): ChainProofs[] {
-  const batches = rows.filter(row => row.kind === 'lighter_batch' && row.chain);
-  if (!batches.length) return [];
-  const first = batches.reduce(
-    (min, row) => ((row.day_start_date ?? '') < min ? (row.day_start_date ?? '') : min),
-    '~'
-  );
+export function batchProofs(rows: FctBridgeProofDaily[], days: string[], claims: Claim[]): ChainProofs[] {
+  const first = rows[0]?.day_start_date;
+  if (!first) return [];
   const sum = (field: 'created_count' | 'contested_count' | 'resolved_for_count' | 'resolved_against_count'): number =>
-    batches.reduce((total, row) => total + (row[field] ?? 0), 0);
+    rows.reduce((total, row) => total + (row[field] ?? 0), 0);
   const created = sum('created_count');
-  const latest = Math.max(0, ...batches.map(row => row.latest_created_date_time ?? 0));
-  const gaps = batches.map(row => row.max_gap_seconds ?? 0);
+  const latest = Math.max(0, ...rows.map(row => row.latest_created_date_time ?? 0));
+  const newest = Math.max(latest, ...claims.map(claim => claim.created));
   return [
     {
-      chain: batches[0]?.chain ?? '',
+      chain: rows[0]?.chain ?? '',
       sharedWith: [],
       kind: 'lighter_batch',
       created,
@@ -348,19 +343,9 @@ export function batchProofs(rows: FctBridgeProofDaily[], days: string[], newest:
       resolvedFor: sum('resolved_for_count'),
       resolvedAgainst: sum('resolved_against_count'),
       averageGap: created > 0 ? (days.filter(day => day >= first).length * DAY_SECONDS) / created : null,
-      longestGap: Math.max(latest ? Math.max(0, newest - latest) : 0, ...gaps),
+      longestGap: Math.max(latest ? newest - latest : 0, ...rows.map(row => row.max_gap_seconds ?? 0)),
     },
   ];
-}
-
-/** Whether a chain proves withdrawals on Ethereum before finalizing them: its daily rows count proofs */
-export const hasProofStep = (rows: FctBridgeWithdrawalDaily[], chain: string): boolean =>
-  rows.some(row => row.chain === chain && row.proven_count !== null && row.proven_count !== undefined);
-
-/** The time of the latest contract change covering `chain`, in unix seconds */
-export function lastChange(rows: FctBridgeContractChange[], chain: BridgeChain): number | undefined {
-  const times = rows.filter(row => coversChain(row, chain) && row.block_date_time).map(row => row.block_date_time ?? 0);
-  return times.length ? Math.max(...times) : undefined;
 }
 
 export interface FinalizationTimes {

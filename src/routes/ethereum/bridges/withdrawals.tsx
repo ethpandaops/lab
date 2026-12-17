@@ -12,7 +12,7 @@ export const Route = createFileRoute('/ethereum/bridges/withdrawals')({
       {
         name: 'description',
         content:
-          'Withdrawals from OP Stack rollups to Ethereum: how long they take from proof to finalized, and open ones that fail a check',
+          'Rollup withdrawals to Ethereum: daily counts, time from proof to finalized, and open ones that need a look',
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/withdrawals` },
       { property: 'og:type', content: 'website' },
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/ethereum/bridges/withdrawals')({
       {
         property: 'og:description',
         content:
-          'Withdrawals from OP Stack rollups to Ethereum: how long they take from proof to finalized, and open ones that fail a check',
+          'Rollup withdrawals to Ethereum: daily counts, time from proof to finalized, and open ones that need a look',
       },
       { property: 'og:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/withdrawals.png` },
       { name: 'twitter:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/withdrawals` },
@@ -28,7 +28,7 @@ export const Route = createFileRoute('/ethereum/bridges/withdrawals')({
       {
         name: 'twitter:description',
         content:
-          'Withdrawals from OP Stack rollups to Ethereum: how long they take from proof to finalized, and open ones that fail a check',
+          'Rollup withdrawals to Ethereum: daily counts, time from proof to finalized, and open ones that need a look',
       },
       { name: 'twitter:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/withdrawals.png` },
     ],

@@ -12,7 +12,7 @@ export const Route = createFileRoute('/ethereum/bridges/overview')({
       {
         name: 'description',
         content:
-          'ETH held on Ethereum by each bridge, how often each posts proofs, and how long withdrawals take from proof to finalized',
+          'ETH each bridge holds on Ethereum, how often each rollup proposes state, withdrawal times and contract changes',
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/overview` },
       { property: 'og:type', content: 'website' },
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/ethereum/bridges/overview')({
       {
         property: 'og:description',
         content:
-          'ETH held on Ethereum by each bridge, how often each posts proofs, and how long withdrawals take from proof to finalized',
+          'ETH each bridge holds on Ethereum, how often each rollup proposes state, withdrawal times and contract changes',
       },
       { property: 'og:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/overview.png` },
       { name: 'twitter:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/overview` },
@@ -28,7 +28,7 @@ export const Route = createFileRoute('/ethereum/bridges/overview')({
       {
         name: 'twitter:description',
         content:
-          'ETH held on Ethereum by each bridge, how often each posts proofs, and how long withdrawals take from proof to finalized',
+          'ETH each bridge holds on Ethereum, how often each rollup proposes state, withdrawal times and contract changes',
       },
       { name: 'twitter:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/overview.png` },
     ],

@@ -39,7 +39,7 @@ const EXCEPTION_COLORS: Record<ExceptionKind, BadgeColor> = {
   not_sent: 'red',
   hash_mismatch: 'yellow',
   needs_reproof: 'blue',
-  past_window: 'gray',
+  open_past_window: 'gray',
 };
 
 /** The withdrawal's ETH, unknown when Lab's decode of its data doesn't re-hash */
@@ -109,16 +109,20 @@ const columns: DataTableColumn<WithdrawalException>[] = [
 ];
 
 /**
- * Open withdrawals proven in the last 30 days that fail a check: proven with no matching message on L2, with proven
- * data that Lab's decode can't re-hash to the withdrawal, whose value is then unknown, proven against a contract the
- * chain no longer uses, or ready to finalize and not finalized. Each shows the status of
- * the dispute game its latest proof points at, which decides whether it can be finalized.
+ * Open withdrawals proven in the last 30 days that need a look, one row each:
+ * - proven with no matching message on L2;
+ * - proven with data Lab's decode can't re-hash to the withdrawal, so its value is unknown;
+ * - proven against a contract the chain no longer uses, so it must be proven again;
+ * - past the proof maturity delay with its game won by the defender, and not finalized.
+ * Each shows the status of the dispute game its latest proof points at.
  */
-export function ExceptionsTable({ rows }: ExceptionsTableProps): JSX.Element {
+export function ExceptionsTable({ rows, unlisted }: ExceptionsTableProps): JSX.Element {
   return (
     <Card
       title="Needs a look"
-      subtitle="Open withdrawals proven in the last 30 days that fail a check"
+      subtitle={`Open withdrawals proven in the last 30 days that fail a check, need a new proof, or matured and aren't finalized${
+        unlisted === undefined ? '' : `. Not listed: ${unlisted.toLocaleString('en-US')} with no matching L2 message`
+      }`}
       allowContentOverflow
     >
       <DataTable
@@ -128,7 +132,7 @@ export function ExceptionsTable({ rows }: ExceptionsTableProps): JSX.Element {
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => `${row.withdrawal.chain}-${row.withdrawal.withdrawal_hash}`}
-        emptyMessage="Nothing to flag in the last 30 days"
+        emptyMessage={unlisted ? 'Nothing else to list in the last 30 days' : 'Nothing to flag in the last 30 days'}
       />
     </Card>
   );

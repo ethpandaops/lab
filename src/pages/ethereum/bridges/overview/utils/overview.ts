@@ -1,9 +1,9 @@
 import type { FctBridgeContractChange, FctBridgeEscrowBalanceDaily } from '@/api/types.gen';
 import type { BridgeChain } from '@/pages/ethereum/bridges/constants';
 import { shiftDay } from '@/utils/glamsterdam';
+import { changeEvents, protocolEvents } from '@/pages/ethereum/bridges/changes/utils/changes';
 import {
   ethHeldByDay,
-  lastChange,
   latestDay,
   proofCadence,
   sharedChains,
@@ -75,7 +75,7 @@ export function chainSummaries({
           .map(({ kind, averageGap, longestGap }) => ({ kind, averageGap, longestGap })),
       ],
       medianToFinalize: finalization.find(times => times.chain === chain)?.median ?? undefined,
-      lastChange: lastChange(changes, chain),
+      lastChange: protocolEvents(changeEvents(changes, chain))[0]?.time,
     };
   });
 }

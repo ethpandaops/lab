@@ -29,6 +29,7 @@ export const CHANGE_TYPES = {
   dvn_config: 'DVN config',
   config: 'Config',
   initialize: 'Initialize',
+  app_settings: 'LayerZero app settings',
 } as const;
 
 export type ChangeType = keyof typeof CHANGE_TYPES;
@@ -73,13 +74,14 @@ export const BRIDGE_TABLES = {
 /**
  * The table whose bounds entry says each part of the Bridges pages has data. The bounds list incremental tables only,
  * so a scheduled table is checked through an incremental one it reads; all are bridge models that run on mainnet only.
- * The verifier rollup reads the bridge registry, so it waits for the bridge models too.
+ * Lighter's batches in the proof rollup come from int_lighter_batch. The verifier rollup reads the bridge registry, so
+ * it waits for the bridge models too.
  */
 export const BRIDGE_GATES: Record<keyof typeof BRIDGE_TABLES, string> = {
   escrow: 'fct_bridge_escrow_balance_daily',
   layerzero: 'fct_layerzero_packet_daily',
   withdrawals: 'int_op_portal_event',
-  proofs: 'int_op_dispute_game',
+  proofs: 'int_lighter_batch',
   verifierCalls: 'int_op_dispute_game',
   changes: 'int_bridge_contract_change',
   opWithdrawals: 'int_op_portal_event',

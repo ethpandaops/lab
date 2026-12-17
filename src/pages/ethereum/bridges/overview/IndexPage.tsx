@@ -79,11 +79,7 @@ export function IndexPage(): JSX.Element {
     { kind_eq: 'lighter_batch' },
     ready && has(BRIDGE_GATES.proofs)
   );
-  const changes = useContractChanges(
-    today - historyDays.length * DAY_SECONDS,
-    today,
-    ready && has(BRIDGE_GATES.changes)
-  );
+  const changes = useContractChanges(today, ready && has(BRIDGE_GATES.changes));
   const withdrawals = useWithdrawals(
     { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
     ready && has(BRIDGE_GATES.opWithdrawals)
@@ -92,7 +88,6 @@ export function IndexPage(): JSX.Element {
   const reads = [escrow, claims, proofs, withdrawals, changes];
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
-  const newest = Math.max(0, ...claims.claims.map(claim => claim.created));
   const chains = chain ? [chain] : BRIDGE_CHAIN_IDS;
   const empty =
     claims.claims.length === 0 && [escrow, proofs, withdrawals, changes].every(read => read.rows.length === 0);
@@ -104,7 +99,7 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Bridges"
-        description="ETH held on Ethereum by each bridge, how often each rollup proposes state, how long withdrawals take from proof to finalized, and contract changes"
+        description="ETH each bridge holds on Ethereum, how often each rollup proposes state, withdrawal times and contract changes"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -125,11 +120,12 @@ export function IndexPage(): JSX.Element {
               escrow: escrow.rows,
               days: SUMMARY_DAYS,
               claims: claims.claims,
-              batches: batchProofs(proofs.rows, writtenDays(summaryDays, proofs.rows), newest),
+              batches: batchProofs(proofs.rows, summaryDays, claims.claims),
               finalization: finalizationTimes(withdrawals.rows, start, today),
               changes: changes.rows,
             })}
             day={latestDay(escrow.rows)}
+            showLastChange={has(BRIDGE_GATES.changes)}
           />
           {charted.length > 0 && (
             <EthHeldChart escrow={escrow.rows} changes={changes.rows} days={chartDays} chains={charted} />

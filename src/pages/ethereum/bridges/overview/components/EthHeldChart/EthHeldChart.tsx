@@ -5,16 +5,14 @@ import type { MarkLineConfig } from '@/components/Charts/MultiLine/MultiLine.typ
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
+import { marksChart } from '@/pages/ethereum/bridges/changes/utils/changes';
 import { chainColor, coversChain, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
 
 import type { EthHeldChartProps } from './EthHeldChart.types';
 
-/** Changes that can move funds or stop withdrawals; owner, admin and config changes stay on the Changes page */
-const MARKED = new Set(['upgrade', 'custody', 'pause', 'unpause']);
-
 /**
- * ETH each bridge held at the end of each day, one line per chain, with a dashed line on each day a contract of a
- * shown chain was upgraded, paused or unpaused, or moved custody, labelled with the chains it changed
+ * ETH each bridge held at the end of each day, one line per chain, with a dashed line on each day a shown chain had a
+ * change that can move funds or stop withdrawals, labelled with the chains it changed
  */
 export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProps): JSX.Element {
   const themeColors = useThemeColors();
@@ -22,7 +20,7 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
   const labels = days.map(formatDayLabel);
   const changed = new Map<string, Set<string>>();
   for (const change of changes) {
-    if (!change.block_date_time || !MARKED.has(change.change_type ?? '')) continue;
+    if (!change.block_date_time || !marksChart(change)) continue;
     const label = formatDayLabel(toUtcDate(change.block_date_time));
     const names = changed.get(label) ?? new Set<string>();
     chains.filter(chain => coversChain(change, chain)).forEach(chain => names.add(custodyName(chain)));
@@ -37,7 +35,7 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
       title="ETH held by bridge"
       subtitle={
         markLines.length
-          ? 'End of each day (UTC). Dashed lines mark upgrades, pauses and custody moves'
+          ? 'End of each day (UTC). Dashed lines mark upgrades, pauses, verifier and dispute game changes, and ETH moves'
           : 'End of each day (UTC)'
       }
       anchorId="eth-held"

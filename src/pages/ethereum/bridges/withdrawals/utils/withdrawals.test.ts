@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FctOpWithdrawal } from '@/api/types.gen';
 
-import { withdrawalExceptions } from './withdrawals';
+import { listedExceptions, withdrawalExceptions, type NotSentListing } from './withdrawals';
 
 const open = (hash: string, over: Partial<FctOpWithdrawal> = {}): FctOpWithdrawal => ({
   chain: 'op_mainnet',
@@ -37,7 +37,28 @@ describe('withdrawalExceptions', () => {
       ['hash_mismatch', '0xlate'],
       ['hash_mismatch', '0xreprovemismatch'],
       ['needs_reproof', '0xreprove'],
-      ['past_window', '0xready'],
+      ['open_past_window', '0xready'],
     ]);
+  });
+});
+
+describe('listedExceptions', () => {
+  const exceptions = withdrawalExceptions(
+    [
+      open('0xopen', { l2_sent_confirmed_false: true, latest_proof_dispute_game_status: 'in_progress' }),
+      open('0xlost', { l2_sent_confirmed_false: true, latest_proof_dispute_game_status: 'challenger_wins' }),
+      open('0xmismatch', { hash_matches: false }),
+    ],
+    100
+  );
+  const hashes = (listing: NotSentListing): [string[], number] => {
+    const { rows, unlisted } = listedExceptions(exceptions, listing);
+    return [rows.map(e => e.withdrawal.withdrawal_hash ?? ''), unlisted];
+  };
+
+  it('lists every exception, only the no-matching-message ones whose game resolved, or none of them with a count', () => {
+    expect(hashes('all')).toEqual([['0xopen', '0xlost', '0xmismatch'], 0]);
+    expect(hashes('resolved')).toEqual([['0xlost', '0xmismatch'], 1]);
+    expect(hashes('count')).toEqual([['0xmismatch'], 2]);
   });
 });

@@ -27,7 +27,7 @@ import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsChart } from './components/WithdrawalsChart';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
-import { withdrawalExceptions } from './utils/withdrawals';
+import { listedExceptions, NOT_SENT_LISTING, withdrawalExceptions } from './utils/withdrawals';
 
 const TABLES = [BRIDGE_GATES.withdrawals, BRIDGE_GATES.opWithdrawals];
 
@@ -83,12 +83,13 @@ export function IndexPage(): JSX.Element {
   ];
   const opStack = !chain || OP_CHAINS.includes(chain);
   const chartRows = chain ? daily.rows.filter(row => row.chain === chain) : daily.rows;
+  const exceptions = listedExceptions(withdrawalExceptions(ofChain(flagged), start), NOT_SENT_LISTING);
 
   return (
     <Container>
       <Header
         title="Withdrawals"
-        description="Withdrawals from rollups to Ethereum: how many finalize each day, how long OP Stack ones take from proof to finalized, and open ones that fail a check"
+        description="Rollup withdrawals to Ethereum: daily counts, time from proof to finalized, and open ones that need a look"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -104,10 +105,15 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
           {chartRows.length > 0 && (
-            <WithdrawalsChart rows={daily.rows} days={writtenDays(days, daily.rows)} chain={chain} chains={CHAINS} />
+            <WithdrawalsChart rows={chartRows} days={writtenDays(days, daily.rows)} chain={chain} />
           )}
           {opStack && <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />}
-          {opStack && <ExceptionsTable rows={withdrawalExceptions(ofChain(flagged), start)} />}
+          {opStack && (
+            <ExceptionsTable
+              rows={exceptions.rows}
+              unlisted={NOT_SENT_LISTING === 'all' ? undefined : exceptions.unlisted}
+            />
+          )}
           {!opStack && chartRows.length === 0 && (
             <Alert variant="info" title="No withdrawals for this chain in the last 30 days" />
           )}

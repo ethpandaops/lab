@@ -52,8 +52,8 @@ const columns: DataTableColumn<ChangeEvent>[] = [
   },
 ];
 
-/** Contract changes, one row per transaction: the day, the chains and kinds of change, one plain sentence, and its transaction */
-export function ChangeTimeline({ events }: ChangeTimelineProps): JSX.Element {
+/** Contract changes, one row per transaction: the day, the chains and kinds of change, a plain sentence and its link */
+export function ChangeTimeline({ events, emptyMessage }: ChangeTimelineProps): JSX.Element {
   return (
     <Card title="Changes" subtitle="Last 90 days" allowContentOverflow>
       <DataTable
@@ -62,8 +62,8 @@ export function ChangeTimeline({ events }: ChangeTimelineProps): JSX.Element {
         pageSize={25}
         hideGlobalFilter
         hideColumnVisibility
-        getRowId={event => event.transactionHash}
-        emptyMessage="No contract changes of this kind in the last 90 days"
+        getRowId={event => `${event.transactionHash}-${event.types.join(',')}`}
+        emptyMessage={emptyMessage}
       />
     </Card>
   );

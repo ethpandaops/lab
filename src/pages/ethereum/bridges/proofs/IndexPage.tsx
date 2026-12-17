@@ -83,10 +83,9 @@ export function IndexPage(): JSX.Element {
   const error = [claims, ...dailyReads].find(read => read.error)?.error;
   const isLoading = status === 'loading' || [claims, ...dailyReads].some(read => read.isLoading);
   const empty = claims.claims.length === 0 && dailyReads.every(read => read.rows.length === 0);
-  const newest = Math.max(0, ...claims.claims.map(claim => claim.created));
   const proofRows = [
     ...chainProofs(claims.claims, chain),
-    ...(!chain || chain === 'lighter' ? batchProofs(batches.rows, writtenDays(days, batches.rows), newest) : []),
+    ...(!chain || chain === 'lighter' ? batchProofs(batches.rows, days, claims.claims) : []),
   ];
   const claimChain = chain !== 'layerzero' && chain !== 'lighter';
   const contested = claims.claims
@@ -99,7 +98,7 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Proofs"
-        description="Dispute games, assertions and batches that secure each rollup bridge, LayerZero messages into Ethereum, and proof verifier calls"
+        description="Dispute games, assertions and batches that secure each bridge, LayerZero messages and proof verifier calls"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">

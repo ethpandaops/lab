@@ -58,9 +58,15 @@ describe('chainSummaries', () => {
       ],
       finalization: [],
       changes: [
-        { chain: 'op_mainnet', shared_with: ['unichain'], block_date_time: 300 },
-        { chain: 'unichain', shared_with: [], block_date_time: 200 },
-        { chain: 'base', shared_with: [], block_date_time: 400 },
+        {
+          transaction_hash: '0x1',
+          change_type: 'upgrade',
+          chain: 'op_mainnet',
+          shared_with: ['unichain'],
+          block_date_time: 300,
+        },
+        { transaction_hash: '0x2', change_type: 'pause', chain: 'unichain', shared_with: [], block_date_time: 200 },
+        { transaction_hash: '0x3', change_type: 'upgrade', chain: 'base', shared_with: [], block_date_time: 400 },
       ],
     });
     expect(unichain).toMatchObject({ cadence: [], lastChange: 300 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FctBridgeContractChange } from '@/api/types.gen';
 
-import { changeEvents } from './changes';
+import { changeEvents, marksChart, protocolEvents } from './changes';
 
 const change = (over: Partial<FctBridgeContractChange>): FctBridgeContractChange => ({
   transaction_hash: '0xtx',
@@ -96,10 +96,83 @@ describe('changeEvents', () => {
 
   it('names an upgrade event that carries no previous implementation as upgraded', () => {
     const [event] = changeEvents(
-      [change({ event_name: 'implementation_set', previous_value: '', label: 'DisputeGameFactory' })],
+      [change({ event_name: 'changed_master_copy', previous_value: '', label: 'Safe' })],
       undefined
     );
-    expect(event?.sentence).toBe('DisputeGameFactory upgraded.');
+    expect(event?.sentence).toBe('Safe upgraded.');
+  });
+
+  it('keeps a Safe signer rotation, words announced upgrades and game changes for what they do, and parts LayerZero app settings', () => {
+    const events = changeEvents(
+      [
+        change({
+          transaction_hash: '0xsafe',
+          change_type: 'admin',
+          event_name: 'added_owner',
+          previous_value: '',
+          new_value: '0xnew',
+          log_index: 1,
+        }),
+        change({
+          transaction_hash: '0xsafe',
+          change_type: 'admin',
+          event_name: 'removed_owner',
+          previous_value: '0xold',
+          new_value: '',
+          log_index: 2,
+        }),
+        change({
+          transaction_hash: '0xlighter',
+          chain: 'lighter',
+          event_name: 'upgrade_announced',
+          label: 'UpgradeGatekeeper',
+        }),
+        change({
+          transaction_hash: '0xgame',
+          event_name: 'implementation_set',
+          subject: '0',
+          label: 'DisputeGameFactory',
+        }),
+        change({
+          transaction_hash: '0xlz',
+          chain: 'layerzero',
+          change_type: 'dvn_config',
+          role: 'endpoint',
+          subject: '0xapp@30101',
+        }),
+        change({
+          transaction_hash: '0xlz',
+          chain: 'layerzero',
+          change_type: 'config',
+          role: 'endpoint',
+          subject: '0xapp@30184',
+        }),
+        change({
+          transaction_hash: '0xlz',
+          chain: 'layerzero',
+          change_type: 'dvn_config',
+          role: 'endpoint',
+          subject: '@30101',
+        }),
+      ],
+      undefined
+    );
+    const byHash = (hash: string, kind?: string): string | undefined =>
+      events.find(e => e.transactionHash === hash && (!kind || e.types.includes(kind as never)))?.sentence;
+    expect(byHash('0xsafe')).toBe('Admin changed on OptimismPortal.');
+    expect(byHash('0xlighter')).toBe('Upgrade announced on UpgradeGatekeeper.');
+    expect(byHash('0xgame')).toBe('New dispute game implementation for game type 0 on DisputeGameFactory.');
+    expect(byHash('0xlz', 'app_settings')).toBe('Settings changed for 1 LayerZero app.');
+    expect(byHash('0xlz', 'dvn_config')).toBe('Default DVN settings changed for 1 pathway.');
+    expect(protocolEvents(events).some(e => e.types.includes('app_settings'))).toBe(false);
+  });
+
+  it('marks the ETH chart only for changes that can move funds or stop withdrawals', () => {
+    expect(marksChart(change({}))).toBe(true);
+    expect(marksChart(change({ event_name: 'upgrade_announced' }))).toBe(false);
+    expect(marksChart(change({ change_type: 'game_type', event_name: 'retirement_timestamp_set' }))).toBe(true);
+    expect(marksChart(change({ change_type: 'custody', event_name: 'portal_authorized' }))).toBe(false);
+    expect(marksChart(change({ change_type: 'owner' }))).toBe(false);
   });
 
   it('counts contracts when chains share a label', () => {

@@ -7,13 +7,7 @@ import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd } from '@/utils/time';
-import {
-  BRIDGE_GATES,
-  CHANGE_TYPES,
-  DAY_SECONDS,
-  HISTORY_DAYS,
-  type ChangeType,
-} from '@/pages/ethereum/bridges/constants';
+import { BRIDGE_GATES, CHANGE_TYPES, type ChangeType } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
@@ -21,7 +15,7 @@ import { useContractChanges } from '@/pages/ethereum/bridges/hooks/useContractCh
 
 import { ChangeTimeline } from './components/ChangeTimeline';
 import { ChangesSkeleton } from './components/ChangesSkeleton';
-import { changeEvents } from './utils/changes';
+import { changeEvents, protocolEvents } from './utils/changes';
 
 const TABLES = [BRIDGE_GATES.changes];
 
@@ -34,14 +28,14 @@ export function IndexPage(): JSX.Element {
   const { status, has } = useBridgeTables(TABLES);
   const ready = status === 'ready';
   const today = completeBucketEnd('day', nowMs);
-  const changes = useContractChanges(today - HISTORY_DAYS * DAY_SECONDS, today, ready && has(BRIDGE_GATES.changes));
+  const changes = useContractChanges(today, ready && has(BRIDGE_GATES.changes));
   const isLoading = status === 'loading' || changes.isLoading;
 
   const events = changeEvents(changes.rows, chain);
   const types = (Object.keys(CHANGE_TYPES) as ChangeType[]).filter(
     t => t === type || events.some(event => event.types.includes(t))
   );
-  const shown = type ? events.filter(event => event.types.includes(type)) : events;
+  const shown = type ? events.filter(event => event.types.includes(type)) : protocolEvents(events);
 
   return (
     <Container>
@@ -71,8 +65,14 @@ export function IndexPage(): JSX.Element {
         <Alert variant="error" title="Could not load contract changes" description={changes.error?.message} />
       )}
       {!changes.error && isLoading && <ChangesSkeleton />}
-      {!changes.error && ready && !isLoading && changes.rows.length === 0 && <NoBridgeData reason="rows" />}
-      {!changes.error && ready && !isLoading && changes.rows.length > 0 && <ChangeTimeline events={shown} />}
+      {!changes.error && ready && !isLoading && (
+        <ChangeTimeline
+          events={shown}
+          emptyMessage={
+            type ? 'No changes of this kind in the last 90 days' : 'No contract changes in the last 90 days'
+          }
+        />
+      )}
     </Container>
   );
 }

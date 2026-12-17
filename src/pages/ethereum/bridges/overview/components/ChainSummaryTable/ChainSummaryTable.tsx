@@ -106,20 +106,20 @@ const columns: DataTableColumn<ChainSummary>[] = [
  * One row per chain: ETH its bridge holds on Ethereum and its 30-day change, how often it proposes state for
  * withdrawals to be proven against, its median time from proof to finalized, and its latest contract change.
  */
-export function ChainSummaryTable({ rows, day }: ChainSummaryTableProps): JSX.Element {
+export function ChainSummaryTable({ rows, day, showLastChange }: ChainSummaryTableProps): JSX.Element {
   return (
     <Card
       title="By chain"
       subtitle={
         day
-          ? `ETH held at the end of ${formatDayLabel(day)} (UTC). Last change: 90 days. Other columns: 30 days`
+          ? `ETH held at the end of ${formatDayLabel(day)} (UTC). ${showLastChange ? 'Last change: 90 days. Other columns' : 'Other columns'}: 30 days`
           : undefined
       }
       allowContentOverflow
     >
       <DataTable
         data={rows}
-        columns={columns}
+        columns={showLastChange ? columns : columns.filter(column => column.id !== 'lastChange')}
         pageSize={10}
         hideGlobalFilter
         hideColumnVisibility
