@@ -1,0 +1,1 @@
+export { WithdrawalsSkeleton } from './WithdrawalsSkeleton';

@@ -1,0 +1,1 @@
+export { ContestedTable } from './ContestedTable';

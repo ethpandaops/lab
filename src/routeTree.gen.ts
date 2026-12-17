@@ -38,6 +38,7 @@ import { Route as EthereumDataAvailabilityRouteImport } from './routes/ethereum/
 import { Route as EthereumContractsRouteImport } from './routes/ethereum/contracts'
 import { Route as EthereumConsensusRouteImport } from './routes/ethereum/consensus'
 import { Route as EthereumClientsRouteImport } from './routes/ethereum/clients'
+import { Route as EthereumBridgesRouteImport } from './routes/ethereum/bridges'
 import { Route as BeaconLocallyBuiltBlocksRouteImport } from './routes/beacon/locally-built-blocks'
 import { Route as XatuNodesIndexRouteImport } from './routes/xatu/nodes/index'
 import { Route as XatuContributorsIndexRouteImport } from './routes/xatu/contributors/index'
@@ -53,6 +54,7 @@ import { Route as EthereumDataAvailabilityIndexRouteImport } from './routes/ethe
 import { Route as EthereumContractsIndexRouteImport } from './routes/ethereum/contracts/index'
 import { Route as EthereumConsensusIndexRouteImport } from './routes/ethereum/consensus/index'
 import { Route as EthereumClientsIndexRouteImport } from './routes/ethereum/clients/index'
+import { Route as EthereumBridgesIndexRouteImport } from './routes/ethereum/bridges/index'
 import { Route as XatuNodesResourcesRouteImport } from './routes/xatu/nodes/resources'
 import { Route as XatuNodesNodeIdRouteImport } from './routes/xatu/nodes/$nodeId'
 import { Route as XatuContributorsIdRouteImport } from './routes/xatu/contributors/$id'
@@ -84,6 +86,9 @@ import { Route as EthereumContractsAddressRouteImport } from './routes/ethereum/
 import { Route as EthereumConsensusOverviewRouteImport } from './routes/ethereum/consensus/overview'
 import { Route as EthereumConsensusBuildersRouteImport } from './routes/ethereum/consensus/builders'
 import { Route as EthereumClientsClientRouteImport } from './routes/ethereum/clients/$client'
+import { Route as EthereumBridgesWithdrawalsRouteImport } from './routes/ethereum/bridges/withdrawals'
+import { Route as EthereumBridgesProofsRouteImport } from './routes/ethereum/bridges/proofs'
+import { Route as EthereumBridgesOverviewRouteImport } from './routes/ethereum/bridges/overview'
 import { Route as BeaconSlotLiveRouteImport } from './routes/beacon/slot/live'
 import { Route as BeaconBlockProductionLiveRouteImport } from './routes/beacon/block-production/live'
 import { Route as EthereumNetworkCountriesIndexRouteImport } from './routes/ethereum/network/countries/index'
@@ -254,6 +259,11 @@ const EthereumClientsRoute = EthereumClientsRouteImport.update({
   path: '/clients',
   getParentRoute: () => EthereumRoute,
 } as any)
+const EthereumBridgesRoute = EthereumBridgesRouteImport.update({
+  id: '/bridges',
+  path: '/bridges',
+  getParentRoute: () => EthereumRoute,
+} as any)
 const BeaconLocallyBuiltBlocksRoute =
   BeaconLocallyBuiltBlocksRouteImport.update({
     id: '/beacon/locally-built-blocks',
@@ -331,6 +341,11 @@ const EthereumClientsIndexRoute = EthereumClientsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => EthereumClientsRoute,
+} as any)
+const EthereumBridgesIndexRoute = EthereumBridgesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EthereumBridgesRoute,
 } as any)
 const XatuNodesResourcesRoute = XatuNodesResourcesRouteImport.update({
   id: '/resources',
@@ -509,6 +524,22 @@ const EthereumClientsClientRoute = EthereumClientsClientRouteImport.update({
   path: '/$client',
   getParentRoute: () => EthereumClientsRoute,
 } as any)
+const EthereumBridgesWithdrawalsRoute =
+  EthereumBridgesWithdrawalsRouteImport.update({
+    id: '/withdrawals',
+    path: '/withdrawals',
+    getParentRoute: () => EthereumBridgesRoute,
+  } as any)
+const EthereumBridgesProofsRoute = EthereumBridgesProofsRouteImport.update({
+  id: '/proofs',
+  path: '/proofs',
+  getParentRoute: () => EthereumBridgesRoute,
+} as any)
+const EthereumBridgesOverviewRoute = EthereumBridgesOverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => EthereumBridgesRoute,
+} as any)
 const BeaconSlotLiveRoute = BeaconSlotLiveRouteImport.update({
   id: '/beacon/slot/live',
   path: '/beacon/slot/live',
@@ -633,6 +664,7 @@ export interface FileRoutesByFullPath {
   '/experiments': typeof ExperimentsRouteWithChildren
   '/xatu': typeof XatuRouteWithChildren
   '/beacon/locally-built-blocks': typeof BeaconLocallyBuiltBlocksRoute
+  '/ethereum/bridges': typeof EthereumBridgesRouteWithChildren
   '/ethereum/clients': typeof EthereumClientsRouteWithChildren
   '/ethereum/consensus': typeof EthereumConsensusRouteWithChildren
   '/ethereum/contracts': typeof EthereumContractsRouteWithChildren
@@ -660,6 +692,9 @@ export interface FileRoutesByFullPath {
   '/xatu/': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/bridges/overview': typeof EthereumBridgesOverviewRoute
+  '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
+  '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
   '/ethereum/clients/$client': typeof EthereumClientsClientRouteWithChildren
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
@@ -691,6 +726,7 @@ export interface FileRoutesByFullPath {
   '/xatu/contributors/$id': typeof XatuContributorsIdRoute
   '/xatu/nodes/$nodeId': typeof XatuNodesNodeIdRoute
   '/xatu/nodes/resources': typeof XatuNodesResourcesRoute
+  '/ethereum/bridges/': typeof EthereumBridgesIndexRoute
   '/ethereum/clients/': typeof EthereumClientsIndexRoute
   '/ethereum/consensus/': typeof EthereumConsensusIndexRoute
   '/ethereum/contracts/': typeof EthereumContractsIndexRoute
@@ -741,6 +777,9 @@ export interface FileRoutesByTo {
   '/xatu': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/bridges/overview': typeof EthereumBridgesOverviewRoute
+  '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
+  '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
@@ -764,6 +803,7 @@ export interface FileRoutesByTo {
   '/xatu/contributors/$id': typeof XatuContributorsIdRoute
   '/xatu/nodes/$nodeId': typeof XatuNodesNodeIdRoute
   '/xatu/nodes/resources': typeof XatuNodesResourcesRoute
+  '/ethereum/bridges': typeof EthereumBridgesIndexRoute
   '/ethereum/clients': typeof EthereumClientsIndexRoute
   '/ethereum/consensus': typeof EthereumConsensusIndexRoute
   '/ethereum/contracts': typeof EthereumContractsIndexRoute
@@ -803,6 +843,7 @@ export interface FileRoutesById {
   '/experiments': typeof ExperimentsRouteWithChildren
   '/xatu': typeof XatuRouteWithChildren
   '/beacon/locally-built-blocks': typeof BeaconLocallyBuiltBlocksRoute
+  '/ethereum/bridges': typeof EthereumBridgesRouteWithChildren
   '/ethereum/clients': typeof EthereumClientsRouteWithChildren
   '/ethereum/consensus': typeof EthereumConsensusRouteWithChildren
   '/ethereum/contracts': typeof EthereumContractsRouteWithChildren
@@ -830,6 +871,9 @@ export interface FileRoutesById {
   '/xatu/': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/bridges/overview': typeof EthereumBridgesOverviewRoute
+  '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
+  '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
   '/ethereum/clients/$client': typeof EthereumClientsClientRouteWithChildren
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
@@ -861,6 +905,7 @@ export interface FileRoutesById {
   '/xatu/contributors/$id': typeof XatuContributorsIdRoute
   '/xatu/nodes/$nodeId': typeof XatuNodesNodeIdRoute
   '/xatu/nodes/resources': typeof XatuNodesResourcesRoute
+  '/ethereum/bridges/': typeof EthereumBridgesIndexRoute
   '/ethereum/clients/': typeof EthereumClientsIndexRoute
   '/ethereum/consensus/': typeof EthereumConsensusIndexRoute
   '/ethereum/contracts/': typeof EthereumContractsIndexRoute
@@ -902,6 +947,7 @@ export interface FileRouteTypes {
     | '/experiments'
     | '/xatu'
     | '/beacon/locally-built-blocks'
+    | '/ethereum/bridges'
     | '/ethereum/clients'
     | '/ethereum/consensus'
     | '/ethereum/contracts'
@@ -929,6 +975,9 @@ export interface FileRouteTypes {
     | '/xatu/'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/bridges/overview'
+    | '/ethereum/bridges/proofs'
+    | '/ethereum/bridges/withdrawals'
     | '/ethereum/clients/$client'
     | '/ethereum/consensus/builders'
     | '/ethereum/consensus/overview'
@@ -960,6 +1009,7 @@ export interface FileRouteTypes {
     | '/xatu/contributors/$id'
     | '/xatu/nodes/$nodeId'
     | '/xatu/nodes/resources'
+    | '/ethereum/bridges/'
     | '/ethereum/clients/'
     | '/ethereum/consensus/'
     | '/ethereum/contracts/'
@@ -1010,6 +1060,9 @@ export interface FileRouteTypes {
     | '/xatu'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/bridges/overview'
+    | '/ethereum/bridges/proofs'
+    | '/ethereum/bridges/withdrawals'
     | '/ethereum/consensus/builders'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
@@ -1033,6 +1086,7 @@ export interface FileRouteTypes {
     | '/xatu/contributors/$id'
     | '/xatu/nodes/$nodeId'
     | '/xatu/nodes/resources'
+    | '/ethereum/bridges'
     | '/ethereum/clients'
     | '/ethereum/consensus'
     | '/ethereum/contracts'
@@ -1071,6 +1125,7 @@ export interface FileRouteTypes {
     | '/experiments'
     | '/xatu'
     | '/beacon/locally-built-blocks'
+    | '/ethereum/bridges'
     | '/ethereum/clients'
     | '/ethereum/consensus'
     | '/ethereum/contracts'
@@ -1098,6 +1153,9 @@ export interface FileRouteTypes {
     | '/xatu/'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/bridges/overview'
+    | '/ethereum/bridges/proofs'
+    | '/ethereum/bridges/withdrawals'
     | '/ethereum/clients/$client'
     | '/ethereum/consensus/builders'
     | '/ethereum/consensus/overview'
@@ -1129,6 +1187,7 @@ export interface FileRouteTypes {
     | '/xatu/contributors/$id'
     | '/xatu/nodes/$nodeId'
     | '/xatu/nodes/resources'
+    | '/ethereum/bridges/'
     | '/ethereum/clients/'
     | '/ethereum/consensus/'
     | '/ethereum/contracts/'
@@ -1381,6 +1440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumClientsRouteImport
       parentRoute: typeof EthereumRoute
     }
+    '/ethereum/bridges': {
+      id: '/ethereum/bridges'
+      path: '/bridges'
+      fullPath: '/ethereum/bridges'
+      preLoaderRoute: typeof EthereumBridgesRouteImport
+      parentRoute: typeof EthereumRoute
+    }
     '/beacon/locally-built-blocks': {
       id: '/beacon/locally-built-blocks'
       path: '/beacon/locally-built-blocks'
@@ -1485,6 +1551,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ethereum/clients/'
       preLoaderRoute: typeof EthereumClientsIndexRouteImport
       parentRoute: typeof EthereumClientsRoute
+    }
+    '/ethereum/bridges/': {
+      id: '/ethereum/bridges/'
+      path: '/'
+      fullPath: '/ethereum/bridges/'
+      preLoaderRoute: typeof EthereumBridgesIndexRouteImport
+      parentRoute: typeof EthereumBridgesRoute
     }
     '/xatu/nodes/resources': {
       id: '/xatu/nodes/resources'
@@ -1703,6 +1776,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumClientsClientRouteImport
       parentRoute: typeof EthereumClientsRoute
     }
+    '/ethereum/bridges/withdrawals': {
+      id: '/ethereum/bridges/withdrawals'
+      path: '/withdrawals'
+      fullPath: '/ethereum/bridges/withdrawals'
+      preLoaderRoute: typeof EthereumBridgesWithdrawalsRouteImport
+      parentRoute: typeof EthereumBridgesRoute
+    }
+    '/ethereum/bridges/proofs': {
+      id: '/ethereum/bridges/proofs'
+      path: '/proofs'
+      fullPath: '/ethereum/bridges/proofs'
+      preLoaderRoute: typeof EthereumBridgesProofsRouteImport
+      parentRoute: typeof EthereumBridgesRoute
+    }
+    '/ethereum/bridges/overview': {
+      id: '/ethereum/bridges/overview'
+      path: '/overview'
+      fullPath: '/ethereum/bridges/overview'
+      preLoaderRoute: typeof EthereumBridgesOverviewRouteImport
+      parentRoute: typeof EthereumBridgesRoute
+    }
     '/beacon/slot/live': {
       id: '/beacon/slot/live'
       path: '/beacon/slot/live'
@@ -1845,6 +1939,24 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface EthereumBridgesRouteChildren {
+  EthereumBridgesOverviewRoute: typeof EthereumBridgesOverviewRoute
+  EthereumBridgesProofsRoute: typeof EthereumBridgesProofsRoute
+  EthereumBridgesWithdrawalsRoute: typeof EthereumBridgesWithdrawalsRoute
+  EthereumBridgesIndexRoute: typeof EthereumBridgesIndexRoute
+}
+
+const EthereumBridgesRouteChildren: EthereumBridgesRouteChildren = {
+  EthereumBridgesOverviewRoute: EthereumBridgesOverviewRoute,
+  EthereumBridgesProofsRoute: EthereumBridgesProofsRoute,
+  EthereumBridgesWithdrawalsRoute: EthereumBridgesWithdrawalsRoute,
+  EthereumBridgesIndexRoute: EthereumBridgesIndexRoute,
+}
+
+const EthereumBridgesRouteWithChildren = EthereumBridgesRoute._addFileChildren(
+  EthereumBridgesRouteChildren,
+)
 
 interface EthereumClientsClientRouteChildren {
   EthereumClientsClientVersionRoute: typeof EthereumClientsClientVersionRoute
@@ -2198,6 +2310,7 @@ const EthereumValidatorsRouteWithChildren =
   EthereumValidatorsRoute._addFileChildren(EthereumValidatorsRouteChildren)
 
 interface EthereumRouteChildren {
+  EthereumBridgesRoute: typeof EthereumBridgesRouteWithChildren
   EthereumClientsRoute: typeof EthereumClientsRouteWithChildren
   EthereumConsensusRoute: typeof EthereumConsensusRouteWithChildren
   EthereumContractsRoute: typeof EthereumContractsRouteWithChildren
@@ -2215,6 +2328,7 @@ interface EthereumRouteChildren {
 }
 
 const EthereumRouteChildren: EthereumRouteChildren = {
+  EthereumBridgesRoute: EthereumBridgesRouteWithChildren,
   EthereumClientsRoute: EthereumClientsRouteWithChildren,
   EthereumConsensusRoute: EthereumConsensusRouteWithChildren,
   EthereumContractsRoute: EthereumContractsRouteWithChildren,

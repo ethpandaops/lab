@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+
+import type { FctOpWithdrawal } from '@/api/types.gen';
+
+import { withdrawalExceptions } from './withdrawals';
+
+const open = (hash: string, over: Partial<FctOpWithdrawal> = {}): FctOpWithdrawal => ({
+  chain: 'op_mainnet',
+  withdrawal_hash: hash,
+  finalized: false,
+  hash_matches: true,
+  l2_sent_confirmed_false: false,
+  last_proven_date_time: 500,
+  ...over,
+});
+
+describe('withdrawalExceptions', () => {
+  it('lists open withdrawals proven in the window with no matching L2 message, then hash mismatches, oldest first', () => {
+    const exceptions = withdrawalExceptions(
+      [
+        open('0xlate', { hash_matches: false, last_proven_date_time: 900 }),
+        open('0xearly', { hash_matches: false, last_proven_date_time: 300 }),
+        open('0xnotsent', { l2_sent_confirmed_false: true, hash_matches: false }),
+        open('0xold', { l2_sent_confirmed_false: true, last_proven_date_time: 99 }),
+        open('0xdone', { finalized: true, l2_sent_confirmed_false: true }),
+        open('0xunknown', { hash_matches: undefined, l2_sent_confirmed_false: false }),
+        open('0xfine'),
+      ],
+      100
+    );
+    expect(exceptions.map(e => [e.kind, e.withdrawal.withdrawal_hash])).toEqual([
+      ['not_sent', '0xnotsent'],
+      ['hash_mismatch', '0xearly'],
+      ['hash_mismatch', '0xlate'],
+    ]);
+  });
+});
