@@ -7,3 +7,9 @@ export interface ChainNameProps {
   custody?: boolean;
   className?: string;
 }
+
+export interface ChainNamesProps {
+  chains: string[];
+  size?: number;
+  className?: string;
+}

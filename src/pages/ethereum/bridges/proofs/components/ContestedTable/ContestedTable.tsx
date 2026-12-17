@@ -6,6 +6,7 @@ import { Card } from '@/components/Layout/Card';
 import { truncateAddress } from '@/utils/ethereum';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
 import { CLAIM_STATUS, proofKindName, proofsChainName, type Claim } from '@/pages/ethereum/bridges/utils/bridges';
+import { ChainNames } from '@/pages/ethereum/bridges/components/ChainName';
 
 import type { ClaimLinkProps, ContestedTableProps } from './ContestedTable.types';
 
@@ -34,6 +35,7 @@ const columns: DataTableColumn<Claim>[] = [
     id: 'chain',
     header: 'Chain',
     accessorFn: proofsChainName,
+    cell: ({ row }) => <ChainNames chains={[row.original.chain, ...row.original.sharedWith]} />,
     meta: { cellClassName: 'text-foreground whitespace-normal', columnClassName: 'hidden sm:table-cell' },
   },
   {
@@ -43,7 +45,11 @@ const columns: DataTableColumn<Claim>[] = [
     cell: ({ row }) => (
       <>
         <ClaimLink claim={row.original} />
-        <span className="block text-xs text-muted sm:hidden">{proofsChainName(row.original)}</span>
+        <ChainNames
+          chains={[row.original.chain, ...row.original.sharedWith]}
+          size={14}
+          className="mt-0.5 text-xs text-muted sm:hidden"
+        />
       </>
     ),
   },

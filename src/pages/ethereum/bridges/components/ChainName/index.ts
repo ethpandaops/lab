@@ -1,1 +1,1 @@
-export { ChainName } from './ChainName';
+export { ChainName, ChainNames } from './ChainName';

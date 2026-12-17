@@ -4,6 +4,7 @@ import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
 import { BRIDGE_CHAIN_IDS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
 import { chainName, formatDuration, type FinalizationTimes } from '@/pages/ethereum/bridges/utils/bridges';
+import { ChainName } from '@/pages/ethereum/bridges/components/ChainName';
 
 import type { WithdrawalsTableProps } from './WithdrawalsTable.types';
 
@@ -16,6 +17,7 @@ const columns: DataTableColumn<FinalizationTimes>[] = [
     id: 'chain',
     header: 'Chain',
     accessorFn: row => chainName(row.chain),
+    cell: ({ row }) => <ChainName chain={row.original.chain} />,
     sortingFn: (a, b) =>
       BRIDGE_CHAIN_IDS.indexOf(a.original.chain as BridgeChain) -
       BRIDGE_CHAIN_IDS.indexOf(b.original.chain as BridgeChain),

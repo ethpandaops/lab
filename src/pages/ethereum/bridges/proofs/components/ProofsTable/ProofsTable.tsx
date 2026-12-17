@@ -9,6 +9,7 @@ import {
   proofsChainName,
   type ChainProofs,
 } from '@/pages/ethereum/bridges/utils/bridges';
+import { ChainNames } from '@/pages/ethereum/bridges/components/ChainName';
 
 import type { ProofsTableProps } from './ProofsTable.types';
 
@@ -25,7 +26,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     enableSorting: false,
     cell: ({ row }) => (
       <>
-        {proofsChainName(row.original)}
+        <ChainNames chains={[row.original.chain, ...row.original.sharedWith]} />
         {row.original.replacedAfter !== undefined && (
           <span className="block text-xs text-muted">
             until {formatDayLabel(toUtcDate(row.original.replacedAfter))}

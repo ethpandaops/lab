@@ -13,6 +13,7 @@ import {
 } from '@/pages/ethereum/bridges/utils/bridges';
 import { CHANGE_GROUPS } from '@/pages/ethereum/bridges/constants';
 import type { ChainSummary } from '@/pages/ethereum/bridges/overview/utils/overview';
+import { ChainName } from '@/pages/ethereum/bridges/components/ChainName';
 
 import type { ChainSummaryTableProps } from './ChainSummaryTable.types';
 
@@ -24,6 +25,7 @@ const columns: DataTableColumn<ChainSummary>[] = [
     id: 'chain',
     header: 'Chain',
     accessorFn: row => custodyName(row.chain),
+    cell: ({ row }) => <ChainName chain={row.original.chain} custody />,
     meta: { cellClassName: 'text-foreground whitespace-nowrap' },
   },
   {
