@@ -54,7 +54,7 @@ import type {
   FctAttestationInclusionDelayHourly,
   FctAttestationInclusionDelayDaily,
 } from '@/api/types.gen';
-import { ConsensusOverviewSkeleton, LatestFinality } from './components';
+import { ConsensusOverviewSkeleton } from './components';
 import { type TimePeriod, TIME_RANGE_CONFIG, TIME_PERIOD_OPTIONS, PAGE_SIZE } from './constants';
 import {
   fillTimeKeys,
@@ -856,8 +856,6 @@ export function IndexPage(): JSX.Element {
   return (
     <Container>
       <Header title="Consensus Overview" />
-
-      <LatestFinality />
 
       {/* Time Period Selector */}
       <div className="mb-6 flex flex-wrap items-center gap-6">
