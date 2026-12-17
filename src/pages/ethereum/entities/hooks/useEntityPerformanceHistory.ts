@@ -61,8 +61,9 @@ export function useEntityPerformanceHistory(
     start,
     end
   );
-  const networkAttestations = useAttestationRows('consensus', start);
-  const networkProposals = useProposalRows('consensus', start);
+  // Nothing loads until there is a window, which the caller leaves out while the trend is hidden
+  const networkAttestations = useAttestationRows('consensus', start, start !== undefined);
+  const networkProposals = useProposalRows('consensus', start, start !== undefined);
 
   const result = useMemo(() => {
     const days: string[] = [];

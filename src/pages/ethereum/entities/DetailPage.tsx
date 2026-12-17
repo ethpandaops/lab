@@ -101,7 +101,6 @@ export function DetailPage(): JSX.Element {
   const compoundingStart = [rangeStart, electraDay].filter(Boolean).sort().at(-1);
   const performance = useEntityPerformance(window);
   const own = performance.entities.get(entity);
-  const history = useEntityPerformanceHistory(entity, performance.start, performance.end);
   const performanceWindow =
     performance.start !== undefined && performance.end !== undefined
       ? formatPeriod(performance.start, performance.end)
@@ -118,6 +117,13 @@ export function DetailPage(): JSX.Element {
     { id: 'blocks', anchors: ['block-proposals'] },
     { id: 'clients' },
   ]);
+  // The trend's daily history loads only while the Performance tab is open
+  const onPerformance = selectedIndex === 0;
+  const history = useEntityPerformanceHistory(
+    entity,
+    onPerformance ? performance.start : undefined,
+    onPerformance ? performance.end : undefined
+  );
 
   const windowControl = (
     <SegmentedControl
