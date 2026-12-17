@@ -1050,6 +1050,10 @@ export type FctAddressKeyExposureSettledTransitionDaily = {
    */
   eth_tier?: number;
   /**
+   * Whether the address signed for the first time over the day, with a transaction or an EIP-7702 authorization, whatever its balance at the end of it
+   */
+  first_signed?: boolean;
+  /**
    * Key exposure at the end of the day before: contract, signed, never_signed, or below_1_eth when the address held less than 1 ETH
    */
   from_key_exposure?: string;
@@ -1087,6 +1091,10 @@ export type FctAddressKeyExposureTransitionDaily = {
    * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily
    */
   eth_tier?: number;
+  /**
+   * Whether the address signed for the first time over the day, with a transaction or an EIP-7702 authorization, whatever its balance at the end of it
+   */
+  first_signed?: boolean;
   /**
    * Key exposure at the end of the day before: contract, signed, never_signed, or below_1_eth when the address held less than 1 ETH
    */
@@ -48915,6 +48923,14 @@ export type FctAddressKeyExposureSettledTransitionDailyServiceListData = {
      */
     eth_tier_not_in_values?: string;
     /**
+     * Whether the address signed for the first time over the day, with a transaction or an EIP-7702 authorization, whatever its balance at the end of it (filter: eq)
+     */
+    first_signed_eq?: boolean;
+    /**
+     * Whether the address signed for the first time over the day, with a transaction or an EIP-7702 authorization, whatever its balance at the end of it (filter: ne)
+     */
+    first_signed_ne?: boolean;
+    /**
      * Timestamp when the record was last updated (filter: eq)
      */
     updated_date_time_eq?: number;
@@ -49286,6 +49302,14 @@ export type FctAddressKeyExposureTransitionDailyServiceListData = {
      * Balance band in ETH of the larger of the two balances, as eth_tier in fct_address_eth_balance_by_key_exposure_daily (filter: not_in_values) (comma-separated list)
      */
     eth_tier_not_in_values?: string;
+    /**
+     * Whether the address signed for the first time over the day, with a transaction or an EIP-7702 authorization, whatever its balance at the end of it (filter: eq)
+     */
+    first_signed_eq?: boolean;
+    /**
+     * Whether the address signed for the first time over the day, with a transaction or an EIP-7702 authorization, whatever its balance at the end of it (filter: ne)
+     */
+    first_signed_ne?: boolean;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */

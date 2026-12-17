@@ -19,6 +19,7 @@ import { getDataVizColors } from '@/utils';
 import { completeUtcDays } from '@/utils/time';
 
 import { BunkerModeSkeleton } from './components/BunkerModeSkeleton';
+import { LargeMoves } from './components/LargeMoves';
 import { LargestAddressesTable } from './components/LargestAddressesTable';
 import {
   AGENCIES_STATEMENT_URL,
@@ -35,6 +36,7 @@ import {
   type HolderOption,
 } from './constants';
 import { useBunkerModeData } from './hooks/useBunkerModeData';
+import { useLargeMoves } from './hooks/useLargeMoves';
 import { fitAxis } from '@/utils/axis';
 import {
   bunkerVerdict,
@@ -42,6 +44,7 @@ import {
   holdersOf,
   KEY_EXPOSURE_LABEL,
   KEY_EXPOSURES,
+  largeMoves,
   SHARE_DIGITS,
   type BunkerVerdict,
   type HolderFilter,
@@ -98,6 +101,13 @@ export function IndexPage(): JSX.Element {
   const last = days.at(-1);
 
   const verdict = useMemo(() => bunkerVerdict(days, filter), [days, filter]);
+  const moveBalances = useLargeMoves(first?.day, last?.day);
+  const moves = useMemo(() => {
+    if (!first || !last) return [];
+    const holders = holdersOf(last, filter);
+    const total = KEY_EXPOSURES.reduce((sum, e) => sum + holders[e].eth, 0);
+    return largeMoves(moveBalances.first, moveBalances.last, { first: first.price, last: last.price }, filter, total);
+  }, [first, last, moveBalances.first, moveBalances.last, filter]);
   const shares = useMemo(
     () =>
       days.map(d => {
@@ -172,13 +182,21 @@ export function IndexPage(): JSX.Element {
         seriesType: 'bar',
       },
       {
-        name: 'Out, by signing or moving it',
-        data: flows.map(f => [daySeconds(f.day), Math.round(f.signedHolders.eth)] as [number, number]),
+        name: 'Signed, kept there',
+        data: flows.map(f => [daySeconds(f.day), Math.round(f.signedKept.eth)] as [number, number]),
         color: colors.signed,
         seriesType: 'bar',
+        stack: 'out',
+      },
+      {
+        name: 'Signed and moved out',
+        data: flows.map(f => [daySeconds(f.day), Math.round(f.signedMovedOut.eth)] as [number, number]),
+        color: DATA_COLORS.violet,
+        seriesType: 'bar',
+        stack: 'out',
       },
     ];
-    const peak = Math.max(0, ...flows.flatMap(f => [f.newHolders.eth, f.signedHolders.eth]));
+    const peak = Math.max(0, ...flows.flatMap(f => [f.newHolders.eth, f.signedKept.eth + f.signedMovedOut.eth]));
     const axis = fitAxis(0, peak, markLines.length ? DATA_HEADROOM : 1);
     return (
       <MultiLineChart
@@ -257,6 +275,19 @@ export function IndexPage(): JSX.Element {
               variant="info"
               title={`No ${option.who} on ${formatDayLabel(first.day)} or ${formatDayLabel(last.day)}`}
             />
+          )}
+
+          {verdict && (
+            <InspectSection title="Large moves" anchorId="large-moves">
+              <LargeMoves
+                fromDay={verdict.from}
+                toDay={verdict.to}
+                points={(verdict.shareTo - verdict.shareFrom) * 100}
+                moves={moves}
+                isLoading={moveBalances.isLoading}
+                error={moveBalances.error}
+              />
+            </InspectSection>
           )}
 
           <InspectSection title="Where their ETH sits">

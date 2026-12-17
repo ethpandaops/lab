@@ -1242,6 +1242,7 @@ export const zFctAddressKeyExposureSettledTransitionDaily = z.object({
         z.maximum(4294967295, { error: 'Invalid value: Expected uint32 to be <= 4294967295' })
       )
   ),
+  first_signed: z.optional(z.boolean()),
   from_key_exposure: z.optional(z.string()),
   to_key_exposure: z.optional(z.string()),
   updated_date_time: z.optional(
@@ -1277,6 +1278,7 @@ export const zFctAddressKeyExposureTransitionDaily = z.object({
         z.maximum(4294967295, { error: 'Invalid value: Expected uint32 to be <= 4294967295' })
       )
   ),
+  first_signed: z.optional(z.boolean()),
   from_key_exposure: z.optional(z.string()),
   to_key_exposure: z.optional(z.string()),
   updated_date_time: z.optional(
@@ -56216,6 +56218,8 @@ export const zFctAddressKeyExposureSettledTransitionDailyServiceListData = z.obj
       ),
       eth_tier_in_values: z.optional(z.string().check(z.regex(/^\d+(,\d+)*$/))),
       eth_tier_not_in_values: z.optional(z.string().check(z.regex(/^\d+(,\d+)*$/))),
+      first_signed_eq: z.optional(z.boolean()),
+      first_signed_ne: z.optional(z.boolean()),
       updated_date_time_eq: z.optional(
         z
           .int()
@@ -56498,6 +56502,8 @@ export const zFctAddressKeyExposureTransitionDailyServiceListData = z.object({
       ),
       eth_tier_in_values: z.optional(z.string().check(z.regex(/^\d+(,\d+)*$/))),
       eth_tier_not_in_values: z.optional(z.string().check(z.regex(/^\d+(,\d+)*$/))),
+      first_signed_eq: z.optional(z.boolean()),
+      first_signed_ne: z.optional(z.boolean()),
       updated_date_time_eq: z.optional(
         z
           .int()
