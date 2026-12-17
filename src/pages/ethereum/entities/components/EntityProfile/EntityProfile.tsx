@@ -87,11 +87,7 @@ export function EntityProfile({ entity, label }: EntityProfileProps): JSX.Elemen
       )}
       {protocol && (
         <Fact term="Staking protocol">
-          <Link
-            to="/ethereum/staking/$protocol"
-            params={{ protocol: protocol.id }}
-            className="text-primary hover:underline"
-          >
+          <Link to="/ethereum/staking" search={{ tab: protocol.id }} className="text-primary hover:underline">
             {protocol.name}
           </Link>
         </Fact>
