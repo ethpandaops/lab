@@ -2,6 +2,14 @@ import type { FctOpWithdrawal } from '@/api/types.gen';
 
 export type ExceptionKind = 'not_sent' | 'hash_mismatch';
 
+/**
+ * How Needs a look shows withdrawals proven with no matching L2 message: every one, only those whose dispute game has
+ * resolved, or none, giving only how many there are
+ */
+export const NOT_SENT_LISTING: NotSentListing = 'count';
+
+export type NotSentListing = 'all' | 'resolved' | 'count';
+
 export interface WithdrawalException {
   kind: ExceptionKind;
   withdrawal: FctOpWithdrawal;
@@ -31,4 +39,19 @@ export function withdrawalExceptions(withdrawals: FctOpWithdrawal[], since: numb
       order.indexOf(a.kind) - order.indexOf(b.kind) ||
       (a.withdrawal.last_proven_date_time ?? 0) - (b.withdrawal.last_proven_date_time ?? 0)
   );
+}
+
+const RESOLVED = new Set(['challenger_wins', 'defender_wins']);
+
+/** The exceptions to list under `listing`, and how many no-matching-L2-message withdrawals it leaves out */
+export function listedExceptions(
+  exceptions: WithdrawalException[],
+  listing: NotSentListing
+): { rows: WithdrawalException[]; unlisted: number } {
+  const listed = (exception: WithdrawalException): boolean =>
+    exception.kind !== 'not_sent' ||
+    listing === 'all' ||
+    (listing === 'resolved' && RESOLVED.has(exception.withdrawal.latest_proof_dispute_game_status ?? ''));
+  const rows = exceptions.filter(listed);
+  return { rows, unlisted: exceptions.length - rows.length };
 }
