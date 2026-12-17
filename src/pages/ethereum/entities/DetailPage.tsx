@@ -1,5 +1,5 @@
-import { useMemo, type JSX } from 'react';
-import { Navigate, useNavigate, useParams } from '@tanstack/react-router';
+import { useEffect, useMemo, type JSX } from 'react';
+import { Navigate, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
 
 import { Stats } from '@/components/DataDisplay/Stats';
@@ -27,6 +27,7 @@ import { StakalyticsCredit } from './components/StakalyticsCredit';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
 import { useEntityLookup, useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory } from './hooks';
+import { setEntityPageName } from './utils/labels';
 import { formatPeriod, formatShare } from './utils/performance';
 
 /** The window as text, for subtitles */
@@ -62,6 +63,12 @@ export function DetailPage(): JSX.Element {
   const lookup = useEntityLookup(entity);
   const label = lookup.label;
   const title = label?.display_name || entity;
+  const router = useRouter();
+
+  // The route's title and breadcrumb read the name when they are built, so rebuild them once it loads
+  useEffect(() => {
+    if (label?.display_name && setEntityPageName(entity, label.display_name)) void router.invalidate();
+  }, [entity, label?.display_name, router]);
 
   const window: DetailWindow = t ?? 'all';
   const windowDays = DETAIL_WINDOW_DAYS[window];

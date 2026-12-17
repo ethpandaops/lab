@@ -39,6 +39,15 @@ describe('useEntityLookup', () => {
     expect(result.current.label).toBeUndefined();
   });
 
+  it('sends a retired short whale name to the whale label that starts with it', async () => {
+    server.use(entitiesHandlers.labels, entitiesHandlers.aliases);
+
+    const { result } = renderHook(() => useEntityLookup('whale_0x00000000219a'), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.redirectTo).toBe('whale_0x00000000219ab540356cbb839cbe05303d7705fa');
+  });
+
   it('keeps a current organisation without asking for an alias', async () => {
     const aliasRequests = vi.fn();
     server.use(

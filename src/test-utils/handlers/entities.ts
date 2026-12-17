@@ -139,7 +139,7 @@ const entityPerformanceFixture: FctValidatorPerformanceByEntityRolling[] = [
 function filtered<T extends object>(rows: T[], url: URL): T[] {
   let out = rows;
   for (const [key, value] of url.searchParams) {
-    const match = /^(.*)_(eq|ne|in_values)$/.exec(key);
+    const match = /^(.*)_(eq|ne|in_values|like)$/.exec(key);
     const [, field, op] = match ?? [];
     if (field === undefined) continue;
     const values = value.split(',');
@@ -147,6 +147,7 @@ function filtered<T extends object>(rows: T[], url: URL): T[] {
       const cell = String((row as Record<string, unknown>)[field] ?? '');
       if (op === 'eq') return cell === value;
       if (op === 'ne') return cell !== value;
+      if (op === 'like') return cell.startsWith(value.replace(/%$/, ''));
       return values.includes(cell);
     });
   }

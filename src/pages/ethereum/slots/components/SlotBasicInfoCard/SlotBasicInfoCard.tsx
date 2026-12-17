@@ -21,6 +21,8 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { GRAFFITI_FORMAT_LABELS, formatClientName } from '@/utils/graffiti';
 import { useSlotProposerClient, type ProposerClientField } from '@/pages/ethereum/slots/hooks/useSlotProposerClient';
 import { noDataBefore } from '@/pages/ethereum/slots/hooks/useSlotTableCoverage';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { SlotBasicInfoCardProps } from './SlotBasicInfoCard.types';
 import type { ForkVersion } from '@/utils/beacon';
 
@@ -115,6 +117,10 @@ export function SlotBasicInfoCard({
   const blockMev = data.blockMev[0];
   const blobCount = data.blobCount[0];
   const proposerEntity = data.proposerEntity[0];
+  const { labels } = useValidatorLabels(
+    'organisation',
+    proposerEntity?.organisation ? [proposerEntity.organisation] : []
+  );
   // fct_block_proposer starts later than fct_block_head; older blocks still name their proposer
   const proposerIndex = blockProposer?.proposer_validator_index ?? blockHead?.proposer_index;
   const proposerClient = useSlotProposerClient(slot, proposerIndex);
@@ -387,7 +393,10 @@ export function SlotBasicInfoCard({
                   <dd className="mt-1 text-sm text-foreground">
                     {entityStart === undefined ? (
                       <>
-                        <Entity entity={proposerEntity?.organisation} />
+                        <Entity
+                          entity={proposerEntity?.organisation}
+                          label={labelName(labels, proposerEntity?.organisation ?? '')}
+                        />
                         {proposerIndex !== undefined && proposerIndex !== null && (
                           <span className="ml-2 text-muted">
                             (Validator <Validator index={proposerIndex} />)

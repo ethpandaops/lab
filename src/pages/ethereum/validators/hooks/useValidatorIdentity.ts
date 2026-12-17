@@ -102,5 +102,8 @@ export function useValidatorIdentity(indices: number[]): {
     return out;
   }, [validators.data, attributions.data]);
 
-  return { identities, isLoading: validators.isLoading || attributions.isLoading };
+  return {
+    identities,
+    isLoading: validators.isLoading || (attributions.isLoading && !attributions.failureReason),
+  };
 }

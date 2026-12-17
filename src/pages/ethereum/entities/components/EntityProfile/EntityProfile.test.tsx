@@ -62,7 +62,7 @@ describe('EntityProfile', () => {
     render(
       <EntityProfile
         entity="coinbase"
-        label={{ label: 'coinbase', source: 'stakalytics', basis: 'attested', url: 'https://coinbase.com/' }}
+        label={{ label: 'coinbase', source: 'address_seed', basis: 'legacy', url: 'https://coinbase.com/' }}
       />,
       { wrapper }
     );
@@ -72,6 +72,8 @@ describe('EntityProfile', () => {
     expect(screen.getByText('BlackRock')).toBeInTheDocument();
     expect(screen.getByText('Custodian')).toBeInTheDocument();
     expect(screen.getByText('Coinbase Custody')).toBeInTheDocument();
+    expect(screen.getByText('Known withdrawal addresses')).toBeInTheDocument();
+    expect(screen.getByText('Earlier label list')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'coinbase.com' })).toHaveAttribute('href', 'https://coinbase.com/');
   });
 

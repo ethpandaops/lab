@@ -20,6 +20,8 @@ import { slotToTimestamp, SLOTS_PER_EPOCH } from '@/utils/beacon';
 import { payloadOutcome, type PayloadOutcome } from '@/utils/epbs';
 import { formatShare } from '@/utils/number';
 import { formatSlot, truncateAddress, weiToEth } from '@/utils';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { useSlotsPage } from './hooks';
 import { noDataBefore } from './hooks/useSlotTableCoverage';
 import { SlotsFilters } from './components/SlotsFilters';
@@ -112,6 +114,10 @@ export function IndexPage(): JSX.Element {
     hasGloas
   );
   const rows = data?.rows ?? [];
+  const { labels: entityLabels } = useValidatorLabels(
+    'organisation',
+    rows.map(row => row.entity ?? '')
+  );
 
   // Orphaned blocks and entities are only known from tables that start after genesis; say so where the list ends
   const { data: bounds } = useBounds();
@@ -262,7 +268,7 @@ export function IndexPage(): JSX.Element {
           row.original.entity === null && entityDataStart !== undefined && row.original.timestamp < entityDataStart ? (
             <Muted />
           ) : (
-            <Entity entity={row.original.entity} />
+            <Entity entity={row.original.entity} label={labelName(entityLabels, row.original.entity ?? '')} />
           ),
         enableSorting: false,
       },
@@ -453,7 +459,7 @@ export function IndexPage(): JSX.Element {
         enableSorting: false,
       },
     ],
-    [addFilter, hasGloas, entityDataStart, orphansKnownFrom, outcomesStart, outcomesEnd, gloasStart]
+    [addFilter, hasGloas, entityDataStart, orphansKnownFrom, outcomesStart, outcomesEnd, gloasStart, entityLabels]
   );
 
   const emptyMessage =

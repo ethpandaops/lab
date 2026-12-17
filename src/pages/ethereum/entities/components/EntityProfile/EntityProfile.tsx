@@ -13,6 +13,25 @@ export interface EntityProfileProps {
   label?: DimValidatorLabel;
 }
 
+/** Where a label comes from, in plain words */
+const SOURCE_NAMES: Readonly<Record<string, string>> = {
+  stakalytics: 'Stakalytics',
+  rocketpool: 'Rocket Pool registry',
+  cartographoor: 'Testnet node names',
+  dora: 'Dora validator names',
+  address_seed: 'Known withdrawal addresses',
+  address_match: 'Matching withdrawal addresses',
+  whale_cluster: 'Shared withdrawal address',
+};
+
+/** How a label is known, in plain words */
+const BASIS_NAMES: Readonly<Record<string, string>> = {
+  derived: 'Derived from onchain data',
+  asserted: 'Stated',
+  inferred: 'Inferred',
+  legacy: 'Earlier label list',
+};
+
 /** Term and definition in the profile grid */
 function Fact({ term, children }: { term: string; children: ReactNode }): JSX.Element {
   return (
@@ -52,8 +71,8 @@ export function EntityProfile({ entity, label }: EntityProfileProps): JSX.Elemen
 
   return (
     <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-4 md:grid-cols-4">
-      {label?.source && <Fact term="Source">{label.source}</Fact>}
-      {label?.basis && <Fact term="Basis">{label.basis}</Fact>}
+      {label?.source && <Fact term="Source">{SOURCE_NAMES[label.source] ?? label.source}</Fact>}
+      {label?.basis && <Fact term="Basis">{BASIS_NAMES[label.basis] ?? label.basis}</Fact>}
       {label?.method && <Fact term="Method">{label.method}</Fact>}
       {label?.url && (
         <Fact term="Website">
