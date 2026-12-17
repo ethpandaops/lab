@@ -59,9 +59,9 @@ export function forkChoiceContest(
     if (row.moved) entry.moved += 1;
     clients.set(client, entry);
   }
-  // The lower middle dump, so the link opens a moment a node actually dumped
-  const dumps = weighted.map(r => r.fork_choice_date_time ?? 0).sort((a, b) => a - b);
-  const dump = dumps[Math.floor((dumps.length - 1) / 2)] ?? 0;
+  // The lower middle dump, so the slot and link name a moment a node actually dumped
+  const byDump = [...weighted].sort((a, b) => (a.fork_choice_date_time ?? 0) - (b.fork_choice_date_time ?? 0));
+  const dump = byDump[Math.floor((byDump.length - 1) / 2)];
 
   return {
     orphanedBranchSlot: first.orphaned_branch_slot ?? 0,
@@ -74,8 +74,8 @@ export function forkChoiceContest(
     withBoost: boosted.length > 0,
     clients: [...clients.values()].sort((a, b) => b.nodes - a.nodes || a.client.localeCompare(b.client)),
     nodes: contest.length,
-    forkChoiceSlot: weighted[0]?.fork_choice_slot ?? 0,
+    forkChoiceSlot: dump?.fork_choice_slot ?? 0,
     // DateTime64 columns arrive in microseconds
-    forkChoiceMs: Math.round(dump / 1000),
+    forkChoiceMs: Math.round((dump?.fork_choice_date_time ?? 0) / 1000),
   };
 }

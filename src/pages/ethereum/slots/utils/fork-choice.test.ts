@@ -86,6 +86,21 @@ describe('forkChoiceContest', () => {
     expect(forkChoiceContest([...rows].reverse(), ORPHAN)?.winningRoot).toBe('0xcanonical');
   });
 
+  it('takes the slot and the Forky time from the same middle dump, whatever the row order', () => {
+    const dumped = (name: string, slot: number): FctBlockOrphanedForkChoiceByNode => ({
+      ...row(name, 'prysm', true, 5, 6, false),
+      fork_choice_slot: slot,
+      fork_choice_date_time: slot * 12_000_000,
+    });
+    const rows = [dumped('a', 15885813), dumped('b', 15885811), dumped('c', 15885812)];
+    for (const order of [rows, [...rows].reverse()]) {
+      expect(forkChoiceContest(order, ORPHAN)).toMatchObject({
+        forkChoiceSlot: 15885812,
+        forkChoiceMs: 15885812 * 12_000,
+      });
+    }
+  });
+
   it('is null for a block no node row covers', () => {
     expect(forkChoiceContest([], ORPHAN)).toBeNull();
   });
