@@ -4,4 +4,6 @@ export interface ChainSummaryTableProps {
   rows: ChainSummary[];
   /** The latest day of escrow balances */
   day?: string;
+  /** Whether to show the ETH held and 30-day change columns, which wait for the escrow history to be indexed */
+  showHeld: boolean;
 }
