@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import type { JSX, ReactNode } from 'react';
+
+import { NetworkContext } from '@/contexts/NetworkContext';
+import { renderHook, server, waitFor } from '@/test-utils';
+import { entitiesHandlers, entitiesNetwork } from '@/test-utils/handlers';
+
+import { useEntityLookup } from './useEntityLookup';
+
+function wrapper({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <NetworkContext
+      value={{
+        currentNetwork: entitiesNetwork,
+        setCurrentNetwork: vi.fn(),
+        networks: [entitiesNetwork],
+        isLoading: false,
+      }}
+    >
+      {children}
+    </NetworkContext>
+  );
+}
+
+describe('useEntityLookup', () => {
+  it.each([
+    ['a41_lido', 'lido'],
+    ['allnodes_lido', 'lido'],
+    ['BitMine', 'bitmine'],
+  ])('sends the retired name %s to %s', async (name, organisation) => {
+    server.use(entitiesHandlers.labels, entitiesHandlers.aliases);
+
+    const { result } = renderHook(() => useEntityLookup(name), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.redirectTo).toBe(organisation);
+    expect(result.current.label).toBeUndefined();
+  });
+
+  it('keeps a current organisation without asking for an alias', async () => {
+    const aliasRequests = vi.fn();
+    server.use(
+      entitiesHandlers.labels,
+      http.get('*/dim_entity_alias', () => {
+        aliasRequests();
+        return HttpResponse.json({ dim_entity_alias: [] });
+      })
+    );
+
+    const { result } = renderHook(() => useEntityLookup('bitmine'), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.label?.display_name).toBe('BitMine');
+    expect(result.current.redirectTo).toBeUndefined();
+    expect(aliasRequests).not.toHaveBeenCalled();
+  });
+
+  it('leaves a name neither table knows as it is', async () => {
+    server.use(entitiesHandlers.labels, entitiesHandlers.aliases);
+
+    const { result } = renderHook(() => useEntityLookup('nobody'), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.redirectTo).toBeUndefined();
+    expect(result.current.label).toBeUndefined();
+  });
+});

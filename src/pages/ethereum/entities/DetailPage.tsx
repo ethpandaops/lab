@@ -1,5 +1,5 @@
 import { useMemo, type JSX } from 'react';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { Navigate, useNavigate, useParams } from '@tanstack/react-router';
 import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
 
 import { Stats } from '@/components/DataDisplay/Stats';
@@ -25,7 +25,7 @@ import { EntityStakeChart } from './components';
 import { PerformanceStats } from './components/PerformanceStats';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
-import { useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory, useValidatorLabels } from './hooks';
+import { useEntityLookup, useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory } from './hooks';
 import { formatPeriod, formatShare } from './utils/performance';
 
 /** The window as text, for subtitles */
@@ -58,8 +58,8 @@ export function DetailPage(): JSX.Element {
     }
   }, [params.entity]);
   const entity = entityName ?? '';
-  const organisation = useValidatorLabels('organisation', entityName ? [entityName] : []);
-  const label = organisation.labels.get(entity);
+  const lookup = useEntityLookup(entity);
+  const label = lookup.label;
   const title = label?.display_name || entity;
 
   const window: DetailWindow = t ?? 'all';
@@ -113,7 +113,19 @@ export function DetailPage(): JSX.Element {
     );
   }
 
-  if (stake.isLoading || organisation.isLoading) {
+  if (lookup.redirectTo) {
+    return (
+      <Navigate
+        from="/ethereum/entities/$entity"
+        to="/ethereum/entities/$entity"
+        params={{ entity: lookup.redirectTo }}
+        search={prev => prev}
+        replace
+      />
+    );
+  }
+
+  if (stake.isLoading || lookup.isLoading) {
     return (
       <Container>
         <Header title={entity} />

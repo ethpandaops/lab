@@ -6,3 +6,4 @@ export * from './useEntityPerformanceHistory';
 export * from './useEntityBlocksByStatus';
 export * from './useValidatorLabels';
 export * from './useEntityPrincipals';
+export * from './useEntityLookup';
