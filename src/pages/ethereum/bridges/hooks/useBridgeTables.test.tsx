@@ -40,6 +40,22 @@ describe('useBridgeTables', () => {
     expect(result.current.has('fct_bridge_escrow_balance_daily')).toBe(false);
   });
 
+  it('says a table is current only once it reaches within a day of the newest indexed block', async () => {
+    server.use(
+      http.get('*/api/v1/mainnet/bounds', () =>
+        HttpResponse.json({
+          int_op_dispute_game: { min: 1, max: 24_000_000 },
+          fct_bridge_escrow_balance_daily: { min: 1, max: 23_992_800 },
+          fct_layerzero_packet_daily: { min: 1, max: 23_992_799 },
+        })
+      )
+    );
+    const { result } = renderHook(() => useBridgeTables(TABLES), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.current('fct_bridge_escrow_balance_daily')).toBe(true);
+    expect(result.current.current('fct_layerzero_packet_daily')).toBe(false);
+  });
+
   it('is missing on a network whose bounds list none of the tables', async () => {
     server.use(http.get('*/api/v1/mainnet/bounds', () => HttpResponse.json({ fct_block: { min: 1, max: 2 } })));
     const { result } = renderHook(() => useBridgeTables(TABLES), { wrapper });

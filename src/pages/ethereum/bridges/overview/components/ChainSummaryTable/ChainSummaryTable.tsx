@@ -106,20 +106,24 @@ const columns: DataTableColumn<ChainSummary>[] = [
  * One row per chain: ETH its bridge holds on Ethereum and its 30-day change, how often it proposes state for
  * withdrawals to be proven against, its median time from proof to finalized, and its latest contract change.
  */
-export function ChainSummaryTable({ rows, day, showLastChange }: ChainSummaryTableProps): JSX.Element {
+const HELD_COLUMNS = new Set(['held', 'change']);
+
+export function ChainSummaryTable({ rows, day, showHeld, showLastChange }: ChainSummaryTableProps): JSX.Element {
+  const windows = [
+    ...(showHeld && day ? [`ETH held at the end of ${formatDayLabel(day)} (UTC)`] : []),
+    ...(showLastChange ? ['Last change: 90 days'] : []),
+  ];
   return (
     <Card
       title="By chain"
-      subtitle={
-        day
-          ? `ETH held at the end of ${formatDayLabel(day)} (UTC). ${showLastChange ? 'Last change: 90 days. Other columns' : 'Other columns'}: 30 days`
-          : undefined
-      }
+      subtitle={windows.length ? `${windows.join('. ')}. Other columns: 30 days` : 'Last 30 days'}
       allowContentOverflow
     >
       <DataTable
         data={rows}
-        columns={showLastChange ? columns : columns.filter(column => column.id !== 'lastChange')}
+        columns={columns.filter(
+          column => (showHeld || !HELD_COLUMNS.has(column.id ?? '')) && (showLastChange || column.id !== 'lastChange')
+        )}
         pageSize={10}
         hideGlobalFilter
         hideColumnVisibility
