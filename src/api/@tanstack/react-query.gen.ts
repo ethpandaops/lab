@@ -24,6 +24,10 @@ import {
   dimContractOwnerServiceList,
   dimEigenlayerOperatorServiceGet,
   dimEigenlayerOperatorServiceList,
+  dimEntityAddressSeedServiceGet,
+  dimEntityAddressSeedServiceList,
+  dimEntityAliasServiceGet,
+  dimEntityAliasServiceList,
   dimFunctionSignatureServiceGet,
   dimFunctionSignatureServiceList,
   dimLidoNodeOperatorServiceGet,
@@ -34,10 +38,16 @@ import {
   dimPeerNodeServiceList,
   dimRocketpoolNodeServiceGet,
   dimRocketpoolNodeServiceList,
+  dimStakalyticsEntityServiceGet,
+  dimStakalyticsEntityServiceList,
   dimStakingProtocolAddressServiceGet,
   dimStakingProtocolAddressServiceList,
   dimTokenContractServiceGet,
   dimTokenContractServiceList,
+  dimValidatorAttributionServiceGet,
+  dimValidatorAttributionServiceList,
+  dimValidatorLabelServiceGet,
+  dimValidatorLabelServiceList,
   dimValidatorPubkeyServiceGet,
   dimValidatorPubkeyServiceList,
   dimValidatorServiceGet,
@@ -410,6 +420,10 @@ import {
   fctEpochSummaryCanonicalServiceList,
   fctEthTransferDailyServiceGet,
   fctEthTransferDailyServiceList,
+  fctExecutionBlockHeadServiceGet,
+  fctExecutionBlockHeadServiceList,
+  fctExecutionBlockServiceGet,
+  fctExecutionBlockServiceList,
   fctExecutionBlockSizeDailyServiceGet,
   fctExecutionBlockSizeDailyServiceList,
   fctExecutionGasDimensionDailyServiceGet,
@@ -432,6 +446,10 @@ import {
   fctExecutionReceiptSizeDailyServiceList,
   fctExecutionReceiptSizeHourlyServiceGet,
   fctExecutionReceiptSizeHourlyServiceList,
+  fctExecutionReorgDailyServiceGet,
+  fctExecutionReorgDailyServiceList,
+  fctExecutionReorgHourlyServiceGet,
+  fctExecutionReorgHourlyServiceList,
   fctExecutionRequestOutcomeDailyServiceGet,
   fctExecutionRequestOutcomeDailyServiceList,
   fctExecutionRequestOutcomeServiceGet,
@@ -444,6 +462,8 @@ import {
   fctExecutionTpsDailyServiceList,
   fctExecutionTpsHourlyServiceGet,
   fctExecutionTpsHourlyServiceList,
+  fctExecutionTransactionHeadServiceGet,
+  fctExecutionTransactionHeadServiceList,
   fctExecutionTransactionsDailyServiceGet,
   fctExecutionTransactionsDailyServiceList,
   fctExecutionTransactionsHourlyServiceGet,
@@ -726,6 +746,8 @@ import {
   fctValidatorStakeByEntityDailyServiceList,
   fctValidatorStakeByEntityGroupDailyServiceGet,
   fctValidatorStakeByEntityGroupDailyServiceList,
+  fctValidatorStakeByLabelDailyServiceGet,
+  fctValidatorStakeByLabelDailyServiceList,
   fctVerifierCallDailyServiceGet,
   fctVerifierCallDailyServiceList,
   intAccountDelegationServiceGet,
@@ -1034,6 +1056,8 @@ import {
   intTransactionReceiptSizeServiceList,
   intTransactionResourceGasServiceGet,
   intTransactionResourceGasServiceList,
+  intValidatorAttributionStakalyticsServiceGet,
+  intValidatorAttributionStakalyticsServiceList,
   intVerifierPrecompileCallServiceGet,
   intVerifierPrecompileCallServiceList,
   intWatchlistEthOutflowServiceGet,
@@ -1101,6 +1125,18 @@ import type {
   DimEigenlayerOperatorServiceListData,
   DimEigenlayerOperatorServiceListError,
   DimEigenlayerOperatorServiceListResponse,
+  DimEntityAddressSeedServiceGetData,
+  DimEntityAddressSeedServiceGetError,
+  DimEntityAddressSeedServiceGetResponse,
+  DimEntityAddressSeedServiceListData,
+  DimEntityAddressSeedServiceListError,
+  DimEntityAddressSeedServiceListResponse,
+  DimEntityAliasServiceGetData,
+  DimEntityAliasServiceGetError,
+  DimEntityAliasServiceGetResponse,
+  DimEntityAliasServiceListData,
+  DimEntityAliasServiceListError,
+  DimEntityAliasServiceListResponse,
   DimFunctionSignatureServiceGetData,
   DimFunctionSignatureServiceGetError,
   DimFunctionSignatureServiceGetResponse,
@@ -1131,6 +1167,12 @@ import type {
   DimRocketpoolNodeServiceListData,
   DimRocketpoolNodeServiceListError,
   DimRocketpoolNodeServiceListResponse,
+  DimStakalyticsEntityServiceGetData,
+  DimStakalyticsEntityServiceGetError,
+  DimStakalyticsEntityServiceGetResponse,
+  DimStakalyticsEntityServiceListData,
+  DimStakalyticsEntityServiceListError,
+  DimStakalyticsEntityServiceListResponse,
   DimStakingProtocolAddressServiceGetData,
   DimStakingProtocolAddressServiceGetError,
   DimStakingProtocolAddressServiceGetResponse,
@@ -1143,6 +1185,18 @@ import type {
   DimTokenContractServiceListData,
   DimTokenContractServiceListError,
   DimTokenContractServiceListResponse,
+  DimValidatorAttributionServiceGetData,
+  DimValidatorAttributionServiceGetError,
+  DimValidatorAttributionServiceGetResponse,
+  DimValidatorAttributionServiceListData,
+  DimValidatorAttributionServiceListError,
+  DimValidatorAttributionServiceListResponse,
+  DimValidatorLabelServiceGetData,
+  DimValidatorLabelServiceGetError,
+  DimValidatorLabelServiceGetResponse,
+  DimValidatorLabelServiceListData,
+  DimValidatorLabelServiceListError,
+  DimValidatorLabelServiceListResponse,
   DimValidatorPubkeyServiceGetData,
   DimValidatorPubkeyServiceGetError,
   DimValidatorPubkeyServiceGetResponse,
@@ -2259,6 +2313,18 @@ import type {
   FctEthTransferDailyServiceListData,
   FctEthTransferDailyServiceListError,
   FctEthTransferDailyServiceListResponse,
+  FctExecutionBlockHeadServiceGetData,
+  FctExecutionBlockHeadServiceGetError,
+  FctExecutionBlockHeadServiceGetResponse,
+  FctExecutionBlockHeadServiceListData,
+  FctExecutionBlockHeadServiceListError,
+  FctExecutionBlockHeadServiceListResponse,
+  FctExecutionBlockServiceGetData,
+  FctExecutionBlockServiceGetError,
+  FctExecutionBlockServiceGetResponse,
+  FctExecutionBlockServiceListData,
+  FctExecutionBlockServiceListError,
+  FctExecutionBlockServiceListResponse,
   FctExecutionBlockSizeDailyServiceGetData,
   FctExecutionBlockSizeDailyServiceGetError,
   FctExecutionBlockSizeDailyServiceGetResponse,
@@ -2325,6 +2391,18 @@ import type {
   FctExecutionReceiptSizeHourlyServiceListData,
   FctExecutionReceiptSizeHourlyServiceListError,
   FctExecutionReceiptSizeHourlyServiceListResponse,
+  FctExecutionReorgDailyServiceGetData,
+  FctExecutionReorgDailyServiceGetError,
+  FctExecutionReorgDailyServiceGetResponse,
+  FctExecutionReorgDailyServiceListData,
+  FctExecutionReorgDailyServiceListError,
+  FctExecutionReorgDailyServiceListResponse,
+  FctExecutionReorgHourlyServiceGetData,
+  FctExecutionReorgHourlyServiceGetError,
+  FctExecutionReorgHourlyServiceGetResponse,
+  FctExecutionReorgHourlyServiceListData,
+  FctExecutionReorgHourlyServiceListError,
+  FctExecutionReorgHourlyServiceListResponse,
   FctExecutionRequestOutcomeDailyServiceGetData,
   FctExecutionRequestOutcomeDailyServiceGetError,
   FctExecutionRequestOutcomeDailyServiceGetResponse,
@@ -2361,6 +2439,12 @@ import type {
   FctExecutionTpsHourlyServiceListData,
   FctExecutionTpsHourlyServiceListError,
   FctExecutionTpsHourlyServiceListResponse,
+  FctExecutionTransactionHeadServiceGetData,
+  FctExecutionTransactionHeadServiceGetError,
+  FctExecutionTransactionHeadServiceGetResponse,
+  FctExecutionTransactionHeadServiceListData,
+  FctExecutionTransactionHeadServiceListError,
+  FctExecutionTransactionHeadServiceListResponse,
   FctExecutionTransactionsDailyServiceGetData,
   FctExecutionTransactionsDailyServiceGetError,
   FctExecutionTransactionsDailyServiceGetResponse,
@@ -3207,6 +3291,12 @@ import type {
   FctValidatorStakeByEntityGroupDailyServiceListData,
   FctValidatorStakeByEntityGroupDailyServiceListError,
   FctValidatorStakeByEntityGroupDailyServiceListResponse,
+  FctValidatorStakeByLabelDailyServiceGetData,
+  FctValidatorStakeByLabelDailyServiceGetError,
+  FctValidatorStakeByLabelDailyServiceGetResponse,
+  FctValidatorStakeByLabelDailyServiceListData,
+  FctValidatorStakeByLabelDailyServiceListError,
+  FctValidatorStakeByLabelDailyServiceListResponse,
   FctVerifierCallDailyServiceGetData,
   FctVerifierCallDailyServiceGetError,
   FctVerifierCallDailyServiceGetResponse,
@@ -4131,6 +4221,12 @@ import type {
   IntTransactionResourceGasServiceListData,
   IntTransactionResourceGasServiceListError,
   IntTransactionResourceGasServiceListResponse,
+  IntValidatorAttributionStakalyticsServiceGetData,
+  IntValidatorAttributionStakalyticsServiceGetError,
+  IntValidatorAttributionStakalyticsServiceGetResponse,
+  IntValidatorAttributionStakalyticsServiceListData,
+  IntValidatorAttributionStakalyticsServiceListError,
+  IntValidatorAttributionStakalyticsServiceListResponse,
   IntVerifierPrecompileCallServiceGetData,
   IntVerifierPrecompileCallServiceGetError,
   IntVerifierPrecompileCallServiceGetResponse,
@@ -4730,6 +4826,114 @@ export const dimEigenlayerOperatorServiceGetOptions = (options: Options<DimEigen
     queryKey: dimEigenlayerOperatorServiceGetQueryKey(options),
   });
 
+export const dimEntityAddressSeedServiceListQueryKey = (options?: Options<DimEntityAddressSeedServiceListData>) =>
+  createQueryKey('dimEntityAddressSeedServiceList', options);
+
+/**
+ * List records
+ *
+ * Withdrawal addresses whose validators Stakalytics leaves unattributed and the retired MigaLabs labels named one way (at least 90% of their stake), mapped once to organisations through dim_entity_alias
+ */
+export const dimEntityAddressSeedServiceListOptions = (options?: Options<DimEntityAddressSeedServiceListData>) =>
+  queryOptions<
+    DimEntityAddressSeedServiceListResponse,
+    DimEntityAddressSeedServiceListError,
+    DimEntityAddressSeedServiceListResponse,
+    ReturnType<typeof dimEntityAddressSeedServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimEntityAddressSeedServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimEntityAddressSeedServiceListQueryKey(options),
+  });
+
+export const dimEntityAddressSeedServiceGetQueryKey = (options: Options<DimEntityAddressSeedServiceGetData>) =>
+  createQueryKey('dimEntityAddressSeedServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by withdrawal_address
+ */
+export const dimEntityAddressSeedServiceGetOptions = (options: Options<DimEntityAddressSeedServiceGetData>) =>
+  queryOptions<
+    DimEntityAddressSeedServiceGetResponse,
+    DimEntityAddressSeedServiceGetError,
+    DimEntityAddressSeedServiceGetResponse,
+    ReturnType<typeof dimEntityAddressSeedServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimEntityAddressSeedServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimEntityAddressSeedServiceGetQueryKey(options),
+  });
+
+export const dimEntityAliasServiceListQueryKey = (options?: Options<DimEntityAliasServiceListData>) =>
+  createQueryKey('dimEntityAliasServiceList', options);
+
+/**
+ * List records
+ *
+ * Crosswalk from the retired MigaLabs entity labels to organisations
+ */
+export const dimEntityAliasServiceListOptions = (options?: Options<DimEntityAliasServiceListData>) =>
+  queryOptions<
+    DimEntityAliasServiceListResponse,
+    DimEntityAliasServiceListError,
+    DimEntityAliasServiceListResponse,
+    ReturnType<typeof dimEntityAliasServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimEntityAliasServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimEntityAliasServiceListQueryKey(options),
+  });
+
+export const dimEntityAliasServiceGetQueryKey = (options: Options<DimEntityAliasServiceGetData>) =>
+  createQueryKey('dimEntityAliasServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by name
+ */
+export const dimEntityAliasServiceGetOptions = (options: Options<DimEntityAliasServiceGetData>) =>
+  queryOptions<
+    DimEntityAliasServiceGetResponse,
+    DimEntityAliasServiceGetError,
+    DimEntityAliasServiceGetResponse,
+    ReturnType<typeof dimEntityAliasServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimEntityAliasServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimEntityAliasServiceGetQueryKey(options),
+  });
+
 export const dimFunctionSignatureServiceListQueryKey = (options?: Options<DimFunctionSignatureServiceListData>) =>
   createQueryKey('dimFunctionSignatureServiceList', options);
 
@@ -5000,6 +5204,60 @@ export const dimRocketpoolNodeServiceGetOptions = (options: Options<DimRocketpoo
     queryKey: dimRocketpoolNodeServiceGetQueryKey(options),
   });
 
+export const dimStakalyticsEntityServiceListQueryKey = (options?: Options<DimStakalyticsEntityServiceListData>) =>
+  createQueryKey('dimStakalyticsEntityServiceList', options);
+
+/**
+ * List records
+ *
+ * Entities named by Stakalytics (pintail.xyz/staking, CC BY 4.0). Mainnet only
+ */
+export const dimStakalyticsEntityServiceListOptions = (options?: Options<DimStakalyticsEntityServiceListData>) =>
+  queryOptions<
+    DimStakalyticsEntityServiceListResponse,
+    DimStakalyticsEntityServiceListError,
+    DimStakalyticsEntityServiceListResponse,
+    ReturnType<typeof dimStakalyticsEntityServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimStakalyticsEntityServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimStakalyticsEntityServiceListQueryKey(options),
+  });
+
+export const dimStakalyticsEntityServiceGetQueryKey = (options: Options<DimStakalyticsEntityServiceGetData>) =>
+  createQueryKey('dimStakalyticsEntityServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by entity
+ */
+export const dimStakalyticsEntityServiceGetOptions = (options: Options<DimStakalyticsEntityServiceGetData>) =>
+  queryOptions<
+    DimStakalyticsEntityServiceGetResponse,
+    DimStakalyticsEntityServiceGetError,
+    DimStakalyticsEntityServiceGetResponse,
+    ReturnType<typeof dimStakalyticsEntityServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimStakalyticsEntityServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimStakalyticsEntityServiceGetQueryKey(options),
+  });
+
 export const dimStakingProtocolAddressServiceListQueryKey = (
   options?: Options<DimStakingProtocolAddressServiceListData>
 ) => createQueryKey('dimStakingProtocolAddressServiceList', options);
@@ -5164,6 +5422,114 @@ export const dimValidatorServiceGetOptions = (options: Options<DimValidatorServi
       return data;
     },
     queryKey: dimValidatorServiceGetQueryKey(options),
+  });
+
+export const dimValidatorAttributionServiceListQueryKey = (options?: Options<DimValidatorAttributionServiceListData>) =>
+  createQueryKey('dimValidatorAttributionServiceList', options);
+
+/**
+ * List records
+ *
+ * Who stands behind each validator as of each epoch: Stakalytics (pintail.xyz/staking, CC BY 4.0), then the Rocket Pool registry, our own validator ranges and names, the address seed, address matching and whale clusters
+ */
+export const dimValidatorAttributionServiceListOptions = (options?: Options<DimValidatorAttributionServiceListData>) =>
+  queryOptions<
+    DimValidatorAttributionServiceListResponse,
+    DimValidatorAttributionServiceListError,
+    DimValidatorAttributionServiceListResponse,
+    ReturnType<typeof dimValidatorAttributionServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimValidatorAttributionServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimValidatorAttributionServiceListQueryKey(options),
+  });
+
+export const dimValidatorAttributionServiceGetQueryKey = (options: Options<DimValidatorAttributionServiceGetData>) =>
+  createQueryKey('dimValidatorAttributionServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const dimValidatorAttributionServiceGetOptions = (options: Options<DimValidatorAttributionServiceGetData>) =>
+  queryOptions<
+    DimValidatorAttributionServiceGetResponse,
+    DimValidatorAttributionServiceGetError,
+    DimValidatorAttributionServiceGetResponse,
+    ReturnType<typeof dimValidatorAttributionServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimValidatorAttributionServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimValidatorAttributionServiceGetQueryKey(options),
+  });
+
+export const dimValidatorLabelServiceListQueryKey = (options?: Options<DimValidatorLabelServiceListData>) =>
+  createQueryKey('dimValidatorLabelServiceList', options);
+
+/**
+ * List records
+ *
+ * Every label of each attribution role with its display name and the evidence behind it. Names, kinds and websites come from Stakalytics (pintail.xyz/staking, CC BY 4.0)
+ */
+export const dimValidatorLabelServiceListOptions = (options?: Options<DimValidatorLabelServiceListData>) =>
+  queryOptions<
+    DimValidatorLabelServiceListResponse,
+    DimValidatorLabelServiceListError,
+    DimValidatorLabelServiceListResponse,
+    ReturnType<typeof dimValidatorLabelServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimValidatorLabelServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimValidatorLabelServiceListQueryKey(options),
+  });
+
+export const dimValidatorLabelServiceGetQueryKey = (options: Options<DimValidatorLabelServiceGetData>) =>
+  createQueryKey('dimValidatorLabelServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by role
+ */
+export const dimValidatorLabelServiceGetOptions = (options: Options<DimValidatorLabelServiceGetData>) =>
+  queryOptions<
+    DimValidatorLabelServiceGetResponse,
+    DimValidatorLabelServiceGetError,
+    DimValidatorLabelServiceGetResponse,
+    ReturnType<typeof dimValidatorLabelServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimValidatorLabelServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimValidatorLabelServiceGetQueryKey(options),
   });
 
 export const dimValidatorPubkeyServiceListQueryKey = (options?: Options<DimValidatorPubkeyServiceListData>) =>
@@ -6627,7 +6993,7 @@ export const fctAttestationLivenessByEntityServiceListQueryKey = (
 /**
  * List records
  *
- * Attestation liveness aggregated by entity, preferring settled canonical participation over the real-time head view. One row per (slot, entity) with counts for both attested and missed attestations.
+ * Attestation liveness aggregated by organisation and operator organisation, preferring settled canonical participation over the real-time head view. One row per (slot, organisation, operator_organisation) with counts for both attested and missed attestations. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationLivenessByEntityServiceListOptions = (
   options?: Options<FctAttestationLivenessByEntityServiceListData>
@@ -6687,7 +7053,7 @@ export const fctAttestationLivenessByEntityHeadServiceListQueryKey = (
 /**
  * List records
  *
- * Attestation liveness aggregated by entity for the head chain. One row per (slot, entity) with counts for both attested and missed attestations.
+ * Attestation liveness aggregated by organisation and operator organisation for the head chain. One row per (slot, organisation, operator_organisation) with counts for both attested and missed attestations. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationLivenessByEntityHeadServiceListOptions = (
   options?: Options<FctAttestationLivenessByEntityHeadServiceListData>
@@ -7527,7 +7893,7 @@ export const fctAttestationVoteCorrectnessByEntityDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Daily attestation liveness, vote correctness and inclusion per staking entity on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of a day sum to the whole network
+ * Daily attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationVoteCorrectnessByEntityDailyServiceListOptions = (
   options?: Options<FctAttestationVoteCorrectnessByEntityDailyServiceListData>
@@ -7647,7 +8013,7 @@ export const fctAttestationVoteCorrectnessByEntityHourlyServiceListQueryKey = (
 /**
  * List records
  *
- * Hourly attestation liveness, vote correctness and inclusion per staking entity on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of an hour sum to the whole network
+ * Hourly attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of an hour sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationVoteCorrectnessByEntityHourlyServiceListOptions = (
   options?: Options<FctAttestationVoteCorrectnessByEntityHourlyServiceListData>
@@ -9383,7 +9749,7 @@ export const fctBlockGraffitiServiceListQueryKey = (options?: Options<FctBlockGr
 /**
  * List records
  *
- * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti
+ * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiServiceListOptions = (options?: Options<FctBlockGraffitiServiceListData>) =>
   queryOptions<
@@ -9438,7 +9804,7 @@ export const fctBlockGraffitiClientByEntityDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Daily canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
+ * Daily canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientByEntityDailyServiceListOptions = (
   options?: Options<FctBlockGraffitiClientByEntityDailyServiceListData>
@@ -9558,7 +9924,7 @@ export const fctBlockGraffitiClientByEntityHourlyServiceListQueryKey = (
 /**
  * List records
  *
- * Hourly canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
+ * Hourly canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientByEntityHourlyServiceListOptions = (
   options?: Options<FctBlockGraffitiClientByEntityHourlyServiceListData>
@@ -9798,7 +10164,7 @@ export const fctBlockGraffitiClientVersionByEntityDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Daily canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Daily canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientVersionByEntityDailyServiceListOptions = (
   options?: Options<FctBlockGraffitiClientVersionByEntityDailyServiceListData>
@@ -9918,7 +10284,7 @@ export const fctBlockGraffitiClientVersionByEntityHourlyServiceListQueryKey = (
 /**
  * List records
  *
- * Hourly canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Hourly canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientVersionByEntityHourlyServiceListOptions = (
   options?: Options<FctBlockGraffitiClientVersionByEntityHourlyServiceListData>
@@ -9978,7 +10344,7 @@ export const fctBlockGraffitiClientVersionByEntityWeeklyServiceListQueryKey = (
 /**
  * List records
  *
- * Weekly (Monday to Sunday, UTC) canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Weekly (Monday to Sunday, UTC) canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientVersionByEntityWeeklyServiceListOptions = (
   options?: Options<FctBlockGraffitiClientVersionByEntityWeeklyServiceListData>
@@ -11194,7 +11560,7 @@ export const fctBlockProposalByEntityDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Daily block proposals per staking entity on the finalized chain: canonical blocks, MEV share and value, orphaned blocks and missed slots. Proposals due are block_count + orphaned_block_count + missed_slot_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of a day sum to the whole network
+ * Daily block proposals per staking organisation and operator organisation on the finalized chain: canonical blocks, MEV share and value, orphaned blocks and missed slots. Proposals due are block_count + orphaned_block_count + missed_slot_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockProposalByEntityDailyServiceListOptions = (
   options?: Options<FctBlockProposalByEntityDailyServiceListData>
@@ -11488,7 +11854,7 @@ export const fctBlockProposerByEntityServiceListQueryKey = (
 /**
  * List records
  *
- * Every slot of the finalized chain with the staking entity of its scheduled proposer and how the proposal ended: canonical, orphaned or missed. Validators map to their current entity in dim_node, and validators it does not name are unknown
+ * Every slot of the finalized chain with the organisation and operator of its scheduled proposer and how the proposal ended: canonical, orphaned or missed. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockProposerByEntityServiceListOptions = (
   options?: Options<FctBlockProposerByEntityServiceListData>
@@ -11604,7 +11970,7 @@ export const fctBlockProposerEntityServiceListQueryKey = (options?: Options<FctB
 /**
  * List records
  *
- * Block proposer entity for the unfinalized chain
+ * Block proposer organisation, allocator, operator organisation and operator for the unfinalized chain. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockProposerEntityServiceListOptions = (options?: Options<FctBlockProposerEntityServiceListData>) =>
   queryOptions<
@@ -16019,6 +16385,114 @@ export const fctEthTransferDailyServiceGetOptions = (options: Options<FctEthTran
     queryKey: fctEthTransferDailyServiceGetQueryKey(options),
   });
 
+export const fctExecutionBlockServiceListQueryKey = (options?: Options<FctExecutionBlockServiceListData>) =>
+  createQueryKey('fctExecutionBlockServiceList', options);
+
+/**
+ * List records
+ *
+ * Execution blocks from the first head block on, with their status: every finalized block as canonical, and every block seen at head that lost its height to another as orphaned
+ */
+export const fctExecutionBlockServiceListOptions = (options?: Options<FctExecutionBlockServiceListData>) =>
+  queryOptions<
+    FctExecutionBlockServiceListResponse,
+    FctExecutionBlockServiceListError,
+    FctExecutionBlockServiceListResponse,
+    ReturnType<typeof fctExecutionBlockServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionBlockServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionBlockServiceListQueryKey(options),
+  });
+
+export const fctExecutionBlockServiceGetQueryKey = (options: Options<FctExecutionBlockServiceGetData>) =>
+  createQueryKey('fctExecutionBlockServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const fctExecutionBlockServiceGetOptions = (options: Options<FctExecutionBlockServiceGetData>) =>
+  queryOptions<
+    FctExecutionBlockServiceGetResponse,
+    FctExecutionBlockServiceGetError,
+    FctExecutionBlockServiceGetResponse,
+    ReturnType<typeof fctExecutionBlockServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionBlockServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionBlockServiceGetQueryKey(options),
+  });
+
+export const fctExecutionBlockHeadServiceListQueryKey = (options?: Options<FctExecutionBlockHeadServiceListData>) =>
+  createQueryKey('fctExecutionBlockHeadServiceList', options);
+
+/**
+ * List records
+ *
+ * Execution blocks seen at chain head, one row per block hash, including blocks later orphaned. A contested height has one row per competing block. fct_execution_block says which one became canonical
+ */
+export const fctExecutionBlockHeadServiceListOptions = (options?: Options<FctExecutionBlockHeadServiceListData>) =>
+  queryOptions<
+    FctExecutionBlockHeadServiceListResponse,
+    FctExecutionBlockHeadServiceListError,
+    FctExecutionBlockHeadServiceListResponse,
+    ReturnType<typeof fctExecutionBlockHeadServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionBlockHeadServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionBlockHeadServiceListQueryKey(options),
+  });
+
+export const fctExecutionBlockHeadServiceGetQueryKey = (options: Options<FctExecutionBlockHeadServiceGetData>) =>
+  createQueryKey('fctExecutionBlockHeadServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const fctExecutionBlockHeadServiceGetOptions = (options: Options<FctExecutionBlockHeadServiceGetData>) =>
+  queryOptions<
+    FctExecutionBlockHeadServiceGetResponse,
+    FctExecutionBlockHeadServiceGetError,
+    FctExecutionBlockHeadServiceGetResponse,
+    ReturnType<typeof fctExecutionBlockHeadServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionBlockHeadServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionBlockHeadServiceGetQueryKey(options),
+  });
+
 export const fctExecutionBlockSizeDailyServiceListQueryKey = (
   options?: Options<FctExecutionBlockSizeDailyServiceListData>
 ) => createQueryKey('fctExecutionBlockSizeDailyServiceList', options);
@@ -16672,6 +17146,114 @@ export const fctExecutionReceiptSizeHourlyServiceGetOptions = (
     queryKey: fctExecutionReceiptSizeHourlyServiceGetQueryKey(options),
   });
 
+export const fctExecutionReorgDailyServiceListQueryKey = (options?: Options<FctExecutionReorgDailyServiceListData>) =>
+  createQueryKey('fctExecutionReorgDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily execution reorg counts by depth, from the orphaned blocks in fct_execution_block. A reorg is a block seen at head that lost its height, with the blocks built on it. That includes a payload replaced without a beacon reorg, such as a canonical beacon block whose payload the next slot rebuilt at the same height (hoodi block 4,230,583), so it can exceed fct_reorg_daily for the same period
+ */
+export const fctExecutionReorgDailyServiceListOptions = (options?: Options<FctExecutionReorgDailyServiceListData>) =>
+  queryOptions<
+    FctExecutionReorgDailyServiceListResponse,
+    FctExecutionReorgDailyServiceListError,
+    FctExecutionReorgDailyServiceListResponse,
+    ReturnType<typeof fctExecutionReorgDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionReorgDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionReorgDailyServiceListQueryKey(options),
+  });
+
+export const fctExecutionReorgDailyServiceGetQueryKey = (options: Options<FctExecutionReorgDailyServiceGetData>) =>
+  createQueryKey('fctExecutionReorgDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionReorgDailyServiceGetOptions = (options: Options<FctExecutionReorgDailyServiceGetData>) =>
+  queryOptions<
+    FctExecutionReorgDailyServiceGetResponse,
+    FctExecutionReorgDailyServiceGetError,
+    FctExecutionReorgDailyServiceGetResponse,
+    ReturnType<typeof fctExecutionReorgDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionReorgDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionReorgDailyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionReorgHourlyServiceListQueryKey = (options?: Options<FctExecutionReorgHourlyServiceListData>) =>
+  createQueryKey('fctExecutionReorgHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly execution reorg counts by depth, from the orphaned blocks in fct_execution_block. A reorg is a block seen at head that lost its height, with the blocks built on it. That includes a payload replaced without a beacon reorg, such as a canonical beacon block whose payload the next slot rebuilt at the same height (hoodi block 4,230,583), so it can exceed fct_reorg_hourly for the same period
+ */
+export const fctExecutionReorgHourlyServiceListOptions = (options?: Options<FctExecutionReorgHourlyServiceListData>) =>
+  queryOptions<
+    FctExecutionReorgHourlyServiceListResponse,
+    FctExecutionReorgHourlyServiceListError,
+    FctExecutionReorgHourlyServiceListResponse,
+    ReturnType<typeof fctExecutionReorgHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionReorgHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionReorgHourlyServiceListQueryKey(options),
+  });
+
+export const fctExecutionReorgHourlyServiceGetQueryKey = (options: Options<FctExecutionReorgHourlyServiceGetData>) =>
+  createQueryKey('fctExecutionReorgHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctExecutionReorgHourlyServiceGetOptions = (options: Options<FctExecutionReorgHourlyServiceGetData>) =>
+  queryOptions<
+    FctExecutionReorgHourlyServiceGetResponse,
+    FctExecutionReorgHourlyServiceGetError,
+    FctExecutionReorgHourlyServiceGetResponse,
+    ReturnType<typeof fctExecutionReorgHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionReorgHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionReorgHourlyServiceGetQueryKey(options),
+  });
+
 export const fctExecutionRequestOutcomeServiceListQueryKey = (
   options?: Options<FctExecutionRequestOutcomeServiceListData>
 ) => createQueryKey('fctExecutionRequestOutcomeServiceList', options);
@@ -17018,6 +17600,66 @@ export const fctExecutionTpsHourlyServiceGetOptions = (options: Options<FctExecu
       return data;
     },
     queryKey: fctExecutionTpsHourlyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionTransactionHeadServiceListQueryKey = (
+  options?: Options<FctExecutionTransactionHeadServiceListData>
+) => createQueryKey('fctExecutionTransactionHeadServiceList', options);
+
+/**
+ * List records
+ *
+ * Transactions of the execution blocks seen at chain head, one row per transaction and block hash, including blocks later orphaned. A transaction in two competing blocks has a row for each, with that block's outcome
+ */
+export const fctExecutionTransactionHeadServiceListOptions = (
+  options?: Options<FctExecutionTransactionHeadServiceListData>
+) =>
+  queryOptions<
+    FctExecutionTransactionHeadServiceListResponse,
+    FctExecutionTransactionHeadServiceListError,
+    FctExecutionTransactionHeadServiceListResponse,
+    ReturnType<typeof fctExecutionTransactionHeadServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionTransactionHeadServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionTransactionHeadServiceListQueryKey(options),
+  });
+
+export const fctExecutionTransactionHeadServiceGetQueryKey = (
+  options: Options<FctExecutionTransactionHeadServiceGetData>
+) => createQueryKey('fctExecutionTransactionHeadServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const fctExecutionTransactionHeadServiceGetOptions = (
+  options: Options<FctExecutionTransactionHeadServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionTransactionHeadServiceGetResponse,
+    FctExecutionTransactionHeadServiceGetError,
+    FctExecutionTransactionHeadServiceGetResponse,
+    ReturnType<typeof fctExecutionTransactionHeadServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionTransactionHeadServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionTransactionHeadServiceGetQueryKey(options),
   });
 
 export const fctExecutionTransactionsDailyServiceListQueryKey = (
@@ -21888,7 +22530,7 @@ export const fctStakingProtocolFlowDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Staking protocol flows per day, from each protocol's first flow to today: ETH deposited, withdrawal requests, finalizations and ETH paid out
+ * Staking protocol flows per day, from each protocol's first flow to its latest: ETH deposited, withdrawal requests, finalizations and ETH paid out
  */
 export const fctStakingProtocolFlowDailyServiceListOptions = (
   options?: Options<FctStakingProtocolFlowDailyServiceListData>
@@ -21948,7 +22590,7 @@ export const fctStakingProtocolRateDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Staking protocol exchange rates per day, from each protocol's first rate update to today, with 7 and 30 day APR
+ * Staking protocol exchange rates per day, from each protocol's first rate update to the latest rate update of any protocol, with 7 and 30 day APR
  */
 export const fctStakingProtocolRateDailyServiceListOptions = (
   options?: Options<FctStakingProtocolRateDailyServiceListData>
@@ -22068,7 +22710,7 @@ export const fctStakingProtocolWithdrawalQueueDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Staking protocol withdrawal queues per day, from each queue's first request to today: requests, finalizations and claims, and what was waiting for finalization at the end of the day
+ * Staking protocol withdrawal queues per day, from each queue's first request to the day of its protocol's latest event: requests, finalizations and claims, and what was waiting for finalization at the end of the day
  */
 export const fctStakingProtocolWithdrawalQueueDailyServiceListOptions = (
   options?: Options<FctStakingProtocolWithdrawalQueueDailyServiceListData>
@@ -24327,7 +24969,7 @@ export const fctValidatorConsolidationByEntityDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Stake each entity moved onto 0x02 credentials each day, by the entity of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches
+ * Stake each organisation moved onto 0x02 credentials each day, by the organisation and operator organisation of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorConsolidationByEntityDailyServiceListOptions = (
   options?: Options<FctValidatorConsolidationByEntityDailyServiceListData>
@@ -24567,7 +25209,7 @@ export const fctValidatorCountByEntityByStatusDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Daily validator count by entity and status, derived from canonical_beacon_validators joined with dim_node
+ * Daily validator count by organisation and status, from canonical_beacon_validators and dim_validator_attribution. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorCountByEntityByStatusDailyServiceListOptions = (
   options?: Options<FctValidatorCountByEntityByStatusDailyServiceListData>
@@ -24861,7 +25503,7 @@ export const fctValidatorPerformanceByEntityRollingServiceListQueryKey = (
 /**
  * List records
  *
- * Attestation and block proposal performance per staking entity over rolling periods, refreshed every 30 minutes: one row per period and entity with duties or proposals in it. 24h sums fct_attestation_vote_correctness_by_entity_hourly and fct_block_proposer_by_entity over the last 24 complete hours. The day periods sum fct_attestation_vote_correctness_by_entity_daily and fct_block_proposal_by_entity_daily over the last complete UTC days. The rows of a period sum to the whole network
+ * Attestation and block proposal performance per staking organisation and operator organisation over rolling periods, refreshed every 30 minutes: one row per period, organisation and operator organisation with duties or proposals in it. 24h sums fct_attestation_vote_correctness_by_entity_hourly and fct_block_proposer_by_entity over the last 24 complete hours. The day periods sum fct_attestation_vote_correctness_by_entity_daily and fct_block_proposal_by_entity_daily over the last complete UTC days. The rows of a period sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorPerformanceByEntityRollingServiceListOptions = (
   options?: Options<FctValidatorPerformanceByEntityRollingServiceListData>
@@ -25149,7 +25791,7 @@ export const fctValidatorStakeByEntityDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Active validators and stake by entity and withdrawal credential type, one snapshot per day
+ * Active validators and stake by organisation and operator organisation and withdrawal credential type, one snapshot per day. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorStakeByEntityDailyServiceListOptions = (
   options?: Options<FctValidatorStakeByEntityDailyServiceListData>
@@ -25260,6 +25902,66 @@ export const fctValidatorStakeByEntityGroupDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctValidatorStakeByEntityGroupDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorStakeByLabelDailyServiceListQueryKey = (
+  options?: Options<FctValidatorStakeByLabelDailyServiceListData>
+) => createQueryKey('fctValidatorStakeByLabelDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Active validators and stake per day for each label of each attribution role. Each role's rows of a day sum to the day in fct_validator_stake_by_entity_daily. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorStakeByLabelDailyServiceListOptions = (
+  options?: Options<FctValidatorStakeByLabelDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorStakeByLabelDailyServiceListResponse,
+    FctValidatorStakeByLabelDailyServiceListError,
+    FctValidatorStakeByLabelDailyServiceListResponse,
+    ReturnType<typeof fctValidatorStakeByLabelDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeByLabelDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeByLabelDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorStakeByLabelDailyServiceGetQueryKey = (
+  options: Options<FctValidatorStakeByLabelDailyServiceGetData>
+) => createQueryKey('fctValidatorStakeByLabelDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeByLabelDailyServiceGetOptions = (
+  options: Options<FctValidatorStakeByLabelDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorStakeByLabelDailyServiceGetResponse,
+    FctValidatorStakeByLabelDailyServiceGetError,
+    FctValidatorStakeByLabelDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorStakeByLabelDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeByLabelDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeByLabelDailyServiceGetQueryKey(options),
   });
 
 export const fctVerifierCallDailyServiceListQueryKey = (options?: Options<FctVerifierCallDailyServiceListData>) =>
@@ -26855,7 +27557,7 @@ export const intBlockGraffitiReleaseServiceListQueryKey = (options?: Options<Int
 /**
  * List records
  *
- * Canonical blocks with the client releases their graffiti resolves to, resolved like the Lab slot page. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Canonical blocks with the client releases their graffiti resolves to, resolved like the Lab slot page. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const intBlockGraffitiReleaseServiceListOptions = (options?: Options<IntBlockGraffitiReleaseServiceListData>) =>
   queryOptions<
@@ -34043,6 +34745,66 @@ export const intTransactionResourceGasServiceGetOptions = (options: Options<IntT
       return data;
     },
     queryKey: intTransactionResourceGasServiceGetQueryKey(options),
+  });
+
+export const intValidatorAttributionStakalyticsServiceListQueryKey = (
+  options?: Options<IntValidatorAttributionStakalyticsServiceListData>
+) => createQueryKey('intValidatorAttributionStakalyticsServiceList', options);
+
+/**
+ * List records
+ *
+ * Validator attributions from Stakalytics (pintail.xyz/staking, CC BY 4.0): one row per validator per interval it kept one attribution, per load. Loads stay separate until the loader removes earlier ones. Mainnet only
+ */
+export const intValidatorAttributionStakalyticsServiceListOptions = (
+  options?: Options<IntValidatorAttributionStakalyticsServiceListData>
+) =>
+  queryOptions<
+    IntValidatorAttributionStakalyticsServiceListResponse,
+    IntValidatorAttributionStakalyticsServiceListError,
+    IntValidatorAttributionStakalyticsServiceListResponse,
+    ReturnType<typeof intValidatorAttributionStakalyticsServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intValidatorAttributionStakalyticsServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intValidatorAttributionStakalyticsServiceListQueryKey(options),
+  });
+
+export const intValidatorAttributionStakalyticsServiceGetQueryKey = (
+  options: Options<IntValidatorAttributionStakalyticsServiceGetData>
+) => createQueryKey('intValidatorAttributionStakalyticsServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const intValidatorAttributionStakalyticsServiceGetOptions = (
+  options: Options<IntValidatorAttributionStakalyticsServiceGetData>
+) =>
+  queryOptions<
+    IntValidatorAttributionStakalyticsServiceGetResponse,
+    IntValidatorAttributionStakalyticsServiceGetError,
+    IntValidatorAttributionStakalyticsServiceGetResponse,
+    ReturnType<typeof intValidatorAttributionStakalyticsServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intValidatorAttributionStakalyticsServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intValidatorAttributionStakalyticsServiceGetQueryKey(options),
   });
 
 export const intVerifierPrecompileCallServiceListQueryKey = (
