@@ -17,12 +17,12 @@ export const BRIDGE_CHAIN_IDS = Object.keys(BRIDGE_CHAINS) as BridgeChain[];
 
 /**
  * Each chain's official logo mark from its brand kit (sources in public/images/external/chains/README.md), with a
- * variant for dark themes where the mark would vanish on them. A chain without an official SVG shows its name alone.
+ * variant for dark themes where the mark would vanish on them. A chain without an official SVG that its terms clearly
+ * allow here shows its name alone.
  */
 const LOGOS = '/images/external/chains';
 
 export const CHAIN_LOGOS: Partial<Record<BridgeChain, { light: string; dark?: string }>> = {
-  base: { light: `${LOGOS}/base.svg` },
   arbitrum_one: { light: `${LOGOS}/arbitrum_one.svg` },
   op_mainnet: { light: `${LOGOS}/op_mainnet.svg` },
   unichain: { light: `${LOGOS}/unichain.svg` },
