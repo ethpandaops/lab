@@ -35,7 +35,7 @@ import {
   type HolderOption,
 } from './constants';
 import { useBunkerModeData } from './hooks/useBunkerModeData';
-import { fitAxis } from './utils/axis';
+import { fitAxis } from '@/utils/axis';
 import {
   bunkerVerdict,
   CUTOFF_ETH,

@@ -33,6 +33,8 @@ import {
   ScaleIcon,
   Squares2X2Icon,
   EyeSlashIcon,
+  Square2StackIcon,
+  BanknotesIcon,
   InboxArrowDownIcon,
   ArrowDownTrayIcon,
   DocumentCheckIcon,
@@ -221,6 +223,16 @@ const ethereumNetworkPages: NavItem[] = [
     children: [clientGroup('Consensus', CONSENSUS_CLIENTS), clientGroup('Execution', EXECUTION_CLIENTS)],
   },
   { name: 'Forks', to: '/ethereum/forks', icon: SignalIcon },
+];
+
+/** Liquid staking protocols side by side, a page per protocol, and restaking */
+const ethereumStakingPages: NavItem[] = [
+  { name: 'Overview', to: '/ethereum/staking/overview', icon: PresentationChartLineIcon },
+  { name: 'Lido', to: '/ethereum/staking/lido', icon: BanknotesIcon },
+  { name: 'ether.fi', to: '/ethereum/staking/etherfi', icon: BanknotesIcon },
+  { name: 'cbETH', to: '/ethereum/staking/cbeth', icon: BanknotesIcon },
+  { name: 'Rocket Pool', to: '/ethereum/staking/rocketpool', icon: BanknotesIcon },
+  { name: 'Restaking', to: '/ethereum/staking/restaking', icon: Square2StackIcon },
 ];
 
 const ethereumConsensusPages: NavItem[] = [
@@ -487,6 +499,11 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
     [config?.features, currentNetwork?.name]
   );
 
+  const filteredEthereumStakingPages = useMemo(
+    () => ethereumStakingPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
+    [config?.features, currentNetwork?.name]
+  );
+
   const filteredEthereumConsensusPages = useMemo(
     () => ethereumConsensusPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
@@ -551,6 +568,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                           <SubsectionHeader title="Network" collapsed={false} />
                           <div className="space-y-0.5">
                             {filteredEthereumNetworkPages.map(page => (
+                              <NavLink key={page.to} page={page} collapsed={false} inDrawer />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {filteredEthereumStakingPages.length > 0 && (
+                        <div>
+                          <SubsectionHeader title="Staking" collapsed={false} />
+                          <div className="space-y-0.5">
+                            {filteredEthereumStakingPages.map(page => (
                               <NavLink key={page.to} page={page} collapsed={false} inDrawer />
                             ))}
                           </div>
@@ -702,6 +729,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                     <SubsectionHeader title="Network" collapsed={collapsed} />
                     <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
                       {filteredEthereumNetworkPages.map(page => (
+                        <NavLink key={page.to} page={page} collapsed={collapsed} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {filteredEthereumStakingPages.length > 0 && (
+                  <div>
+                    <SubsectionHeader title="Staking" collapsed={collapsed} />
+                    <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
+                      {filteredEthereumStakingPages.map(page => (
                         <NavLink key={page.to} page={page} collapsed={collapsed} />
                       ))}
                     </div>
