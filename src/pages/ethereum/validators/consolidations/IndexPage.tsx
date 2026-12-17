@@ -18,6 +18,7 @@ import { InspectSection } from '@/pages/ethereum/validators/components';
 import { useConsolidationHistory } from '@/pages/ethereum/validators/hooks/useConsolidationHistory';
 import { useCredentialHistory } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 import { useEntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
+import { coveredDays } from '@/pages/ethereum/validators/utils/execution-requests';
 import {
   CREDENTIAL_LABELS,
   CREDENTIAL_TYPES,
@@ -83,12 +84,18 @@ export function IndexPage(): JSX.Element {
     }),
     enabled: !!outcomeBounds.data,
   });
+  // Counted over the range's days the outcome table covers in full; the note names a later start
+  const outcomeDays = outcomeBounds.data && first && last ? coveredDays(null, outcomeBounds.data) : [];
+  const countDays = outcomeDays.filter(day => day >= (first?.day ?? '') && day <= (last?.day ?? ''));
+  const countFrom = countDays[0];
+  const countTo = countDays.at(-1);
   const rejectedCount =
-    first && last && rejected.data
+    outcomeBounds.data && countFrom && countTo && rejected.data
       ? (rejected.data.fct_execution_request_outcome_daily ?? [])
-          .filter(r => (r.day_start_date ?? '') >= first.day && (r.day_start_date ?? '') <= last.day)
+          .filter(r => (r.day_start_date ?? '') >= countFrom && (r.day_start_date ?? '') <= countTo)
           .reduce((sum, r) => sum + (r.request_count ?? 0), 0)
       : null;
+  const countSince = countFrom && first && countFrom > first.day ? ` since ${formatDayLabel(countFrom)}` : '';
 
   const error = credentials.error ?? consolidations.error ?? entities.error;
   const isLoading = !currentNetwork || credentials.isLoading || consolidations.isLoading || entities.isLoading;
@@ -179,10 +186,10 @@ export function IndexPage(): JSX.Element {
             note={
               rejectedCount ? (
                 <>
-                  {`${rejectedCount.toLocaleString()} consolidation ${rejectedCount === 1 ? 'request' : 'requests'} didn't take effect. `}
+                  {`${rejectedCount.toLocaleString()} consolidation ${rejectedCount === 1 ? 'request' : 'requests'} didn't take effect${countSince}. `}
                   <Link
                     to="/ethereum/validators/execution-requests"
-                    search={{ type: 'consolidation', t: window === '30d' ? '30d' : '90d' }}
+                    search={{ type: 'consolidation', t: window }}
                     className="text-primary hover:underline"
                   >
                     See why

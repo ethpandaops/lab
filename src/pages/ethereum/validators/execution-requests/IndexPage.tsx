@@ -12,7 +12,7 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useTableBounds } from '@/hooks/useBounds';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
-import { completeUtcDays, formatDayLabel, toUtcDate } from '@/utils/time';
+import { formatDayLabel } from '@/utils/time';
 
 import { ExecutionRequestsSkeleton } from './components/ExecutionRequestsSkeleton';
 import { RejectedSendersTable } from './components/RejectedSendersTable';
@@ -21,7 +21,9 @@ import { useExecutionRequests } from './hooks/useExecutionRequests';
 import {
   REQUEST_TYPE_LABELS,
   REQUEST_TYPES,
+  coveredDays,
   groupRejectedSenders,
+  rejectionReasonColor,
   rejectionReasonLabel,
   summarizeOutcomes,
   type RequestType,
@@ -36,7 +38,7 @@ const TYPE_OPTIONS = REQUEST_TYPES.map(type => ({ value: type, label: REQUEST_TY
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const search = useSearch({ from: '/ethereum/validators/execution-requests' });
-  const window: RequestsWindow = search.t ?? '14d';
+  const window: RequestsWindow = search.t ?? '30d';
   const type: RequestType = search.type ?? 'exit_request';
   const setSearch = (next: { t?: RequestsWindow; type?: RequestType }): void => {
     navigate({
@@ -52,24 +54,23 @@ export function IndexPage(): JSX.Element {
 
   // The table has rows once CBT has processed an interval of it; until then the network has no data to show
   const bounds = useTableBounds('fct_execution_request_outcome_daily');
-  const firstDay = bounds.data ? toUtcDate(bounds.data.min) : null;
-  const days = firstDay ? completeUtcDays(REQUESTS_WINDOW_DAYS[window]).filter(day => day >= firstDay) : [];
-  const requests = useExecutionRequests(days, days.length > 0);
+  const days = bounds.data ? coveredDays(REQUESTS_WINDOW_DAYS[window], bounds.data) : [];
+  const requests = useExecutionRequests(days);
 
   const summary = summarizeOutcomes(requests.daily, days);
   const senders = groupRejectedSenders(requests.rejected);
   const selected = summary[type];
   const labels = days.map(formatDayLabel);
 
-  const noData = !bounds.isPending && !bounds.data;
+  const noData = !bounds.isPending && days.length === 0;
   const isLoading = bounds.isPending || requests.isLoading;
-  const error = bounds.error ? new Error('Could not load data coverage') : requests.error;
+  const error = requests.error;
 
   return (
     <Container>
       <Header
         title="Execution requests"
-        description="Exit, withdrawal and consolidation requests sent from the execution layer, and whether each took effect"
+        description="Exit, partial withdrawal and consolidation requests sent from the execution layer, and whether each took effect"
       />
 
       <SegmentedControl
@@ -87,12 +88,14 @@ export function IndexPage(): JSX.Element {
       {!error && !noData && !isLoading && (
         <div className="flex flex-col gap-6">
           <Stats
-            gridClassName="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
+            gridClassName="grid grid-cols-2 xl:grid-cols-4"
             stats={REQUEST_TYPES.map(t => ({
               id: t,
               name: REQUEST_TYPE_LABELS[t],
-              value: `${summary[t].applied.toLocaleString()} of ${summary[t].sent.toLocaleString()}`,
-              subtitle: 'took effect',
+              value: summary[t].applied.toLocaleString(),
+              subtitle: summary[t].unknown
+                ? `of ${summary[t].sent.toLocaleString()} took effect, ${summary[t].unknown.toLocaleString()} unclear`
+                : `of ${summary[t].sent.toLocaleString()} took effect`,
             }))}
           />
 
@@ -119,25 +122,32 @@ export function IndexPage(): JSX.Element {
                       seriesType: 'bar',
                       stack: 'requests',
                     },
-                    ...selected.reasons.map((reason, i) => ({
+                    ...selected.reasons.map(reason => ({
                       name: rejectionReasonLabel(reason),
                       data: selected.byDay.map(d => d.rejected[reason] ?? 0),
-                      color: palette[(i + 2) % palette.length],
+                      color: rejectionReasonColor(reason, palette),
                       seriesType: 'bar' as const,
                       stack: 'requests',
                     })),
+                    ...(selected.unknown
+                      ? [
+                          {
+                            name: 'Outcome unclear',
+                            data: selected.byDay.map(d => d.unknown),
+                            color: themeColors.muted,
+                            seriesType: 'bar' as const,
+                            stack: 'requests',
+                          },
+                        ]
+                      : []),
                   ]}
                   xAxis={{ type: 'category', labels }}
                   yAxis={{ name: 'Requests', min: 0 }}
                   height={inModal ? 600 : 300}
                   showLegend
                   legendPosition="top"
+                  enableDataZoom
                 />
-                {selected.unknown > 0 && (
-                  <p className="text-xs text-muted">
-                    {`Outcome unclear for ${selected.unknown.toLocaleString()} of these requests. They count as sent, not as taking effect.`}
-                  </p>
-                )}
               </div>
             )}
           </PopoutCard>

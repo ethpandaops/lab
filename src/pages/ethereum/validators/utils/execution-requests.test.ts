@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupRejectedSenders, summarizeOutcomes } from './execution-requests';
+import { coveredDays, groupRejectedSenders, summarizeOutcomes } from './execution-requests';
 
 describe('summarizeOutcomes', () => {
   const days = ['2026-12-09', '2026-12-10'];
@@ -38,8 +38,8 @@ describe('summarizeOutcomes', () => {
       unknown: 2,
       reasons: ['source_address_mismatch', 'not_active'],
       byDay: [
-        { day: '2026-12-09', applied: 5, rejected: { not_active: 1 } },
-        { day: '2026-12-10', applied: 0, rejected: { source_address_mismatch: 369 } },
+        { day: '2026-12-09', applied: 5, unknown: 0, rejected: { not_active: 1 } },
+        { day: '2026-12-10', applied: 0, unknown: 2, rejected: { source_address_mismatch: 369 } },
       ],
     });
     expect(summary.consolidation.sent).toBe(0);
@@ -83,7 +83,7 @@ describe('groupRejectedSenders', () => {
     ]);
   });
 
-  it('keeps the newest version of a request read twice', () => {
+  it('counts a request read twice once', () => {
     const request = {
       ...base,
       position_in_block: 0,
@@ -91,16 +91,26 @@ describe('groupRejectedSenders', () => {
       source_address: '0xaa',
       validator_pubkey: '0x1',
     };
-    const groups = groupRejectedSenders([
-      { ...request, version: 2 },
-      { ...request, version: 1, status: 'unknown', rejection_reason: '' },
-    ]);
-    expect(groups.map(g => g.requests)).toEqual([1]);
+    expect(groupRejectedSenders([request, { ...request }]).map(g => g.requests)).toEqual([1]);
+  });
+});
 
-    const superseded = groupRejectedSenders([
-      { ...request, version: 1 },
-      { ...request, version: 2, status: 'applied', rejection_reason: '' },
-    ]);
-    expect(superseded).toEqual([]);
+describe('coveredDays', () => {
+  const at = (iso: string): number => Date.parse(iso) / 1000;
+  // 00:30 UTC on Dec 17: Dec 16 is the last complete day
+  const now = Date.parse('2026-12-17T00:30:00Z');
+
+  it('ends at the last complete day the table has processed in full', () => {
+    const days = coveredDays(3, { min: at('2026-01-01T00:00:00Z'), max: at('2026-12-16T22:00:00Z') }, now);
+    expect(days).toEqual(['2026-12-14', '2026-12-15']);
+  });
+
+  it('starts at the first day the table covers in full', () => {
+    const days = coveredDays(null, { min: at('2026-12-13T08:00:00Z'), max: at('2026-12-17T00:00:00Z') }, now);
+    expect(days).toEqual(['2026-12-14', '2026-12-15', '2026-12-16']);
+  });
+
+  it('is empty before the table has a complete day', () => {
+    expect(coveredDays(14, { min: at('2026-12-17T00:05:00Z'), max: at('2026-12-17T00:25:00Z') }, now)).toEqual([]);
   });
 });

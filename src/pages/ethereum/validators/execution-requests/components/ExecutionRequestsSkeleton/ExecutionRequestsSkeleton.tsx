@@ -5,7 +5,7 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 export function ExecutionRequestsSkeleton(): JSX.Element {
   return (
     <div className="flex flex-col gap-6">
-      <LoadingContainer className="h-48 w-full rounded-sm sm:h-24" shimmer={false} />
+      <LoadingContainer className="h-48 w-full rounded-sm xl:h-24" shimmer={false} />
       <LoadingContainer className="h-96 w-full rounded-sm" shimmer={false} />
       <LoadingContainer className="h-80 w-full rounded-sm" shimmer={false} />
     </div>

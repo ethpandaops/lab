@@ -1,14 +1,17 @@
 import type { FctExecutionRequestOutcome, FctExecutionRequestOutcomeDaily } from '@/api/types.gen';
+import { completeBucketEnd, toUtcDate } from '@/utils/time';
+
+const DAY = 86_400;
 
 /** Request types the page covers, in the order it shows them. Deposits are left out: they always join the queue */
 export const REQUEST_TYPES = ['exit_request', 'withdrawal_request', 'consolidation', 'switch_to_compounding'] as const;
 export type RequestType = (typeof REQUEST_TYPES)[number];
 
 export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
-  exit_request: 'Exits',
-  withdrawal_request: 'Partial withdrawals',
-  consolidation: 'Consolidations',
-  switch_to_compounding: 'Switches to 0x02',
+  exit_request: 'Exit requests',
+  withdrawal_request: 'Partial withdrawal requests',
+  consolidation: 'Consolidation requests',
+  switch_to_compounding: 'Switch to 0x02 requests',
 };
 
 export const REQUEST_TYPE_SINGULAR: Record<RequestType, string> = {
@@ -19,28 +22,52 @@ export const REQUEST_TYPE_SINGULAR: Record<RequestType, string> = {
 };
 
 /** The first check each rejected request failed, in the order the consensus specs check them */
-export const REJECTION_REASON_LABELS: Record<string, string> = {
-  unknown_validator: 'Unknown validator',
-  unknown_target: 'Unknown target',
-  source_address_mismatch: 'Not the withdrawal address',
+const REJECTION_REASON_LABELS: Record<string, string> = {
+  unknown_validator: 'No validator with this pubkey',
+  unknown_target: 'No target with this pubkey',
+  source_address_mismatch: "Sender isn't the withdrawal address",
   not_active: 'Validator not active',
   target_not_active: 'Target not active',
   already_exiting: 'Already exiting',
   target_exiting: 'Target exiting',
   not_active_long_enough: 'Active for under 256 epochs',
-  pending_withdrawals: 'Partial withdrawals pending',
+  pending_withdrawals: 'Partial withdrawal still queued',
   not_compounding: 'Not on 0x02 credentials',
-  insufficient_effective_balance: 'Effective balance too low',
-  no_excess_balance: 'No balance above the minimum',
+  insufficient_effective_balance: 'Effective balance under 32 ETH',
+  no_excess_balance: 'Nothing above 32 ETH to withdraw',
   already_compounding: 'Already on 0x02 credentials',
   target_not_compounding: 'Target not on 0x02 credentials',
   consolidation_churn_too_low: 'Consolidation churn too low',
-  invalid_deposit: 'Invalid deposit',
 };
+
+/**
+ * Each reason's slot in the chart palette, so it keeps its colour whichever type or range is shown. Reasons that can
+ * appear for the same request type get different hues, and none is green, which marks requests that took effect.
+ */
+const REASON_COLOR_INDEX: Record<string, number> = {
+  unknown_validator: 0,
+  unknown_target: 14,
+  source_address_mismatch: 2,
+  not_active: 3,
+  target_not_active: 12,
+  already_exiting: 4,
+  target_exiting: 11,
+  not_active_long_enough: 7,
+  pending_withdrawals: 6,
+  not_compounding: 8,
+  insufficient_effective_balance: 9,
+  no_excess_balance: 13,
+  already_compounding: 11,
+  target_not_compounding: 8,
+  consolidation_churn_too_low: 6,
+};
+
+export const rejectionReasonColor = (reason: string, palette: readonly string[]): string | undefined =>
+  palette[REASON_COLOR_INDEX[reason] ?? 0];
 
 export const rejectionReasonLabel = (reason: string): string => REJECTION_REASON_LABELS[reason] ?? reason;
 
-export interface RequestTypeSummary {
+interface RequestTypeSummary {
   /** Requests whose outcome was decided in the range: applied, rejected or unknown */
   sent: number;
   applied: number;
@@ -49,7 +76,7 @@ export interface RequestTypeSummary {
   /** Rejection reasons, most frequent first */
   reasons: string[];
   /** One entry per day in `days`, zero where the table has no row */
-  byDay: { day: string; applied: number; rejected: Record<string, number> }[];
+  byDay: { day: string; applied: number; unknown: number; rejected: Record<string, number> }[];
 }
 
 /**
@@ -66,7 +93,7 @@ export function summarizeOutcomes(
     applied: 0,
     unknown: 0,
     reasons: [],
-    byDay: days.map(day => ({ day, applied: 0, rejected: {} })),
+    byDay: days.map(day => ({ day, applied: 0, unknown: 0, rejected: {} })),
   });
   const summary: Record<RequestType, RequestTypeSummary> = {
     exit_request: empty(),
@@ -95,6 +122,7 @@ export function summarizeOutcomes(
       totals?.set(reason, (totals.get(reason) ?? 0) + count);
     } else {
       s.unknown += count;
+      day.unknown += count;
     }
   }
 
@@ -113,17 +141,11 @@ export interface RejectedSender {
   validators: number;
 }
 
-/**
- * Rejected requests grouped by sender, request type and reason, most requests first. A request read twice (a
- * resolved row beside an older one) counts once.
- */
+/** Rejected requests grouped by sender, request type and reason, most requests first. A request read twice counts once */
 export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): RejectedSender[] {
-  const requests = new Map<string, FctExecutionRequestOutcome>();
-  for (const row of rows) {
-    const key = `${row.slot_start_date_time}:${row.request_type}:${row.position_in_block}`;
-    const seen = requests.get(key);
-    if (!seen || (row.version ?? 0) > (seen.version ?? 0)) requests.set(key, row);
-  }
+  const requests = new Map(
+    rows.map(row => [`${row.slot_start_date_time}:${row.request_type}:${row.position_in_block}`, row])
+  );
 
   const groups = new Map<string, RejectedSender & { pubkeys: Set<string> }>();
   for (const row of requests.values()) {
@@ -148,4 +170,22 @@ export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): Reject
   return [...groups.values()]
     .map(({ pubkeys, ...group }) => ({ ...group, validators: pubkeys.size }))
     .sort((a, b) => b.requests - a.requests || a.sourceAddress.localeCompare(b.sourceAddress));
+}
+
+/**
+ * The complete UTC days of the last `windowDays` (all of them for null) that a table's bounds cover in full, oldest
+ * first. A day the table has only partly processed, at either end, is left out.
+ */
+export function coveredDays(
+  windowDays: number | null,
+  bounds: { min: number; max: number },
+  nowMs: number = Date.now()
+): string[] {
+  const end = Math.min(completeBucketEnd('day', nowMs), Math.floor(bounds.max / DAY) * DAY);
+  const firstCovered = Math.ceil(bounds.min / DAY) * DAY;
+  const start =
+    windowDays === null ? firstCovered : Math.max(firstCovered, completeBucketEnd('day', nowMs) - windowDays * DAY);
+  const days: string[] = [];
+  for (let day = start; day < end; day += DAY) days.push(toUtcDate(day));
+  return days;
 }

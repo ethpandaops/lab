@@ -53,7 +53,7 @@ export function RejectedSendersTable({ senders }: { senders: RejectedSender[] })
       id: 'reason',
       header: 'Reason',
       accessorFn: row => rejectionReasonLabel(row.rejectionReason),
-      meta: { cellClassName: 'text-foreground' },
+      meta: { cellClassName: 'text-foreground whitespace-normal!' },
     },
     {
       id: 'requests',
@@ -82,7 +82,7 @@ export function RejectedSendersTable({ senders }: { senders: RejectedSender[] })
         hideGlobalFilter
         hideColumnVisibility
         getRowId={s => `${s.sourceAddress}:${s.requestType}:${s.rejectionReason}`}
-        emptyMessage="Every request in this range took effect"
+        emptyMessage="None in this range"
       />
     </TableCard>
   );

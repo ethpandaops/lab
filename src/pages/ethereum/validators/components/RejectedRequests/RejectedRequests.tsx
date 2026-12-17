@@ -40,15 +40,16 @@ const read = (query: Record<string, unknown>, signal: AbortSignal): Promise<FctE
 
 /**
  * Exit, withdrawal and consolidation requests naming the validators that the beacon chain ignored, with the first
- * check each failed, newest first. Includes consolidations onto them. Renders nothing when there are none, or before
- * the network has outcome data.
+ * check each failed, newest first. Includes consolidations onto them. Renders nothing on a network without outcome
+ * data.
  */
 export function RejectedRequests({ indices, from, end }: RejectedRequestsProps): JSX.Element | null {
   const { currentNetwork } = useNetwork();
+  const explorer = currentNetwork?.service_urls?.explorer;
   const bounds = useTableBounds('fct_execution_request_outcome');
   const start = bounds.data ? Math.max(from, bounds.data.min) : from;
   const values = indices.join(',');
-  const { data } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['validators', 'rejected-requests', currentNetwork?.name, values, start, end],
     queryFn: async ({ signal }): Promise<RejectedRequest[]> => {
       const range = { slot_start_date_time_gte: start, slot_start_date_time_lt: end, status_eq: 'rejected' };
@@ -78,7 +79,16 @@ export function RejectedRequests({ indices, from, end }: RejectedRequestsProps):
     placeholderData: keepPreviousData,
   });
 
-  if (!data?.length) return null;
+  if (!bounds.data) return null;
+  const coverageStart =
+    bounds.data.min > from
+      ? new Date(bounds.data.min * 1000).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+      : null;
 
   const columns: DataTableColumn<RejectedRequest>[] = [
     {
@@ -106,17 +116,21 @@ export function RejectedRequests({ indices, from, end }: RejectedRequestsProps):
     {
       id: 'request',
       header: 'Request',
-      cell: ({ row }) => {
-        const label = REQUEST_TYPE_SINGULAR[row.original.request_type as RequestType] ?? row.original.request_type;
-        return row.original.asTarget ? `${label} onto it` : label;
-      },
+      cell: ({ row }) => REQUEST_TYPE_SINGULAR[row.original.request_type as RequestType] ?? row.original.request_type,
       meta: { cellClassName: 'text-foreground' },
     },
     {
       id: 'reason',
       header: 'Reason',
       cell: ({ row }) => rejectionReasonLabel(row.original.rejection_reason ?? ''),
-      meta: { cellClassName: 'text-foreground' },
+      meta: { cellClassName: 'text-foreground whitespace-normal!' },
+    },
+    {
+      id: 'counterparty',
+      header: 'Counterparty',
+      cell: ({ row }) =>
+        (row.original.asTarget ? row.original.validator_index : row.original.target_validator_index) ?? '—',
+      meta: { cellClassName: 'tabular-nums', columnClassName: 'hidden sm:table-cell' },
     },
     {
       id: 'sender',
@@ -124,9 +138,20 @@ export function RejectedRequests({ indices, from, end }: RejectedRequestsProps):
       cell: ({ row }) => {
         const address = row.original.source_address;
         if (!address) return '—';
-        return (
+        const short = `${address.slice(0, 8)}…${address.slice(-6)}`;
+        return explorer ? (
+          <a
+            href={`${explorer}/address/${address}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-mono hover:text-primary"
+            title={address}
+          >
+            {short}
+          </a>
+        ) : (
           <span className="font-mono" title={address}>
-            {address.slice(0, 8)}…{address.slice(-6)}
+            {short}
           </span>
         );
       },
@@ -136,14 +161,20 @@ export function RejectedRequests({ indices, from, end }: RejectedRequestsProps):
 
   return (
     <TableCard title="Requests that didn't take effect">
-      <DataTable
-        data={data}
-        columns={columns.map(c => ({ ...c, enableSorting: false }))}
-        pageSize={10}
-        hideGlobalFilter
-        hideColumnVisibility
-        getRowId={r => `${r.slot_start_date_time}:${r.request_type}:${r.position_in_block}:${r.inspected}`}
-      />
+      {error ? (
+        <p className="px-5 py-8 text-center text-sm text-danger">{error.message}</p>
+      ) : (
+        <DataTable
+          data={data ?? []}
+          columns={columns.map(c => ({ ...c, enableSorting: false }))}
+          isLoading={isLoading}
+          pageSize={10}
+          hideGlobalFilter
+          hideColumnVisibility
+          getRowId={r => `${r.slot_start_date_time}:${r.request_type}:${r.position_in_block}:${r.inspected}`}
+          emptyMessage={coverageStart ? `Request data starts ${coverageStart}. None since then.` : 'None in this range'}
+        />
+      )}
     </TableCard>
   );
 }
