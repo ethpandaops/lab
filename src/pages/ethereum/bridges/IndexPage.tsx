@@ -24,10 +24,10 @@ export function IndexPage(): JSX.Element {
       />
       <TabGroup selectedIndex={selectedIndex} onChange={onChange}>
         <ScrollableTabs>
-          <Tab className="px-2.5 sm:px-4">Overview</Tab>
-          <Tab className="px-2.5 sm:px-4">Withdrawals</Tab>
-          <Tab className="px-2.5 sm:px-4">Proofs</Tab>
-          <Tab className="px-2.5 sm:px-4">Changes</Tab>
+          <Tab className="max-sm:px-2.5">Overview</Tab>
+          <Tab className="max-sm:px-2.5">Withdrawals</Tab>
+          <Tab className="max-sm:px-2.5">Proofs</Tab>
+          <Tab className="max-sm:px-2.5">Changes</Tab>
         </ScrollableTabs>
         <TabPanels className="mt-6 min-h-screen">
           <TabPanel>

@@ -6,11 +6,11 @@ import { FilterToggle } from '@/components/Forms/FilterBar';
 import type { FilterChip, FilterChipsProps } from './FilterChips.types';
 
 /** 44px tall on touch screens, the shared 32px control height from sm up */
-const CHIP = 'h-11 shrink-0 sm:h-8';
+const CHIP = 'h-11 max-sm:px-2.5 sm:h-8';
 
 /**
  * A Bridges filter as a row of chips: one that clears the selection, then one per option. A picked chip shows a check
- * as well as the selected colour. The row scrolls sideways on a phone instead of wrapping.
+ * as well as the selected colour. The chips wrap onto more lines on a narrow screen.
  */
 export function FilterChips<T extends string>({
   label,
@@ -35,7 +35,7 @@ export function FilterChips<T extends string>({
   return (
     <fieldset className="min-w-0" disabled={disabled}>
       <legend className="mb-1.5 text-sm/6 font-medium text-foreground">{label}</legend>
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+      <div className="flex flex-wrap items-center gap-2">
         <FilterToggle selected={selected.length === 0} onClick={() => onChange([])} className={CHIP}>
           {selected.length === 0 && <CheckIcon className="size-3.5" aria-hidden />}
           {allLabel}
