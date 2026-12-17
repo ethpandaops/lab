@@ -175,6 +175,30 @@ describe('changeEvents', () => {
     expect(marksChart(change({ change_type: 'owner' }))).toBe(false);
   });
 
+  it('summarizes a transaction with more than three changes and keeps each one apart, but not one with three', () => {
+    const rows = [
+      change({ address: '0xp' }),
+      change({ address: '0xs', label: 'SystemConfig', role: 'system_config', change_type: 'owner' }),
+      change({ address: '0xl', label: 'ETHLockbox', role: 'eth_lockbox', change_type: 'custody' }),
+      change({ address: '0xf', label: 'DisputeGameFactory', role: 'dispute_game_factory', change_type: 'config' }),
+      change({ address: '0xg', label: 'L1StandardBridge', role: 'l1_standard_bridge', change_type: 'config' }),
+    ];
+    const [big] = changeEvents(rows, undefined);
+    expect(big?.sentence).toBe('OP Mainnet upgrade: 1 upgrade, 1 custody change, 1 owner change and 2 config changes.');
+    expect(big?.details).toEqual([
+      'OptimismPortal upgraded.',
+      'Custody moved on ETHLockbox.',
+      'Owner changed on SystemConfig.',
+      'Config changed on DisputeGameFactory and L1StandardBridge.',
+    ]);
+    expect(big?.types).toEqual(['upgrade', 'custody', 'owner', 'config']);
+    const [small] = changeEvents(rows.slice(0, 3), undefined);
+    expect(small?.sentence).toBe(
+      'OptimismPortal upgraded. Custody moved on ETHLockbox. Owner changed on SystemConfig.'
+    );
+    expect(small?.details).toBeUndefined();
+  });
+
   it('counts contracts when chains share a label', () => {
     const rows = ['op_mainnet', 'unichain', 'base'].map(chain => change({ address: `0x${chain}`, chain }));
     expect(changeEvents(rows, undefined)[0]?.sentence).toBe('3 contracts upgraded, including OptimismPortal.');

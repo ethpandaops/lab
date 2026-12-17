@@ -1,6 +1,6 @@
 import type { FctBridgeContractChange } from '@/api/types.gen';
 import { BRIDGE_CHAIN_IDS, CHANGE_TYPES, type BridgeChain, type ChangeType } from '@/pages/ethereum/bridges/constants';
-import { coversChain } from '@/pages/ethereum/bridges/utils/bridges';
+import { chainName, coversChain } from '@/pages/ethereum/bridges/utils/bridges';
 
 /** Roles named first when a sentence lists only some of the contracts it covers */
 const ROLE_ORDER = [
@@ -24,8 +24,31 @@ export interface ChangeEvent {
   time: number;
   chains: string[];
   types: ChangeType[];
+  /** One plain sentence; for a transaction with more than three changes, a summary of them */
   sentence: string;
+  /** Each change as a sentence, when `sentence` summarizes more than three */
+  details?: string[];
 }
+
+/** Changes a transaction may carry before its entry is summarized */
+const ITEMIZED = 3;
+
+/** Singular and plural nouns of each kind of change, for a summary's counts */
+const COUNT_NOUNS: Record<ChangeType, [string, string]> = {
+  upgrade: ['upgrade', 'upgrades'],
+  custody: ['custody change', 'custody changes'],
+  pause: ['pause', 'pauses'],
+  unpause: ['unpause', 'unpauses'],
+  owner: ['owner change', 'owner changes'],
+  admin: ['admin change', 'admin changes'],
+  permission: ['permission change', 'permission changes'],
+  verifier: ['verifier change', 'verifier changes'],
+  game_type: ['dispute game change', 'dispute game changes'],
+  dvn_config: ['DVN setting change', 'DVN setting changes'],
+  config: ['config change', 'config changes'],
+  initialize: ['initialize', 'initializes'],
+  app_settings: ['app setting change', 'app setting changes'],
+};
 
 const LISTED = 3;
 
@@ -133,7 +156,7 @@ export const marksChart = (row: FctBridgeContractChange): boolean =>
   !NOT_MARKED.has(row.event_name ?? '') &&
   (MARKED_TYPES.has(row.change_type ?? '') || MARKED_EVENTS.has(row.event_name ?? ''));
 
-function clause(type: ChangeType, rows: FctBridgeContractChange[]): string {
+function clauses(type: ChangeType, rows: FctBridgeContractChange[]): string[] {
   const many = new Set(rows.map(row => row.address)).size > 1;
   switch (type) {
     case 'upgrade': {
@@ -142,44 +165,46 @@ function clause(type: ChangeType, rows: FctBridgeContractChange[]): string {
       return [
         ...(upgraded.length ? [contracts(upgraded, subject => `${subject} upgraded`)] : []),
         ...(deployed.length ? [contracts(deployed, subject => `${subject} deployed`)] : []),
-      ].join('. ');
+      ];
     }
     case 'custody':
-      return contracts(rows, subject => `Custody moved on ${subject}`);
+      return [contracts(rows, subject => `Custody moved on ${subject}`)];
     case 'pause':
-      return contracts(rows, subject => `${subject} paused`);
+      return [contracts(rows, subject => `${subject} paused`)];
     case 'unpause':
-      return contracts(rows, subject => `${subject} unpaused`);
+      return [contracts(rows, subject => `${subject} unpaused`)];
     case 'owner':
-      return contracts(rows, subject => `${many ? 'Owners' : 'Owner'} changed on ${subject}`);
+      return [contracts(rows, subject => `${many ? 'Owners' : 'Owner'} changed on ${subject}`)];
     case 'admin':
-      return contracts(rows, subject => `${many ? 'Admins' : 'Admin'} changed on ${subject}`);
+      return [contracts(rows, subject => `${many ? 'Admins' : 'Admin'} changed on ${subject}`)];
     case 'permission':
-      return contracts(rows, subject => `Permissions changed on ${subject}`);
+      return [contracts(rows, subject => `Permissions changed on ${subject}`)];
     case 'verifier':
-      return contracts(rows, subject => `Verifier changed on ${subject}`);
+      return [contracts(rows, subject => `Verifier changed on ${subject}`)];
     case 'game_type':
-      return contracts(rows, subject => `Dispute game types changed on ${subject}`);
+      return [contracts(rows, subject => `Dispute game types changed on ${subject}`)];
     case 'dvn_config': {
       const endpoints = new Set(rows.map(row => row.subject)).size;
-      return `Default DVN settings changed for ${endpoints.toLocaleString('en-US')} ${endpoints === 1 ? 'pathway' : 'pathways'}`;
+      return [
+        `Default DVN settings changed for ${endpoints.toLocaleString('en-US')} ${endpoints === 1 ? 'pathway' : 'pathways'}`,
+      ];
     }
     case 'app_settings': {
       const apps = new Set(rows.map(appOf)).size;
-      return `Settings changed for ${apps.toLocaleString('en-US')} LayerZero ${apps === 1 ? 'app' : 'apps'}`;
+      return [`Settings changed for ${apps.toLocaleString('en-US')} LayerZero ${apps === 1 ? 'app' : 'apps'}`];
     }
     case 'config':
-      return contracts(rows, subject => `Config changed on ${subject}`);
+      return [contracts(rows, subject => `Config changed on ${subject}`)];
     case 'initialize':
-      return contracts(rows, subject => `${subject} initialized`);
+      return [contracts(rows, subject => `${subject} initialized`)];
   }
 }
 
 const typeOf = (row: FctBridgeContractChange): ChangeType =>
   isAppSetting(row) ? 'app_settings' : (row.change_type as ChangeType);
 
-/** The sentence of one kind of change: its events that read on their own first, then the rest */
-function sentence(type: ChangeType, rows: FctBridgeContractChange[]): string {
+/** The sentences of one kind of change: its events that read on their own first, then the rest */
+function sentences(type: ChangeType, rows: FctBridgeContractChange[]): string[] {
   const byEvent = new Map<string, FctBridgeContractChange[]>();
   const rest: FctBridgeContractChange[] = [];
   for (const row of rows) {
@@ -193,13 +218,27 @@ function sentence(type: ChangeType, rows: FctBridgeContractChange[]): string {
     ...[...byEvent].map(([event, eventRows]) =>
       contracts(eventRows, subject => (EVENT_PHRASES[event] as (typeof EVENT_PHRASES)[string])(subject, eventRows))
     ),
-    ...(rest.length ? [clause(type, rest)] : []),
-  ].join('. ');
+    ...(rest.length ? clauses(type, rest) : []),
+  ];
+}
+
+/** "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializes", counting contracts per kind */
+function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractChange[]): string {
+  const counts = types.map(type => {
+    const ofType = rows.filter(row => typeOf(row) === type);
+    const count = new Set(
+      ofType.map(row => (type === 'app_settings' ? appOf(row) : type === 'dvn_config' ? row.subject : row.address))
+    ).size;
+    const [one, many] = COUNT_NOUNS[type];
+    return `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
+  });
+  const subject = chains.length ? `${chains.map(chainName).join(' + ')} ` : '';
+  return `${subject}${types.includes('upgrade') ? 'upgrade' : 'changes'}: ${list(counts)}.`;
 }
 
 /**
  * The changes covering `chain` (every chain when unset), one event per transaction, newest first. Each event is one
- * plain sentence per kind of change; a contract initialized in the transaction that upgraded it counts only as
+ * plain sentence per kind of change, or past three changes a summary with each change apart; a contract initialized in the transaction that upgraded it counts only as
  * upgraded, since an upgrade usually initializes the new code, and an owner or admin set back to where it started is
  * left out. A LayerZero app's own settings make their own events, of kind `app_settings`.
  */
@@ -220,19 +259,23 @@ export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain
     const types = (Object.keys(CHANGE_TYPES) as ChangeType[]).filter(type => shown.some(row => typeOf(row) === type));
     const chains = [...new Set(shown.flatMap(row => [row.chain ?? '', ...(row.shared_with ?? [])]).filter(Boolean))];
     chains.sort((a, b) => BRIDGE_CHAIN_IDS.indexOf(a as BridgeChain) - BRIDGE_CHAIN_IDS.indexOf(b as BridgeChain));
+    const items = types.flatMap(type =>
+      sentences(
+        type,
+        shown.filter(row => typeOf(row) === type)
+      )
+    );
     events.push({
       transactionHash: group[0]?.transaction_hash ?? '',
       time: Math.max(...group.map(row => row.block_date_time ?? 0)),
       chains,
       types,
-      sentence: `${types
-        .map(type =>
-          sentence(
-            type,
-            shown.filter(row => typeOf(row) === type)
-          )
-        )
-        .join('. ')}.`,
+      ...(items.length > ITEMIZED
+        ? {
+            sentence: summary(chains, types, shown),
+            details: items.map(item => `${item.charAt(0).toUpperCase()}${item.slice(1)}.`),
+          }
+        : { sentence: `${items.join('. ')}.` }),
     });
   }
   return events.sort((a, b) => b.time - a.time);
