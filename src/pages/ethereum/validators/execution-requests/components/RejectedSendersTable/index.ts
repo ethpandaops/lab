@@ -1,0 +1,1 @@
+export { RejectedSendersTable } from './RejectedSendersTable';

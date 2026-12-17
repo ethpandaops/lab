@@ -404,6 +404,10 @@ import {
   fctExecutionReceiptSizeDailyServiceList,
   fctExecutionReceiptSizeHourlyServiceGet,
   fctExecutionReceiptSizeHourlyServiceList,
+  fctExecutionRequestOutcomeDailyServiceGet,
+  fctExecutionRequestOutcomeDailyServiceList,
+  fctExecutionRequestOutcomeServiceGet,
+  fctExecutionRequestOutcomeServiceList,
   fctExecutionStateSizeDailyServiceGet,
   fctExecutionStateSizeDailyServiceList,
   fctExecutionStateSizeHourlyServiceGet,
@@ -2087,6 +2091,18 @@ import type {
   FctExecutionReceiptSizeHourlyServiceListData,
   FctExecutionReceiptSizeHourlyServiceListError,
   FctExecutionReceiptSizeHourlyServiceListResponse,
+  FctExecutionRequestOutcomeDailyServiceGetData,
+  FctExecutionRequestOutcomeDailyServiceGetError,
+  FctExecutionRequestOutcomeDailyServiceGetResponse,
+  FctExecutionRequestOutcomeDailyServiceListData,
+  FctExecutionRequestOutcomeDailyServiceListError,
+  FctExecutionRequestOutcomeDailyServiceListResponse,
+  FctExecutionRequestOutcomeServiceGetData,
+  FctExecutionRequestOutcomeServiceGetError,
+  FctExecutionRequestOutcomeServiceGetResponse,
+  FctExecutionRequestOutcomeServiceListData,
+  FctExecutionRequestOutcomeServiceListError,
+  FctExecutionRequestOutcomeServiceListResponse,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetError,
   FctExecutionStateSizeDailyServiceGetResponse,
@@ -29196,4 +29212,124 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeServiceListQueryKey = (
+  options?: Options<FctExecutionRequestOutcomeServiceListData>
+) => createQueryKey('fctExecutionRequestOutcomeServiceList', options);
+
+/**
+ * List records
+ *
+ * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
+ */
+export const fctExecutionRequestOutcomeServiceListOptions = (
+  options?: Options<FctExecutionRequestOutcomeServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeServiceListResponse,
+    FctExecutionRequestOutcomeServiceListError,
+    FctExecutionRequestOutcomeServiceListResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeServiceGetQueryKey = (
+  options: Options<FctExecutionRequestOutcomeServiceGetData>
+) => createQueryKey('fctExecutionRequestOutcomeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctExecutionRequestOutcomeServiceGetOptions = (
+  options: Options<FctExecutionRequestOutcomeServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeServiceGetResponse,
+    FctExecutionRequestOutcomeServiceGetError,
+    FctExecutionRequestOutcomeServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeDailyServiceListQueryKey = (
+  options?: Options<FctExecutionRequestOutcomeDailyServiceListData>
+) => createQueryKey('fctExecutionRequestOutcomeDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily execution layer requests by type, outcome and rejection reason, by the day the outcome was decided (for deposits, the day they left the pending deposit queue)
+ */
+export const fctExecutionRequestOutcomeDailyServiceListOptions = (
+  options?: Options<FctExecutionRequestOutcomeDailyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeDailyServiceListResponse,
+    FctExecutionRequestOutcomeDailyServiceListError,
+    FctExecutionRequestOutcomeDailyServiceListResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeDailyServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeDailyServiceGetQueryKey = (
+  options: Options<FctExecutionRequestOutcomeDailyServiceGetData>
+) => createQueryKey('fctExecutionRequestOutcomeDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionRequestOutcomeDailyServiceGetOptions = (
+  options: Options<FctExecutionRequestOutcomeDailyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeDailyServiceGetResponse,
+    FctExecutionRequestOutcomeDailyServiceGetError,
+    FctExecutionRequestOutcomeDailyServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeDailyServiceGetQueryKey(options),
   });

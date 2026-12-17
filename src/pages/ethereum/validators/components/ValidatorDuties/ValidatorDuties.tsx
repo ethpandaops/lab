@@ -1,6 +1,7 @@
 import { type JSX, useState } from 'react';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import type { FctBlockProposerByValidator } from '@/api/types.gen';
+import { RejectedRequests } from '@/pages/ethereum/validators/components/RejectedRequests';
 import { ValidatorEvents } from '@/pages/ethereum/validators/components/ValidatorEvents';
 import { AttestationDuties } from './AttestationDuties';
 import { ProposalDuties } from './ProposalDuties';
@@ -42,7 +43,10 @@ export function ValidatorDuties({ indices, from, end, proposals }: ValidatorDuti
   return (
     <InspectSection title="Activity" actions={tabs}>
       {tab === 'events' ? (
-        <ValidatorEvents {...shared} from={from} end={end} />
+        <>
+          <ValidatorEvents {...shared} from={from} end={end} />
+          <RejectedRequests indices={validator === null ? indices : [validator]} from={from} end={end} />
+        </>
       ) : tab === 'proposals' ? (
         <ProposalDuties {...shared} proposals={proposals} from={from} />
       ) : tab === 'sync' ? (

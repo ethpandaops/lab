@@ -1203,6 +1203,18 @@ import type {
   FctExecutionReceiptSizeHourlyServiceListData,
   FctExecutionReceiptSizeHourlyServiceListErrors,
   FctExecutionReceiptSizeHourlyServiceListResponses,
+  FctExecutionRequestOutcomeDailyServiceGetData,
+  FctExecutionRequestOutcomeDailyServiceGetErrors,
+  FctExecutionRequestOutcomeDailyServiceGetResponses,
+  FctExecutionRequestOutcomeDailyServiceListData,
+  FctExecutionRequestOutcomeDailyServiceListErrors,
+  FctExecutionRequestOutcomeDailyServiceListResponses,
+  FctExecutionRequestOutcomeServiceGetData,
+  FctExecutionRequestOutcomeServiceGetErrors,
+  FctExecutionRequestOutcomeServiceGetResponses,
+  FctExecutionRequestOutcomeServiceListData,
+  FctExecutionRequestOutcomeServiceListErrors,
+  FctExecutionRequestOutcomeServiceListResponses,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetErrors,
   FctExecutionStateSizeDailyServiceGetResponses,
@@ -3445,6 +3457,14 @@ import {
   zFctExecutionReceiptSizeHourlyServiceGetResponse,
   zFctExecutionReceiptSizeHourlyServiceListData,
   zFctExecutionReceiptSizeHourlyServiceListResponse,
+  zFctExecutionRequestOutcomeDailyServiceGetData,
+  zFctExecutionRequestOutcomeDailyServiceGetResponse,
+  zFctExecutionRequestOutcomeDailyServiceListData,
+  zFctExecutionRequestOutcomeDailyServiceListResponse,
+  zFctExecutionRequestOutcomeServiceGetData,
+  zFctExecutionRequestOutcomeServiceGetResponse,
+  zFctExecutionRequestOutcomeServiceListData,
+  zFctExecutionRequestOutcomeServiceListResponse,
   zFctExecutionStateSizeDailyServiceGetData,
   zFctExecutionStateSizeDailyServiceGetResponse,
   zFctExecutionStateSizeDailyServiceListData,
@@ -21086,5 +21106,81 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
+ */
+export const fctExecutionRequestOutcomeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestOutcomeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestOutcomeServiceListResponses,
+    FctExecutionRequestOutcomeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctExecutionRequestOutcomeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestOutcomeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestOutcomeServiceGetResponses,
+    FctExecutionRequestOutcomeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Daily execution layer requests by type, outcome and rejection reason, by the day the outcome was decided (for deposits, the day they left the pending deposit queue)
+ */
+export const fctExecutionRequestOutcomeDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestOutcomeDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestOutcomeDailyServiceListResponses,
+    FctExecutionRequestOutcomeDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionRequestOutcomeDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestOutcomeDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestOutcomeDailyServiceGetResponses,
+    FctExecutionRequestOutcomeDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome_daily/{day_start_date}',
     ...options,
   });

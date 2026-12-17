@@ -1,5 +1,8 @@
 import { type JSX } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+
+import { fctExecutionRequestOutcomeDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
 
 import { MultiLineChart, type MarkLineConfig, type SeriesData } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
@@ -7,6 +10,7 @@ import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
+import { useTableBounds } from '@/hooks/useBounds';
 import { useForks } from '@/hooks/useForks';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -21,6 +25,7 @@ import {
   type CredentialType,
 } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
+import { currentUtcDate } from '@/utils/time';
 
 import { ConsolidationsSkeleton } from './components/ConsolidationsSkeleton';
 import { EntityCredentialsTable } from './components/EntityCredentialsTable';
@@ -63,6 +68,27 @@ export function IndexPage(): JSX.Element {
   const first = credentials.days[0];
   const last = credentials.days.at(-1);
   const entities = useEntityCredentials(first?.day, last?.day);
+
+  // Consolidation requests the beacon chain ignored, once the network has outcome data
+  const outcomeBounds = useTableBounds('fct_execution_request_outcome_daily');
+  const rejected = useQuery({
+    ...fctExecutionRequestOutcomeDailyServiceListOptions({
+      query: {
+        day_start_date_ne: currentUtcDate(),
+        request_type_eq: 'consolidation',
+        status_eq: 'rejected',
+        order_by: 'day_start_date',
+        page_size: 10_000,
+      },
+    }),
+    enabled: !!outcomeBounds.data,
+  });
+  const rejectedCount =
+    first && last && rejected.data
+      ? (rejected.data.fct_execution_request_outcome_daily ?? [])
+          .filter(r => (r.day_start_date ?? '') >= first.day && (r.day_start_date ?? '') <= last.day)
+          .reduce((sum, r) => sum + (r.request_count ?? 0), 0)
+      : null;
 
   const error = credentials.error ?? consolidations.error ?? entities.error;
   const isLoading = !currentNetwork || credentials.isLoading || consolidations.isLoading || entities.isLoading;
@@ -147,7 +173,24 @@ export function IndexPage(): JSX.Element {
 
       {!error && !isLoading && first && last && (
         <div className="flex flex-col gap-10">
-          <InspectSection title="Overview" meta={windowLabel}>
+          <InspectSection
+            title="Overview"
+            meta={windowLabel}
+            note={
+              rejectedCount ? (
+                <>
+                  {`${rejectedCount.toLocaleString()} consolidation ${rejectedCount === 1 ? 'request' : 'requests'} didn't take effect. `}
+                  <Link
+                    to="/ethereum/validators/execution-requests"
+                    search={{ type: 'consolidation', t: window === '30d' ? '30d' : '90d' }}
+                    className="text-primary hover:underline"
+                  >
+                    See why
+                  </Link>
+                </>
+              ) : undefined
+            }
+          >
             <PopoutCard title="Stake by credential type" anchorId="credential-share" modalSize="full">
               {({ inModal }) => (
                 <MultiLineChart
