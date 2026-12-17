@@ -332,9 +332,7 @@ function slotStatus(facts: SlotFacts): SlotStatus | null {
 }
 
 function matchesEntity(entity: string | null | undefined, filter: string): boolean {
-  if (!entity) return false;
-  const query = entityQuery(filter);
-  return 'entity_eq' in query ? entity === query.entity_eq : entity.includes(query.entity_contains);
+  return !!entity && entity === entityQuery(filter).entity_eq;
 }
 
 function hasRange(min: number | undefined, max: number | undefined): boolean {

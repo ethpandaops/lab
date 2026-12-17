@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart, type MarkLineConfig } from '@/components/Charts/MultiLine';
@@ -24,7 +24,6 @@ import { StakeMovers } from './components/StakeMovers';
 import { AGGREGATE_ENTITIES, ENTITIES_WINDOW_OPTIONS, type EntitiesWindow } from './constants';
 import { useEntityPerformance, useEntityStake, useStakeShareHistory } from './hooks';
 import { dayOf, entitiesToReach } from './utils/overview';
-import { entityLabel, groupCounts, groupMembers, groupName, groupStakes } from './utils/groups';
 import { formatPeriod } from './utils/performance';
 
 /** Entities drawn as their own band in the stake share chart */
@@ -69,10 +68,8 @@ export function IndexPage(): JSX.Element {
   const stake = useEntityStake(window);
   const { totalStakeEth, firstDay, latestDay, startDay } = stake;
   const performance = useEntityPerformance(window);
-  // Lido's operators count as one entity everywhere below; its row in the table expands to them
-  const entities = useMemo(() => groupStakes(stake.entities), [stake.entities]);
-  const counts = useMemo(() => groupCounts(performance.entities), [performance.entities]);
-  const members = useMemo(() => groupMembers(stake.entities), [stake.entities]);
+  const entities = stake.entities;
+  const counts = performance.entities;
 
   // Named operators only: the aggregate buckets hold unrelated validators
   const named = entities.filter(e => e.validators > 0 && !AGGREGATE_ENTITIES.has(e.entity));
@@ -91,11 +88,6 @@ export function IndexPage(): JSX.Element {
   const start = concentration(
     entities.filter(e => !AGGREGATE_ENTITIES.has(e.entity)).map(e => e.startEth),
     startTotalEth
-  );
-  // The same figures with Lido's operators counted separately, for the note under the stats
-  const ungrouped = concentration(
-    stake.entities.filter(e => e.validators > 0 && !AGGREGATE_ENTITIES.has(e.entity)).map(e => e.stakeEth),
-    totalStakeEth
   );
   const from = (value: string | undefined): string | undefined =>
     startDay && startDay !== latestDay && value !== undefined ? `From ${value}` : undefined;
@@ -133,7 +125,7 @@ export function IndexPage(): JSX.Element {
     return shareMode === 'share' ? Number(((eth / total) * 100).toFixed(2)) : Math.round(eth);
   };
   const shareSeries = chartEntities.map((entity, i) => ({
-    name: entityLabel(entity),
+    name: entity,
     data: (history.byEntity.get(entity) ?? []).map(toValue),
     color: palette[i % palette.length],
     stack: 'stake',
@@ -184,7 +176,7 @@ export function IndexPage(): JSX.Element {
                 {
                   id: 'largest',
                   name: 'Largest entity',
-                  value: groupName(largest.entity) ?? largest.entity,
+                  value: largest.entity,
                   valueClassName: 'truncate',
                   subtitle: `${percent(largest.stakeEth / totalStakeEth)} of stake`,
                 },
@@ -208,11 +200,6 @@ export function IndexPage(): JSX.Element {
                 },
               ]}
             />
-            <p className="-mt-2 text-xs/5 text-muted">
-              Lido&apos;s operators count as one entity. Counted separately: {ungrouped.entities.toLocaleString()}{' '}
-              entities, {ungrouped.halt?.count.toLocaleString() ?? '-'} to halt finality,{' '}
-              {ungrouped.majority?.count.toLocaleString() ?? '-'} to finalize.
-            </p>
 
             <PopoutCard
               title="Stake by entity"
@@ -286,8 +273,6 @@ export function IndexPage(): JSX.Element {
             network={performance.network}
             stakeWindow={stakeWindow}
             performanceWindow={performanceWindow}
-            members={members}
-            memberPerformance={performance.entities}
           />
         </div>
       )}

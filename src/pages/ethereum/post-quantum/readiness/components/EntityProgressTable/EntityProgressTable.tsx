@@ -5,7 +5,6 @@ import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Badge, type BadgeColor } from '@/components/Elements/Badge';
 import { Entity } from '@/components/Ethereum/Entity';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { entityLabel } from '@/pages/ethereum/clients/utils/client-share';
 import { ShareBar } from '@/pages/ethereum/clients/components/ShareBar';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
 import { formatCompact } from '@/pages/ethereum/validators/utils/overview';
@@ -29,8 +28,6 @@ export interface EntityProgressTableProps {
   range: string;
   /** The range's pace as column headers name it, e.g. "30d pace" or "pace since Electra" */
   pace: string;
-  /** A group's name, such as "Lido", when the rows are its operators rather than the network's entities */
-  operatorsOf?: string;
   /** Stake off 0x02 held by validators no row covers, such as solo stakers', in ETH */
   unlistedEth?: number;
 }
@@ -41,22 +38,15 @@ const formatDate = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /**
- * Named entities, or a group's operators, with how far each has moved onto compounding credentials, filterable by
+ * Named entities with how far each has moved onto compounding credentials, filterable by
  * status: stalled, moving, cut over to 0x02 or started on it.
  */
-export function EntityProgressTable({
-  rows,
-  range,
-  pace,
-  operatorsOf,
-  unlistedEth,
-}: EntityProgressTableProps): JSX.Element {
+export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityProgressTableProps): JSX.Element {
   const navigate = useNavigate();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const query = search.trim().toLowerCase();
-  const noun = operatorsOf ? 'operator' : 'entity';
 
   const counts = useMemo(() => {
     const byStatus: Record<StatusFilter, number> = {
@@ -70,21 +60,16 @@ export function EntityProgressTable({
     return byStatus;
   }, [rows]);
   const shown = useMemo(
-    () =>
-      rows.filter(
-        row => (status === 'all' || row.status === status) && entityLabel(row.entity).toLowerCase().includes(query)
-      ),
+    () => rows.filter(row => (status === 'all' || row.status === status) && row.entity.toLowerCase().includes(query)),
     [rows, status, query]
   );
 
   const columns: DataTableColumn<EntityRow>[] = [
     {
       id: 'entity',
-      header: operatorsOf ? 'Operator' : 'Entity',
+      header: 'Entity',
       accessorKey: 'entity',
-      cell: ({ row }) => (
-        <Entity entity={row.original.entity} label={entityLabel(row.original.entity)} tab="compounding" />
-      ),
+      cell: ({ row }) => <Entity entity={row.original.entity} tab="compounding" />,
       meta: { cellClassName: 'text-foreground whitespace-nowrap' },
     },
     {
@@ -97,32 +82,28 @@ export function EntityProgressTable({
         </Badge>
       ),
     },
-    ...(operatorsOf
-      ? []
-      : [
-          {
-            id: 'stake',
-            header: 'Stake',
-            accessorKey: 'stakeEth',
-            cell: ({ row }) => `${formatCompact(row.original.stakeEth)} ETH`,
-            sortDescFirst: true,
-            meta: { cellClassName: 'tabular-nums whitespace-nowrap' },
-          } satisfies DataTableColumn<EntityRow>,
-          {
-            id: 'compounding',
-            header: 'On 0x02',
-            accessorKey: 'compoundingShare',
-            cell: ({ row }) => (
-              <span className="flex items-center gap-2">
-                <span className="w-20">
-                  <ShareBar share={row.original.compoundingShare * 100} color={palette[1] ?? 'currentColor'} />
-                </span>
-                <span className="w-12 text-right tabular-nums">{percent(row.original.compoundingShare)}</span>
-              </span>
-            ),
-            sortDescFirst: true,
-          } satisfies DataTableColumn<EntityRow>,
-        ]),
+    {
+      id: 'stake',
+      header: 'Stake',
+      accessorKey: 'stakeEth',
+      cell: ({ row }) => `${formatCompact(row.original.stakeEth)} ETH`,
+      sortDescFirst: true,
+      meta: { cellClassName: 'tabular-nums whitespace-nowrap' },
+    },
+    {
+      id: 'compounding',
+      header: 'On 0x02',
+      accessorKey: 'compoundingShare',
+      cell: ({ row }) => (
+        <span className="flex items-center gap-2">
+          <span className="w-20">
+            <ShareBar share={row.original.compoundingShare * 100} color={palette[1] ?? 'currentColor'} />
+          </span>
+          <span className="w-12 text-right tabular-nums">{percent(row.original.compoundingShare)}</span>
+        </span>
+      ),
+      sortDescFirst: true,
+    },
     {
       id: 'remaining',
       header: 'Not on 0x02',
@@ -151,14 +132,10 @@ export function EntityProgressTable({
 
   return (
     <TableCard
-      title={operatorsOf ? `${operatorsOf} operators` : 'Entities'}
+      title="Entities"
       filters={
         <>
-          <TableSearch
-            value={search}
-            onChange={setSearch}
-            placeholder={`Search ${noun === 'entity' ? 'entities' : 'operators'}`}
-          />
+          <TableSearch value={search} onChange={setSearch} placeholder="Search entities" />
           <SegmentedControl
             options={(['all', ...STATUSES] as const).map(value => ({
               value,
@@ -173,7 +150,7 @@ export function EntityProgressTable({
       }
       footer={
         <p className="text-xs/5 text-muted">
-          Moved counts consolidations and credential switches from the {noun}&apos;s validators, not new deposits.
+          Moved counts consolidations and credential switches from the entity&apos;s validators, not new deposits.
           {unlistedEth !== undefined &&
             ` Solo stakers and unlabelled validators, with ${formatCompact(unlistedEth)} ETH off 0x02, aren't listed.`}
         </p>
@@ -193,7 +170,7 @@ export function EntityProgressTable({
             search: { tab: 'compounding' },
           })
         }
-        emptyMessage={operatorsOf ? 'No operators match' : 'No entities match'}
+        emptyMessage="No entities match"
       />
     </TableCard>
   );

@@ -2,7 +2,7 @@ import { type JSX, useMemo, useState } from 'react';
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react';
 import { ChevronUpDownIcon, XMarkIcon } from '@heroicons/react/16/solid';
 import clsx from 'clsx';
-import { entityLabel, type EntityOption } from '@/pages/ethereum/clients/utils/client-share';
+import { type EntityOption } from '@/pages/ethereum/clients/utils/client-share';
 
 export interface EntityFilterProps {
   /** Selected entity, undefined for all */
@@ -33,7 +33,7 @@ export function EntityFilter({
   const matches = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return options;
-    return options.filter(option => (option.label ?? option.entity).toLowerCase().includes(term));
+    return options.filter(option => option.entity.toLowerCase().includes(term));
   }, [options, search]);
 
   return (
@@ -48,7 +48,7 @@ export function EntityFilter({
         <ComboboxInput
           aria-label="Entity"
           placeholder="All entities"
-          displayValue={(entity: string | null) => (entity ? entityLabel(entity) : '')}
+          displayValue={(entity: string | null) => entity ?? ''}
           onChange={event => setSearch(event.target.value)}
           className="h-8 w-full rounded-sm border border-border bg-surface pr-14 pl-2.5 text-sm text-foreground transition-colors placeholder:text-foreground hover:border-primary-40 focus:border-primary-50 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
         />
@@ -81,8 +81,8 @@ export function EntityFilter({
             value={option.entity}
             className="flex cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 text-sm text-foreground select-none data-focus:bg-primary-10 data-focus:text-primary data-selected:text-primary"
           >
-            <span className="truncate" title={option.label ?? option.entity}>
-              {option.label ?? option.entity}
+            <span className="truncate" title={option.entity}>
+              {option.entity}
             </span>
             <span className="shrink-0 text-xs text-muted tabular-nums">
               {option.validators.toLocaleString()} validators

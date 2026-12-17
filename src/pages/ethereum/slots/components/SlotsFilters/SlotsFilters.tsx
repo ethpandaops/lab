@@ -14,7 +14,6 @@ import { DateTimeRange } from '@/components/Forms/DateTimeRange';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { EntityFilter } from '@/pages/ethereum/clients/components/EntityFilter';
 import { useEntityOptions } from '@/pages/ethereum/clients/hooks/useEntityOptions';
-import { entityLabel } from '@/pages/ethereum/clients/utils/client-share';
 import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS, truncateAddress } from '@/utils/ethereum';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { KNOWN_RELAYS, type SlotFilters } from '@/pages/ethereum/slots/IndexPage.types';
@@ -91,7 +90,7 @@ function toChips(filters: SlotFilters, onChange: (filters: SlotFilters) => void)
   add('source', 'Source', filters.source && SOURCE_LABELS[filters.source], ['source']);
   add('relay', 'Relay', filters.relay, ['relay']);
   add('builder', 'Builder', filters.builder && truncateAddress(filters.builder), ['builder']);
-  add('entity', 'Entity', filters.entity && entityLabel(filters.entity), ['entity']);
+  add('entity', 'Entity', filters.entity && filters.entity, ['entity']);
   add('proposer', 'Proposer', filters.proposer === undefined ? undefined : String(filters.proposer), ['proposer']);
   add('blobs', 'Blobs', formatRange(filters.blobsMin, filters.blobsMax), ['blobsMin', 'blobsMax']);
   add('gas', 'Gas used', formatRange(filters.gasMin, filters.gasMax, 'M'), ['gasMin', 'gasMax']);

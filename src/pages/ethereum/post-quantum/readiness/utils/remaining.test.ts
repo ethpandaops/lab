@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
 import type { EntityMoveDay } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import type { EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 
@@ -76,15 +75,6 @@ describe('movedByEntity', () => {
       new Map([
         ['kiln_lido', 96],
         ['lido', 0],
-        ['figment', 128],
-      ])
-    );
-  });
-
-  it("sums a group's members under the group", () => {
-    expect(movedByEntity(moves, '2026-09-01', '2026-09-30', e => entityGroupOf(e) ?? e)).toEqual(
-      new Map([
-        ['*lido', 96],
         ['figment', 128],
       ])
     );

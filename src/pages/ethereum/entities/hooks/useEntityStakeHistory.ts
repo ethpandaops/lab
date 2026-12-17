@@ -8,13 +8,6 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { CREDENTIAL_TYPES, type CredentialType } from '@/pages/ethereum/validators/utils/overview';
 import { fetchAllPages } from '@/utils/api-pagination';
 
-import {
-  ENTITY_TABLES,
-  fctValidatorStakeByEntityGroupDailyList,
-  type FctValidatorStakeByEntityGroupDaily,
-} from '@/pages/ethereum/entities/api/entity-models';
-import { groupId, isEntityGroup } from '@/pages/ethereum/entities/utils/groups';
-
 const GWEI = 1e9;
 
 export interface EntityStakeDay {
@@ -36,29 +29,21 @@ export interface UseEntityStakeHistoryResult {
 }
 
 /**
- * An entity's or entity group's active stake and validators on every day, in all and per credential type, and its
- * share of all stake on the newest one. Groups read their own daily table.
+ * An entity's active stake and validators on every day, in all and per credential type, and its share of all stake on
+ * the newest one.
  */
 export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResult {
   const { currentNetwork } = useNetwork();
-  const group = isEntityGroup(entity);
   const stake = useQuery({
     queryKey: ['entities', 'entity-stake', currentNetwork?.name, entity],
-    queryFn: ({ signal }): Promise<Array<FctValidatorStakeByEntityDaily | FctValidatorStakeByEntityGroupDaily>> =>
-      group
-        ? fetchAllPages<FctValidatorStakeByEntityGroupDaily>(
-            fctValidatorStakeByEntityGroupDailyList,
-            // The daily table only filters its date key by value; every date starts with 20
-            { query: { entity_group_eq: groupId(entity), day_start_date_like: '20%', page_size: 10_000 } },
-            ENTITY_TABLES.groupStake,
-            signal
-          )
-        : fetchAllPages<FctValidatorStakeByEntityDaily>(
-            fctValidatorStakeByEntityDailyServiceList,
-            { query: { entity_eq: entity, day_start_date_like: '20%', page_size: 10_000 } },
-            'fct_validator_stake_by_entity_daily',
-            signal
-          ),
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctValidatorStakeByEntityDaily>(
+        fctValidatorStakeByEntityDailyServiceList,
+        // The daily table only filters its date key by value; every date starts with 20
+        { query: { entity_eq: entity, day_start_date_like: '20%', page_size: 10_000 } },
+        'fct_validator_stake_by_entity_daily',
+        signal
+      ),
     enabled: !!currentNetwork && entity.length > 0,
   });
 

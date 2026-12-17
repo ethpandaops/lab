@@ -10,7 +10,6 @@ import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
@@ -131,7 +130,7 @@ export function IndexPage(): JSX.Element {
       model && first && last
         ? entityRows(
             data.entities,
-            movedByEntity(data.moves, first.day, last.day, entity => entityGroupOf(entity) ?? entity),
+            movedByEntity(data.moves, first.day, last.day),
             AGGREGATE_ENTITIES,
             model.fromSeconds,
             model.toSeconds

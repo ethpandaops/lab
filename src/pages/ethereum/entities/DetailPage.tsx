@@ -3,7 +3,6 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
 
 import { Stats } from '@/components/DataDisplay/Stats';
-import { Entity } from '@/components/Ethereum/Entity';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
@@ -21,12 +20,10 @@ import { EntityClients } from './components/EntityClients';
 import { EntityCompounding } from './components/EntityCompounding';
 import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
-import { EntitiesTable } from './components/EntitiesTable';
 import { PerformanceStats } from './components/PerformanceStats';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
-import { useEntityPerformance, useEntityPerformanceHistory, useEntityStake, useEntityStakeHistory } from './hooks';
-import { countsOf, entityGroupOf, entityLabel, isEntityGroup } from './utils/groups';
+import { useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory } from './hooks';
 import { formatPeriod, formatShare } from './utils/performance';
 
 /** The window as text, for subtitles */
@@ -62,18 +59,9 @@ export function DetailPage(): JSX.Element {
   const window: DetailWindow = t ?? 'all';
   const windowDays = DETAIL_WINDOW_DAYS[window];
 
-  const group = isEntityGroup(entity);
-  const parent = entityGroupOf(entity);
-  const label = entityLabel(entity);
   const stake = useEntityStakeHistory(entity);
   const performance = useEntityPerformance(window);
-  const own = countsOf(performance.entities, entity);
-  // A group lists its operators, from the same stake snapshots as the overview
-  const operators = useEntityStake(window, group);
-  const members = useMemo(
-    () => operators.entities.filter(e => entityGroupOf(e.entity) === entity),
-    [operators.entities, entity]
-  );
+  const own = performance.entities.get(entity);
   const history = useEntityPerformanceHistory(entity, performance.start, performance.end);
   const performanceWindow =
     performance.start !== undefined && performance.end !== undefined
@@ -121,7 +109,7 @@ export function DetailPage(): JSX.Element {
   if (stake.isLoading) {
     return (
       <Container>
-        <Header title={label} />
+        <Header title={entity} />
         <LoadingContainer className="h-96" />
       </Container>
     );
@@ -130,7 +118,7 @@ export function DetailPage(): JSX.Element {
   if (stake.error) {
     return (
       <Container>
-        <Header title={label} />
+        <Header title={entity} />
         <Alert variant="error" title="Could not load the entity" description={stake.error.message} />
       </Container>
     );
@@ -139,7 +127,7 @@ export function DetailPage(): JSX.Element {
   if (stake.days.length === 0) {
     return (
       <Container>
-        <Header title={label} />
+        <Header title={entity} />
         <Alert variant="info" title="No validators for this entity" />
       </Container>
     );
@@ -149,23 +137,7 @@ export function DetailPage(): JSX.Element {
 
   return (
     <Container>
-      <Card
-        title={label}
-        subtitle={
-          <>
-            {latest && `On ${formatDayLabel(latest.day)}`}
-            {group &&
-              members.length > 0 &&
-              `, ${members.filter(m => m.validators > 0).length.toLocaleString()} operators`}
-            {parent && (
-              <>
-                {', operator of '}
-                <Entity entity={parent} label={entityLabel(parent)} className="text-primary" />
-              </>
-            )}
-          </>
-        }
-      >
+      <Card title={entity} subtitle={latest && `On ${formatDayLabel(latest.day)}`}>
         <Stats
           gridClassName="grid grid-cols-2"
           stats={[
@@ -208,7 +180,7 @@ export function DetailPage(): JSX.Element {
               )}
               {own && (
                 <PerformanceTrend
-                  entity={label}
+                  entity={entity}
                   days={history.days}
                   own={history.entity}
                   network={history.network}
@@ -216,31 +188,10 @@ export function DetailPage(): JSX.Element {
                   isLoading={history.isLoading}
                 />
               )}
-              {group && members.length > 0 && (
-                <EntitiesTable
-                  title="Operators"
-                  entities={members}
-                  totalStakeEth={operators.totalStakeEth}
-                  performance={performance.entities}
-                  network={performance.network}
-                  stakeWindow={
-                    operators.startDay && operators.latestDay
-                      ? `${formatDayLabel(operators.startDay)} to ${formatDayLabel(operators.latestDay)}`
-                      : ''
-                  }
-                  performanceWindow={performanceWindow}
-                />
-              )}
             </TabPanel>
 
             <TabPanel>
-              <EntityCompounding
-                entity={entity}
-                days={stake.days}
-                windowDays={windowDays}
-                range={window === 'all' ? 'since Electra' : window}
-                control={windowControl}
-              />
+              <EntityCompounding entity={entity} days={stake.days} windowDays={windowDays} control={windowControl} />
             </TabPanel>
 
             <TabPanel className="flex flex-col gap-4">

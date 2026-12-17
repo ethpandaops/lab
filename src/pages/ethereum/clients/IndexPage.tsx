@@ -32,7 +32,6 @@ import {
   bucketShares,
   buildShareChartConfig,
   computeCoverage,
-  entityLabel,
   formatClientName,
   summariseClients,
   summarisePairs,
@@ -62,7 +61,7 @@ const LAYER_OPTIONS: ReadonlyArray<{ value: ClientLayer; label: string }> = [
 
 /** Describes the blocks counted, e.g. "from coinbase in the last 7 days" */
 function describeBlocks(entity: string | undefined, timePeriod: TimePeriod): string {
-  return entity ? `from ${entityLabel(entity)} ${WINDOW_TEXT[timePeriod]}` : WINDOW_TEXT[timePeriod];
+  return entity ? `from ${entity} ${WINDOW_TEXT[timePeriod]}` : WINDOW_TEXT[timePeriod];
 }
 
 /**
@@ -237,7 +236,7 @@ export function IndexPage(): JSX.Element {
                 latestReleases={latestReleases}
                 latestAdoption={adoption}
                 unfilteredNote={unfilteredNote('consensus', entity)}
-                adoptionScope={entity ? `from ${entityLabel(entity)}` : undefined}
+                adoptionScope={entity ? `from ${entity}` : undefined}
               />
               <LayerClients
                 layer="execution"
@@ -253,7 +252,7 @@ export function IndexPage(): JSX.Element {
                 latestReleases={latestReleases}
                 latestAdoption={adoption}
                 unfilteredNote={unfilteredNote('execution', entity)}
-                adoptionScope={entity ? `from ${entityLabel(entity)}` : undefined}
+                adoptionScope={entity ? `from ${entity}` : undefined}
               />
               <ClientPairs pairs={pairs} scope={describeBlocks(entity, timePeriod)} />
             </>

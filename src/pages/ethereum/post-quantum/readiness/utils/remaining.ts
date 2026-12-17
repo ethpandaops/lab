@@ -29,19 +29,13 @@ export interface EntityProgress {
 
 /**
  * Each entity's stake moved onto 0x02 on the days after `fromDay` through `toDay`, the span between those days'
- * snapshots, keyed by `keyOf` the entity so callers can sum a group's members under the group.
+ * snapshots.
  */
-export function movedByEntity(
-  moves: EntityMoveDay[],
-  fromDay: string,
-  toDay: string,
-  keyOf: (entity: string) => string = entity => entity
-): Map<string, number> {
+export function movedByEntity(moves: EntityMoveDay[], fromDay: string, toDay: string): Map<string, number> {
   const moved = new Map<string, number>();
   for (const m of moves) {
     if (m.day <= fromDay || m.day > toDay) continue;
-    const key = keyOf(m.entity);
-    moved.set(key, (moved.get(key) ?? 0) + m.consolidatedEth + m.switchedEth);
+    moved.set(m.entity, (moved.get(m.entity) ?? 0) + m.consolidatedEth + m.switchedEth);
   }
   return moved;
 }

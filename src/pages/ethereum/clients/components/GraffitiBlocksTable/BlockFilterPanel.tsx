@@ -11,7 +11,6 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS } from '@/utils/ethereum';
 import { GRAFFITI_FORMAT_LABELS, UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { useEntityOptions } from '@/pages/ethereum/clients/hooks/useEntityOptions';
-import { entityLabel } from '@/pages/ethereum/clients/utils/client-share';
 import {
   BLOCK_FILTER_KEYS,
   clearFilters,
@@ -209,7 +208,7 @@ export function BlockFilterPanel({ filters, fields, onChange }: BlockFilterPanel
     let display: ReactNode = value;
     if (key === 'since' || key === 'until') display = formatTime(value as number, utc);
     if (key === 'cl' || key === 'el') display = <ClientChipValue client={value as string} />;
-    if (key === 'entity') display = entityLabel(value as string);
+    if (key === 'entity') display = value as string;
     if (key === 'format') display = GRAFFITI_FORMAT_LABELS[value as string] ?? value;
     chips.push({ id: key, label, value: display, remove: { [key]: undefined, page: undefined } });
   }
