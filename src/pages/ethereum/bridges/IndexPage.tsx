@@ -20,14 +20,14 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Bridges"
-        description="ETH each rollup bridge holds on Ethereum, its withdrawals and proofs, and changes to its contracts"
+        description="ETH each bridge holds on Ethereum, its withdrawals and proofs, and changes to its contracts"
       />
       <TabGroup selectedIndex={selectedIndex} onChange={onChange}>
         <ScrollableTabs>
-          <Tab>Overview</Tab>
-          <Tab>Withdrawals</Tab>
-          <Tab>Proofs</Tab>
-          <Tab>Changes</Tab>
+          <Tab className="px-2.5 sm:px-4">Overview</Tab>
+          <Tab className="px-2.5 sm:px-4">Withdrawals</Tab>
+          <Tab className="px-2.5 sm:px-4">Proofs</Tab>
+          <Tab className="px-2.5 sm:px-4">Changes</Tab>
         </ScrollableTabs>
         <TabPanels className="mt-6 min-h-screen">
           <TabPanel>

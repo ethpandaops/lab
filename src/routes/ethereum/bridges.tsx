@@ -6,6 +6,6 @@ export const Route = createFileRoute('/ethereum/bridges')({
   component: Outlet,
   validateSearch: bridgesSearchSchema,
   beforeLoad: () => ({
-    getBreadcrumb: () => ({ label: 'Bridges', clickable: false }),
+    getBreadcrumb: () => ({ label: 'Bridges' }),
   }),
 });

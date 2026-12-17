@@ -2,8 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { IndexPage } from '@/pages/ethereum/bridges';
 
-const DESCRIPTION =
-  'ETH each rollup bridge holds on Ethereum, its withdrawals and proofs, and changes to its contracts';
+const DESCRIPTION = 'ETH each bridge holds on Ethereum, its withdrawals and proofs, and changes to its contracts';
 
 export const Route = createFileRoute('/ethereum/bridges/')({
   component: IndexPage,

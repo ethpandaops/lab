@@ -102,7 +102,7 @@ export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
   return (
     <Card
       title="Cadence and status"
-      subtitle="Created in the last 30 days. Resolved for: defender won, assertion confirmed, or batch verified"
+      subtitle="Dispute games, assertions and batches created in the last 30 days. Resolved for: defender won, assertion confirmed, or batch verified"
       allowContentOverflow
     >
       <DataTable

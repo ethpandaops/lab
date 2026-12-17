@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 
-/** Loading skeleton for the Bridges proofs page: the cadence table, the contested list and the LayerZero card */
+/** Loading skeleton for the Bridges Proofs tab: the cadence table, the contested list and the LayerZero card */
 export function ProofsSkeleton(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">

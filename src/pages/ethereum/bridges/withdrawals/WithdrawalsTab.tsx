@@ -8,6 +8,7 @@ import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
   BRIDGE_CHAIN_IDS,
+  BRIDGE_CHAINS,
   BRIDGE_GATES,
   BRIDGE_TABLES,
   DAY_SECONDS,
@@ -102,6 +103,12 @@ export function WithdrawalsTab(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
+          {selected && !chain && (
+            <Alert
+              variant="info"
+              title={`${BRIDGE_CHAINS[selected]} has no rollup withdrawals, so this tab shows every chain`}
+            />
+          )}
           {withdrawalsIndexing && (
             <Alert
               variant="info"

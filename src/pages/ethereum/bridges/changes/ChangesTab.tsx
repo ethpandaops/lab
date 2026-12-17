@@ -41,9 +41,9 @@ export function ChangesTab(): JSX.Element {
           <ChainFilter disabled={isLoading} />
           <div className="w-48">
             <SelectMenu<ChangeType | ''>
-              label="Change"
+              label="Change type"
               showLabel
-              options={[{ value: '', label: 'All changes' }, ...types.map(t => ({ value: t, label: CHANGE_TYPES[t] }))]}
+              options={[{ value: '', label: 'All types' }, ...types.map(t => ({ value: t, label: CHANGE_TYPES[t] }))]}
               value={type ?? ''}
               onChange={value =>
                 navigate({ search: prev => ({ ...prev, type: value || undefined }), replace: true, resetScroll: false })

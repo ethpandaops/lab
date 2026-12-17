@@ -98,6 +98,7 @@ const columns: DataTableColumn<ChainSummary>[] = [
         <Link
           to="/ethereum/bridges"
           search={{ tab: 'changes', chain: row.original.chain }}
+          title={`${chainName(row.original.chain)} contract changes`}
           className="text-primary hover:underline"
         >
           {formatDayLabel(toUtcDate(row.original.lastChange))}

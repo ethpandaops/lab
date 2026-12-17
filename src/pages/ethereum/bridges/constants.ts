@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The chains the bridge tables cover, in the order the pages list them, keyed by their `chain` value in xatu-cbt */
+/** The chains the bridge tables cover, in the order the tabs list them, keyed by their `chain` value in xatu-cbt */
 export const BRIDGE_CHAINS = {
   base: 'Base',
   arbitrum_one: 'Arbitrum One',
@@ -42,7 +42,7 @@ export const BRIDGE_TABS = ['overview', 'withdrawals', 'proofs', 'changes'] as c
  * kind of change the Changes tab lists (unset for every kind)
  */
 export const bridgesSearchSchema = z.object({
-  tab: z.enum(BRIDGE_TABS).optional().catch(undefined),
+  tab: z.enum(BRIDGE_TABS).default('overview').catch('overview'),
   chain: z
     .enum(BRIDGE_CHAIN_IDS as [BridgeChain, ...BridgeChain[]])
     .optional()
@@ -61,7 +61,7 @@ export const SUMMARY_DAYS = 30;
 /** Days the ETH held chart and the change timeline cover */
 export const HISTORY_DAYS = 90;
 
-/** The tables each part of the Bridges pages reads */
+/** The tables each part of the Bridges page reads */
 export const BRIDGE_TABLES = {
   escrow: 'fct_bridge_escrow_balance_daily',
   layerzero: 'fct_layerzero_packet_daily',
@@ -83,7 +83,7 @@ export const ROLLUP_SOURCES = {
 } as const;
 
 /**
- * The table whose bounds entry says each part of the Bridges pages has data. The bounds list incremental tables only,
+ * The table whose bounds entry says each part of the Bridges page has data. The bounds list incremental tables only,
  * so a scheduled table is checked through an incremental one it reads; all are bridge models that run on mainnet only.
  * Lighter's batches in the proof rollup come from int_lighter_batch.
  */

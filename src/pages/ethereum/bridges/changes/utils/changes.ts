@@ -177,7 +177,7 @@ const MARKED_EVENTS = new Set(['retirement_timestamp_set', 'dispute_game_blackli
 /**
  * Whether a change can move funds or stop withdrawals, and so marks the ETH held chart: upgrades, custody moves,
  * pauses, verifier changes, and retiring or blacklisting dispute games. Owner, admin and config changes, announced or
- * cancelled upgrades, and new game implementations stay on the Changes page.
+ * cancelled upgrades, and new game implementations stay on the Changes tab.
  */
 export const marksChart = (row: FctBridgeContractChange): boolean =>
   !isAppSetting(row) &&

@@ -65,7 +65,7 @@ const columns: DataTableColumn<ChangeEvent>[] = [
 /** Contract changes, one row per transaction: the day, the chains and kinds of change, a plain sentence and its link */
 export function ChangeTimeline({ events, emptyMessage }: ChangeTimelineProps): JSX.Element {
   return (
-    <Card title="Changes" subtitle="Last 90 days" allowContentOverflow>
+    <Card title="Contract changes" subtitle="Last 90 days" allowContentOverflow>
       <DataTable
         data={events}
         columns={columns}

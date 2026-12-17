@@ -7,7 +7,7 @@ import { redirect } from '@tanstack/react-router';
  * maintaining backward compatibility while keeping the codebase clean.
  *
  * @param to - The new route path to redirect to
- * @param search - Search params to set on the new route; when given, the old route's search params are kept too
+ * @param search - Search params to set on the new route; when given, the old route's search params and hash are kept too
  * @returns A route configuration object with beforeLoad that triggers the redirect
  *
  * @example
@@ -29,7 +29,7 @@ export function createRedirect(
 } {
   return {
     beforeLoad: ({ search: current }) => {
-      throw redirect({ to, ...(search ? { search: { ...current, ...search } } : {}) });
+      throw redirect({ to, ...(search ? { search: { ...current, ...search }, hash: true } : {}) });
     },
   };
 }
