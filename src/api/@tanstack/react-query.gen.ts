@@ -408,6 +408,10 @@ import {
   fctExecutionReceiptSizeDailyServiceList,
   fctExecutionReceiptSizeHourlyServiceGet,
   fctExecutionReceiptSizeHourlyServiceList,
+  fctExecutionRequestOutcomeDailyServiceGet,
+  fctExecutionRequestOutcomeDailyServiceList,
+  fctExecutionRequestOutcomeServiceGet,
+  fctExecutionRequestOutcomeServiceList,
   fctExecutionStateSizeDailyServiceGet,
   fctExecutionStateSizeDailyServiceList,
   fctExecutionStateSizeHourlyServiceGet,
@@ -420,6 +424,8 @@ import {
   fctExecutionTransactionsDailyServiceList,
   fctExecutionTransactionsHourlyServiceGet,
   fctExecutionTransactionsHourlyServiceList,
+  fctFinalizedCheckpointAgreementServiceGet,
+  fctFinalizedCheckpointAgreementServiceList,
   fctGossipsubMessageByNodeByTopicHourlyServiceGet,
   fctGossipsubMessageByNodeByTopicHourlyServiceList,
   fctHeadFirstSeenByNodeDailyServiceGet,
@@ -806,6 +812,8 @@ import {
   intExecutionBlockSlotServiceList,
   intExecutionStateSizeByBlockServiceGet,
   intExecutionStateSizeByBlockServiceList,
+  intFinalizedCheckpointByNodeServiceGet,
+  intFinalizedCheckpointByNodeServiceList,
   intPeerDailyOrderByPeerIdServiceGet,
   intPeerDailyOrderByPeerIdServiceList,
   intPeerDailyServiceGet,
@@ -892,6 +900,8 @@ import {
   intTransactionReceiptSizeServiceList,
   intTransactionResourceGasServiceGet,
   intTransactionResourceGasServiceList,
+  intVerifierPrecompileCallServiceGet,
+  intVerifierPrecompileCallServiceList,
   intWatchlistEthOutflowServiceGet,
   intWatchlistEthOutflowServiceList,
   type Options,
@@ -2109,6 +2119,18 @@ import type {
   FctExecutionReceiptSizeHourlyServiceListData,
   FctExecutionReceiptSizeHourlyServiceListError,
   FctExecutionReceiptSizeHourlyServiceListResponse,
+  FctExecutionRequestOutcomeDailyServiceGetData,
+  FctExecutionRequestOutcomeDailyServiceGetError,
+  FctExecutionRequestOutcomeDailyServiceGetResponse,
+  FctExecutionRequestOutcomeDailyServiceListData,
+  FctExecutionRequestOutcomeDailyServiceListError,
+  FctExecutionRequestOutcomeDailyServiceListResponse,
+  FctExecutionRequestOutcomeServiceGetData,
+  FctExecutionRequestOutcomeServiceGetError,
+  FctExecutionRequestOutcomeServiceGetResponse,
+  FctExecutionRequestOutcomeServiceListData,
+  FctExecutionRequestOutcomeServiceListError,
+  FctExecutionRequestOutcomeServiceListResponse,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetError,
   FctExecutionStateSizeDailyServiceGetResponse,
@@ -2145,6 +2167,12 @@ import type {
   FctExecutionTransactionsHourlyServiceListData,
   FctExecutionTransactionsHourlyServiceListError,
   FctExecutionTransactionsHourlyServiceListResponse,
+  FctFinalizedCheckpointAgreementServiceGetData,
+  FctFinalizedCheckpointAgreementServiceGetError,
+  FctFinalizedCheckpointAgreementServiceGetResponse,
+  FctFinalizedCheckpointAgreementServiceListData,
+  FctFinalizedCheckpointAgreementServiceListError,
+  FctFinalizedCheckpointAgreementServiceListResponse,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetData,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetError,
   FctGossipsubMessageByNodeByTopicHourlyServiceGetResponse,
@@ -3303,6 +3331,12 @@ import type {
   IntExecutionStateSizeByBlockServiceListData,
   IntExecutionStateSizeByBlockServiceListError,
   IntExecutionStateSizeByBlockServiceListResponse,
+  IntFinalizedCheckpointByNodeServiceGetData,
+  IntFinalizedCheckpointByNodeServiceGetError,
+  IntFinalizedCheckpointByNodeServiceGetResponse,
+  IntFinalizedCheckpointByNodeServiceListData,
+  IntFinalizedCheckpointByNodeServiceListError,
+  IntFinalizedCheckpointByNodeServiceListResponse,
   IntPeerDailyOrderByPeerIdServiceGetData,
   IntPeerDailyOrderByPeerIdServiceGetError,
   IntPeerDailyOrderByPeerIdServiceGetResponse,
@@ -3561,6 +3595,12 @@ import type {
   IntTransactionResourceGasServiceListData,
   IntTransactionResourceGasServiceListError,
   IntTransactionResourceGasServiceListResponse,
+  IntVerifierPrecompileCallServiceGetData,
+  IntVerifierPrecompileCallServiceGetError,
+  IntVerifierPrecompileCallServiceGetResponse,
+  IntVerifierPrecompileCallServiceListData,
+  IntVerifierPrecompileCallServiceListError,
+  IntVerifierPrecompileCallServiceListResponse,
   IntWatchlistEthOutflowServiceGetData,
   IntWatchlistEthOutflowServiceGetError,
   IntWatchlistEthOutflowServiceGetResponse,
@@ -15321,6 +15361,126 @@ export const fctExecutionReceiptSizeHourlyServiceGetOptions = (
     queryKey: fctExecutionReceiptSizeHourlyServiceGetQueryKey(options),
   });
 
+export const fctExecutionRequestOutcomeServiceListQueryKey = (
+  options?: Options<FctExecutionRequestOutcomeServiceListData>
+) => createQueryKey('fctExecutionRequestOutcomeServiceList', options);
+
+/**
+ * List records
+ *
+ * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
+ */
+export const fctExecutionRequestOutcomeServiceListOptions = (
+  options?: Options<FctExecutionRequestOutcomeServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeServiceListResponse,
+    FctExecutionRequestOutcomeServiceListError,
+    FctExecutionRequestOutcomeServiceListResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeServiceGetQueryKey = (
+  options: Options<FctExecutionRequestOutcomeServiceGetData>
+) => createQueryKey('fctExecutionRequestOutcomeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctExecutionRequestOutcomeServiceGetOptions = (
+  options: Options<FctExecutionRequestOutcomeServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeServiceGetResponse,
+    FctExecutionRequestOutcomeServiceGetError,
+    FctExecutionRequestOutcomeServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeDailyServiceListQueryKey = (
+  options?: Options<FctExecutionRequestOutcomeDailyServiceListData>
+) => createQueryKey('fctExecutionRequestOutcomeDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily execution layer requests by type, outcome and rejection reason, by the day the outcome was decided (for deposits, the day they left the pending deposit queue)
+ */
+export const fctExecutionRequestOutcomeDailyServiceListOptions = (
+  options?: Options<FctExecutionRequestOutcomeDailyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeDailyServiceListResponse,
+    FctExecutionRequestOutcomeDailyServiceListError,
+    FctExecutionRequestOutcomeDailyServiceListResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeDailyServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeDailyServiceGetQueryKey = (
+  options: Options<FctExecutionRequestOutcomeDailyServiceGetData>
+) => createQueryKey('fctExecutionRequestOutcomeDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionRequestOutcomeDailyServiceGetOptions = (
+  options: Options<FctExecutionRequestOutcomeDailyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeDailyServiceGetResponse,
+    FctExecutionRequestOutcomeDailyServiceGetError,
+    FctExecutionRequestOutcomeDailyServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeDailyServiceGetQueryKey(options),
+  });
+
 export const fctExecutionStateSizeDailyServiceListQueryKey = (
   options?: Options<FctExecutionStateSizeDailyServiceListData>
 ) => createQueryKey('fctExecutionStateSizeDailyServiceList', options);
@@ -15667,6 +15827,66 @@ export const fctExecutionTransactionsHourlyServiceGetOptions = (
       return data;
     },
     queryKey: fctExecutionTransactionsHourlyServiceGetQueryKey(options),
+  });
+
+export const fctFinalizedCheckpointAgreementServiceListQueryKey = (
+  options?: Options<FctFinalizedCheckpointAgreementServiceListData>
+) => createQueryKey('fctFinalizedCheckpointAgreementServiceList', options);
+
+/**
+ * List records
+ *
+ * How many sentry beacon nodes reported each epoch finalized and how many agree on its checkpoint root
+ */
+export const fctFinalizedCheckpointAgreementServiceListOptions = (
+  options?: Options<FctFinalizedCheckpointAgreementServiceListData>
+) =>
+  queryOptions<
+    FctFinalizedCheckpointAgreementServiceListResponse,
+    FctFinalizedCheckpointAgreementServiceListError,
+    FctFinalizedCheckpointAgreementServiceListResponse,
+    ReturnType<typeof fctFinalizedCheckpointAgreementServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctFinalizedCheckpointAgreementServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctFinalizedCheckpointAgreementServiceListQueryKey(options),
+  });
+
+export const fctFinalizedCheckpointAgreementServiceGetQueryKey = (
+  options: Options<FctFinalizedCheckpointAgreementServiceGetData>
+) => createQueryKey('fctFinalizedCheckpointAgreementServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const fctFinalizedCheckpointAgreementServiceGetOptions = (
+  options: Options<FctFinalizedCheckpointAgreementServiceGetData>
+) =>
+  queryOptions<
+    FctFinalizedCheckpointAgreementServiceGetResponse,
+    FctFinalizedCheckpointAgreementServiceGetError,
+    FctFinalizedCheckpointAgreementServiceGetResponse,
+    ReturnType<typeof fctFinalizedCheckpointAgreementServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctFinalizedCheckpointAgreementServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctFinalizedCheckpointAgreementServiceGetQueryKey(options),
   });
 
 export const fctGossipsubMessageByNodeByTopicHourlyServiceListQueryKey = (
@@ -26722,6 +26942,66 @@ export const intExecutionStateSizeByBlockServiceGetOptions = (
     queryKey: intExecutionStateSizeByBlockServiceGetQueryKey(options),
   });
 
+export const intFinalizedCheckpointByNodeServiceListQueryKey = (
+  options?: Options<IntFinalizedCheckpointByNodeServiceListData>
+) => createQueryKey('intFinalizedCheckpointByNodeServiceList', options);
+
+/**
+ * List records
+ *
+ * Finalized checkpoint each sentry beacon node reported per epoch, with client-specific event fields normalized
+ */
+export const intFinalizedCheckpointByNodeServiceListOptions = (
+  options?: Options<IntFinalizedCheckpointByNodeServiceListData>
+) =>
+  queryOptions<
+    IntFinalizedCheckpointByNodeServiceListResponse,
+    IntFinalizedCheckpointByNodeServiceListError,
+    IntFinalizedCheckpointByNodeServiceListResponse,
+    ReturnType<typeof intFinalizedCheckpointByNodeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intFinalizedCheckpointByNodeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intFinalizedCheckpointByNodeServiceListQueryKey(options),
+  });
+
+export const intFinalizedCheckpointByNodeServiceGetQueryKey = (
+  options: Options<IntFinalizedCheckpointByNodeServiceGetData>
+) => createQueryKey('intFinalizedCheckpointByNodeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by epoch_start_date_time
+ */
+export const intFinalizedCheckpointByNodeServiceGetOptions = (
+  options: Options<IntFinalizedCheckpointByNodeServiceGetData>
+) =>
+  queryOptions<
+    IntFinalizedCheckpointByNodeServiceGetResponse,
+    IntFinalizedCheckpointByNodeServiceGetError,
+    IntFinalizedCheckpointByNodeServiceGetResponse,
+    ReturnType<typeof intFinalizedCheckpointByNodeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intFinalizedCheckpointByNodeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intFinalizedCheckpointByNodeServiceGetQueryKey(options),
+  });
+
 export const intPeerDailyServiceListQueryKey = (options?: Options<IntPeerDailyServiceListData>) =>
   createQueryKey('intPeerDailyServiceList', options);
 
@@ -29182,6 +29462,64 @@ export const intTransactionResourceGasServiceGetOptions = (options: Options<IntT
       return data;
     },
     queryKey: intTransactionResourceGasServiceGetQueryKey(options),
+  });
+
+export const intVerifierPrecompileCallServiceListQueryKey = (
+  options?: Options<IntVerifierPrecompileCallServiceListData>
+) => createQueryKey('intVerifierPrecompileCallServiceList', options);
+
+/**
+ * List records
+ *
+ * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ */
+export const intVerifierPrecompileCallServiceListOptions = (
+  options?: Options<IntVerifierPrecompileCallServiceListData>
+) =>
+  queryOptions<
+    IntVerifierPrecompileCallServiceListResponse,
+    IntVerifierPrecompileCallServiceListError,
+    IntVerifierPrecompileCallServiceListResponse,
+    ReturnType<typeof intVerifierPrecompileCallServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intVerifierPrecompileCallServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intVerifierPrecompileCallServiceListQueryKey(options),
+  });
+
+export const intVerifierPrecompileCallServiceGetQueryKey = (
+  options: Options<IntVerifierPrecompileCallServiceGetData>
+) => createQueryKey('intVerifierPrecompileCallServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intVerifierPrecompileCallServiceGetOptions = (options: Options<IntVerifierPrecompileCallServiceGetData>) =>
+  queryOptions<
+    IntVerifierPrecompileCallServiceGetResponse,
+    IntVerifierPrecompileCallServiceGetError,
+    IntVerifierPrecompileCallServiceGetResponse,
+    ReturnType<typeof intVerifierPrecompileCallServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intVerifierPrecompileCallServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intVerifierPrecompileCallServiceGetQueryKey(options),
   });
 
 export const intWatchlistEthOutflowServiceListQueryKey = (options?: Options<IntWatchlistEthOutflowServiceListData>) =>

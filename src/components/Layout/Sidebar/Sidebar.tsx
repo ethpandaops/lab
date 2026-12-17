@@ -35,6 +35,7 @@ import {
   EyeSlashIcon,
   ArrowDownTrayIcon,
   DocumentCheckIcon,
+  InboxArrowDownIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
@@ -239,6 +240,11 @@ const ethereumConsensusPages: NavItem[] = [
             name: 'Consolidations',
             to: '/ethereum/validators/consolidations',
             icon: <ArrowsPointingInIcon className="size-4" />,
+          },
+          {
+            name: 'Execution requests',
+            to: '/ethereum/validators/execution-requests',
+            icon: <InboxArrowDownIcon className="size-4" />,
           },
         ],
       },

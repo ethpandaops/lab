@@ -59,6 +59,7 @@ import { Route as XatuNodesResourcesRouteImport } from './routes/xatu/nodes/reso
 import { Route as XatuNodesNodeIdRouteImport } from './routes/xatu/nodes/$nodeId'
 import { Route as XatuContributorsIdRouteImport } from './routes/xatu/contributors/$id'
 import { Route as EthereumValidatorsInspectRouteImport } from './routes/ethereum/validators/inspect'
+import { Route as EthereumValidatorsExecutionRequestsRouteImport } from './routes/ethereum/validators/execution-requests'
 import { Route as EthereumValidatorsConsolidationsRouteImport } from './routes/ethereum/validators/consolidations'
 import { Route as EthereumSlotsSlotRouteImport } from './routes/ethereum/slots/$slot'
 import { Route as EthereumPostQuantumReadinessRouteImport } from './routes/ethereum/post-quantum/readiness'
@@ -366,6 +367,12 @@ const EthereumValidatorsInspectRoute =
   EthereumValidatorsInspectRouteImport.update({
     id: '/inspect',
     path: '/inspect',
+    getParentRoute: () => EthereumValidatorsRoute,
+  } as any)
+const EthereumValidatorsExecutionRequestsRoute =
+  EthereumValidatorsExecutionRequestsRouteImport.update({
+    id: '/execution-requests',
+    path: '/execution-requests',
     getParentRoute: () => EthereumValidatorsRoute,
   } as any)
 const EthereumValidatorsConsolidationsRoute =
@@ -722,6 +729,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
+  '/ethereum/validators/execution-requests': typeof EthereumValidatorsExecutionRequestsRoute
   '/ethereum/validators/inspect': typeof EthereumValidatorsInspectRoute
   '/xatu/contributors/$id': typeof XatuContributorsIdRoute
   '/xatu/nodes/$nodeId': typeof XatuNodesNodeIdRoute
@@ -799,6 +807,7 @@ export interface FileRoutesByTo {
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
+  '/ethereum/validators/execution-requests': typeof EthereumValidatorsExecutionRequestsRoute
   '/ethereum/validators/inspect': typeof EthereumValidatorsInspectRoute
   '/xatu/contributors/$id': typeof XatuContributorsIdRoute
   '/xatu/nodes/$nodeId': typeof XatuNodesNodeIdRoute
@@ -901,6 +910,7 @@ export interface FileRoutesById {
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
+  '/ethereum/validators/execution-requests': typeof EthereumValidatorsExecutionRequestsRoute
   '/ethereum/validators/inspect': typeof EthereumValidatorsInspectRoute
   '/xatu/contributors/$id': typeof XatuContributorsIdRoute
   '/xatu/nodes/$nodeId': typeof XatuNodesNodeIdRoute
@@ -1005,6 +1015,7 @@ export interface FileRouteTypes {
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/validators/consolidations'
+    | '/ethereum/validators/execution-requests'
     | '/ethereum/validators/inspect'
     | '/xatu/contributors/$id'
     | '/xatu/nodes/$nodeId'
@@ -1082,6 +1093,7 @@ export interface FileRouteTypes {
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/validators/consolidations'
+    | '/ethereum/validators/execution-requests'
     | '/ethereum/validators/inspect'
     | '/xatu/contributors/$id'
     | '/xatu/nodes/$nodeId'
@@ -1183,6 +1195,7 @@ export interface FileRouteTypes {
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/validators/consolidations'
+    | '/ethereum/validators/execution-requests'
     | '/ethereum/validators/inspect'
     | '/xatu/contributors/$id'
     | '/xatu/nodes/$nodeId'
@@ -1585,6 +1598,13 @@ declare module '@tanstack/react-router' {
       path: '/inspect'
       fullPath: '/ethereum/validators/inspect'
       preLoaderRoute: typeof EthereumValidatorsInspectRouteImport
+      parentRoute: typeof EthereumValidatorsRoute
+    }
+    '/ethereum/validators/execution-requests': {
+      id: '/ethereum/validators/execution-requests'
+      path: '/execution-requests'
+      fullPath: '/ethereum/validators/execution-requests'
+      preLoaderRoute: typeof EthereumValidatorsExecutionRequestsRouteImport
       parentRoute: typeof EthereumValidatorsRoute
     }
     '/ethereum/validators/consolidations': {
@@ -2296,12 +2316,15 @@ const EthereumSlotsRouteWithChildren = EthereumSlotsRoute._addFileChildren(
 
 interface EthereumValidatorsRouteChildren {
   EthereumValidatorsConsolidationsRoute: typeof EthereumValidatorsConsolidationsRoute
+  EthereumValidatorsExecutionRequestsRoute: typeof EthereumValidatorsExecutionRequestsRoute
   EthereumValidatorsInspectRoute: typeof EthereumValidatorsInspectRoute
   EthereumValidatorsIndexRoute: typeof EthereumValidatorsIndexRoute
 }
 
 const EthereumValidatorsRouteChildren: EthereumValidatorsRouteChildren = {
   EthereumValidatorsConsolidationsRoute: EthereumValidatorsConsolidationsRoute,
+  EthereumValidatorsExecutionRequestsRoute:
+    EthereumValidatorsExecutionRequestsRoute,
   EthereumValidatorsInspectRoute: EthereumValidatorsInspectRoute,
   EthereumValidatorsIndexRoute: EthereumValidatorsIndexRoute,
 }
