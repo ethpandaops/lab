@@ -8,7 +8,7 @@ import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd } from '@/utils/time';
 import {
-  BRIDGE_TABLES,
+  BRIDGE_GATES,
   CHANGE_TYPES,
   DAY_SECONDS,
   HISTORY_DAYS,
@@ -23,7 +23,7 @@ import { ChangeTimeline } from './components/ChangeTimeline';
 import { ChangesSkeleton } from './components/ChangesSkeleton';
 import { changeEvents } from './utils/changes';
 
-const TABLES = [BRIDGE_TABLES.changes];
+const TABLES = [BRIDGE_GATES.changes];
 
 /** Bridge contract changes over the last 90 days, one plain sentence per transaction */
 export function IndexPage(): JSX.Element {
@@ -34,7 +34,7 @@ export function IndexPage(): JSX.Element {
   const { status, has } = useBridgeTables(TABLES);
   const ready = status === 'ready';
   const today = completeBucketEnd('day', nowMs);
-  const changes = useContractChanges(today - HISTORY_DAYS * DAY_SECONDS, today, ready && has(BRIDGE_TABLES.changes));
+  const changes = useContractChanges(today - HISTORY_DAYS * DAY_SECONDS, today, ready && has(BRIDGE_GATES.changes));
   const isLoading = status === 'loading' || changes.isLoading;
 
   const events = changeEvents(changes.rows, chain);

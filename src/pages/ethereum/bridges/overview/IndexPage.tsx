@@ -14,6 +14,7 @@ import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
   BRIDGE_CHAIN_IDS,
+  BRIDGE_GATES,
   BRIDGE_TABLES,
   DAY_SECONDS,
   HISTORY_DAYS,
@@ -31,7 +32,7 @@ import { EthHeldChart } from './components/EthHeldChart';
 import { OverviewSkeleton } from './components/OverviewSkeleton';
 import { chainSummaries } from './utils/overview';
 
-const TABLES = [BRIDGE_TABLES.escrow, BRIDGE_TABLES.proofs, BRIDGE_TABLES.withdrawals, BRIDGE_TABLES.changes];
+const TABLES = [BRIDGE_GATES.escrow, BRIDGE_GATES.proofs, BRIDGE_GATES.withdrawals, BRIDGE_GATES.changes];
 
 /**
  * Bridges overview: one row per chain with the ETH its bridge holds on Ethereum, how often it posts proofs, how long
@@ -53,23 +54,23 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.escrow,
     historyDays,
     { is_custody_eq: true },
-    ready && has(BRIDGE_TABLES.escrow)
+    ready && has(BRIDGE_GATES.escrow)
   );
   const proofs = useDailyRows<FctBridgeProofDaily>(
     fctBridgeProofDailyServiceList,
     BRIDGE_TABLES.proofs,
     summaryDays,
     {},
-    ready && has(BRIDGE_TABLES.proofs)
+    ready && has(BRIDGE_GATES.proofs)
   );
   const withdrawals = useDailyRows<FctBridgeWithdrawalDaily>(
     fctBridgeWithdrawalDailyServiceList,
     BRIDGE_TABLES.withdrawals,
     summaryDays,
     {},
-    ready && has(BRIDGE_TABLES.withdrawals)
+    ready && has(BRIDGE_GATES.withdrawals)
   );
-  const changes = useContractChanges(since, today, ready && has(BRIDGE_TABLES.changes));
+  const changes = useContractChanges(since, today, ready && has(BRIDGE_GATES.changes));
 
   const reads = [escrow, proofs, withdrawals, changes];
   const error = reads.find(read => read.error)?.error;

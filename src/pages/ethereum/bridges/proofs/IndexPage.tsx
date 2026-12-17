@@ -12,7 +12,7 @@ import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
-import { BRIDGE_TABLES, DAY_SECONDS, SUMMARY_DAYS } from '@/pages/ethereum/bridges/constants';
+import { BRIDGE_GATES, BRIDGE_TABLES, DAY_SECONDS, SUMMARY_DAYS } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
@@ -28,11 +28,11 @@ import { useContestedClaims } from './hooks/useContestedClaims';
 import { contestedClaims } from './utils/proofs';
 
 const TABLES = [
-  BRIDGE_TABLES.proofs,
-  BRIDGE_TABLES.disputeGames,
-  BRIDGE_TABLES.assertions,
-  BRIDGE_TABLES.layerzero,
-  BRIDGE_TABLES.verifierCalls,
+  BRIDGE_GATES.proofs,
+  BRIDGE_GATES.disputeGames,
+  BRIDGE_GATES.assertions,
+  BRIDGE_GATES.layerzero,
+  BRIDGE_GATES.verifierCalls,
 ];
 
 /**
@@ -52,25 +52,25 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.proofs,
     days,
     {},
-    ready && has(BRIDGE_TABLES.proofs)
+    ready && has(BRIDGE_GATES.proofs)
   );
   const layerzero = useDailyRows<FctLayerzeroPacketDaily>(
     fctLayerzeroPacketDailyServiceList,
     BRIDGE_TABLES.layerzero,
     days,
     {},
-    ready && has(BRIDGE_TABLES.layerzero)
+    ready && has(BRIDGE_GATES.layerzero)
   );
   const verifierCalls = useDailyRows<FctVerifierCallDaily>(
     fctVerifierCallDailyServiceList,
     BRIDGE_TABLES.verifierCalls,
     days,
     {},
-    ready && has(BRIDGE_TABLES.verifierCalls)
+    ready && has(BRIDGE_GATES.verifierCalls)
   );
   const claims = useContestedClaims(today - SUMMARY_DAYS * DAY_SECONDS, today, {
-    games: ready && has(BRIDGE_TABLES.disputeGames),
-    assertions: ready && has(BRIDGE_TABLES.assertions),
+    games: ready && has(BRIDGE_GATES.disputeGames),
+    assertions: ready && has(BRIDGE_GATES.assertions),
   });
 
   const reads = [proofs, layerzero, verifierCalls];

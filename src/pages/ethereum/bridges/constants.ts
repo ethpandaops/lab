@@ -57,20 +57,32 @@ export const SUMMARY_DAYS = 30;
 /** Days the ETH held chart and the change timeline cover */
 export const HISTORY_DAYS = 90;
 
-/**
- * The tables each part of the Bridges pages reads, by the name the bounds list them under. Scheduled tables are
- * listed through the incremental table they read: fct_bridge_contract_change through int_bridge_contract_change,
- * fct_op_withdrawal through int_op_portal_event, fct_op_dispute_game through int_op_dispute_game and
- * fct_arbitrum_assertion through int_arbitrum_rollup_event.
- */
+/** The tables each part of the Bridges pages reads */
 export const BRIDGE_TABLES = {
   escrow: 'fct_bridge_escrow_balance_daily',
   withdrawals: 'fct_bridge_withdrawal_daily',
   proofs: 'fct_bridge_proof_daily',
   verifierCalls: 'fct_verifier_call_daily',
   layerzero: 'fct_layerzero_packet_daily',
+  changes: 'fct_bridge_contract_change',
+  opWithdrawals: 'fct_op_withdrawal',
+  disputeGames: 'fct_op_dispute_game',
+  assertions: 'fct_arbitrum_assertion',
+} as const;
+
+/**
+ * The table whose bounds entry says each part of the Bridges pages has data. The bounds list incremental tables only,
+ * so a scheduled table is checked through an incremental one it reads, all of them bridge models that run on mainnet
+ * only. The verifier rollup reads the bridge registry, so it waits for the bridge models too.
+ */
+export const BRIDGE_GATES: Record<keyof typeof BRIDGE_TABLES, string> = {
+  escrow: 'fct_bridge_escrow_balance_daily',
+  withdrawals: 'int_op_portal_event',
+  proofs: 'int_op_dispute_game',
+  verifierCalls: 'int_op_dispute_game',
+  layerzero: 'fct_layerzero_packet_daily',
   changes: 'int_bridge_contract_change',
   opWithdrawals: 'int_op_portal_event',
   disputeGames: 'int_op_dispute_game',
   assertions: 'int_arbitrum_rollup_event',
-} as const;
+};

@@ -10,6 +10,7 @@ import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd, completeUtcDays } from '@/utils/time';
 import {
   BRIDGE_CHAIN_IDS,
+  BRIDGE_GATES,
   BRIDGE_TABLES,
   DAY_SECONDS,
   SUMMARY_DAYS,
@@ -28,7 +29,7 @@ import { WithdrawalsTable } from './components/WithdrawalsTable';
 import { useRecentWithdrawals } from './hooks/useRecentWithdrawals';
 import { chainWithdrawals, withdrawalExceptions } from './utils/withdrawals';
 
-const TABLES = [BRIDGE_TABLES.withdrawals, BRIDGE_TABLES.opWithdrawals];
+const TABLES = [BRIDGE_GATES.withdrawals, BRIDGE_GATES.opWithdrawals];
 
 /** LayerZero moves tokens, not rollup withdrawals, so it isn't offered here */
 const CHAINS: readonly BridgeChain[] = BRIDGE_CHAIN_IDS.filter(id => id !== 'layerzero');
@@ -51,12 +52,12 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.withdrawals,
     days,
     {},
-    ready && has(BRIDGE_TABLES.withdrawals)
+    ready && has(BRIDGE_GATES.withdrawals)
   );
   const recent = useRecentWithdrawals(
     today - SUMMARY_DAYS * DAY_SECONDS,
     today,
-    ready && has(BRIDGE_TABLES.opWithdrawals)
+    ready && has(BRIDGE_GATES.opWithdrawals)
   );
 
   const error = daily.error ?? recent.error;
@@ -89,7 +90,7 @@ export function IndexPage(): JSX.Element {
           {chainRows.length > 0 && (
             <WithdrawalsChart rows={daily.rows} days={writtenDays(days, daily.rows)} chain={chain} chains={chains} />
           )}
-          {has(BRIDGE_TABLES.opWithdrawals) && provesOnEthereum && (
+          {has(BRIDGE_GATES.opWithdrawals) && provesOnEthereum && (
             <ExceptionsTable rows={withdrawalExceptions(recentRows)} />
           )}
         </div>
