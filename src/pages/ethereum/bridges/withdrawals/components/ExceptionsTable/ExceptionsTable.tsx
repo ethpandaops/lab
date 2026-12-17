@@ -81,6 +81,12 @@ const columns: DataTableColumn<FctOpWithdrawal>[] = [
   },
 ];
 
+/** With a state column, the ETH and game status columns give way on phones */
+const phoneHidden = (column: DataTableColumn<FctOpWithdrawal>): DataTableColumn<FctOpWithdrawal> => ({
+  ...column,
+  meta: { ...column.meta, columnClassName: 'hidden sm:table-cell' },
+});
+
 /** A list of open OP Stack withdrawals, oldest proof first, with the status of the dispute game their latest proof points at */
 export function ExceptionsTable({ rows, title, subtitle, emptyMessage, state }: ExceptionsTableProps): JSX.Element {
   const stateColumn: DataTableColumn<FctOpWithdrawal> | undefined = state && {
@@ -104,7 +110,17 @@ export function ExceptionsTable({ rows, title, subtitle, emptyMessage, state }: 
       <DataTable
         data={rows}
         columns={
-          stateColumn ? [columns[0] as DataTableColumn<FctOpWithdrawal>, stateColumn, ...columns.slice(1)] : columns
+          stateColumn
+            ? [
+                columns[0] as DataTableColumn<FctOpWithdrawal>,
+                stateColumn,
+                ...columns.slice(1).filter(column => column.id === 'proven'),
+                ...columns
+                  .slice(1)
+                  .filter(column => column.id !== 'proven')
+                  .map(phoneHidden),
+              ]
+            : columns
         }
         pageSize={10}
         hideGlobalFilter
