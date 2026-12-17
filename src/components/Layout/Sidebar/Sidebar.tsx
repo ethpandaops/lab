@@ -502,7 +502,20 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
   );
 
   const filteredEthereumStakingBridgesPages = useMemo(
-    () => ethereumStakingBridgesPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
+    () =>
+      ethereumStakingBridgesPages
+        .filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name))
+        .map(page =>
+          page.children
+            ? {
+                ...page,
+                children: page.children.map(group => ({
+                  ...group,
+                  items: group.items.filter(item => isPageEnabled(item.to, config?.features, currentNetwork?.name)),
+                })),
+              }
+            : page
+        ),
     [config?.features, currentNetwork?.name]
   );
 
