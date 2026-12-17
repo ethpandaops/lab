@@ -505,17 +505,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
     () =>
       ethereumStakingBridgesPages
         .filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name))
-        .map(page =>
-          page.children
-            ? {
-                ...page,
-                children: page.children.map(group => ({
-                  ...group,
-                  items: group.items.filter(item => isPageEnabled(item.to, config?.features, currentNetwork?.name)),
-                })),
-              }
-            : page
-        ),
+        .flatMap(page => {
+          if (!page.children) return [page];
+          const children = page.children
+            .map(group => ({
+              ...group,
+              items: group.items.filter(item => isPageEnabled(item.to, config?.features, currentNetwork?.name)),
+            }))
+            .filter(group => group.items.length > 0);
+          return children.length > 0 ? [{ ...page, children }] : [];
+        }),
     [config?.features, currentNetwork?.name]
   );
 
