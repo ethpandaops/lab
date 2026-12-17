@@ -39,7 +39,7 @@ const TABLES = [BRIDGE_GATES.escrow, BRIDGE_GATES.disputeGames, BRIDGE_GATES.ass
 export function IndexPage(): JSX.Element {
   const { chain } = useSearch({ from: '/ethereum/bridges' });
   const nowMs = useNow(60_000);
-  const { status, has } = useBridgeTables(TABLES);
+  const { status, has, current } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
   const historyDays = completeUtcDays(HISTORY_DAYS + 1, nowMs);
@@ -51,8 +51,9 @@ export function IndexPage(): JSX.Element {
     BRIDGE_TABLES.escrow,
     historyDays,
     { is_custody_eq: true, token_address_eq: '' },
-    ready && has(BRIDGE_GATES.escrow)
+    ready && has(BRIDGE_GATES.escrow) && current(BRIDGE_GATES.escrow)
   );
+  const escrowIndexing = ready && has(BRIDGE_GATES.escrow) && !current(BRIDGE_GATES.escrow);
   const claims = useClaims(start, today, {
     games: ready && has(BRIDGE_GATES.disputeGames),
     assertions: ready && has(BRIDGE_GATES.assertions),
@@ -89,6 +90,13 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
+          {escrowIndexing && (
+            <Alert
+              variant="info"
+              title="ETH held history is still being indexed"
+              description="The ETH held columns and chart fill in once it is complete."
+            />
+          )}
           <ChainSummaryTable
             rows={chainSummaries({
               chains,
@@ -98,6 +106,7 @@ export function IndexPage(): JSX.Element {
               finalization: finalizationTimes(withdrawals.rows, start, today),
             })}
             day={latestDay(escrow.rows)}
+            showHeld={!escrowIndexing}
           />
           {charted.length > 0 && <EthHeldChart escrow={escrow.rows} days={chartDays} chains={charted} />}
         </div>
