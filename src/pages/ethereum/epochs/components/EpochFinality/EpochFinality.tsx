@@ -76,9 +76,12 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
       id: 'node',
       header: 'Node',
       cell: ({ row: r }) => (
-        <span className="inline-flex items-center gap-2">
+        <span className="flex items-center gap-2">
           <ClientLogo client={r.original.meta_consensus_implementation ?? 'unknown'} size={16} noLink />
-          <span className="text-foreground">{r.original.meta_client_name}</span>
+          <span className="text-foreground" title={r.original.meta_client_name}>
+            <span className="md:hidden">{r.original.meta_client_name?.split('/').at(-1)}</span>
+            <span className="max-md:hidden">{r.original.meta_client_name}</span>
+          </span>
         </span>
       ),
     },
@@ -100,7 +103,7 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
       cell: ({ row: r }) => {
         const root = r.original.block_root ?? '';
         return (
-          <span className="inline-flex items-center gap-2">
+          <span className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
             <span className="font-mono text-foreground" title={root}>
               {shortRoot(root)}
             </span>
