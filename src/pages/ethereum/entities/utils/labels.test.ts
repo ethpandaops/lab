@@ -9,6 +9,12 @@ describe('formatLabel', () => {
     expect(formatLabel(id, id)).toBe('Whale 0xc7b9…250f');
   });
 
+  it('shortens a Rocket Pool node without a name to its address ends', () => {
+    expect(formatLabel('rocket-pool/node/0x1a2b0000000000000000000000000000000c3c4d')).toBe(
+      'Rocket Pool node 0x1a2b…3c4d'
+    );
+  });
+
   it('keeps a retired short whale name whole', () => {
     expect(formatLabel('whale_0x9212')).toBe('Whale 0x9212…');
   });

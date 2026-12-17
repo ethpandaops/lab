@@ -5,16 +5,22 @@ export const UNATTRIBUTED = 'unknown';
 
 /** A whale cluster's label: whale_ and its withdrawal address, or the start of one in a retired name */
 const WHALE = /^whale_(0x[0-9a-f]+)$/i;
+/** A Rocket Pool node operator's label: its node address */
+const ROCKET_POOL_NODE = /^rocket-pool\/node\/(0x[0-9a-f]{40})$/i;
+
+const shortAddress = (address: string): string => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 /**
- * A label as people read it: its display name, "Whale 0xc7b9…250f" for a whale cluster that has none of its own, and
- * "Unattributed" for validators without a label.
+ * A label as people read it: its display name, "Whale 0xc7b9…250f" for a whale cluster and "Rocket Pool node 0x1a2b…3c4d"
+ * for a Rocket Pool node that have none of their own, and "Unattributed" for validators without a label.
  */
 export function formatLabel(id: string, displayName?: string): string {
   if (id === UNATTRIBUTED) return 'Unattributed';
   if (displayName && displayName !== id) return displayName;
   const address = WHALE.exec(id)?.[1];
-  if (address) return address.length === 42 ? `Whale ${address.slice(0, 6)}…${address.slice(-4)}` : `Whale ${address}…`;
+  if (address) return address.length === 42 ? `Whale ${shortAddress(address)}` : `Whale ${address}…`;
+  const node = ROCKET_POOL_NODE.exec(id)?.[1];
+  if (node) return `Rocket Pool node ${shortAddress(node)}`;
   return displayName || id;
 }
 
