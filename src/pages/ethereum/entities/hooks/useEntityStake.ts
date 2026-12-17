@@ -57,12 +57,13 @@ export interface UseEntityStakeResult {
 
 /**
  * Stake and validator counts per entity on the latest day, and each entity's stake on the window's first day. Grouped
- * by operator, the same rows add up per operator organisation instead.
+ * by operator, the same rows add up per operator organisation instead; a function groups them by the id it returns.
+ * The function must be stable between renders.
  */
 export function useEntityStake(
   window: EntitiesWindow,
   enabled = true,
-  group: EntityGroup = 'entity'
+  group: EntityGroup | ((row: FctValidatorStakeByEntityDaily) => string | undefined) = 'entity'
 ): UseEntityStakeResult {
   const { currentNetwork } = useNetwork();
 
@@ -111,7 +112,7 @@ export function useEntityStake(
       const i = dayIndex.get(row.day_start_date ?? '');
       if (i === undefined) continue;
       daysWithRows.add(i);
-      const name = row[ENTITY_GROUP_COLUMNS[group]] || 'unknown';
+      const name = (typeof group === 'function' ? group(row) : row[ENTITY_GROUP_COLUMNS[group]]) || 'unknown';
       const entity =
         byEntity.get(name) ??
         ({

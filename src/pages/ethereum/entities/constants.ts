@@ -82,10 +82,3 @@ export const entityDetailSearchSchema = z.object({
   /** Blocks tab status; absent means canonical */
   status: z.enum(['orphaned', 'missed']).optional().catch(undefined),
 });
-
-/** Organisations with a liquid staking protocol page, by the protocol's id on it */
-export const STAKING_PROTOCOLS: Readonly<Record<string, string>> = {
-  lido: 'lido',
-  etherfi: 'etherfi',
-  coinbase: 'cbeth',
-};

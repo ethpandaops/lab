@@ -5,6 +5,7 @@ import type { JSX, ReactNode } from 'react';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import { renderHook, server, waitFor } from '@/test-utils';
 import { entitiesHandlers, entitiesNetwork } from '@/test-utils/handlers';
+import { createQueryClient } from '@/utils/query-client';
 
 import { useEntityLookup } from './useEntityLookup';
 
@@ -54,6 +55,19 @@ describe('useEntityLookup', () => {
     expect(result.current.label?.display_name).toBe('BitMine');
     expect(result.current.redirectTo).toBeUndefined();
     expect(aliasRequests).not.toHaveBeenCalled();
+  });
+
+  it('stops loading when the labels fail, although the app keeps retrying', async () => {
+    server.use(entitiesHandlers.failure);
+
+    const { result } = renderHook(() => useEntityLookup('lido'), {
+      wrapper,
+      client: createQueryClient({ retry: Infinity, retryDelay: 0 }),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.label).toBeUndefined();
+    expect(result.current.redirectTo).toBeUndefined();
   });
 
   it('leaves a name neither table knows as it is', async () => {

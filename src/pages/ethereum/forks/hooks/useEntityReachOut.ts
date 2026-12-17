@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { fctAttestationParticipationRateHourlyServiceList, intBlockGraffitiReleaseServiceList } from '@/api/sdk.gen';
-import type { IntBlockGraffitiRelease } from '@/api/types.gen';
+import type { FctValidatorStakeByEntityDaily, IntBlockGraffitiRelease } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { useEntityStake } from '@/pages/ethereum/entities/hooks/useEntityStake';
 import {
   checkBlock,
+  reachOutKey,
   toReachOutGroups,
   type ForkMinVersions,
   type ReachOutGroup,
@@ -25,8 +26,11 @@ const PAGE_SIZE = 10_000;
 /** Rows need at least this share of the network's active stake */
 const MIN_STAKE_SHARE = 0.01;
 
+const stakeReachOutKey = (row: FctValidatorStakeByEntityDaily): string | undefined =>
+  reachOutKey(row.organisation, row.operator_organisation);
+
 export interface ReachOutRow extends ReachOutGroup {
-  /** The operator organisation running the proposers' keys */
+  /** The operator organisation running the proposers' keys, else their organisation */
   operator: string;
   /** Share of the network's active stake (0-1) */
   stakeShare: number;
@@ -84,7 +88,7 @@ function joinChunks(chunks: DayChunk[]): DayChunk {
 }
 
 /**
- * Operator organisations with at least 1% of stake that proposed a block in the 24 hours up to `end` (unix seconds;
+ * Operator organisations, or organisations for validators without one, with at least 1% of stake that proposed a block in the 24 hours up to `end` (unix seconds;
  * now when omitted) with a consensus or execution client below the fork's minimum, ranked by stake times the share of
  * their checked blocks below it.
  */
@@ -161,7 +165,7 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     staleTime: STEP_SECONDS * 1000,
     placeholderData: keepPreviousData,
   });
-  const stake = useEntityStake('24h', enabled, 'operator');
+  const stake = useEntityStake('24h', enabled, stakeReachOutKey);
   const rows = useMemo(() => {
     const total = stake.totalStakeEth;
     if (total <= 0) return [];

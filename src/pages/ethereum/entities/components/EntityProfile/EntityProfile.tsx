@@ -3,7 +3,6 @@ import type { JSX, ReactNode } from 'react';
 import type { DimValidatorLabel } from '@/api/types.gen';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 
-import { STAKING_PROTOCOLS } from '@/pages/ethereum/entities/constants';
 import { useEntityPrincipals, useValidatorLabels } from '@/pages/ethereum/entities/hooks';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 
@@ -36,16 +35,15 @@ function Names({ ids, labels }: { ids: string[]; labels: ReadonlyMap<string, Dim
 }
 
 /**
- * Where an organisation's label comes from and how it is known, its website and staking protocol page, and whose ETH
- * it stakes or holds where Stakalytics names someone.
+ * Where an organisation's label comes from and how it is known, its website, and whose ETH it stakes or holds where
+ * Stakalytics names someone.
  */
 export function EntityProfile({ entity, label }: EntityProfileProps): JSX.Element | null {
   const { principals, custodians, isLoading, error } = useEntityPrincipals(entity);
   const principalNames = useValidatorLabels('principal', principals);
   const custodianNames = useValidatorLabels('custodian', custodians);
-  const protocol = STAKING_PROTOCOLS[entity];
   const hasFacts =
-    !!(label?.source || label?.basis || label?.method || label?.url || protocol) ||
+    !!(label?.source || label?.basis || label?.method || label?.url) ||
     isLoading ||
     !!error ||
     principals.length > 0 ||
@@ -61,13 +59,6 @@ export function EntityProfile({ entity, label }: EntityProfileProps): JSX.Elemen
         <Fact term="Website">
           <a href={label.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             {label.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-          </a>
-        </Fact>
-      )}
-      {protocol && (
-        <Fact term="Staking protocol">
-          <a href={`/ethereum/staking/${protocol}`} className="text-primary hover:underline">
-            {label?.display_name || entity}
           </a>
         </Fact>
       )}

@@ -11,6 +11,8 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS } from '@/utils/ethereum';
 import { GRAFFITI_FORMAT_LABELS, UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { useEntityOptions } from '@/pages/ethereum/clients/hooks/useEntityOptions';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import {
   BLOCK_FILTER_KEYS,
   clearFilters,
@@ -186,6 +188,7 @@ export function BlockFilterPanel({ filters, fields, onChange }: BlockFilterPanel
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState<BlockFilters>(filters);
   const offers = (key: BlockFilterKey): boolean => fields.includes(key);
+  const { labels: entityLabels } = useValidatorLabels('organisation', filters.entity ? [filters.entity] : []);
 
   const chips: Array<{ id: string; label: string; value: ReactNode; remove: Partial<BlockSearch> }> = [];
   for (const key of BLOCK_FILTER_KEYS) {
@@ -208,7 +211,7 @@ export function BlockFilterPanel({ filters, fields, onChange }: BlockFilterPanel
     let display: ReactNode = value;
     if (key === 'since' || key === 'until') display = formatTime(value as number, utc);
     if (key === 'cl' || key === 'el') display = <ClientChipValue client={value as string} />;
-    if (key === 'entity') display = value as string;
+    if (key === 'entity') display = labelName(entityLabels, value as string);
     if (key === 'format') display = GRAFFITI_FORMAT_LABELS[value as string] ?? value;
     chips.push({ id: key, label, value: display, remove: { [key]: undefined, page: undefined } });
   }

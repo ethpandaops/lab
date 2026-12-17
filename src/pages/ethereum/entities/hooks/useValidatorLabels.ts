@@ -39,5 +39,9 @@ export function useValidatorLabels(role: LabelRole, only?: string[]): UseValidat
   // Memoised so consumers get a stable map between renders
   const labels = useMemo(() => new Map((query.data ?? []).map(row => [row.label ?? '', row])), [query.data]);
 
-  return { labels, isLoading: query.isLoading, error: (query.error ?? null) as Error | null };
+  return {
+    labels,
+    isLoading: query.isLoading && !query.failureReason,
+    error: (query.error ?? query.failureReason ?? null) as Error | null,
+  };
 }

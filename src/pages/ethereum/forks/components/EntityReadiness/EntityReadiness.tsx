@@ -1,4 +1,4 @@
-import { type JSX, useState } from 'react';
+import { type JSX, useMemo, useState } from 'react';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { Alert } from '@/components/Feedback/Alert';
@@ -106,7 +106,7 @@ function Versions({ row }: { row: ReachOutRow }): JSX.Element {
 }
 
 /**
- * Operator organisations with over 1% of stake whose blocks in the last 24 hours, or once the fork has activated the
+ * Operator organisations, or organisations for validators without one, with over 1% of stake whose blocks in the last 24 hours, or once the fork has activated the
  * 24 hours before it, ran a consensus or execution client below the fork's minimum. Renders nothing for forks without
  * minimum versions.
  */
@@ -123,9 +123,12 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
     minVersions,
     span === 'before' ? activatesAt : undefined
   );
-  const { labels } = useValidatorLabels(
-    'operator_organisation',
-    rows.map(row => row.operator)
+  const ids = rows.map(row => row.operator);
+  const operatorLabels = useValidatorLabels('operator_organisation', ids).labels;
+  const organisationLabels = useValidatorLabels('organisation', ids).labels;
+  const labels = useMemo(
+    () => new Map([...organisationLabels, ...operatorLabels]),
+    [organisationLabels, operatorLabels]
   );
 
   if (minVersions.consensus.size === 0 && minVersions.execution.size === 0) return null;

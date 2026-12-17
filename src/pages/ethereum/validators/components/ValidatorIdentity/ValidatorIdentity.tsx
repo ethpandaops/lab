@@ -9,7 +9,8 @@ import { Epoch } from '@/components/Ethereum/Epoch';
 import { useNetwork } from '@/hooks/useNetwork';
 import { epochToTimestamp } from '@/utils';
 import type { DimValidatorStatus } from '@/api/types.gen';
-import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { type UseValidatorLabelsResult, useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { ValidatorIdentity as Identity } from '@/pages/ethereum/validators/hooks/useValidatorIdentity';
@@ -96,6 +97,12 @@ function EpochDate({ epoch }: { epoch: number }): JSX.Element {
 /** Ids of a role to look up, none when the validator has no label for it */
 const ids = (label: string | null): string[] => (label ? [label] : []);
 
+/** A label's display name, the id when it has none, or a placeholder while it loads */
+function LabelName({ id, labels }: { id: string; labels: UseValidatorLabelsResult }): JSX.Element {
+  if (labels.isLoading) return <LoadingContainer className="h-6 w-24 rounded-xs" />;
+  return <>{labelName(labels.labels, id)}</>;
+}
+
 /**
  * One validator: status, balances, keys, who stands behind it and lifecycle. With `endState`, status and balances are
  * those on the range's last day, and credentials are labelled as current. Principal and custodian show only where
@@ -173,21 +180,40 @@ export function ValidatorIdentityCard({
         </Fact>
         <Fact label="Entity">
           {identity.entity ? (
-            <Entity entity={identity.entity} label={labelName(organisations.labels, identity.entity)} />
+            organisations.isLoading ? (
+              <LabelName id={identity.entity} labels={organisations} />
+            ) : (
+              <Entity entity={identity.entity} label={labelName(organisations.labels, identity.entity)} />
+            )
           ) : (
             unknown
           )}
         </Fact>
-        <Fact label="Allocator">{identity.allocator ? labelName(allocators.labels, identity.allocator) : unknown}</Fact>
-        <Fact label="Operator">
-          {identity.operator
-            ? labelName(operators.labels, identity.operator)
-            : identity.operatorOrganisation
-              ? labelName(operatorOrganisations.labels, identity.operatorOrganisation)
-              : unknown}
+        <Fact label="Allocator">
+          {identity.allocator ? <LabelName id={identity.allocator} labels={allocators} /> : unknown}
         </Fact>
-        {identity.principal && <Fact label="Principal">{labelName(principals.labels, identity.principal)}</Fact>}
-        {identity.custodian && <Fact label="Custodian">{labelName(custodians.labels, identity.custodian)}</Fact>}
+        <Fact label="Operator organisation">
+          {identity.operatorOrganisation ? (
+            <LabelName id={identity.operatorOrganisation} labels={operatorOrganisations} />
+          ) : (
+            unknown
+          )}
+        </Fact>
+        {identity.operator && (
+          <Fact label="Operator">
+            <LabelName id={identity.operator} labels={operators} />
+          </Fact>
+        )}
+        {identity.principal && (
+          <Fact label="Principal">
+            <LabelName id={identity.principal} labels={principals} />
+          </Fact>
+        )}
+        {identity.custodian && (
+          <Fact label="Custodian">
+            <LabelName id={identity.custodian} labels={custodians} />
+          </Fact>
+        )}
         <Fact label="Eligible">
           {identity.activationEligibilityEpoch !== null ? (
             <EpochDate epoch={identity.activationEligibilityEpoch} />

@@ -34,6 +34,6 @@ export function useEntityLookup(name: string): UseEntityLookupResult {
   return {
     label,
     redirectTo: target && target !== name ? target : undefined,
-    isLoading: organisation.isLoading || alias.isLoading,
+    isLoading: organisation.isLoading || (alias.isLoading && !alias.failureReason),
   };
 }

@@ -51,6 +51,11 @@ function checkLayer(
   return { result: 'below', behind: { layer, client, version, needs: minVersion } };
 }
 
+/** Who to reach out to about a validator: its operator organisation, else its organisation */
+export function reachOutKey(organisation?: string, operatorOrganisation?: string): string | undefined {
+  return [operatorOrganisation, organisation].find(id => !!id && id !== 'unknown');
+}
+
 /**
  * Checks a block's consensus and execution clients against the fork's minimum versions.
  */
@@ -75,8 +80,7 @@ export function checkBlock(row: IntBlockGraffitiRelease, minVersions: ForkMinVer
   return {
     time: row.slot_start_date_time ?? 0,
     proposerIndex: row.proposer_index ?? 0,
-    operator:
-      row.operator_organisation && row.operator_organisation !== 'unknown' ? row.operator_organisation : undefined,
+    operator: reachOutKey(row.entity, row.operator_organisation),
     status:
       behind.length > 0 ? 'below' : consensus.result === 'ready' || execution.result === 'ready' ? 'ready' : 'unknown',
     behind,

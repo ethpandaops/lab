@@ -3,6 +3,8 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Entity } from '@/components/Ethereum/Entity';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
 import { CREDENTIAL_TYPES, formatCompact } from '@/pages/ethereum/validators/utils/overview';
@@ -34,11 +36,15 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
+  const { labels } = useValidatorLabels(
+    'organisation',
+    entities.map(e => e.entity)
+  );
 
   const rows = useMemo<EntityRow[]>(
     () =>
       entities
-        .filter(e => e.entity.toLowerCase().includes(query))
+        .filter(e => labelName(labels, e.entity).toLowerCase().includes(query))
         .map(e => {
           const compoundingShare = e.stakeEth ? e.byType['0x02'].stakeEth / e.stakeEth : 0;
           return {
@@ -47,7 +53,7 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
             change: e.start === null ? null : compoundingShare - e.start.compoundingEth / e.start.stakeEth,
           };
         }),
-    [entities, query]
+    [entities, query, labels]
   );
 
   const columns: DataTableColumn<EntityRow>[] = [
@@ -55,7 +61,9 @@ export function EntityCredentialsTable({ entities, range }: EntityCredentialsTab
       id: 'entity',
       header: 'Entity',
       accessorKey: 'entity',
-      cell: ({ row }) => <Entity entity={row.original.entity} label={row.original.entity} tab="compounding" />,
+      cell: ({ row }) => (
+        <Entity entity={row.original.entity} label={labelName(labels, row.original.entity)} tab="compounding" />
+      ),
       meta: { cellClassName: 'text-foreground' },
     },
     {

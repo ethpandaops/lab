@@ -6,6 +6,8 @@ import { Badge, type BadgeColor } from '@/components/Elements/Badge';
 import { Entity } from '@/components/Ethereum/Entity';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { ShareBar } from '@/pages/ethereum/clients/components/ShareBar';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
 import { formatCompact } from '@/pages/ethereum/validators/utils/overview';
 import type { EntityRow, EntityStatus } from '@/pages/ethereum/post-quantum/readiness/utils/remaining';
@@ -47,6 +49,10 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const query = search.trim().toLowerCase();
+  const { labels } = useValidatorLabels(
+    'organisation',
+    rows.map(row => row.entity)
+  );
 
   const counts = useMemo(() => {
     const byStatus: Record<StatusFilter, number> = {
@@ -60,8 +66,12 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
     return byStatus;
   }, [rows]);
   const shown = useMemo(
-    () => rows.filter(row => (status === 'all' || row.status === status) && row.entity.toLowerCase().includes(query)),
-    [rows, status, query]
+    () =>
+      rows.filter(
+        row =>
+          (status === 'all' || row.status === status) && labelName(labels, row.entity).toLowerCase().includes(query)
+      ),
+    [rows, status, query, labels]
   );
 
   const columns: DataTableColumn<EntityRow>[] = [
@@ -69,7 +79,9 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
       id: 'entity',
       header: 'Entity',
       accessorKey: 'entity',
-      cell: ({ row }) => <Entity entity={row.original.entity} tab="compounding" />,
+      cell: ({ row }) => (
+        <Entity entity={row.original.entity} label={labelName(labels, row.original.entity)} tab="compounding" />
+      ),
       meta: { cellClassName: 'text-foreground whitespace-nowrap' },
     },
     {

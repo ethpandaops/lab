@@ -66,7 +66,7 @@ export function useEntityPrincipals(organisation: string): UseEntityPrincipalsRe
   return {
     principals: query.data?.principals ?? [],
     custodians: query.data?.custodians ?? [],
-    isLoading: query.isLoading,
-    error: (query.error ?? null) as Error | null,
+    isLoading: query.isLoading && !query.failureReason,
+    error: (query.error ?? query.failureReason ?? null) as Error | null,
   };
 }
