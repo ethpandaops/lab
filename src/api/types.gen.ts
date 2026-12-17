@@ -11142,6 +11142,146 @@ export type FctExecutionReceiptSizeHourly = {
 };
 
 /**
+ * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
+ */
+export type FctExecutionRequestOutcome = {
+  /**
+   * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied
+   */
+  applied_amount?: number | null;
+  /**
+   * Root of the block that included the request
+   */
+  block_root?: string;
+  /**
+   * Deposit contract index of a deposit. NULL for other types
+   */
+  deposit_index?: number | null;
+  /**
+   * Epoch of the block that included the request
+   */
+  epoch?: number;
+  /**
+   * Wall clock time when the epoch started
+   */
+  epoch_start_date_time?: number;
+  /**
+   * Execution block number of the payload that carried the request. NULL when the block has no payload number
+   */
+  execution_block_number?: number | null;
+  /**
+   * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending
+   */
+  outcome_epoch?: number | null;
+  /**
+   * Wall clock time when the outcome epoch started. NULL while pending
+   */
+  outcome_epoch_start_date_time?: number | null;
+  /**
+   * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations)
+   */
+  position_in_block?: number;
+  /**
+   * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped)
+   */
+  rejection_reason?: string;
+  /**
+   * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations)
+   */
+  request_type?: string;
+  /**
+   * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations
+   */
+  requested_amount?: number | null;
+  /**
+   * Slot of the block that included the request
+   */
+  slot?: number;
+  /**
+   * Wall clock time when the slot started
+   */
+  slot_start_date_time?: number;
+  /**
+   * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits
+   */
+  source_address?: string | null;
+  /**
+   * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied)
+   */
+  status?: string;
+  /**
+   * Consolidation target pubkey. NULL for other types
+   */
+  target_pubkey?: string | null;
+  /**
+   * Index of the consolidation target. NULL for other types or when no validator has the target pubkey
+   */
+  target_validator_index?: number | null;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Index of the validator with that pubkey. NULL when no validator has it
+   */
+  validator_index?: number | null;
+  /**
+   * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source
+   */
+  validator_pubkey?: string;
+  /**
+   * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins
+   */
+  version?: number;
+  /**
+   * Withdrawal credentials of a deposit. NULL for other types
+   */
+  withdrawal_credentials?: string | null;
+};
+
+/**
+ * Daily execution layer requests by type, outcome and rejection reason, by the day the outcome was decided (for deposits, the day they left the pending deposit queue)
+ */
+export type FctExecutionRequestOutcomeDaily = {
+  /**
+   * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests
+   */
+  applied_amount?: number;
+  /**
+   * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue
+   */
+  day_start_date?: string;
+  /**
+   * Rejection reason as in fct_execution_request_outcome, empty unless rejected
+   */
+  rejection_reason?: string;
+  /**
+   * Requests with this outcome
+   */
+  request_count?: number;
+  /**
+   * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation
+   */
+  request_type?: string;
+  /**
+   * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits
+   */
+  source_address_count?: number;
+  /**
+   * applied, rejected or unknown
+   */
+  status?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Distinct pubkeys the requests named (consolidation sources)
+   */
+  validator_count?: number;
+};
+
+/**
  * Execution layer state size at the last canonical block of each UTC day. Starts at the day of block 1, the genesis block is not given a row of its own
  */
 export type FctExecutionStateSizeDaily = {
@@ -11519,6 +11659,50 @@ export type FctExecutionTransactionsHourly = {
    * Upper Bollinger band (avg + 2*stddev)
    */
   upper_band_txn_per_block?: number;
+};
+
+/**
+ * How many sentry beacon nodes reported each epoch finalized and how many agree on its checkpoint root
+ */
+export type FctFinalizedCheckpointAgreement = {
+  /**
+   * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie
+   */
+  block_root?: string;
+  /**
+   * Distinct finalized checkpoint block roots reported for the epoch
+   */
+  block_root_count?: number;
+  /**
+   * Sentries whose beacon node reported block_root
+   */
+  block_root_node_count?: number;
+  /**
+   * Finalized checkpoint epoch
+   */
+  epoch?: number;
+  /**
+   * Start of the finalized checkpoint epoch in UTC
+   */
+  epoch_start_date_time?: number;
+  /**
+   * When a sentry first received a finalized checkpoint event for the epoch
+   */
+  first_event_date_time?: number;
+  /**
+   * Sentries whose beacon node reported any finalized checkpoint for the epoch
+   */
+  node_count?: number;
+  /**
+   * Sentries that reported the epoch per consensus client implementation
+   */
+  node_count_by_implementation?: {
+    [key: string]: number;
+  };
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
 };
 
 /**
@@ -19372,6 +19556,20 @@ export type GetFctExecutionReceiptSizeHourlyResponse = {
 };
 
 /**
+ * Response for getting a single fct_execution_request_outcome_daily record
+ */
+export type GetFctExecutionRequestOutcomeDailyResponse = {
+  item?: FctExecutionRequestOutcomeDaily;
+};
+
+/**
+ * Response for getting a single fct_execution_request_outcome record
+ */
+export type GetFctExecutionRequestOutcomeResponse = {
+  item?: FctExecutionRequestOutcome;
+};
+
+/**
  * Response for getting a single fct_execution_state_size_daily record
  */
 export type GetFctExecutionStateSizeDailyResponse = {
@@ -19411,6 +19609,13 @@ export type GetFctExecutionTransactionsDailyResponse = {
  */
 export type GetFctExecutionTransactionsHourlyResponse = {
   item?: FctExecutionTransactionsHourly;
+};
+
+/**
+ * Response for getting a single fct_finalized_checkpoint_agreement record
+ */
+export type GetFctFinalizedCheckpointAgreementResponse = {
+  item?: FctFinalizedCheckpointAgreement;
 };
 
 /**
@@ -20744,6 +20949,13 @@ export type GetIntExecutionStateSizeByBlockResponse = {
 };
 
 /**
+ * Response for getting a single int_finalized_checkpoint_by_node record
+ */
+export type GetIntFinalizedCheckpointByNodeResponse = {
+  item?: IntFinalizedCheckpointByNode;
+};
+
+/**
  * Response for getting a single int_peer_daily_order_by_peer_id record
  */
 export type GetIntPeerDailyOrderByPeerIdResponse = {
@@ -21042,6 +21254,13 @@ export type GetIntTransactionReceiptSizeResponse = {
  */
 export type GetIntTransactionResourceGasResponse = {
   item?: IntTransactionResourceGas;
+};
+
+/**
+ * Response for getting a single int_verifier_precompile_call record
+ */
+export type GetIntVerifierPrecompileCallResponse = {
+  item?: IntVerifierPrecompileCall;
 };
 
 /**
@@ -24333,6 +24552,52 @@ export type IntExecutionStateSizeByBlock = {
 };
 
 /**
+ * Finalized checkpoint each sentry beacon node reported per epoch, with client-specific event fields normalized
+ */
+export type IntFinalizedCheckpointByNode = {
+  /**
+   * Finalized checkpoint block root the beacon node reported first
+   */
+  block_root?: string;
+  /**
+   * Finalized checkpoint epoch
+   */
+  epoch?: number;
+  /**
+   * Start of the finalized checkpoint epoch in UTC
+   */
+  epoch_start_date_time?: number;
+  /**
+   * Whether the first event was execution optimistic
+   */
+  execution_optimistic?: boolean;
+  /**
+   * When the sentry first received the finalized checkpoint event
+   */
+  first_event_date_time?: number;
+  /**
+   * Name of the client that generated the event
+   */
+  meta_client_name?: string;
+  /**
+   * Consensus client implementation of the beacon node
+   */
+  meta_consensus_implementation?: string;
+  /**
+   * Consensus client version of the beacon node
+   */
+  meta_consensus_version?: string;
+  /**
+   * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed
+   */
+  reported_block_root_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * One row per consensus peer per day, from our libp2p sentries (heartbeats, identify, metadata and status exchanges) and the discovery crawler (ENRs). Sentry values win over ENR values. Crawlers, probes, light clients and our own sentries are excluded. Holds no addresses. Residential peers are country-only: city and autonomous system are kept for hosting peers only.
  */
 export type IntPeerDaily = {
@@ -26376,6 +26641,64 @@ export type IntTransactionResourceGas = {
    * Timestamp when the record was last updated
    */
   updated_date_time?: number;
+};
+
+/**
+ * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ */
+export type IntVerifierPrecompileCall = {
+  /**
+   * The block number
+   */
+  block_number?: number;
+  /**
+   * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames
+   */
+  call_frame_id?: number;
+  /**
+   * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly
+   */
+  caller_address?: string;
+  /**
+   * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)]
+   */
+  caller_addresses?: Array<string>;
+  /**
+   * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification
+   */
+  gas?: number;
+  /**
+   * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included
+   */
+  precompile_addresses?: Array<string>;
+  /**
+   * Number of calls to each precompile in precompile_addresses, failed calls included
+   */
+  precompile_call_counts?: Array<number>;
+  /**
+   * Gas used by each precompile in precompile_addresses
+   */
+  precompile_gas?: Array<number>;
+  /**
+   * The transaction hash
+   */
+  transaction_hash?: string;
+  /**
+   * The index of the transaction within the block
+   */
+  transaction_index?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed
+   */
+  verifier_address?: string;
+  /**
+   * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate
+   */
+  verifier_code_address?: string;
 };
 
 /**
@@ -29221,6 +29544,34 @@ export type ListFctExecutionReceiptSizeHourlyResponse = {
 };
 
 /**
+ * Response for listing fct_execution_request_outcome_daily records
+ */
+export type ListFctExecutionRequestOutcomeDailyResponse = {
+  /**
+   * The list of fct_execution_request_outcome_daily.
+   */
+  fct_execution_request_outcome_daily?: Array<FctExecutionRequestOutcomeDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_request_outcome records
+ */
+export type ListFctExecutionRequestOutcomeResponse = {
+  /**
+   * The list of fct_execution_request_outcome.
+   */
+  fct_execution_request_outcome?: Array<FctExecutionRequestOutcome>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_execution_state_size_daily records
  */
 export type ListFctExecutionStateSizeDailyResponse = {
@@ -29298,6 +29649,20 @@ export type ListFctExecutionTransactionsHourlyResponse = {
    * The list of fct_execution_transactions_hourly.
    */
   fct_execution_transactions_hourly?: Array<FctExecutionTransactionsHourly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_finalized_checkpoint_agreement records
+ */
+export type ListFctFinalizedCheckpointAgreementResponse = {
+  /**
+   * The list of fct_finalized_checkpoint_agreement.
+   */
+  fct_finalized_checkpoint_agreement?: Array<FctFinalizedCheckpointAgreement>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -31965,6 +32330,20 @@ export type ListIntExecutionStateSizeByBlockResponse = {
 };
 
 /**
+ * Response for listing int_finalized_checkpoint_by_node records
+ */
+export type ListIntFinalizedCheckpointByNodeResponse = {
+  /**
+   * The list of int_finalized_checkpoint_by_node.
+   */
+  int_finalized_checkpoint_by_node?: Array<IntFinalizedCheckpointByNode>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing int_peer_daily_order_by_peer_id records
  */
 export type ListIntPeerDailyOrderByPeerIdResponse = {
@@ -32567,6 +32946,20 @@ export type ListIntTransactionResourceGasResponse = {
 };
 
 /**
+ * Response for listing int_verifier_precompile_call records
+ */
+export type ListIntVerifierPrecompileCallResponse = {
+  /**
+   * The list of int_verifier_precompile_call.
+   */
+  int_verifier_precompile_call?: Array<IntVerifierPrecompileCall>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing int_watchlist_eth_outflow records
  */
 export type ListIntWatchlistEthOutflowResponse = {
@@ -32596,188 +32989,6 @@ export type Status = {
    * A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
    */
   message?: string;
-};
-
-/**
- * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
- */
-export type FctExecutionRequestOutcome = {
-  /**
-   * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied
-   */
-  applied_amount?: number | null;
-  /**
-   * Root of the block that included the request
-   */
-  block_root?: string;
-  /**
-   * Deposit contract index of a deposit. NULL for other types
-   */
-  deposit_index?: number | null;
-  /**
-   * Epoch of the block that included the request
-   */
-  epoch?: number;
-  /**
-   * Wall clock time when the epoch started
-   */
-  epoch_start_date_time?: number;
-  /**
-   * Execution block number of the payload that carried the request. NULL when the block has no payload number
-   */
-  execution_block_number?: number | null;
-  /**
-   * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending
-   */
-  outcome_epoch?: number | null;
-  /**
-   * Wall clock time when the outcome epoch started. NULL while pending
-   */
-  outcome_epoch_start_date_time?: number | null;
-  /**
-   * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations)
-   */
-  position_in_block?: number;
-  /**
-   * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped)
-   */
-  rejection_reason?: string;
-  /**
-   * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations)
-   */
-  request_type?: string;
-  /**
-   * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations
-   */
-  requested_amount?: number | null;
-  /**
-   * Slot of the block that included the request
-   */
-  slot?: number;
-  /**
-   * Wall clock time when the slot started
-   */
-  slot_start_date_time?: number;
-  /**
-   * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits
-   */
-  source_address?: string | null;
-  /**
-   * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied)
-   */
-  status?: string;
-  /**
-   * Consolidation target pubkey. NULL for other types
-   */
-  target_pubkey?: string | null;
-  /**
-   * Index of the consolidation target. NULL for other types or when no validator has the target pubkey
-   */
-  target_validator_index?: number | null;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-  /**
-   * Index of the validator with that pubkey. NULL when no validator has it
-   */
-  validator_index?: number | null;
-  /**
-   * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source
-   */
-  validator_pubkey?: string;
-  /**
-   * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins
-   */
-  version?: number;
-  /**
-   * Withdrawal credentials of a deposit. NULL for other types
-   */
-  withdrawal_credentials?: string | null;
-};
-
-/**
- * Daily execution layer requests by type, outcome and rejection reason, by the day the outcome was decided (for deposits, the day they left the pending deposit queue)
- */
-export type FctExecutionRequestOutcomeDaily = {
-  /**
-   * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests
-   */
-  applied_amount?: number;
-  /**
-   * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue
-   */
-  day_start_date?: string;
-  /**
-   * Rejection reason as in fct_execution_request_outcome, empty unless rejected
-   */
-  rejection_reason?: string;
-  /**
-   * Requests with this outcome
-   */
-  request_count?: number;
-  /**
-   * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation
-   */
-  request_type?: string;
-  /**
-   * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits
-   */
-  source_address_count?: number;
-  /**
-   * applied, rejected or unknown
-   */
-  status?: string;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-  /**
-   * Distinct pubkeys the requests named (consolidation sources)
-   */
-  validator_count?: number;
-};
-
-/**
- * Response for getting a single fct_execution_request_outcome_daily record
- */
-export type GetFctExecutionRequestOutcomeDailyResponse = {
-  item?: FctExecutionRequestOutcomeDaily;
-};
-
-/**
- * Response for getting a single fct_execution_request_outcome record
- */
-export type GetFctExecutionRequestOutcomeResponse = {
-  item?: FctExecutionRequestOutcome;
-};
-
-/**
- * Response for listing fct_execution_request_outcome_daily records
- */
-export type ListFctExecutionRequestOutcomeDailyResponse = {
-  /**
-   * The list of fct_execution_request_outcome_daily.
-   */
-  fct_execution_request_outcome_daily?: Array<FctExecutionRequestOutcomeDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
-};
-
-/**
- * Response for listing fct_execution_request_outcome records
- */
-export type ListFctExecutionRequestOutcomeResponse = {
-  /**
-   * The list of fct_execution_request_outcome.
-   */
-  fct_execution_request_outcome?: Array<FctExecutionRequestOutcome>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
 };
 
 export type AdminCbtIncrementalServiceListData = {
@@ -135132,6 +135343,1382 @@ export type FctExecutionReceiptSizeHourlyServiceGetResponses = {
 export type FctExecutionReceiptSizeHourlyServiceGetResponse =
   FctExecutionReceiptSizeHourlyServiceGetResponses[keyof FctExecutionReceiptSizeHourlyServiceGetResponses];
 
+export type FctExecutionRequestOutcomeServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Wall clock time when the slot started (filter: eq)
+     */
+    slot_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the slot started (filter: ne)
+     */
+    slot_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the slot started (filter: lt)
+     */
+    slot_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the slot started (filter: lte)
+     */
+    slot_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the slot started (filter: gt)
+     */
+    slot_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the slot started (filter: gte)
+     */
+    slot_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the slot started (filter: between_min)
+     */
+    slot_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the slot started (filter: between_max_value)
+     */
+    slot_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the slot started (filter: in_values) (comma-separated list)
+     */
+    slot_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the slot started (filter: not_in_values) (comma-separated list)
+     */
+    slot_start_date_time_not_in_values?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: eq)
+     */
+    request_type_eq?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: ne)
+     */
+    request_type_ne?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: contains)
+     */
+    request_type_contains?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: starts_with)
+     */
+    request_type_starts_with?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: ends_with)
+     */
+    request_type_ends_with?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: like)
+     */
+    request_type_like?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: not_like)
+     */
+    request_type_not_like?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: in_values) (comma-separated list)
+     */
+    request_type_in_values?: string;
+    /**
+     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: not_in_values) (comma-separated list)
+     */
+    request_type_not_in_values?: string;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: eq)
+     */
+    position_in_block_eq?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: ne)
+     */
+    position_in_block_ne?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: lt)
+     */
+    position_in_block_lt?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: lte)
+     */
+    position_in_block_lte?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: gt)
+     */
+    position_in_block_gt?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: gte)
+     */
+    position_in_block_gte?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: between_min)
+     */
+    position_in_block_between_min?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: between_max_value)
+     */
+    position_in_block_between_max_value?: number;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: in_values) (comma-separated list)
+     */
+    position_in_block_in_values?: string;
+    /**
+     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: not_in_values) (comma-separated list)
+     */
+    position_in_block_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: eq)
+     */
+    version_eq?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: ne)
+     */
+    version_ne?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: lt)
+     */
+    version_lt?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: lte)
+     */
+    version_lte?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: gt)
+     */
+    version_gt?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: gte)
+     */
+    version_gte?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: between_min)
+     */
+    version_between_min?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: between_max_value)
+     */
+    version_between_max_value?: number;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: in_values) (comma-separated list)
+     */
+    version_in_values?: string;
+    /**
+     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: not_in_values) (comma-separated list)
+     */
+    version_not_in_values?: string;
+    /**
+     * Slot of the block that included the request (filter: eq)
+     */
+    slot_eq?: number;
+    /**
+     * Slot of the block that included the request (filter: ne)
+     */
+    slot_ne?: number;
+    /**
+     * Slot of the block that included the request (filter: lt)
+     */
+    slot_lt?: number;
+    /**
+     * Slot of the block that included the request (filter: lte)
+     */
+    slot_lte?: number;
+    /**
+     * Slot of the block that included the request (filter: gt)
+     */
+    slot_gt?: number;
+    /**
+     * Slot of the block that included the request (filter: gte)
+     */
+    slot_gte?: number;
+    /**
+     * Slot of the block that included the request (filter: between_min)
+     */
+    slot_between_min?: number;
+    /**
+     * Slot of the block that included the request (filter: between_max_value)
+     */
+    slot_between_max_value?: number;
+    /**
+     * Slot of the block that included the request (filter: in_values) (comma-separated list)
+     */
+    slot_in_values?: string;
+    /**
+     * Slot of the block that included the request (filter: not_in_values) (comma-separated list)
+     */
+    slot_not_in_values?: string;
+    /**
+     * Epoch of the block that included the request (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Epoch of the block that included the request (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Epoch of the block that included the request (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Epoch of the block that included the request (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Epoch of the block that included the request (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Epoch of the block that included the request (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Epoch of the block that included the request (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Epoch of the block that included the request (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Epoch of the block that included the request (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Epoch of the block that included the request (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Wall clock time when the epoch started (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the epoch started (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the epoch started (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the epoch started (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the epoch started (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the epoch started (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the epoch started (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the epoch started (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the epoch started (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the epoch started (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Root of the block that included the request (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Root of the block that included the request (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Root of the block that included the request (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Root of the block that included the request (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Root of the block that included the request (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Root of the block that included the request (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Root of the block that included the request (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Root of the block that included the request (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Root of the block that included the request (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: eq)
+     */
+    execution_block_number_eq?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: ne)
+     */
+    execution_block_number_ne?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: lt)
+     */
+    execution_block_number_lt?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: lte)
+     */
+    execution_block_number_lte?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: gt)
+     */
+    execution_block_number_gt?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: gte)
+     */
+    execution_block_number_gte?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: between_min)
+     */
+    execution_block_number_between_min?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: between_max_value)
+     */
+    execution_block_number_between_max_value?: number;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: in_values) (comma-separated list)
+     */
+    execution_block_number_in_values?: string;
+    /**
+     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: not_in_values) (comma-separated list)
+     */
+    execution_block_number_not_in_values?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: eq)
+     */
+    source_address_eq?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: ne)
+     */
+    source_address_ne?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: contains)
+     */
+    source_address_contains?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: starts_with)
+     */
+    source_address_starts_with?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: ends_with)
+     */
+    source_address_ends_with?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: like)
+     */
+    source_address_like?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: not_like)
+     */
+    source_address_not_like?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: in_values) (comma-separated list)
+     */
+    source_address_in_values?: string;
+    /**
+     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: not_in_values) (comma-separated list)
+     */
+    source_address_not_in_values?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: eq)
+     */
+    validator_pubkey_eq?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: ne)
+     */
+    validator_pubkey_ne?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: contains)
+     */
+    validator_pubkey_contains?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: starts_with)
+     */
+    validator_pubkey_starts_with?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: ends_with)
+     */
+    validator_pubkey_ends_with?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: like)
+     */
+    validator_pubkey_like?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: not_like)
+     */
+    validator_pubkey_not_like?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: in_values) (comma-separated list)
+     */
+    validator_pubkey_in_values?: string;
+    /**
+     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: not_in_values) (comma-separated list)
+     */
+    validator_pubkey_not_in_values?: string;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: eq)
+     */
+    validator_index_eq?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: ne)
+     */
+    validator_index_ne?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: lt)
+     */
+    validator_index_lt?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: lte)
+     */
+    validator_index_lte?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: gt)
+     */
+    validator_index_gt?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: gte)
+     */
+    validator_index_gte?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: between_min)
+     */
+    validator_index_between_min?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: between_max_value)
+     */
+    validator_index_between_max_value?: number;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: in_values) (comma-separated list)
+     */
+    validator_index_in_values?: string;
+    /**
+     * Index of the validator with that pubkey. NULL when no validator has it (filter: not_in_values) (comma-separated list)
+     */
+    validator_index_not_in_values?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: eq)
+     */
+    target_pubkey_eq?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: ne)
+     */
+    target_pubkey_ne?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: contains)
+     */
+    target_pubkey_contains?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: starts_with)
+     */
+    target_pubkey_starts_with?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: ends_with)
+     */
+    target_pubkey_ends_with?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: like)
+     */
+    target_pubkey_like?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: not_like)
+     */
+    target_pubkey_not_like?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: in_values) (comma-separated list)
+     */
+    target_pubkey_in_values?: string;
+    /**
+     * Consolidation target pubkey. NULL for other types (filter: not_in_values) (comma-separated list)
+     */
+    target_pubkey_not_in_values?: string;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: eq)
+     */
+    target_validator_index_eq?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: ne)
+     */
+    target_validator_index_ne?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: lt)
+     */
+    target_validator_index_lt?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: lte)
+     */
+    target_validator_index_lte?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: gt)
+     */
+    target_validator_index_gt?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: gte)
+     */
+    target_validator_index_gte?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: between_min)
+     */
+    target_validator_index_between_min?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: between_max_value)
+     */
+    target_validator_index_between_max_value?: number;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: in_values) (comma-separated list)
+     */
+    target_validator_index_in_values?: string;
+    /**
+     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: not_in_values) (comma-separated list)
+     */
+    target_validator_index_not_in_values?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: eq)
+     */
+    withdrawal_credentials_eq?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: ne)
+     */
+    withdrawal_credentials_ne?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: contains)
+     */
+    withdrawal_credentials_contains?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: starts_with)
+     */
+    withdrawal_credentials_starts_with?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: ends_with)
+     */
+    withdrawal_credentials_ends_with?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: like)
+     */
+    withdrawal_credentials_like?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: not_like)
+     */
+    withdrawal_credentials_not_like?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: in_values) (comma-separated list)
+     */
+    withdrawal_credentials_in_values?: string;
+    /**
+     * Withdrawal credentials of a deposit. NULL for other types (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_credentials_not_in_values?: string;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: eq)
+     */
+    deposit_index_eq?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: ne)
+     */
+    deposit_index_ne?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: lt)
+     */
+    deposit_index_lt?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: lte)
+     */
+    deposit_index_lte?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: gt)
+     */
+    deposit_index_gt?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: gte)
+     */
+    deposit_index_gte?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: between_min)
+     */
+    deposit_index_between_min?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: between_max_value)
+     */
+    deposit_index_between_max_value?: number;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: in_values) (comma-separated list)
+     */
+    deposit_index_in_values?: string;
+    /**
+     * Deposit contract index of a deposit. NULL for other types (filter: not_in_values) (comma-separated list)
+     */
+    deposit_index_not_in_values?: string;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: eq)
+     */
+    requested_amount_eq?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: ne)
+     */
+    requested_amount_ne?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: lt)
+     */
+    requested_amount_lt?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: lte)
+     */
+    requested_amount_lte?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: gt)
+     */
+    requested_amount_gt?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: gte)
+     */
+    requested_amount_gte?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: between_min)
+     */
+    requested_amount_between_min?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: between_max_value)
+     */
+    requested_amount_between_max_value?: number;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: in_values) (comma-separated list)
+     */
+    requested_amount_in_values?: string;
+    /**
+     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: not_in_values) (comma-separated list)
+     */
+    requested_amount_not_in_values?: string;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: eq)
+     */
+    applied_amount_eq?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: ne)
+     */
+    applied_amount_ne?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: lt)
+     */
+    applied_amount_lt?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: lte)
+     */
+    applied_amount_lte?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: gt)
+     */
+    applied_amount_gt?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: gte)
+     */
+    applied_amount_gte?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: between_min)
+     */
+    applied_amount_between_min?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: between_max_value)
+     */
+    applied_amount_between_max_value?: number;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: in_values) (comma-separated list)
+     */
+    applied_amount_in_values?: string;
+    /**
+     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: not_in_values) (comma-separated list)
+     */
+    applied_amount_not_in_values?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: like)
+     */
+    status_like?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: eq)
+     */
+    rejection_reason_eq?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: ne)
+     */
+    rejection_reason_ne?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: contains)
+     */
+    rejection_reason_contains?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: starts_with)
+     */
+    rejection_reason_starts_with?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: ends_with)
+     */
+    rejection_reason_ends_with?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: like)
+     */
+    rejection_reason_like?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: not_like)
+     */
+    rejection_reason_not_like?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: in_values) (comma-separated list)
+     */
+    rejection_reason_in_values?: string;
+    /**
+     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: not_in_values) (comma-separated list)
+     */
+    rejection_reason_not_in_values?: string;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: eq)
+     */
+    outcome_epoch_eq?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: ne)
+     */
+    outcome_epoch_ne?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: lt)
+     */
+    outcome_epoch_lt?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: lte)
+     */
+    outcome_epoch_lte?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: gt)
+     */
+    outcome_epoch_gt?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: gte)
+     */
+    outcome_epoch_gte?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: between_min)
+     */
+    outcome_epoch_between_min?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: between_max_value)
+     */
+    outcome_epoch_between_max_value?: number;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: in_values) (comma-separated list)
+     */
+    outcome_epoch_in_values?: string;
+    /**
+     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: not_in_values) (comma-separated list)
+     */
+    outcome_epoch_not_in_values?: string;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: eq)
+     */
+    outcome_epoch_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: ne)
+     */
+    outcome_epoch_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: lt)
+     */
+    outcome_epoch_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: lte)
+     */
+    outcome_epoch_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: gt)
+     */
+    outcome_epoch_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: gte)
+     */
+    outcome_epoch_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: between_min)
+     */
+    outcome_epoch_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: between_max_value)
+     */
+    outcome_epoch_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: in_values) (comma-separated list)
+     */
+    outcome_epoch_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the outcome epoch started. NULL while pending (filter: not_in_values) (comma-separated list)
+     */
+    outcome_epoch_start_date_time_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_outcome to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestOutcome` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_outcome';
+};
+
+export type FctExecutionRequestOutcomeServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestOutcomeServiceListError =
+  FctExecutionRequestOutcomeServiceListErrors[keyof FctExecutionRequestOutcomeServiceListErrors];
+
+export type FctExecutionRequestOutcomeServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestOutcomeResponse;
+};
+
+export type FctExecutionRequestOutcomeServiceListResponse =
+  FctExecutionRequestOutcomeServiceListResponses[keyof FctExecutionRequestOutcomeServiceListResponses];
+
+export type FctExecutionRequestOutcomeServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Wall clock time when the slot started
+     */
+    slot_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_outcome/{slot_start_date_time}';
+};
+
+export type FctExecutionRequestOutcomeServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestOutcomeServiceGetError =
+  FctExecutionRequestOutcomeServiceGetErrors[keyof FctExecutionRequestOutcomeServiceGetErrors];
+
+export type FctExecutionRequestOutcomeServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestOutcomeResponse;
+};
+
+export type FctExecutionRequestOutcomeServiceGetResponse =
+  FctExecutionRequestOutcomeServiceGetResponses[keyof FctExecutionRequestOutcomeServiceGetResponses];
+
+export type FctExecutionRequestOutcomeDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: eq)
+     */
+    request_type_eq?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: ne)
+     */
+    request_type_ne?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: contains)
+     */
+    request_type_contains?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: starts_with)
+     */
+    request_type_starts_with?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: ends_with)
+     */
+    request_type_ends_with?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: like)
+     */
+    request_type_like?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: not_like)
+     */
+    request_type_not_like?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: in_values) (comma-separated list)
+     */
+    request_type_in_values?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: not_in_values) (comma-separated list)
+     */
+    request_type_not_in_values?: string;
+    /**
+     * applied, rejected or unknown (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * applied, rejected or unknown (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * applied, rejected or unknown (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * applied, rejected or unknown (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * applied, rejected or unknown (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * applied, rejected or unknown (filter: like)
+     */
+    status_like?: string;
+    /**
+     * applied, rejected or unknown (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * applied, rejected or unknown (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * applied, rejected or unknown (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: eq)
+     */
+    rejection_reason_eq?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: ne)
+     */
+    rejection_reason_ne?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: contains)
+     */
+    rejection_reason_contains?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: starts_with)
+     */
+    rejection_reason_starts_with?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: ends_with)
+     */
+    rejection_reason_ends_with?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: like)
+     */
+    rejection_reason_like?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: not_like)
+     */
+    rejection_reason_not_like?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: in_values) (comma-separated list)
+     */
+    rejection_reason_in_values?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: not_in_values) (comma-separated list)
+     */
+    rejection_reason_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Requests with this outcome (filter: eq)
+     */
+    request_count_eq?: number;
+    /**
+     * Requests with this outcome (filter: ne)
+     */
+    request_count_ne?: number;
+    /**
+     * Requests with this outcome (filter: lt)
+     */
+    request_count_lt?: number;
+    /**
+     * Requests with this outcome (filter: lte)
+     */
+    request_count_lte?: number;
+    /**
+     * Requests with this outcome (filter: gt)
+     */
+    request_count_gt?: number;
+    /**
+     * Requests with this outcome (filter: gte)
+     */
+    request_count_gte?: number;
+    /**
+     * Requests with this outcome (filter: between_min)
+     */
+    request_count_between_min?: number;
+    /**
+     * Requests with this outcome (filter: between_max_value)
+     */
+    request_count_between_max_value?: number;
+    /**
+     * Requests with this outcome (filter: in_values) (comma-separated list)
+     */
+    request_count_in_values?: string;
+    /**
+     * Requests with this outcome (filter: not_in_values) (comma-separated list)
+     */
+    request_count_not_in_values?: string;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: eq)
+     */
+    validator_count_eq?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: ne)
+     */
+    validator_count_ne?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: lt)
+     */
+    validator_count_lt?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: lte)
+     */
+    validator_count_lte?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: gt)
+     */
+    validator_count_gt?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: gte)
+     */
+    validator_count_gte?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: between_min)
+     */
+    validator_count_between_min?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: between_max_value)
+     */
+    validator_count_between_max_value?: number;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: in_values) (comma-separated list)
+     */
+    validator_count_in_values?: string;
+    /**
+     * Distinct pubkeys the requests named (consolidation sources) (filter: not_in_values) (comma-separated list)
+     */
+    validator_count_not_in_values?: string;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: eq)
+     */
+    source_address_count_eq?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: ne)
+     */
+    source_address_count_ne?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: lt)
+     */
+    source_address_count_lt?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: lte)
+     */
+    source_address_count_lte?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: gt)
+     */
+    source_address_count_gt?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: gte)
+     */
+    source_address_count_gte?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: between_min)
+     */
+    source_address_count_between_min?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: between_max_value)
+     */
+    source_address_count_between_max_value?: number;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: in_values) (comma-separated list)
+     */
+    source_address_count_in_values?: string;
+    /**
+     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: not_in_values) (comma-separated list)
+     */
+    source_address_count_not_in_values?: string;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: eq)
+     */
+    applied_amount_eq?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: ne)
+     */
+    applied_amount_ne?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: lt)
+     */
+    applied_amount_lt?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: lte)
+     */
+    applied_amount_lte?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: gt)
+     */
+    applied_amount_gt?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: gte)
+     */
+    applied_amount_gte?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: between_min)
+     */
+    applied_amount_between_min?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: between_max_value)
+     */
+    applied_amount_between_max_value?: number;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: in_values) (comma-separated list)
+     */
+    applied_amount_in_values?: string;
+    /**
+     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: not_in_values) (comma-separated list)
+     */
+    applied_amount_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_outcome_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestOutcomeDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_outcome_daily';
+};
+
+export type FctExecutionRequestOutcomeDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestOutcomeDailyServiceListError =
+  FctExecutionRequestOutcomeDailyServiceListErrors[keyof FctExecutionRequestOutcomeDailyServiceListErrors];
+
+export type FctExecutionRequestOutcomeDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestOutcomeDailyResponse;
+};
+
+export type FctExecutionRequestOutcomeDailyServiceListResponse =
+  FctExecutionRequestOutcomeDailyServiceListResponses[keyof FctExecutionRequestOutcomeDailyServiceListResponses];
+
+export type FctExecutionRequestOutcomeDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_outcome_daily/{day_start_date}';
+};
+
+export type FctExecutionRequestOutcomeDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestOutcomeDailyServiceGetError =
+  FctExecutionRequestOutcomeDailyServiceGetErrors[keyof FctExecutionRequestOutcomeDailyServiceGetErrors];
+
+export type FctExecutionRequestOutcomeDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestOutcomeDailyResponse;
+};
+
+export type FctExecutionRequestOutcomeDailyServiceGetResponse =
+  FctExecutionRequestOutcomeDailyServiceGetResponses[keyof FctExecutionRequestOutcomeDailyServiceGetResponses];
+
 export type FctExecutionStateSizeDailyServiceListData = {
   body?: never;
   path?: never;
@@ -137911,6 +139498,454 @@ export type FctExecutionTransactionsHourlyServiceGetResponses = {
 
 export type FctExecutionTransactionsHourlyServiceGetResponse =
   FctExecutionTransactionsHourlyServiceGetResponses[keyof FctExecutionTransactionsHourlyServiceGetResponses];
+
+export type FctFinalizedCheckpointAgreementServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Finalized checkpoint epoch (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Finalized checkpoint epoch (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Finalized checkpoint block root reported by the most sentries, the greatest root on a tie (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: eq)
+     */
+    node_count_eq?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: ne)
+     */
+    node_count_ne?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: lt)
+     */
+    node_count_lt?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: lte)
+     */
+    node_count_lte?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: gt)
+     */
+    node_count_gt?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: gte)
+     */
+    node_count_gte?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: between_min)
+     */
+    node_count_between_min?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: between_max_value)
+     */
+    node_count_between_max_value?: number;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: in_values) (comma-separated list)
+     */
+    node_count_in_values?: string;
+    /**
+     * Sentries whose beacon node reported any finalized checkpoint for the epoch (filter: not_in_values) (comma-separated list)
+     */
+    node_count_not_in_values?: string;
+    /**
+     * Sentries whose beacon node reported block_root (filter: eq)
+     */
+    block_root_node_count_eq?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: ne)
+     */
+    block_root_node_count_ne?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: lt)
+     */
+    block_root_node_count_lt?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: lte)
+     */
+    block_root_node_count_lte?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: gt)
+     */
+    block_root_node_count_gt?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: gte)
+     */
+    block_root_node_count_gte?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: between_min)
+     */
+    block_root_node_count_between_min?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: between_max_value)
+     */
+    block_root_node_count_between_max_value?: number;
+    /**
+     * Sentries whose beacon node reported block_root (filter: in_values) (comma-separated list)
+     */
+    block_root_node_count_in_values?: string;
+    /**
+     * Sentries whose beacon node reported block_root (filter: not_in_values) (comma-separated list)
+     */
+    block_root_node_count_not_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: eq)
+     */
+    block_root_count_eq?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: ne)
+     */
+    block_root_count_ne?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: lt)
+     */
+    block_root_count_lt?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: lte)
+     */
+    block_root_count_lte?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: gt)
+     */
+    block_root_count_gt?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: gte)
+     */
+    block_root_count_gte?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: between_min)
+     */
+    block_root_count_between_min?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: between_max_value)
+     */
+    block_root_count_between_max_value?: number;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: in_values) (comma-separated list)
+     */
+    block_root_count_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots reported for the epoch (filter: not_in_values) (comma-separated list)
+     */
+    block_root_count_not_in_values?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_key)
+     */
+    node_count_by_implementation_key_value_key?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_eq)
+     */
+    node_count_by_implementation_key_value_value_filter_eq?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_ne)
+     */
+    node_count_by_implementation_key_value_value_filter_ne?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_lt)
+     */
+    node_count_by_implementation_key_value_value_filter_lt?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_lte)
+     */
+    node_count_by_implementation_key_value_value_filter_lte?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_gt)
+     */
+    node_count_by_implementation_key_value_value_filter_gt?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_gte)
+     */
+    node_count_by_implementation_key_value_value_filter_gte?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_between_min)
+     */
+    node_count_by_implementation_key_value_value_filter_between_min?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_between_max_value)
+     */
+    node_count_by_implementation_key_value_value_filter_between_max_value?: number;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_in_values) (comma-separated list)
+     */
+    node_count_by_implementation_key_value_value_filter_in_values?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: key_value_value_filter_not_in_values) (comma-separated list)
+     */
+    node_count_by_implementation_key_value_value_filter_not_in_values?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: has_key)
+     */
+    node_count_by_implementation_has_key?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: not_has_key)
+     */
+    node_count_by_implementation_not_has_key?: string;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: has_any_key_values)
+     */
+    node_count_by_implementation_has_any_key_values?: Array<string>;
+    /**
+     * Sentries that reported the epoch per consensus client implementation (filter: has_all_keys_values)
+     */
+    node_count_by_implementation_has_all_keys_values?: Array<string>;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: eq)
+     */
+    first_event_date_time_eq?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: ne)
+     */
+    first_event_date_time_ne?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: lt)
+     */
+    first_event_date_time_lt?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: lte)
+     */
+    first_event_date_time_lte?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: gt)
+     */
+    first_event_date_time_gt?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: gte)
+     */
+    first_event_date_time_gte?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: between_min)
+     */
+    first_event_date_time_between_min?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: between_max_value)
+     */
+    first_event_date_time_between_max_value?: number;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: in_values) (comma-separated list)
+     */
+    first_event_date_time_in_values?: string;
+    /**
+     * When a sentry first received a finalized checkpoint event for the epoch (filter: not_in_values) (comma-separated list)
+     */
+    first_event_date_time_not_in_values?: string;
+    /**
+     * The maximum number of fct_finalized_checkpoint_agreement to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctFinalizedCheckpointAgreement` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_finalized_checkpoint_agreement';
+};
+
+export type FctFinalizedCheckpointAgreementServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctFinalizedCheckpointAgreementServiceListError =
+  FctFinalizedCheckpointAgreementServiceListErrors[keyof FctFinalizedCheckpointAgreementServiceListErrors];
+
+export type FctFinalizedCheckpointAgreementServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctFinalizedCheckpointAgreementResponse;
+};
+
+export type FctFinalizedCheckpointAgreementServiceListResponse =
+  FctFinalizedCheckpointAgreementServiceListResponses[keyof FctFinalizedCheckpointAgreementServiceListResponses];
+
+export type FctFinalizedCheckpointAgreementServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC
+     */
+    epoch_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_finalized_checkpoint_agreement/{epoch_start_date_time}';
+};
+
+export type FctFinalizedCheckpointAgreementServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctFinalizedCheckpointAgreementServiceGetError =
+  FctFinalizedCheckpointAgreementServiceGetErrors[keyof FctFinalizedCheckpointAgreementServiceGetErrors];
+
+export type FctFinalizedCheckpointAgreementServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctFinalizedCheckpointAgreementResponse;
+};
+
+export type FctFinalizedCheckpointAgreementServiceGetResponse =
+  FctFinalizedCheckpointAgreementServiceGetResponses[keyof FctFinalizedCheckpointAgreementServiceGetResponses];
 
 export type FctGossipsubMessageByNodeByTopicHourlyServiceListData = {
   body?: never;
@@ -227752,6 +229787,430 @@ export type IntExecutionStateSizeByBlockServiceGetResponses = {
 export type IntExecutionStateSizeByBlockServiceGetResponse =
   IntExecutionStateSizeByBlockServiceGetResponses[keyof IntExecutionStateSizeByBlockServiceGetResponses];
 
+export type IntFinalizedCheckpointByNodeServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Start of the finalized checkpoint epoch in UTC (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Name of the client that generated the event (filter: eq)
+     */
+    meta_client_name_eq?: string;
+    /**
+     * Name of the client that generated the event (filter: ne)
+     */
+    meta_client_name_ne?: string;
+    /**
+     * Name of the client that generated the event (filter: contains)
+     */
+    meta_client_name_contains?: string;
+    /**
+     * Name of the client that generated the event (filter: starts_with)
+     */
+    meta_client_name_starts_with?: string;
+    /**
+     * Name of the client that generated the event (filter: ends_with)
+     */
+    meta_client_name_ends_with?: string;
+    /**
+     * Name of the client that generated the event (filter: like)
+     */
+    meta_client_name_like?: string;
+    /**
+     * Name of the client that generated the event (filter: not_like)
+     */
+    meta_client_name_not_like?: string;
+    /**
+     * Name of the client that generated the event (filter: in_values) (comma-separated list)
+     */
+    meta_client_name_in_values?: string;
+    /**
+     * Name of the client that generated the event (filter: not_in_values) (comma-separated list)
+     */
+    meta_client_name_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Finalized checkpoint epoch (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Finalized checkpoint epoch (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Finalized checkpoint epoch (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Finalized checkpoint epoch (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Finalized checkpoint epoch (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Finalized checkpoint block root the beacon node reported first (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: eq)
+     */
+    reported_block_root_count_eq?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: ne)
+     */
+    reported_block_root_count_ne?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: lt)
+     */
+    reported_block_root_count_lt?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: lte)
+     */
+    reported_block_root_count_lte?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: gt)
+     */
+    reported_block_root_count_gt?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: gte)
+     */
+    reported_block_root_count_gte?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: between_min)
+     */
+    reported_block_root_count_between_min?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: between_max_value)
+     */
+    reported_block_root_count_between_max_value?: number;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: in_values) (comma-separated list)
+     */
+    reported_block_root_count_in_values?: string;
+    /**
+     * Distinct finalized checkpoint block roots the beacon node reported for the epoch, more than one when its finalized checkpoint changed (filter: not_in_values) (comma-separated list)
+     */
+    reported_block_root_count_not_in_values?: string;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: eq)
+     */
+    first_event_date_time_eq?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: ne)
+     */
+    first_event_date_time_ne?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: lt)
+     */
+    first_event_date_time_lt?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: lte)
+     */
+    first_event_date_time_lte?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: gt)
+     */
+    first_event_date_time_gt?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: gte)
+     */
+    first_event_date_time_gte?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: between_min)
+     */
+    first_event_date_time_between_min?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: between_max_value)
+     */
+    first_event_date_time_between_max_value?: number;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: in_values) (comma-separated list)
+     */
+    first_event_date_time_in_values?: string;
+    /**
+     * When the sentry first received the finalized checkpoint event (filter: not_in_values) (comma-separated list)
+     */
+    first_event_date_time_not_in_values?: string;
+    /**
+     * Whether the first event was execution optimistic (filter: eq)
+     */
+    execution_optimistic_eq?: boolean;
+    /**
+     * Whether the first event was execution optimistic (filter: ne)
+     */
+    execution_optimistic_ne?: boolean;
+    /**
+     * Consensus client implementation of the beacon node (filter: eq)
+     */
+    meta_consensus_implementation_eq?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: ne)
+     */
+    meta_consensus_implementation_ne?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: contains)
+     */
+    meta_consensus_implementation_contains?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: starts_with)
+     */
+    meta_consensus_implementation_starts_with?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: ends_with)
+     */
+    meta_consensus_implementation_ends_with?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: like)
+     */
+    meta_consensus_implementation_like?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: not_like)
+     */
+    meta_consensus_implementation_not_like?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: in_values) (comma-separated list)
+     */
+    meta_consensus_implementation_in_values?: string;
+    /**
+     * Consensus client implementation of the beacon node (filter: not_in_values) (comma-separated list)
+     */
+    meta_consensus_implementation_not_in_values?: string;
+    /**
+     * Consensus client version of the beacon node (filter: eq)
+     */
+    meta_consensus_version_eq?: string;
+    /**
+     * Consensus client version of the beacon node (filter: ne)
+     */
+    meta_consensus_version_ne?: string;
+    /**
+     * Consensus client version of the beacon node (filter: contains)
+     */
+    meta_consensus_version_contains?: string;
+    /**
+     * Consensus client version of the beacon node (filter: starts_with)
+     */
+    meta_consensus_version_starts_with?: string;
+    /**
+     * Consensus client version of the beacon node (filter: ends_with)
+     */
+    meta_consensus_version_ends_with?: string;
+    /**
+     * Consensus client version of the beacon node (filter: like)
+     */
+    meta_consensus_version_like?: string;
+    /**
+     * Consensus client version of the beacon node (filter: not_like)
+     */
+    meta_consensus_version_not_like?: string;
+    /**
+     * Consensus client version of the beacon node (filter: in_values) (comma-separated list)
+     */
+    meta_consensus_version_in_values?: string;
+    /**
+     * Consensus client version of the beacon node (filter: not_in_values) (comma-separated list)
+     */
+    meta_consensus_version_not_in_values?: string;
+    /**
+     * The maximum number of int_finalized_checkpoint_by_node to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntFinalizedCheckpointByNode` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_finalized_checkpoint_by_node';
+};
+
+export type IntFinalizedCheckpointByNodeServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntFinalizedCheckpointByNodeServiceListError =
+  IntFinalizedCheckpointByNodeServiceListErrors[keyof IntFinalizedCheckpointByNodeServiceListErrors];
+
+export type IntFinalizedCheckpointByNodeServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntFinalizedCheckpointByNodeResponse;
+};
+
+export type IntFinalizedCheckpointByNodeServiceListResponse =
+  IntFinalizedCheckpointByNodeServiceListResponses[keyof IntFinalizedCheckpointByNodeServiceListResponses];
+
+export type IntFinalizedCheckpointByNodeServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the finalized checkpoint epoch in UTC
+     */
+    epoch_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/int_finalized_checkpoint_by_node/{epoch_start_date_time}';
+};
+
+export type IntFinalizedCheckpointByNodeServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntFinalizedCheckpointByNodeServiceGetError =
+  IntFinalizedCheckpointByNodeServiceGetErrors[keyof IntFinalizedCheckpointByNodeServiceGetErrors];
+
+export type IntFinalizedCheckpointByNodeServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntFinalizedCheckpointByNodeResponse;
+};
+
+export type IntFinalizedCheckpointByNodeServiceGetResponse =
+  IntFinalizedCheckpointByNodeServiceGetResponses[keyof IntFinalizedCheckpointByNodeServiceGetResponses];
+
 export type IntPeerDailyServiceListData = {
   body?: never;
   path?: never;
@@ -247424,6 +249883,550 @@ export type IntTransactionResourceGasServiceGetResponses = {
 export type IntTransactionResourceGasServiceGetResponse =
   IntTransactionResourceGasServiceGetResponses[keyof IntTransactionResourceGasServiceGetResponses];
 
+export type IntVerifierPrecompileCallServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The block number (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The block number (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The block number (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The block number (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The block number (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The block number (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The block number (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The block number (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The block number (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The block number (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * The transaction hash (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * The transaction hash (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * The transaction hash (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * The transaction hash (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * The transaction hash (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * The transaction hash (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * The transaction hash (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * The transaction hash (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * The transaction hash (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: eq)
+     */
+    call_frame_id_eq?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: ne)
+     */
+    call_frame_id_ne?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: lt)
+     */
+    call_frame_id_lt?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: lte)
+     */
+    call_frame_id_lte?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: gt)
+     */
+    call_frame_id_gt?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: gte)
+     */
+    call_frame_id_gte?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: between_min)
+     */
+    call_frame_id_between_min?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: between_max_value)
+     */
+    call_frame_id_between_max_value?: number;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: in_values) (comma-separated list)
+     */
+    call_frame_id_in_values?: string;
+    /**
+     * The frame that entered the verifier, as in int_transaction_call_frame. When the verifier calls itself again, the outermost of those frames (filter: not_in_values) (comma-separated list)
+     */
+    call_frame_id_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The index of the transaction within the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * The index of the transaction within the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * The index of the transaction within the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * The index of the transaction within the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * The index of the transaction within the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * The index of the transaction within the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * The index of the transaction within the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * The index of the transaction within the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * The index of the transaction within the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * The index of the transaction within the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: eq)
+     */
+    verifier_address_eq?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: ne)
+     */
+    verifier_address_ne?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: contains)
+     */
+    verifier_address_contains?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: starts_with)
+     */
+    verifier_address_starts_with?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: ends_with)
+     */
+    verifier_address_ends_with?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: like)
+     */
+    verifier_address_like?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: not_like)
+     */
+    verifier_address_not_like?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    verifier_address_in_values?: string;
+    /**
+     * The verifier: the execution context that called the precompiles, the first frame up the call tree not entered by DELEGATECALL or CALLCODE, so a proxy rather than its implementation. Lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    verifier_address_not_in_values?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: eq)
+     */
+    verifier_code_address_eq?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: ne)
+     */
+    verifier_code_address_ne?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: contains)
+     */
+    verifier_code_address_contains?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: starts_with)
+     */
+    verifier_code_address_starts_with?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: ends_with)
+     */
+    verifier_code_address_ends_with?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: like)
+     */
+    verifier_code_address_like?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: not_like)
+     */
+    verifier_code_address_not_like?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: in_values) (comma-separated list)
+     */
+    verifier_code_address_in_values?: string;
+    /**
+     * The contract whose code made the verifier's first precompile call, usually the implementation behind a proxy. For an EIP-7702 account it is the account, not its delegate (filter: not_in_values) (comma-separated list)
+     */
+    verifier_code_address_not_in_values?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: eq)
+     */
+    caller_address_eq?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: ne)
+     */
+    caller_address_ne?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: contains)
+     */
+    caller_address_contains?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: starts_with)
+     */
+    caller_address_starts_with?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: ends_with)
+     */
+    caller_address_ends_with?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: like)
+     */
+    caller_address_like?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: not_like)
+     */
+    caller_address_not_like?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: in_values) (comma-separated list)
+     */
+    caller_address_in_values?: string;
+    /**
+     * The execution context that called the verifier, the first element of caller_addresses. Empty when the transaction called the verifier directly (filter: not_in_values) (comma-separated list)
+     */
+    caller_address_not_in_values?: string;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: has)
+     */
+    caller_addresses_has?: string;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: has_all_values)
+     */
+    caller_addresses_has_all_values?: Array<string>;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: has_any_values)
+     */
+    caller_addresses_has_any_values?: Array<string>;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: length_eq)
+     */
+    caller_addresses_length_eq?: number;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: length_gt)
+     */
+    caller_addresses_length_gt?: number;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: length_gte)
+     */
+    caller_addresses_length_gte?: number;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: length_lt)
+     */
+    caller_addresses_length_lt?: number;
+    /**
+     * Every execution context above the verifier, nearest first, ending at the transaction's target, with consecutive repeats of one address merged. A rollup often reaches its verifier through a shared router or gateway, so find it with has(caller_addresses, rollup). The address that rollup called is arrayConcat([verifier_address], caller_addresses)[indexOf(caller_addresses, rollup)] (filter: length_lte)
+     */
+    caller_addresses_length_lte?: number;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: has)
+     */
+    precompile_addresses_has?: string;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: has_all_values)
+     */
+    precompile_addresses_has_all_values?: Array<string>;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: has_any_values)
+     */
+    precompile_addresses_has_any_values?: Array<string>;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: length_eq)
+     */
+    precompile_addresses_length_eq?: number;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: length_gt)
+     */
+    precompile_addresses_length_gt?: number;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: length_gte)
+     */
+    precompile_addresses_length_gte?: number;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: length_lt)
+     */
+    precompile_addresses_length_lt?: number;
+    /**
+     * The precompiles the verifier called itself, sorted, including others such as SHA-256 (0x02) and modexp (0x05). Calls made by contracts the verifier calls are not included (filter: length_lte)
+     */
+    precompile_addresses_length_lte?: number;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: has)
+     */
+    precompile_call_counts_has?: number;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: has_all_values)
+     */
+    precompile_call_counts_has_all_values?: Array<number>;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: has_any_values)
+     */
+    precompile_call_counts_has_any_values?: Array<number>;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: length_eq)
+     */
+    precompile_call_counts_length_eq?: number;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: length_gt)
+     */
+    precompile_call_counts_length_gt?: number;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: length_gte)
+     */
+    precompile_call_counts_length_gte?: number;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: length_lt)
+     */
+    precompile_call_counts_length_lt?: number;
+    /**
+     * Number of calls to each precompile in precompile_addresses, failed calls included (filter: length_lte)
+     */
+    precompile_call_counts_length_lte?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: has)
+     */
+    precompile_gas_has?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: has_all_values)
+     */
+    precompile_gas_has_all_values?: Array<number>;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: has_any_values)
+     */
+    precompile_gas_has_any_values?: Array<number>;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_eq)
+     */
+    precompile_gas_length_eq?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_gt)
+     */
+    precompile_gas_length_gt?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_gte)
+     */
+    precompile_gas_length_gte?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_lt)
+     */
+    precompile_gas_length_lt?: number;
+    /**
+     * Gas used by each precompile in precompile_addresses (filter: length_lte)
+     */
+    precompile_gas_length_lte?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: eq)
+     */
+    gas_eq?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: ne)
+     */
+    gas_ne?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: lt)
+     */
+    gas_lt?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: lte)
+     */
+    gas_lte?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: gt)
+     */
+    gas_gt?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: gte)
+     */
+    gas_gte?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: between_min)
+     */
+    gas_between_min?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: between_max_value)
+     */
+    gas_between_max_value?: number;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: in_values) (comma-separated list)
+     */
+    gas_in_values?: string;
+    /**
+     * Gas used by the call into the verifier, everything it called included, so calls into other verifiers, which have their own rows, count here too. For a verifier the transaction called directly, the transaction's execution gas, without intrinsic gas or refund and with the code deposit of a creation. precompile_gas is the cost of verification (filter: not_in_values) (comma-separated list)
+     */
+    gas_not_in_values?: string;
+    /**
+     * The maximum number of int_verifier_precompile_call to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntVerifierPrecompileCall` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_verifier_precompile_call';
+};
+
+export type IntVerifierPrecompileCallServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntVerifierPrecompileCallServiceListError =
+  IntVerifierPrecompileCallServiceListErrors[keyof IntVerifierPrecompileCallServiceListErrors];
+
+export type IntVerifierPrecompileCallServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntVerifierPrecompileCallResponse;
+};
+
+export type IntVerifierPrecompileCallServiceListResponse =
+  IntVerifierPrecompileCallServiceListResponses[keyof IntVerifierPrecompileCallServiceListResponses];
+
+export type IntVerifierPrecompileCallServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The block number
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/int_verifier_precompile_call/{block_number}';
+};
+
+export type IntVerifierPrecompileCallServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntVerifierPrecompileCallServiceGetError =
+  IntVerifierPrecompileCallServiceGetErrors[keyof IntVerifierPrecompileCallServiceGetErrors];
+
+export type IntVerifierPrecompileCallServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntVerifierPrecompileCallResponse;
+};
+
+export type IntVerifierPrecompileCallServiceGetResponse =
+  IntVerifierPrecompileCallServiceGetResponses[keyof IntVerifierPrecompileCallServiceGetResponses];
+
 export type IntWatchlistEthOutflowServiceListData = {
   body?: never;
   path?: never;
@@ -247835,1379 +250838,3 @@ export type IntWatchlistEthOutflowServiceGetResponses = {
 
 export type IntWatchlistEthOutflowServiceGetResponse =
   IntWatchlistEthOutflowServiceGetResponses[keyof IntWatchlistEthOutflowServiceGetResponses];
-
-export type FctExecutionRequestOutcomeServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Wall clock time when the slot started (filter: eq)
-     */
-    slot_start_date_time_eq?: number;
-    /**
-     * Wall clock time when the slot started (filter: ne)
-     */
-    slot_start_date_time_ne?: number;
-    /**
-     * Wall clock time when the slot started (filter: lt)
-     */
-    slot_start_date_time_lt?: number;
-    /**
-     * Wall clock time when the slot started (filter: lte)
-     */
-    slot_start_date_time_lte?: number;
-    /**
-     * Wall clock time when the slot started (filter: gt)
-     */
-    slot_start_date_time_gt?: number;
-    /**
-     * Wall clock time when the slot started (filter: gte)
-     */
-    slot_start_date_time_gte?: number;
-    /**
-     * Wall clock time when the slot started (filter: between_min)
-     */
-    slot_start_date_time_between_min?: number;
-    /**
-     * Wall clock time when the slot started (filter: between_max_value)
-     */
-    slot_start_date_time_between_max_value?: number;
-    /**
-     * Wall clock time when the slot started (filter: in_values) (comma-separated list)
-     */
-    slot_start_date_time_in_values?: string;
-    /**
-     * Wall clock time when the slot started (filter: not_in_values) (comma-separated list)
-     */
-    slot_start_date_time_not_in_values?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: eq)
-     */
-    request_type_eq?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: ne)
-     */
-    request_type_ne?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: contains)
-     */
-    request_type_contains?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: starts_with)
-     */
-    request_type_starts_with?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: ends_with)
-     */
-    request_type_ends_with?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: like)
-     */
-    request_type_like?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: not_like)
-     */
-    request_type_not_like?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: in_values) (comma-separated list)
-     */
-    request_type_in_values?: string;
-    /**
-     * One of deposit (EIP-6110, including top-ups), exit_request or withdrawal_request (EIP-7002, amount 0 or more), switch_to_compounding or consolidation (EIP-7251, source and target the same or different). Applied ones match the fct_validator_event event types of the same name (consolidation_source for consolidations) (filter: not_in_values) (comma-separated list)
-     */
-    request_type_not_in_values?: string;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: eq)
-     */
-    position_in_block_eq?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: ne)
-     */
-    position_in_block_ne?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: lt)
-     */
-    position_in_block_lt?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: lte)
-     */
-    position_in_block_lte?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: gt)
-     */
-    position_in_block_gt?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: gte)
-     */
-    position_in_block_gte?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: between_min)
-     */
-    position_in_block_between_min?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: between_max_value)
-     */
-    position_in_block_between_max_value?: number;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: in_values) (comma-separated list)
-     */
-    position_in_block_in_values?: string;
-    /**
-     * Position of the request among the block's requests of its kind (deposits, withdrawals or consolidations) (filter: not_in_values) (comma-separated list)
-     */
-    position_in_block_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: eq)
-     */
-    version_eq?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: ne)
-     */
-    version_ne?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: lt)
-     */
-    version_lt?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: lte)
-     */
-    version_lte?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: gt)
-     */
-    version_gt?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: gte)
-     */
-    version_gte?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: between_min)
-     */
-    version_between_min?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: between_max_value)
-     */
-    version_between_max_value?: number;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: in_values) (comma-separated list)
-     */
-    version_in_values?: string;
-    /**
-     * ReplacingMergeTree version: rows with an outcome win over pending rows, then the newest row wins (filter: not_in_values) (comma-separated list)
-     */
-    version_not_in_values?: string;
-    /**
-     * Slot of the block that included the request (filter: eq)
-     */
-    slot_eq?: number;
-    /**
-     * Slot of the block that included the request (filter: ne)
-     */
-    slot_ne?: number;
-    /**
-     * Slot of the block that included the request (filter: lt)
-     */
-    slot_lt?: number;
-    /**
-     * Slot of the block that included the request (filter: lte)
-     */
-    slot_lte?: number;
-    /**
-     * Slot of the block that included the request (filter: gt)
-     */
-    slot_gt?: number;
-    /**
-     * Slot of the block that included the request (filter: gte)
-     */
-    slot_gte?: number;
-    /**
-     * Slot of the block that included the request (filter: between_min)
-     */
-    slot_between_min?: number;
-    /**
-     * Slot of the block that included the request (filter: between_max_value)
-     */
-    slot_between_max_value?: number;
-    /**
-     * Slot of the block that included the request (filter: in_values) (comma-separated list)
-     */
-    slot_in_values?: string;
-    /**
-     * Slot of the block that included the request (filter: not_in_values) (comma-separated list)
-     */
-    slot_not_in_values?: string;
-    /**
-     * Epoch of the block that included the request (filter: eq)
-     */
-    epoch_eq?: number;
-    /**
-     * Epoch of the block that included the request (filter: ne)
-     */
-    epoch_ne?: number;
-    /**
-     * Epoch of the block that included the request (filter: lt)
-     */
-    epoch_lt?: number;
-    /**
-     * Epoch of the block that included the request (filter: lte)
-     */
-    epoch_lte?: number;
-    /**
-     * Epoch of the block that included the request (filter: gt)
-     */
-    epoch_gt?: number;
-    /**
-     * Epoch of the block that included the request (filter: gte)
-     */
-    epoch_gte?: number;
-    /**
-     * Epoch of the block that included the request (filter: between_min)
-     */
-    epoch_between_min?: number;
-    /**
-     * Epoch of the block that included the request (filter: between_max_value)
-     */
-    epoch_between_max_value?: number;
-    /**
-     * Epoch of the block that included the request (filter: in_values) (comma-separated list)
-     */
-    epoch_in_values?: string;
-    /**
-     * Epoch of the block that included the request (filter: not_in_values) (comma-separated list)
-     */
-    epoch_not_in_values?: string;
-    /**
-     * Wall clock time when the epoch started (filter: eq)
-     */
-    epoch_start_date_time_eq?: number;
-    /**
-     * Wall clock time when the epoch started (filter: ne)
-     */
-    epoch_start_date_time_ne?: number;
-    /**
-     * Wall clock time when the epoch started (filter: lt)
-     */
-    epoch_start_date_time_lt?: number;
-    /**
-     * Wall clock time when the epoch started (filter: lte)
-     */
-    epoch_start_date_time_lte?: number;
-    /**
-     * Wall clock time when the epoch started (filter: gt)
-     */
-    epoch_start_date_time_gt?: number;
-    /**
-     * Wall clock time when the epoch started (filter: gte)
-     */
-    epoch_start_date_time_gte?: number;
-    /**
-     * Wall clock time when the epoch started (filter: between_min)
-     */
-    epoch_start_date_time_between_min?: number;
-    /**
-     * Wall clock time when the epoch started (filter: between_max_value)
-     */
-    epoch_start_date_time_between_max_value?: number;
-    /**
-     * Wall clock time when the epoch started (filter: in_values) (comma-separated list)
-     */
-    epoch_start_date_time_in_values?: string;
-    /**
-     * Wall clock time when the epoch started (filter: not_in_values) (comma-separated list)
-     */
-    epoch_start_date_time_not_in_values?: string;
-    /**
-     * Root of the block that included the request (filter: eq)
-     */
-    block_root_eq?: string;
-    /**
-     * Root of the block that included the request (filter: ne)
-     */
-    block_root_ne?: string;
-    /**
-     * Root of the block that included the request (filter: contains)
-     */
-    block_root_contains?: string;
-    /**
-     * Root of the block that included the request (filter: starts_with)
-     */
-    block_root_starts_with?: string;
-    /**
-     * Root of the block that included the request (filter: ends_with)
-     */
-    block_root_ends_with?: string;
-    /**
-     * Root of the block that included the request (filter: like)
-     */
-    block_root_like?: string;
-    /**
-     * Root of the block that included the request (filter: not_like)
-     */
-    block_root_not_like?: string;
-    /**
-     * Root of the block that included the request (filter: in_values) (comma-separated list)
-     */
-    block_root_in_values?: string;
-    /**
-     * Root of the block that included the request (filter: not_in_values) (comma-separated list)
-     */
-    block_root_not_in_values?: string;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: eq)
-     */
-    execution_block_number_eq?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: ne)
-     */
-    execution_block_number_ne?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: lt)
-     */
-    execution_block_number_lt?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: lte)
-     */
-    execution_block_number_lte?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: gt)
-     */
-    execution_block_number_gt?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: gte)
-     */
-    execution_block_number_gte?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: between_min)
-     */
-    execution_block_number_between_min?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: between_max_value)
-     */
-    execution_block_number_between_max_value?: number;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: in_values) (comma-separated list)
-     */
-    execution_block_number_in_values?: string;
-    /**
-     * Execution block number of the payload that carried the request. NULL when the block has no payload number (filter: not_in_values) (comma-separated list)
-     */
-    execution_block_number_not_in_values?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: eq)
-     */
-    source_address_eq?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: ne)
-     */
-    source_address_ne?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: contains)
-     */
-    source_address_contains?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: starts_with)
-     */
-    source_address_starts_with?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: ends_with)
-     */
-    source_address_ends_with?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: like)
-     */
-    source_address_like?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: not_like)
-     */
-    source_address_not_like?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: in_values) (comma-separated list)
-     */
-    source_address_in_values?: string;
-    /**
-     * Execution address that sent a withdrawal or consolidation request, lowercase. NULL for deposits (filter: not_in_values) (comma-separated list)
-     */
-    source_address_not_in_values?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: eq)
-     */
-    validator_pubkey_eq?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: ne)
-     */
-    validator_pubkey_ne?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: contains)
-     */
-    validator_pubkey_contains?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: starts_with)
-     */
-    validator_pubkey_starts_with?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: ends_with)
-     */
-    validator_pubkey_ends_with?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: like)
-     */
-    validator_pubkey_like?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: not_like)
-     */
-    validator_pubkey_not_like?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: in_values) (comma-separated list)
-     */
-    validator_pubkey_in_values?: string;
-    /**
-     * Pubkey the request names: the deposit pubkey, the validator to exit or withdraw from, or the consolidation source (filter: not_in_values) (comma-separated list)
-     */
-    validator_pubkey_not_in_values?: string;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: eq)
-     */
-    validator_index_eq?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: ne)
-     */
-    validator_index_ne?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: lt)
-     */
-    validator_index_lt?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: lte)
-     */
-    validator_index_lte?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: gt)
-     */
-    validator_index_gt?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: gte)
-     */
-    validator_index_gte?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: between_min)
-     */
-    validator_index_between_min?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: between_max_value)
-     */
-    validator_index_between_max_value?: number;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: in_values) (comma-separated list)
-     */
-    validator_index_in_values?: string;
-    /**
-     * Index of the validator with that pubkey. NULL when no validator has it (filter: not_in_values) (comma-separated list)
-     */
-    validator_index_not_in_values?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: eq)
-     */
-    target_pubkey_eq?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: ne)
-     */
-    target_pubkey_ne?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: contains)
-     */
-    target_pubkey_contains?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: starts_with)
-     */
-    target_pubkey_starts_with?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: ends_with)
-     */
-    target_pubkey_ends_with?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: like)
-     */
-    target_pubkey_like?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: not_like)
-     */
-    target_pubkey_not_like?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: in_values) (comma-separated list)
-     */
-    target_pubkey_in_values?: string;
-    /**
-     * Consolidation target pubkey. NULL for other types (filter: not_in_values) (comma-separated list)
-     */
-    target_pubkey_not_in_values?: string;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: eq)
-     */
-    target_validator_index_eq?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: ne)
-     */
-    target_validator_index_ne?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: lt)
-     */
-    target_validator_index_lt?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: lte)
-     */
-    target_validator_index_lte?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: gt)
-     */
-    target_validator_index_gt?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: gte)
-     */
-    target_validator_index_gte?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: between_min)
-     */
-    target_validator_index_between_min?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: between_max_value)
-     */
-    target_validator_index_between_max_value?: number;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: in_values) (comma-separated list)
-     */
-    target_validator_index_in_values?: string;
-    /**
-     * Index of the consolidation target. NULL for other types or when no validator has the target pubkey (filter: not_in_values) (comma-separated list)
-     */
-    target_validator_index_not_in_values?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: eq)
-     */
-    withdrawal_credentials_eq?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: ne)
-     */
-    withdrawal_credentials_ne?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: contains)
-     */
-    withdrawal_credentials_contains?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: starts_with)
-     */
-    withdrawal_credentials_starts_with?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: ends_with)
-     */
-    withdrawal_credentials_ends_with?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: like)
-     */
-    withdrawal_credentials_like?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: not_like)
-     */
-    withdrawal_credentials_not_like?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: in_values) (comma-separated list)
-     */
-    withdrawal_credentials_in_values?: string;
-    /**
-     * Withdrawal credentials of a deposit. NULL for other types (filter: not_in_values) (comma-separated list)
-     */
-    withdrawal_credentials_not_in_values?: string;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: eq)
-     */
-    deposit_index_eq?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: ne)
-     */
-    deposit_index_ne?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: lt)
-     */
-    deposit_index_lt?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: lte)
-     */
-    deposit_index_lte?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: gt)
-     */
-    deposit_index_gt?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: gte)
-     */
-    deposit_index_gte?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: between_min)
-     */
-    deposit_index_between_min?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: between_max_value)
-     */
-    deposit_index_between_max_value?: number;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: in_values) (comma-separated list)
-     */
-    deposit_index_in_values?: string;
-    /**
-     * Deposit contract index of a deposit. NULL for other types (filter: not_in_values) (comma-separated list)
-     */
-    deposit_index_not_in_values?: string;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: eq)
-     */
-    requested_amount_eq?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: ne)
-     */
-    requested_amount_ne?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: lt)
-     */
-    requested_amount_lt?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: lte)
-     */
-    requested_amount_lte?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: gt)
-     */
-    requested_amount_gt?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: gte)
-     */
-    requested_amount_gte?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: between_min)
-     */
-    requested_amount_between_min?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: between_max_value)
-     */
-    requested_amount_between_max_value?: number;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: in_values) (comma-separated list)
-     */
-    requested_amount_in_values?: string;
-    /**
-     * Amount in Gwei the request asked for: the deposit amount, or the partial withdrawal amount (0 for an exit). NULL for consolidations (filter: not_in_values) (comma-separated list)
-     */
-    requested_amount_not_in_values?: string;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: eq)
-     */
-    applied_amount_eq?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: ne)
-     */
-    applied_amount_ne?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: lt)
-     */
-    applied_amount_lt?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: lte)
-     */
-    applied_amount_lte?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: gt)
-     */
-    applied_amount_gt?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: gte)
-     */
-    applied_amount_gte?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: between_min)
-     */
-    applied_amount_between_min?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: between_max_value)
-     */
-    applied_amount_between_max_value?: number;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: in_values) (comma-separated list)
-     */
-    applied_amount_in_values?: string;
-    /**
-     * Amount in Gwei the chain applied: the deposit amount, or the withdrawal amount it queued (capped at the balance above 32 ETH). NULL for other types and requests not applied (filter: not_in_values) (comma-separated list)
-     */
-    applied_amount_not_in_values?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: eq)
-     */
-    status_eq?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: ne)
-     */
-    status_ne?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: contains)
-     */
-    status_contains?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: starts_with)
-     */
-    status_starts_with?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: ends_with)
-     */
-    status_ends_with?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: like)
-     */
-    status_like?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: not_like)
-     */
-    status_not_like?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: in_values) (comma-separated list)
-     */
-    status_in_values?: string;
-    /**
-     * applied, rejected, pending (a deposit still in the pending deposit queue, or a request whose state snapshots are missing), or unknown (the snapshots cannot tell whether it applied, such as one of several requests for a validator in one epoch where only some applied) (filter: not_in_values) (comma-separated list)
-     */
-    status_not_in_values?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: eq)
-     */
-    rejection_reason_eq?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: ne)
-     */
-    rejection_reason_ne?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: contains)
-     */
-    rejection_reason_contains?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: starts_with)
-     */
-    rejection_reason_starts_with?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: ends_with)
-     */
-    rejection_reason_ends_with?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: like)
-     */
-    rejection_reason_like?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: not_like)
-     */
-    rejection_reason_not_like?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: in_values) (comma-separated list)
-     */
-    rejection_reason_in_values?: string;
-    /**
-     * Why the chain ignored a rejected request, empty otherwise: the first failed check in spec order. unknown_validator, unknown_target, source_address_mismatch (the source is not the validator's withdrawal address, or it has no execution address), not_active, target_not_active, already_exiting, target_exiting, not_active_long_enough (under 256 epochs since activation), pending_withdrawals, not_compounding, insufficient_effective_balance, no_excess_balance, already_compounding, target_not_compounding, consolidation_churn_too_low, or invalid_deposit (a deposit for a new validator that the chain dropped) (filter: not_in_values) (comma-separated list)
-     */
-    rejection_reason_not_in_values?: string;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: eq)
-     */
-    outcome_epoch_eq?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: ne)
-     */
-    outcome_epoch_ne?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: lt)
-     */
-    outcome_epoch_lt?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: lte)
-     */
-    outcome_epoch_lte?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: gt)
-     */
-    outcome_epoch_gt?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: gte)
-     */
-    outcome_epoch_gte?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: between_min)
-     */
-    outcome_epoch_between_min?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: between_max_value)
-     */
-    outcome_epoch_between_max_value?: number;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: in_values) (comma-separated list)
-     */
-    outcome_epoch_in_values?: string;
-    /**
-     * First epoch whose state shows the outcome: the first epoch snapshot after the block for withdrawal and consolidation requests, the epoch a deposit left the queue. NULL while pending (filter: not_in_values) (comma-separated list)
-     */
-    outcome_epoch_not_in_values?: string;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: eq)
-     */
-    outcome_epoch_start_date_time_eq?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: ne)
-     */
-    outcome_epoch_start_date_time_ne?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: lt)
-     */
-    outcome_epoch_start_date_time_lt?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: lte)
-     */
-    outcome_epoch_start_date_time_lte?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: gt)
-     */
-    outcome_epoch_start_date_time_gt?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: gte)
-     */
-    outcome_epoch_start_date_time_gte?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: between_min)
-     */
-    outcome_epoch_start_date_time_between_min?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: between_max_value)
-     */
-    outcome_epoch_start_date_time_between_max_value?: number;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: in_values) (comma-separated list)
-     */
-    outcome_epoch_start_date_time_in_values?: string;
-    /**
-     * Wall clock time when the outcome epoch started. NULL while pending (filter: not_in_values) (comma-separated list)
-     */
-    outcome_epoch_start_date_time_not_in_values?: string;
-    /**
-     * The maximum number of fct_execution_request_outcome to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctExecutionRequestOutcome` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_execution_request_outcome';
-};
-
-export type FctExecutionRequestOutcomeServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctExecutionRequestOutcomeServiceListError =
-  FctExecutionRequestOutcomeServiceListErrors[keyof FctExecutionRequestOutcomeServiceListErrors];
-
-export type FctExecutionRequestOutcomeServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctExecutionRequestOutcomeResponse;
-};
-
-export type FctExecutionRequestOutcomeServiceListResponse =
-  FctExecutionRequestOutcomeServiceListResponses[keyof FctExecutionRequestOutcomeServiceListResponses];
-
-export type FctExecutionRequestOutcomeServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * Wall clock time when the slot started
-     */
-    slot_start_date_time: number;
-  };
-  query?: never;
-  url: '/api/v1/fct_execution_request_outcome/{slot_start_date_time}';
-};
-
-export type FctExecutionRequestOutcomeServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctExecutionRequestOutcomeServiceGetError =
-  FctExecutionRequestOutcomeServiceGetErrors[keyof FctExecutionRequestOutcomeServiceGetErrors];
-
-export type FctExecutionRequestOutcomeServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctExecutionRequestOutcomeResponse;
-};
-
-export type FctExecutionRequestOutcomeServiceGetResponse =
-  FctExecutionRequestOutcomeServiceGetResponses[keyof FctExecutionRequestOutcomeServiceGetResponses];
-
-export type FctExecutionRequestOutcomeDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: eq)
-     */
-    request_type_eq?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: ne)
-     */
-    request_type_ne?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: contains)
-     */
-    request_type_contains?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: starts_with)
-     */
-    request_type_starts_with?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: ends_with)
-     */
-    request_type_ends_with?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: like)
-     */
-    request_type_like?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: not_like)
-     */
-    request_type_not_like?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: in_values) (comma-separated list)
-     */
-    request_type_in_values?: string;
-    /**
-     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: not_in_values) (comma-separated list)
-     */
-    request_type_not_in_values?: string;
-    /**
-     * applied, rejected or unknown (filter: eq)
-     */
-    status_eq?: string;
-    /**
-     * applied, rejected or unknown (filter: ne)
-     */
-    status_ne?: string;
-    /**
-     * applied, rejected or unknown (filter: contains)
-     */
-    status_contains?: string;
-    /**
-     * applied, rejected or unknown (filter: starts_with)
-     */
-    status_starts_with?: string;
-    /**
-     * applied, rejected or unknown (filter: ends_with)
-     */
-    status_ends_with?: string;
-    /**
-     * applied, rejected or unknown (filter: like)
-     */
-    status_like?: string;
-    /**
-     * applied, rejected or unknown (filter: not_like)
-     */
-    status_not_like?: string;
-    /**
-     * applied, rejected or unknown (filter: in_values) (comma-separated list)
-     */
-    status_in_values?: string;
-    /**
-     * applied, rejected or unknown (filter: not_in_values) (comma-separated list)
-     */
-    status_not_in_values?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: eq)
-     */
-    rejection_reason_eq?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: ne)
-     */
-    rejection_reason_ne?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: contains)
-     */
-    rejection_reason_contains?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: starts_with)
-     */
-    rejection_reason_starts_with?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: ends_with)
-     */
-    rejection_reason_ends_with?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: like)
-     */
-    rejection_reason_like?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: not_like)
-     */
-    rejection_reason_not_like?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: in_values) (comma-separated list)
-     */
-    rejection_reason_in_values?: string;
-    /**
-     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: not_in_values) (comma-separated list)
-     */
-    rejection_reason_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * Requests with this outcome (filter: eq)
-     */
-    request_count_eq?: number;
-    /**
-     * Requests with this outcome (filter: ne)
-     */
-    request_count_ne?: number;
-    /**
-     * Requests with this outcome (filter: lt)
-     */
-    request_count_lt?: number;
-    /**
-     * Requests with this outcome (filter: lte)
-     */
-    request_count_lte?: number;
-    /**
-     * Requests with this outcome (filter: gt)
-     */
-    request_count_gt?: number;
-    /**
-     * Requests with this outcome (filter: gte)
-     */
-    request_count_gte?: number;
-    /**
-     * Requests with this outcome (filter: between_min)
-     */
-    request_count_between_min?: number;
-    /**
-     * Requests with this outcome (filter: between_max_value)
-     */
-    request_count_between_max_value?: number;
-    /**
-     * Requests with this outcome (filter: in_values) (comma-separated list)
-     */
-    request_count_in_values?: string;
-    /**
-     * Requests with this outcome (filter: not_in_values) (comma-separated list)
-     */
-    request_count_not_in_values?: string;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: eq)
-     */
-    validator_count_eq?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: ne)
-     */
-    validator_count_ne?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: lt)
-     */
-    validator_count_lt?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: lte)
-     */
-    validator_count_lte?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: gt)
-     */
-    validator_count_gt?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: gte)
-     */
-    validator_count_gte?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: between_min)
-     */
-    validator_count_between_min?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: between_max_value)
-     */
-    validator_count_between_max_value?: number;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: in_values) (comma-separated list)
-     */
-    validator_count_in_values?: string;
-    /**
-     * Distinct pubkeys the requests named (consolidation sources) (filter: not_in_values) (comma-separated list)
-     */
-    validator_count_not_in_values?: string;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: eq)
-     */
-    source_address_count_eq?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: ne)
-     */
-    source_address_count_ne?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: lt)
-     */
-    source_address_count_lt?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: lte)
-     */
-    source_address_count_lte?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: gt)
-     */
-    source_address_count_gt?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: gte)
-     */
-    source_address_count_gte?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: between_min)
-     */
-    source_address_count_between_min?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: between_max_value)
-     */
-    source_address_count_between_max_value?: number;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: in_values) (comma-separated list)
-     */
-    source_address_count_in_values?: string;
-    /**
-     * Distinct source addresses of withdrawal and consolidation requests. 0 for deposits (filter: not_in_values) (comma-separated list)
-     */
-    source_address_count_not_in_values?: string;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: eq)
-     */
-    applied_amount_eq?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: ne)
-     */
-    applied_amount_ne?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: lt)
-     */
-    applied_amount_lt?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: lte)
-     */
-    applied_amount_lte?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: gt)
-     */
-    applied_amount_gt?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: gte)
-     */
-    applied_amount_gte?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: between_min)
-     */
-    applied_amount_between_min?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: between_max_value)
-     */
-    applied_amount_between_max_value?: number;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: in_values) (comma-separated list)
-     */
-    applied_amount_in_values?: string;
-    /**
-     * Gwei applied: deposits and the partial withdrawals queued. 0 for other types and rejected requests (filter: not_in_values) (comma-separated list)
-     */
-    applied_amount_not_in_values?: string;
-    /**
-     * The maximum number of fct_execution_request_outcome_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctExecutionRequestOutcomeDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_execution_request_outcome_daily';
-};
-
-export type FctExecutionRequestOutcomeDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctExecutionRequestOutcomeDailyServiceListError =
-  FctExecutionRequestOutcomeDailyServiceListErrors[keyof FctExecutionRequestOutcomeDailyServiceListErrors];
-
-export type FctExecutionRequestOutcomeDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctExecutionRequestOutcomeDailyResponse;
-};
-
-export type FctExecutionRequestOutcomeDailyServiceListResponse =
-  FctExecutionRequestOutcomeDailyServiceListResponses[keyof FctExecutionRequestOutcomeDailyServiceListResponses];
-
-export type FctExecutionRequestOutcomeDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * The day (UTC) the outcome was decided: the day of the first snapshot after the block for withdrawal and consolidation requests, the day a deposit left the pending deposit queue
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_execution_request_outcome_daily/{day_start_date}';
-};
-
-export type FctExecutionRequestOutcomeDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctExecutionRequestOutcomeDailyServiceGetError =
-  FctExecutionRequestOutcomeDailyServiceGetErrors[keyof FctExecutionRequestOutcomeDailyServiceGetErrors];
-
-export type FctExecutionRequestOutcomeDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctExecutionRequestOutcomeDailyResponse;
-};
-
-export type FctExecutionRequestOutcomeDailyServiceGetResponse =
-  FctExecutionRequestOutcomeDailyServiceGetResponses[keyof FctExecutionRequestOutcomeDailyServiceGetResponses];

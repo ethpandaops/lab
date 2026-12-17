@@ -70,13 +70,13 @@ export function IndexPage(): JSX.Element {
   const last = credentials.days.at(-1);
   const entities = useEntityCredentials(first?.day, last?.day);
 
-  // Consolidation requests the beacon chain ignored, once the network has outcome data
+  // Consolidation requests the beacon chain ignored, switches to compounding included, once the network has outcome data
   const outcomeBounds = useTableBounds('fct_execution_request_outcome_daily');
   const rejected = useQuery({
     ...fctExecutionRequestOutcomeDailyServiceListOptions({
       query: {
         day_start_date_ne: currentUtcDate(),
-        request_type_eq: 'consolidation',
+        request_type_in_values: 'consolidation,switch_to_compounding',
         status_eq: 'rejected',
         order_by: 'day_start_date',
         page_size: 10_000,

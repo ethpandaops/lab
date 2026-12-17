@@ -53,13 +53,13 @@ const REASON_COLOR_INDEX: Record<string, number> = {
   already_exiting: 4,
   target_exiting: 11,
   not_active_long_enough: 7,
-  pending_withdrawals: 6,
+  pending_withdrawals: 9,
   not_compounding: 8,
   insufficient_effective_balance: 9,
   no_excess_balance: 13,
   already_compounding: 11,
   target_not_compounding: 8,
-  consolidation_churn_too_low: 6,
+  consolidation_churn_too_low: 13,
 };
 
 export const rejectionReasonColor = (reason: string, palette: readonly string[]): string | undefined =>
