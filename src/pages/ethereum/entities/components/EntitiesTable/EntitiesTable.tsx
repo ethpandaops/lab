@@ -2,13 +2,16 @@ import { useMemo, useState, type JSX } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
 
+import type { DimValidatorLabel } from '@/api/types.gen';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
-import { Entity } from '@/components/Ethereum/Entity';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { TableCard, TableSearch } from '@/pages/ethereum/validators/components';
 import { formatCompact } from '@/pages/ethereum/validators/utils/overview';
 
+import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
+import { ENTITY_GROUP_NOUNS, type EntityGroup } from '@/pages/ethereum/entities/constants';
 import type { EntityStake } from '@/pages/ethereum/entities/hooks';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { formatEthChange } from '@/pages/ethereum/entities/utils/overview';
 import {
   compare,
@@ -36,15 +39,16 @@ const VIEW_METRICS: Record<Exclude<View, 'stake'>, MetricId[]> = {
 };
 
 interface EntityRow extends EntityStake {
+  name: string;
   share: number;
   counts?: PerformanceCounts;
   comparisons: Partial<Record<MetricId, Comparison>>;
 }
 
 export interface EntitiesTableProps {
-  /** Card title */
-  title?: string;
   entities: EntityStake[];
+  group: EntityGroup;
+  labels: ReadonlyMap<string, DimValidatorLabel>;
   totalStakeEth: number;
   /** Counts per entity over the window */
   performance: Map<string, PerformanceCounts>;
@@ -93,12 +97,14 @@ function metricColumn(id: MetricId): DataTableColumn<EntityRow> {
 }
 
 /**
- * Every entity with stake, searchable and sortable, seen by its stake, its attestations or its proposals. Change and
- * trend cover the stake window; performance columns cover the performance window and read against the network.
+ * Every entity, or operator, with stake, searchable and sortable, seen by its stake, its attestations or its
+ * proposals. Change and trend cover the stake window; performance columns cover the performance window and read
+ * against the network. Entities open their page; operators have none.
  */
 export function EntitiesTable({
-  title = 'All entities',
   entities,
+  group,
+  labels,
   totalStakeEth,
   performance,
   network,
@@ -109,12 +115,14 @@ export function EntitiesTable({
   const [search, setSearch] = useState('');
   const [view, setView] = useState<View>('stake');
   const query = search.trim().toLowerCase();
+  const nouns = ENTITY_GROUP_NOUNS[group];
 
   // Memoised: DataTable returns to page 1 whenever its data array changes
   const rows = useMemo<EntityRow[]>(() => {
     const ids = Object.values(VIEW_METRICS).flat();
     return entities
-      .filter(e => e.validators > 0 && e.entity.toLowerCase().includes(query))
+      .map(e => ({ ...e, name: labelName(labels, e.entity) }))
+      .filter(e => e.validators > 0 && (e.name.toLowerCase().includes(query) || e.entity.toLowerCase().includes(query)))
       .map(e => {
         const counts = performance.get(e.entity);
         return {
@@ -124,13 +132,13 @@ export function EntitiesTable({
           comparisons: counts ? Object.fromEntries(ids.map(id => [id, compare(metricById(id), counts, network)])) : {},
         };
       });
-  }, [entities, totalStakeEth, query, performance, network]);
+  }, [entities, labels, totalStakeEth, query, performance, network]);
 
   const entityColumn: DataTableColumn<EntityRow> = {
     id: 'entity',
-    header: 'Entity',
-    accessorKey: 'entity',
-    cell: ({ row }) => <Entity entity={row.original.entity} />,
+    header: nouns.Noun,
+    accessorKey: 'name',
+    cell: ({ row }) => <EntityName id={row.original.entity} group={group} labels={labels} />,
     meta: { cellClassName: 'text-foreground' },
   };
 
@@ -193,14 +201,14 @@ export function EntitiesTable({
 
   return (
     <TableCard
-      title={title}
+      title={`All ${nouns.nouns}`}
       actions={<SegmentedControl options={VIEW_OPTIONS} value={view} onChange={setView} ariaLabel="Table view" />}
-      filters={<TableSearch value={search} onChange={setSearch} placeholder="Search entities" />}
+      filters={<TableSearch value={search} onChange={setSearch} placeholder={`Search ${nouns.nouns}`} />}
       footer={
         <p className="text-xs/5 text-muted">
           {view === 'stake'
             ? `Active effective balance on the latest day; change over ${stakeWindow}.`
-            : `Finalized chain, ${performanceWindow}, per ${view === 'attestations' ? 'attestation duty' : 'proposal'}. Green and red values differ from the network by more than chance would give an entity of that size; faded ones rest on too few ${view === 'attestations' ? 'duties' : 'proposals'} to compare and sort last.`}
+            : `Finalized chain, ${performanceWindow}, per ${view === 'attestations' ? 'attestation duty' : 'proposal'}. Green and red values differ from the network by more than chance would give an ${nouns.noun} of that size; faded ones rest on too few ${view === 'attestations' ? 'duties' : 'proposals'} to compare and sort last.`}
         </p>
       }
     >
@@ -213,8 +221,12 @@ export function EntitiesTable({
         hideGlobalFilter
         hideColumnVisibility
         getRowId={e => e.entity}
-        onRowClick={e => navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })}
-        emptyMessage="No entities match this search"
+        onRowClick={
+          group === 'entity'
+            ? e => navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })
+            : undefined
+        }
+        emptyMessage={`No ${nouns.nouns} match this search`}
       />
     </TableCard>
   );

@@ -7,7 +7,12 @@ import type { FctValidatorStakeByEntityDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 
-import { ENTITIES_WINDOW_DAYS, type EntitiesWindow } from '@/pages/ethereum/entities/constants';
+import {
+  ENTITIES_WINDOW_DAYS,
+  ENTITY_GROUP_COLUMNS,
+  type EntitiesWindow,
+  type EntityGroup,
+} from '@/pages/ethereum/entities/constants';
 import { addDays, dayOf, sampleDays } from '@/pages/ethereum/entities/utils/overview';
 
 const GWEI = 1e9;
@@ -16,6 +21,7 @@ const PAGE_SIZE = 10_000;
 const SAMPLE_POINTS = 2;
 
 export interface EntityStake {
+  /** The organisation, or the operator organisation when grouped by operator */
   entity: string;
   /** Active validators on the latest day */
   validators: number;
@@ -50,9 +56,14 @@ export interface UseEntityStakeResult {
 }
 
 /**
- * Stake and validator counts per entity on the latest day, and each entity's stake on the window's first day.
+ * Stake and validator counts per entity on the latest day, and each entity's stake on the window's first day. Grouped
+ * by operator, the same rows add up per operator organisation instead.
  */
-export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntityStakeResult {
+export function useEntityStake(
+  window: EntitiesWindow,
+  enabled = true,
+  group: EntityGroup = 'entity'
+): UseEntityStakeResult {
   const { currentNetwork } = useNetwork();
 
   // Shares its query with the validators overview
@@ -100,7 +111,7 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
       const i = dayIndex.get(row.day_start_date ?? '');
       if (i === undefined) continue;
       daysWithRows.add(i);
-      const name = row.organisation || 'unknown';
+      const name = row[ENTITY_GROUP_COLUMNS[group]] || 'unknown';
       const entity =
         byEntity.get(name) ??
         ({
@@ -132,7 +143,7 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
       entities: entities.sort((a, b) => b.stakeEth - a.stakeEth),
       startDay: firstWithRows === -1 ? undefined : days[firstWithRows],
     };
-  }, [stake.data]);
+  }, [stake.data, group]);
 
   return {
     latestDay,

@@ -9,7 +9,7 @@ import {
   fctValidatorPerformanceByEntityRollingList,
   type FctValidatorPerformanceByEntityRolling,
 } from '@/pages/ethereum/entities/api/entity-models';
-import type { EntitiesWindow } from '@/pages/ethereum/entities/constants';
+import { ENTITY_GROUP_COLUMNS, type EntitiesWindow, type EntityGroup } from '@/pages/ethereum/entities/constants';
 import { addCounts, EMPTY_COUNTS, toCounts, type PerformanceCounts } from '@/pages/ethereum/entities/utils/performance';
 
 export interface UseEntityPerformanceResult {
@@ -27,9 +27,12 @@ export interface UseEntityPerformanceResult {
 
 /**
  * Attestation and proposal counts of every entity over one rolling period of the finalized chain, plus their sum
- * for the whole network.
+ * for the whole network. Grouped by operator, the same rows add up per operator organisation instead.
  */
-export function useEntityPerformance(period: EntitiesWindow): UseEntityPerformanceResult {
+export function useEntityPerformance(
+  period: EntitiesWindow,
+  group: EntityGroup = 'entity'
+): UseEntityPerformanceResult {
   const { currentNetwork } = useNetwork();
   const query = useQuery({
     queryKey: ['entities', 'performance', currentNetwork?.name, period],
@@ -51,13 +54,13 @@ export function useEntityPerformance(period: EntitiesWindow): UseEntityPerforman
     let network = EMPTY_COUNTS;
     for (const row of query.data ?? []) {
       const counts = toCounts(row);
-      const entity = row.organisation || 'unknown';
+      const entity = row[ENTITY_GROUP_COLUMNS[group]] || 'unknown';
       entities.set(entity, addCounts(entities.get(entity) ?? EMPTY_COUNTS, counts));
       network = addCounts(network, counts);
     }
     const first = query.data?.[0];
     return { entities, network, start: first?.period_start_date_time, end: first?.period_end_date_time };
-  }, [query.data]);
+  }, [query.data, group]);
 
   return { ...result, isLoading: query.isLoading, error: (query.error ?? null) as Error | null };
 }

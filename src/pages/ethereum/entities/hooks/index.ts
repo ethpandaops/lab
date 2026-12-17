@@ -4,3 +4,4 @@ export * from './useStakeShareHistory';
 export * from './useEntityPerformance';
 export * from './useEntityPerformanceHistory';
 export * from './useEntityBlocksByStatus';
+export * from './useValidatorLabels';

@@ -4,9 +4,30 @@ import { blockSearchShape } from '@/pages/ethereum/clients/utils/block-filters';
 /** Window the entities overview compares stake over */
 export type EntitiesWindow = '24h' | '7d' | '30d' | '90d' | '1y' | 'all';
 
+/** What the entities overview groups validators by: their organisation, or the organisation running their keys */
+export type EntityGroup = 'entity' | 'operator';
+
 export const entitiesSearchSchema = z.object({
   t: z.enum(['24h', '7d', '30d', '90d', '1y', 'all']).optional().catch(undefined),
+  group: z.enum(['entity', 'operator']).optional().catch(undefined),
 });
+
+/** The column of the entity tables each grouping reads */
+export const ENTITY_GROUP_COLUMNS = {
+  entity: 'organisation',
+  operator: 'operator_organisation',
+} as const satisfies Record<EntityGroup, string>;
+
+/** How the overview names what it groups by */
+export const ENTITY_GROUP_NOUNS = {
+  entity: { noun: 'entity', nouns: 'entities', Noun: 'Entity', Nouns: 'Entities' },
+  operator: { noun: 'operator', nouns: 'operators', Noun: 'Operator', Nouns: 'Operators' },
+} as const satisfies Record<EntityGroup, Record<'noun' | 'nouns' | 'Noun' | 'Nouns', string>>;
+
+export const ENTITY_GROUP_OPTIONS = [
+  { value: 'entity', label: 'Entity' },
+  { value: 'operator', label: 'Operator' },
+] as const;
 
 /** Days each window spans; `null` reaches back to genesis */
 export const ENTITIES_WINDOW_DAYS: Record<EntitiesWindow, number | null> = {

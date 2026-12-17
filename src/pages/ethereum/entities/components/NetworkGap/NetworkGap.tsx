@@ -1,10 +1,13 @@
 import { useState, type JSX } from 'react';
 import clsx from 'clsx';
 
-import { Entity } from '@/components/Ethereum/Entity';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { SelectMenu } from '@/components/Forms/SelectMenu';
 import { Card } from '@/components/Layout/Card';
+import type { DimValidatorLabel } from '@/api/types.gen';
+
+import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
+import { ENTITY_GROUP_NOUNS, type EntityGroup } from '@/pages/ethereum/entities/constants';
 
 import {
   compare,
@@ -16,8 +19,10 @@ import {
 } from '@/pages/ethereum/entities/utils/performance';
 
 export interface NetworkGapProps {
-  /** Named entities, largest stake first */
+  /** Named entities, or operators when grouped by operator, largest stake first */
   entities: string[];
+  group: EntityGroup;
+  labels: ReadonlyMap<string, DimValidatorLabel>;
   counts: Map<string, PerformanceCounts>;
   network: PerformanceCounts;
   /** The period, e.g. "Oct 5 to Nov 4" */
@@ -43,7 +48,8 @@ const BAR_CLASS = {
  * entities, or those furthest below or above it. Only gaps wider than chance rank, so small entities do not top
  * either list on noise.
  */
-export function NetworkGap({ entities, counts, network, window }: NetworkGapProps): JSX.Element {
+export function NetworkGap({ entities, group, labels, counts, network, window }: NetworkGapProps): JSX.Element {
+  const nouns = ENTITY_GROUP_NOUNS[group];
   const [metricId, setMetricId] = useState<MetricId>('attested');
   const [mode, setMode] = useState<Mode>('largest');
   const metric = metricById(metricId);
@@ -88,7 +94,7 @@ export function NetworkGap({ entities, counts, network, window }: NetworkGapProp
 
   return (
     <Card
-      title="Entities against the network"
+      title={`${nouns.Nouns} against the network`}
       subtitle={`${
         shownMode === 'largest'
           ? `${ROWS} largest by stake`
@@ -100,17 +106,22 @@ export function NetworkGap({ entities, counts, network, window }: NetworkGapProp
       }, finalized chain, ${window}`}
       footer={
         <p className="text-xs/5 text-muted">
-          Each bar is the entity&apos;s {metric.label.toLowerCase()} minus the network&apos;s
+          Each bar is the {nouns.noun}&apos;s {metric.label.toLowerCase()} minus the network&apos;s
           {networkValue !== null && networkValue !== undefined ? ` (${metric.format(networkValue)})` : ''}, weighted by{' '}
           {metric.sample === 'duties' ? 'attestation duty' : metric.sample === 'proposals' ? 'proposal' : 'MEV block'}.
-          {!metric.neutral && ' Green and red gaps are wider than chance would give an entity of its size'}
+          {!metric.neutral && ` Green and red gaps are wider than chance would give an ${nouns.noun} of its size`}
           {!metric.neutral && shownMode !== 'largest' && ', and only those rank'}
           {!metric.neutral && '.'}
         </p>
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SegmentedControl options={modeOptions} value={shownMode} onChange={setMode} ariaLabel="Entities shown" />
+        <SegmentedControl
+          options={modeOptions}
+          value={shownMode}
+          onChange={setMode}
+          ariaLabel={`${nouns.Nouns} shown`}
+        />
         <SelectMenu
           value={metricId}
           onChange={setMetricId}
@@ -119,12 +130,14 @@ export function NetworkGap({ entities, counts, network, window }: NetworkGapProp
         />
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">No entity differs from the network by more than chance on this measure.</p>
+        <p className="text-sm text-muted">
+          No {nouns.noun} differs from the network by more than chance on this measure.
+        </p>
       ) : (
         <table className="w-full text-sm/6">
           <thead>
             <tr className="text-left text-xs/5 text-muted">
-              <th className="pb-1 font-normal">Entity</th>
+              <th className="pb-1 font-normal">{nouns.Noun}</th>
               <th className="hidden pb-1 font-normal sm:table-cell">
                 <span className="sr-only">Difference</span>
               </th>
@@ -145,7 +158,12 @@ export function NetworkGap({ entities, counts, network, window }: NetworkGapProp
               return (
                 <tr key={row.entity}>
                   <td className="max-w-40 py-1 pr-3">
-                    <Entity entity={row.entity} label={row.entity} className="block truncate text-foreground" />
+                    <EntityName
+                      id={row.entity}
+                      group={group}
+                      labels={labels}
+                      className="block truncate text-foreground"
+                    />
                   </td>
                   <td className="hidden w-40/100 py-1 sm:table-cell">
                     <span className="relative block h-2.5">
