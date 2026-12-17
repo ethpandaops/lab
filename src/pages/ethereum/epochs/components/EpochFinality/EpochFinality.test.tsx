@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import type { JSX, ReactNode } from 'react';
 
 import { NetworkContext } from '@/contexts/NetworkContext';
@@ -49,11 +50,54 @@ describe('EpochFinality', () => {
     render(<EpochFinality epochStartDateTime={FINALITY_EPOCH_START} />, { wrapper });
     expect(await screen.findByText('Changed, 2 roots')).toBeInTheDocument();
     expect(screen.getByText('Roots differ')).toBeInTheDocument();
+    expect(screen.getByText('3 first reported one root')).toBeInTheDocument();
+    expect(screen.getByText('1 node')).toBeInTheDocument();
+    expect(screen.queryByText(/agree on one root/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { split: [2, 1, 1], tied: false },
+    { split: [2, 2, 1], tied: true },
+  ])('marks a tie only when two roots have the most nodes: $split', async ({ split, tied }) => {
+    const roots = split.flatMap((count, i) => Array.from({ length: count }, () => `0x${String(i).repeat(64)}`));
+    server.use(
+      finalityHandlers.bounds,
+      http.get('*/fct_finalized_checkpoint_agreement', () =>
+        HttpResponse.json({
+          fct_finalized_checkpoint_agreement: [
+            {
+              epoch_start_date_time: FINALITY_EPOCH_START,
+              block_root: roots[0],
+              node_count: roots.length,
+              block_root_node_count: split[0],
+              block_root_count: split.length,
+              node_count_by_implementation: { teku: roots.length },
+            },
+          ],
+        })
+      ),
+      http.get('*/int_finalized_checkpoint_by_node', () =>
+        HttpResponse.json({
+          int_finalized_checkpoint_by_node: roots.map((root, i) => ({
+            meta_client_name: `n-${i}`,
+            meta_consensus_implementation: 'teku',
+            block_root: root,
+            reported_block_root_count: 1,
+          })),
+        })
+      )
+    );
+    render(<EpochFinality epochStartDateTime={FINALITY_EPOCH_START} />, { wrapper });
+    const summary = await screen.findByText(new RegExp(`^2 of ${roots.length} on the root below`));
+    expect(summary.textContent?.endsWith(', tied')).toBe(tied);
   });
 
   it('says the data is unavailable when the read fails', async () => {
     server.use(finalityHandlers.bounds, ...finalityHandlers.failure);
-    render(<EpochFinality epochStartDateTime={FINALITY_EPOCH_START} />, { wrapper });
+    render(<EpochFinality epochStartDateTime={FINALITY_EPOCH_START} />, {
+      wrapper,
+      client: createQueryClient({ retry: false, retryDelay: 0 }),
+    });
     expect(await screen.findByText('Unavailable')).toBeInTheDocument();
   });
 

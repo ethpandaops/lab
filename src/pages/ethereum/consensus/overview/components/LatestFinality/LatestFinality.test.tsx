@@ -31,7 +31,7 @@ describe('LatestFinality', () => {
 
   it('says it could not refresh when the read fails', async () => {
     server.use(finalityHandlers.bounds, ...finalityHandlers.failure);
-    render(<LatestFinality />, { wrapper });
+    render(<LatestFinality />, { wrapper, client: createQueryClient({ retry: false, retryDelay: 0 }) });
     expect(await screen.findByText('Could not refresh')).toBeInTheDocument();
   });
 

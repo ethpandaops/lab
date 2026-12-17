@@ -14,6 +14,7 @@ import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
 import { useTableBounds } from '@/hooks/useBounds';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 
 import type { EpochFinalityProps } from './EpochFinality.types';
 import { EpochFinalitySkeleton } from './EpochFinalitySkeleton';
@@ -35,12 +36,14 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
       query: { epoch_start_date_time_eq: epochStartDateTime },
     }),
     enabled: covered,
+    retry: GLAMSTERDAM_RETRY,
   });
   const nodes = useQuery({
     ...intFinalizedCheckpointByNodeServiceListOptions({
       query: { epoch_start_date_time_eq: epochStartDateTime, order_by: 'meta_client_name', page_size: 1_000 },
     }),
     enabled: covered,
+    retry: GLAMSTERDAM_RETRY,
   });
 
   if (!covered) return null;
@@ -62,7 +65,19 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
   const anyChanged = nodeRows.some(changed);
   const nodeCount = row.node_count ?? 0;
   const onRoot = row.block_root_node_count ?? 0;
-  const tied = disputed && onRoot * 2 === nodeCount;
+  const perRoot = [
+    ...nodeRows.reduce(
+      (m, n) => m.set(n.block_root ?? '', (m.get(n.block_root ?? '') ?? 0) + 1),
+      new Map<string, number>()
+    ),
+  ]
+    .map(([, count]) => count)
+    .sort((a, b) => b - a);
+  // The most common root ties when another root has as many nodes; without node rows only a two-way split is knowable
+  const tied =
+    disputed &&
+    (perRoot.length > 1 ? perRoot[0] === perRoot[1] : (row.block_root_count ?? 0) === 2 && onRoot * 2 === nodeCount);
+  const changedCount = nodeRows.filter(changed).length;
   const odd = nodeRows.filter(n => differs(n) || changed(n));
   const sorted = [...(shown === 'all' ? nodeRows : odd)].sort(
     (a, b) =>
@@ -144,8 +159,18 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
           <dd className="text-foreground">
             {disputed
               ? `${onRoot.toLocaleString()} of ${nodeCount.toLocaleString()} on the root below${tied ? ', tied' : ''}`
-              : `${nodeCount.toLocaleString()} agree on one root`}
+              : anyChanged
+                ? `${nodeCount.toLocaleString()} first reported one root`
+                : `${nodeCount.toLocaleString()} agree on one root`}
           </dd>
+          {anyChanged && (
+            <>
+              <dt className="text-muted">Changed root later</dt>
+              <dd className="text-foreground">
+                {`${changedCount.toLocaleString()} ${changedCount === 1 ? 'node' : 'nodes'}`}
+              </dd>
+            </>
+          )}
           <dt className="text-muted">Root</dt>
           <dd className="flex min-w-0 items-center gap-2">
             <span className="truncate font-mono text-foreground">{row.block_root}</span>

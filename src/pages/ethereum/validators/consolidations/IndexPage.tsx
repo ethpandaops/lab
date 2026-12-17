@@ -2,7 +2,8 @@ import { type JSX } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 
-import { fctExecutionRequestOutcomeDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
+import { fctExecutionRequestOutcomeDailyServiceList } from '@/api/sdk.gen';
+import type { FctExecutionRequestOutcomeDaily } from '@/api/types.gen';
 
 import { MultiLineChart, type MarkLineConfig, type SeriesData } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
@@ -26,6 +27,8 @@ import {
   type CredentialType,
 } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
+import { fetchAllPages } from '@/utils/api-pagination';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 import { currentUtcDate } from '@/utils/time';
 
 import { ConsolidationsSkeleton } from './components/ConsolidationsSkeleton';
@@ -72,17 +75,26 @@ export function IndexPage(): JSX.Element {
 
   // Consolidation requests the beacon chain ignored, switches to compounding included, once the network has outcome data
   const outcomeBounds = useTableBounds('fct_execution_request_outcome_daily');
+  const today = currentUtcDate();
   const rejected = useQuery({
-    ...fctExecutionRequestOutcomeDailyServiceListOptions({
-      query: {
-        day_start_date_ne: currentUtcDate(),
-        request_type_in_values: 'consolidation,switch_to_compounding',
-        status_eq: 'rejected',
-        order_by: 'day_start_date',
-        page_size: 10_000,
-      },
-    }),
-    enabled: !!outcomeBounds.data,
+    queryKey: ['validators', 'rejected-consolidation-requests', currentNetwork?.name, today],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctExecutionRequestOutcomeDaily>(
+        fctExecutionRequestOutcomeDailyServiceList,
+        {
+          query: {
+            day_start_date_ne: today,
+            request_type_in_values: 'consolidation,switch_to_compounding',
+            status_eq: 'rejected',
+            order_by: 'day_start_date',
+            page_size: 10_000,
+          },
+        },
+        'fct_execution_request_outcome_daily',
+        signal
+      ),
+    enabled: !!currentNetwork && !!outcomeBounds.data,
+    retry: GLAMSTERDAM_RETRY,
   });
   // Counted over the range's days the outcome table covers in full; the note names a later start
   const outcomeDays = outcomeBounds.data && first && last ? coveredDays(null, outcomeBounds.data) : [];
@@ -91,7 +103,7 @@ export function IndexPage(): JSX.Element {
   const countTo = countDays.at(-1);
   const rejectedCount =
     outcomeBounds.data && countFrom && countTo && rejected.data
-      ? (rejected.data.fct_execution_request_outcome_daily ?? [])
+      ? rejected.data
           .filter(r => (r.day_start_date ?? '') >= countFrom && (r.day_start_date ?? '') <= countTo)
           .reduce((sum, r) => sum + (r.request_count ?? 0), 0)
       : null;

@@ -15,6 +15,7 @@ import {
   type RequestType,
 } from '@/pages/ethereum/validators/utils/execution-requests';
 import { fetchAllPages } from '@/utils/api-pagination';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 
 interface RejectedRequest extends FctExecutionRequestOutcome {
   /** The inspected validator the request named: the validator itself, or a consolidation's target */
@@ -76,6 +77,7 @@ export function RejectedRequests({ indices, from, end }: RejectedRequestsProps):
       );
     },
     enabled: !!currentNetwork && indices.length > 0 && !!bounds.data && start < end,
+    retry: GLAMSTERDAM_RETRY,
     placeholderData: keepPreviousData,
   });
 
