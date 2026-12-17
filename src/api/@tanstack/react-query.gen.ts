@@ -12,6 +12,8 @@ import {
   dimAsnServiceList,
   dimBlockBlobSubmitterServiceGet,
   dimBlockBlobSubmitterServiceList,
+  dimBridgeContractServiceGet,
+  dimBridgeContractServiceList,
   dimBuilderServiceGet,
   dimBuilderServiceList,
   dimClientCommitServiceGet,
@@ -20,14 +22,20 @@ import {
   dimClientReleaseServiceList,
   dimContractOwnerServiceGet,
   dimContractOwnerServiceList,
+  dimEigenlayerOperatorServiceGet,
+  dimEigenlayerOperatorServiceList,
   dimFunctionSignatureServiceGet,
   dimFunctionSignatureServiceList,
+  dimLidoNodeOperatorServiceGet,
+  dimLidoNodeOperatorServiceList,
   dimNodeServiceGet,
   dimNodeServiceList,
   dimPeerNodeServiceGet,
   dimPeerNodeServiceList,
   dimRocketpoolNodeServiceGet,
   dimRocketpoolNodeServiceList,
+  dimStakingProtocolAddressServiceGet,
+  dimStakingProtocolAddressServiceList,
   dimTokenContractServiceGet,
   dimTokenContractServiceList,
   dimValidatorPubkeyServiceGet,
@@ -58,6 +66,10 @@ import {
   fctAddressSigningAfterDormancyDailyServiceList,
   fctArbitrumAssertionServiceGet,
   fctArbitrumAssertionServiceList,
+  fctArbitrumMessageServiceGet,
+  fctArbitrumMessageServiceList,
+  fctArbitrumWithdrawalServiceGet,
+  fctArbitrumWithdrawalServiceList,
   fctAttestationCorrectnessByValidatorCanonicalServiceGet,
   fctAttestationCorrectnessByValidatorCanonicalServiceList,
   fctAttestationCorrectnessByValidatorHeadServiceGet,
@@ -206,6 +218,8 @@ import {
   fctBlockMevHeadServiceList,
   fctBlockMevServiceGet,
   fctBlockMevServiceList,
+  fctBlockOrphanedForkChoiceByNodeServiceGet,
+  fctBlockOrphanedForkChoiceByNodeServiceList,
   fctBlockPartialDataColumnHeaderFirstSeenServiceGet,
   fctBlockPartialDataColumnHeaderFirstSeenServiceList,
   fctBlockPayloadAvailableByNodeServiceGet,
@@ -316,6 +330,10 @@ import {
   fctDataColumnPartialMessageDailyServiceList,
   fctDataColumnPartialMessageHourlyServiceGet,
   fctDataColumnPartialMessageHourlyServiceList,
+  fctEigenlayerDailyServiceGet,
+  fctEigenlayerDailyServiceList,
+  fctEigenlayerValidatorServiceGet,
+  fctEigenlayerValidatorServiceList,
   fctEngineGetBlobsByElClientDailyServiceGet,
   fctEngineGetBlobsByElClientDailyServiceList,
   fctEngineGetBlobsByElClientHourlyServiceGet,
@@ -442,6 +460,16 @@ import {
   fctHeadVoteCorrectnessRateHourlyServiceList,
   fctLayerzeroPacketDailyServiceGet,
   fctLayerzeroPacketDailyServiceList,
+  fctLayerzeroPacketInboundServiceGet,
+  fctLayerzeroPacketInboundServiceList,
+  fctLidoExitRequestDailyServiceGet,
+  fctLidoExitRequestDailyServiceList,
+  fctLidoOracleReportServiceGet,
+  fctLidoOracleReportServiceList,
+  fctLidoValidatorExitOrderByExitTimeServiceGet,
+  fctLidoValidatorExitOrderByExitTimeServiceList,
+  fctLidoValidatorExitServiceGet,
+  fctLidoValidatorExitServiceList,
   fctMevBidCountByBuilderServiceGet,
   fctMevBidCountByBuilderServiceList,
   fctMevBidCountByRelayServiceGet,
@@ -578,6 +606,16 @@ import {
   fctSlotPayloadOutcomeServiceList,
   fctSlotSummaryServiceGet,
   fctSlotSummaryServiceList,
+  fctStakingProtocolFlowDailyServiceGet,
+  fctStakingProtocolFlowDailyServiceList,
+  fctStakingProtocolRateDailyServiceGet,
+  fctStakingProtocolRateDailyServiceList,
+  fctStakingProtocolRateUpdateServiceGet,
+  fctStakingProtocolRateUpdateServiceList,
+  fctStakingProtocolWithdrawalQueueDailyServiceGet,
+  fctStakingProtocolWithdrawalQueueDailyServiceList,
+  fctStakingProtocolWithdrawalRequestServiceGet,
+  fctStakingProtocolWithdrawalRequestServiceList,
   fctStorageSlotStateByAddressDailyServiceGet,
   fctStorageSlotStateByAddressDailyServiceList,
   fctStorageSlotStateByAddressHourlyServiceGet,
@@ -700,6 +738,14 @@ import {
   intAddressLastSignedServiceList,
   intAddressSigningAfterDormancyServiceGet,
   intAddressSigningAfterDormancyServiceList,
+  intArbitrumConfigEventServiceGet,
+  intArbitrumConfigEventServiceList,
+  intArbitrumDelayedMessageServiceGet,
+  intArbitrumDelayedMessageServiceList,
+  intArbitrumRollupEventServiceGet,
+  intArbitrumRollupEventServiceList,
+  intArbitrumSequencerBatchServiceGet,
+  intArbitrumSequencerBatchServiceList,
   intAttestationAttestedCanonicalServiceGet,
   intAttestationAttestedCanonicalServiceList,
   intAttestationAttestedHeadServiceGet,
@@ -750,6 +796,12 @@ import {
   intBlockTransactionContractGasServiceList,
   intBlockTransactionSummaryServiceGet,
   intBlockTransactionSummaryServiceList,
+  intBridgeContractChangeServiceGet,
+  intBridgeContractChangeServiceList,
+  intBridgeContractImplementationServiceGet,
+  intBridgeContractImplementationServiceList,
+  intCbethExchangeRateServiceGet,
+  intCbethExchangeRateServiceList,
   intChainlinkAnswerServiceGet,
   intChainlinkAnswerServiceList,
   intChainlinkFeedAggregatorServiceGet,
@@ -798,6 +850,16 @@ import {
   intCustodyProbeServiceList,
   intDataColumnGossipBySlotServiceGet,
   intDataColumnGossipBySlotServiceList,
+  intEigenlayerOperatorEventServiceGet,
+  intEigenlayerOperatorEventServiceList,
+  intEigenlayerPodEventServiceGet,
+  intEigenlayerPodEventServiceList,
+  intEigenlayerPodServiceGet,
+  intEigenlayerPodServiceList,
+  intEigenlayerSlashingEventServiceGet,
+  intEigenlayerSlashingEventServiceList,
+  intEigenlayerStakerEventServiceGet,
+  intEigenlayerStakerEventServiceList,
   intEngineGetBlobsServiceGet,
   intEngineGetBlobsServiceList,
   intEngineNewPayloadFastestExecutionByNodeClassServiceGet,
@@ -806,6 +868,16 @@ import {
   intEngineNewPayloadOpcodeGramHourlyServiceList,
   intEngineNewPayloadServiceGet,
   intEngineNewPayloadServiceList,
+  intEtherfiDepositServiceGet,
+  intEtherfiDepositServiceList,
+  intEtherfiExchangeRateServiceGet,
+  intEtherfiExchangeRateServiceList,
+  intEtherfiLiquifierDepositServiceGet,
+  intEtherfiLiquifierDepositServiceList,
+  intEtherfiNodeServiceGet,
+  intEtherfiNodeServiceList,
+  intEtherfiWithdrawalEventServiceGet,
+  intEtherfiWithdrawalEventServiceList,
   intExecutionBlockByDateServiceGet,
   intExecutionBlockByDateServiceList,
   intExecutionBlockSlotServiceGet,
@@ -814,6 +886,56 @@ import {
   intExecutionStateSizeByBlockServiceList,
   intFinalizedCheckpointByNodeServiceGet,
   intFinalizedCheckpointByNodeServiceList,
+  intLayerzeroConfigChangeServiceGet,
+  intLayerzeroConfigChangeServiceList,
+  intLayerzeroDvnVerificationServiceGet,
+  intLayerzeroDvnVerificationServiceList,
+  intLayerzeroLzReceiveCallServiceGet,
+  intLayerzeroLzReceiveCallServiceList,
+  intLayerzeroOftTransferServiceGet,
+  intLayerzeroOftTransferServiceList,
+  intLayerzeroPacketInboundEventServiceGet,
+  intLayerzeroPacketInboundEventServiceList,
+  intLayerzeroPacketSentServiceGet,
+  intLayerzeroPacketSentServiceList,
+  intLidoDepositServiceGet,
+  intLidoDepositServiceList,
+  intLidoExitRequestServiceGet,
+  intLidoExitRequestServiceList,
+  intLidoNodeOperatorEventServiceGet,
+  intLidoNodeOperatorEventServiceList,
+  intLidoWithdrawalQueueEventServiceGet,
+  intLidoWithdrawalQueueEventServiceList,
+  intLighterAssetConfigServiceGet,
+  intLighterAssetConfigServiceList,
+  intLighterBatchServiceGet,
+  intLighterBatchServiceList,
+  intLighterContractChangeServiceGet,
+  intLighterContractChangeServiceList,
+  intLighterDepositServiceGet,
+  intLighterDepositServiceList,
+  intLighterPriorityRequestServiceGet,
+  intLighterPriorityRequestServiceList,
+  intLighterProofVerificationServiceGet,
+  intLighterProofVerificationServiceList,
+  intLighterWithdrawalServiceGet,
+  intLighterWithdrawalServiceList,
+  intOpDepositServiceGet,
+  intOpDepositServiceList,
+  intOpDisputeGameEventServiceGet,
+  intOpDisputeGameEventServiceList,
+  intOpDisputeGameServiceGet,
+  intOpDisputeGameServiceList,
+  intOpPortalEventServiceGet,
+  intOpPortalEventServiceList,
+  intOpStandardBridgeTransferServiceGet,
+  intOpStandardBridgeTransferServiceList,
+  intOpWithdrawalCheckServiceGet,
+  intOpWithdrawalCheckServiceList,
+  intOpWithdrawalFinalizationServiceGet,
+  intOpWithdrawalFinalizationServiceList,
+  intOpWithdrawalProofServiceGet,
+  intOpWithdrawalProofServiceList,
   intPeerDailyOrderByPeerIdServiceGet,
   intPeerDailyOrderByPeerIdServiceList,
   intPeerDailyServiceGet,
@@ -824,10 +946,14 @@ import {
   intRocketpoolMegapoolServiceList,
   intRocketpoolMinipoolServiceGet,
   intRocketpoolMinipoolServiceList,
+  intRocketpoolNetworkBalanceServiceGet,
+  intRocketpoolNetworkBalanceServiceList,
   intRocketpoolNodeEventServiceGet,
   intRocketpoolNodeEventServiceList,
   intRocketpoolNodeTimezoneServiceGet,
   intRocketpoolNodeTimezoneServiceList,
+  intRocketpoolRethEventServiceGet,
+  intRocketpoolRethEventServiceList,
   intStorageSelfdestructDiffsServiceGet,
   intStorageSelfdestructDiffsServiceList,
   intStorageSlotDiffByAddressSlotServiceGet,
@@ -866,8 +992,6 @@ import {
   intStorageSlotStateByAddressServiceList,
   intStorageSlotStateByBlockServiceGet,
   intStorageSlotStateByBlockServiceList,
-  intStorageSlotStateServiceGet,
-  intStorageSlotStateServiceList,
   intStorageSlotStateWithExpiryByAddressServiceGet,
   intStorageSlotStateWithExpiryByAddressServiceList,
   intStorageSlotStateWithExpiryByBlockServiceGet,
@@ -931,6 +1055,12 @@ import type {
   DimBlockBlobSubmitterServiceListData,
   DimBlockBlobSubmitterServiceListError,
   DimBlockBlobSubmitterServiceListResponse,
+  DimBridgeContractServiceGetData,
+  DimBridgeContractServiceGetError,
+  DimBridgeContractServiceGetResponse,
+  DimBridgeContractServiceListData,
+  DimBridgeContractServiceListError,
+  DimBridgeContractServiceListResponse,
   DimBuilderServiceGetData,
   DimBuilderServiceGetError,
   DimBuilderServiceGetResponse,
@@ -955,12 +1085,24 @@ import type {
   DimContractOwnerServiceListData,
   DimContractOwnerServiceListError,
   DimContractOwnerServiceListResponse,
+  DimEigenlayerOperatorServiceGetData,
+  DimEigenlayerOperatorServiceGetError,
+  DimEigenlayerOperatorServiceGetResponse,
+  DimEigenlayerOperatorServiceListData,
+  DimEigenlayerOperatorServiceListError,
+  DimEigenlayerOperatorServiceListResponse,
   DimFunctionSignatureServiceGetData,
   DimFunctionSignatureServiceGetError,
   DimFunctionSignatureServiceGetResponse,
   DimFunctionSignatureServiceListData,
   DimFunctionSignatureServiceListError,
   DimFunctionSignatureServiceListResponse,
+  DimLidoNodeOperatorServiceGetData,
+  DimLidoNodeOperatorServiceGetError,
+  DimLidoNodeOperatorServiceGetResponse,
+  DimLidoNodeOperatorServiceListData,
+  DimLidoNodeOperatorServiceListError,
+  DimLidoNodeOperatorServiceListResponse,
   DimNodeServiceGetData,
   DimNodeServiceGetError,
   DimNodeServiceGetResponse,
@@ -979,6 +1121,12 @@ import type {
   DimRocketpoolNodeServiceListData,
   DimRocketpoolNodeServiceListError,
   DimRocketpoolNodeServiceListResponse,
+  DimStakingProtocolAddressServiceGetData,
+  DimStakingProtocolAddressServiceGetError,
+  DimStakingProtocolAddressServiceGetResponse,
+  DimStakingProtocolAddressServiceListData,
+  DimStakingProtocolAddressServiceListError,
+  DimStakingProtocolAddressServiceListResponse,
   DimTokenContractServiceGetData,
   DimTokenContractServiceGetError,
   DimTokenContractServiceGetResponse,
@@ -1069,6 +1217,18 @@ import type {
   FctArbitrumAssertionServiceListData,
   FctArbitrumAssertionServiceListError,
   FctArbitrumAssertionServiceListResponse,
+  FctArbitrumMessageServiceGetData,
+  FctArbitrumMessageServiceGetError,
+  FctArbitrumMessageServiceGetResponse,
+  FctArbitrumMessageServiceListData,
+  FctArbitrumMessageServiceListError,
+  FctArbitrumMessageServiceListResponse,
+  FctArbitrumWithdrawalServiceGetData,
+  FctArbitrumWithdrawalServiceGetError,
+  FctArbitrumWithdrawalServiceGetResponse,
+  FctArbitrumWithdrawalServiceListData,
+  FctArbitrumWithdrawalServiceListError,
+  FctArbitrumWithdrawalServiceListResponse,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetError,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
@@ -1513,6 +1673,12 @@ import type {
   FctBlockMevServiceListData,
   FctBlockMevServiceListError,
   FctBlockMevServiceListResponse,
+  FctBlockOrphanedForkChoiceByNodeServiceGetData,
+  FctBlockOrphanedForkChoiceByNodeServiceGetError,
+  FctBlockOrphanedForkChoiceByNodeServiceGetResponse,
+  FctBlockOrphanedForkChoiceByNodeServiceListData,
+  FctBlockOrphanedForkChoiceByNodeServiceListError,
+  FctBlockOrphanedForkChoiceByNodeServiceListResponse,
   FctBlockPartialDataColumnHeaderFirstSeenServiceGetData,
   FctBlockPartialDataColumnHeaderFirstSeenServiceGetError,
   FctBlockPartialDataColumnHeaderFirstSeenServiceGetResponse,
@@ -1843,6 +2009,18 @@ import type {
   FctDataColumnPartialMessageHourlyServiceListData,
   FctDataColumnPartialMessageHourlyServiceListError,
   FctDataColumnPartialMessageHourlyServiceListResponse,
+  FctEigenlayerDailyServiceGetData,
+  FctEigenlayerDailyServiceGetError,
+  FctEigenlayerDailyServiceGetResponse,
+  FctEigenlayerDailyServiceListData,
+  FctEigenlayerDailyServiceListError,
+  FctEigenlayerDailyServiceListResponse,
+  FctEigenlayerValidatorServiceGetData,
+  FctEigenlayerValidatorServiceGetError,
+  FctEigenlayerValidatorServiceGetResponse,
+  FctEigenlayerValidatorServiceListData,
+  FctEigenlayerValidatorServiceListError,
+  FctEigenlayerValidatorServiceListResponse,
   FctEngineGetBlobsByElClientDailyServiceGetData,
   FctEngineGetBlobsByElClientDailyServiceGetError,
   FctEngineGetBlobsByElClientDailyServiceGetResponse,
@@ -2221,6 +2399,36 @@ import type {
   FctLayerzeroPacketDailyServiceListData,
   FctLayerzeroPacketDailyServiceListError,
   FctLayerzeroPacketDailyServiceListResponse,
+  FctLayerzeroPacketInboundServiceGetData,
+  FctLayerzeroPacketInboundServiceGetError,
+  FctLayerzeroPacketInboundServiceGetResponse,
+  FctLayerzeroPacketInboundServiceListData,
+  FctLayerzeroPacketInboundServiceListError,
+  FctLayerzeroPacketInboundServiceListResponse,
+  FctLidoExitRequestDailyServiceGetData,
+  FctLidoExitRequestDailyServiceGetError,
+  FctLidoExitRequestDailyServiceGetResponse,
+  FctLidoExitRequestDailyServiceListData,
+  FctLidoExitRequestDailyServiceListError,
+  FctLidoExitRequestDailyServiceListResponse,
+  FctLidoOracleReportServiceGetData,
+  FctLidoOracleReportServiceGetError,
+  FctLidoOracleReportServiceGetResponse,
+  FctLidoOracleReportServiceListData,
+  FctLidoOracleReportServiceListError,
+  FctLidoOracleReportServiceListResponse,
+  FctLidoValidatorExitOrderByExitTimeServiceGetData,
+  FctLidoValidatorExitOrderByExitTimeServiceGetError,
+  FctLidoValidatorExitOrderByExitTimeServiceGetResponse,
+  FctLidoValidatorExitOrderByExitTimeServiceListData,
+  FctLidoValidatorExitOrderByExitTimeServiceListError,
+  FctLidoValidatorExitOrderByExitTimeServiceListResponse,
+  FctLidoValidatorExitServiceGetData,
+  FctLidoValidatorExitServiceGetError,
+  FctLidoValidatorExitServiceGetResponse,
+  FctLidoValidatorExitServiceListData,
+  FctLidoValidatorExitServiceListError,
+  FctLidoValidatorExitServiceListResponse,
   FctMevBidCountByBuilderServiceGetData,
   FctMevBidCountByBuilderServiceGetError,
   FctMevBidCountByBuilderServiceGetResponse,
@@ -2629,6 +2837,36 @@ import type {
   FctSlotSummaryServiceListData,
   FctSlotSummaryServiceListError,
   FctSlotSummaryServiceListResponse,
+  FctStakingProtocolFlowDailyServiceGetData,
+  FctStakingProtocolFlowDailyServiceGetError,
+  FctStakingProtocolFlowDailyServiceGetResponse,
+  FctStakingProtocolFlowDailyServiceListData,
+  FctStakingProtocolFlowDailyServiceListError,
+  FctStakingProtocolFlowDailyServiceListResponse,
+  FctStakingProtocolRateDailyServiceGetData,
+  FctStakingProtocolRateDailyServiceGetError,
+  FctStakingProtocolRateDailyServiceGetResponse,
+  FctStakingProtocolRateDailyServiceListData,
+  FctStakingProtocolRateDailyServiceListError,
+  FctStakingProtocolRateDailyServiceListResponse,
+  FctStakingProtocolRateUpdateServiceGetData,
+  FctStakingProtocolRateUpdateServiceGetError,
+  FctStakingProtocolRateUpdateServiceGetResponse,
+  FctStakingProtocolRateUpdateServiceListData,
+  FctStakingProtocolRateUpdateServiceListError,
+  FctStakingProtocolRateUpdateServiceListResponse,
+  FctStakingProtocolWithdrawalQueueDailyServiceGetData,
+  FctStakingProtocolWithdrawalQueueDailyServiceGetError,
+  FctStakingProtocolWithdrawalQueueDailyServiceGetResponse,
+  FctStakingProtocolWithdrawalQueueDailyServiceListData,
+  FctStakingProtocolWithdrawalQueueDailyServiceListError,
+  FctStakingProtocolWithdrawalQueueDailyServiceListResponse,
+  FctStakingProtocolWithdrawalRequestServiceGetData,
+  FctStakingProtocolWithdrawalRequestServiceGetError,
+  FctStakingProtocolWithdrawalRequestServiceGetResponse,
+  FctStakingProtocolWithdrawalRequestServiceListData,
+  FctStakingProtocolWithdrawalRequestServiceListError,
+  FctStakingProtocolWithdrawalRequestServiceListResponse,
   FctStorageSlotStateByAddressDailyServiceGetData,
   FctStorageSlotStateByAddressDailyServiceGetError,
   FctStorageSlotStateByAddressDailyServiceGetResponse,
@@ -2995,6 +3233,30 @@ import type {
   IntAddressSigningAfterDormancyServiceListData,
   IntAddressSigningAfterDormancyServiceListError,
   IntAddressSigningAfterDormancyServiceListResponse,
+  IntArbitrumConfigEventServiceGetData,
+  IntArbitrumConfigEventServiceGetError,
+  IntArbitrumConfigEventServiceGetResponse,
+  IntArbitrumConfigEventServiceListData,
+  IntArbitrumConfigEventServiceListError,
+  IntArbitrumConfigEventServiceListResponse,
+  IntArbitrumDelayedMessageServiceGetData,
+  IntArbitrumDelayedMessageServiceGetError,
+  IntArbitrumDelayedMessageServiceGetResponse,
+  IntArbitrumDelayedMessageServiceListData,
+  IntArbitrumDelayedMessageServiceListError,
+  IntArbitrumDelayedMessageServiceListResponse,
+  IntArbitrumRollupEventServiceGetData,
+  IntArbitrumRollupEventServiceGetError,
+  IntArbitrumRollupEventServiceGetResponse,
+  IntArbitrumRollupEventServiceListData,
+  IntArbitrumRollupEventServiceListError,
+  IntArbitrumRollupEventServiceListResponse,
+  IntArbitrumSequencerBatchServiceGetData,
+  IntArbitrumSequencerBatchServiceGetError,
+  IntArbitrumSequencerBatchServiceGetResponse,
+  IntArbitrumSequencerBatchServiceListData,
+  IntArbitrumSequencerBatchServiceListError,
+  IntArbitrumSequencerBatchServiceListResponse,
   IntAttestationAttestedCanonicalServiceGetData,
   IntAttestationAttestedCanonicalServiceGetError,
   IntAttestationAttestedCanonicalServiceGetResponse,
@@ -3145,6 +3407,24 @@ import type {
   IntBlockTransactionSummaryServiceListData,
   IntBlockTransactionSummaryServiceListError,
   IntBlockTransactionSummaryServiceListResponse,
+  IntBridgeContractChangeServiceGetData,
+  IntBridgeContractChangeServiceGetError,
+  IntBridgeContractChangeServiceGetResponse,
+  IntBridgeContractChangeServiceListData,
+  IntBridgeContractChangeServiceListError,
+  IntBridgeContractChangeServiceListResponse,
+  IntBridgeContractImplementationServiceGetData,
+  IntBridgeContractImplementationServiceGetError,
+  IntBridgeContractImplementationServiceGetResponse,
+  IntBridgeContractImplementationServiceListData,
+  IntBridgeContractImplementationServiceListError,
+  IntBridgeContractImplementationServiceListResponse,
+  IntCbethExchangeRateServiceGetData,
+  IntCbethExchangeRateServiceGetError,
+  IntCbethExchangeRateServiceGetResponse,
+  IntCbethExchangeRateServiceListData,
+  IntCbethExchangeRateServiceListError,
+  IntCbethExchangeRateServiceListResponse,
   IntChainlinkAnswerServiceGetData,
   IntChainlinkAnswerServiceGetError,
   IntChainlinkAnswerServiceGetResponse,
@@ -3289,6 +3569,36 @@ import type {
   IntDataColumnGossipBySlotServiceListData,
   IntDataColumnGossipBySlotServiceListError,
   IntDataColumnGossipBySlotServiceListResponse,
+  IntEigenlayerOperatorEventServiceGetData,
+  IntEigenlayerOperatorEventServiceGetError,
+  IntEigenlayerOperatorEventServiceGetResponse,
+  IntEigenlayerOperatorEventServiceListData,
+  IntEigenlayerOperatorEventServiceListError,
+  IntEigenlayerOperatorEventServiceListResponse,
+  IntEigenlayerPodEventServiceGetData,
+  IntEigenlayerPodEventServiceGetError,
+  IntEigenlayerPodEventServiceGetResponse,
+  IntEigenlayerPodEventServiceListData,
+  IntEigenlayerPodEventServiceListError,
+  IntEigenlayerPodEventServiceListResponse,
+  IntEigenlayerPodServiceGetData,
+  IntEigenlayerPodServiceGetError,
+  IntEigenlayerPodServiceGetResponse,
+  IntEigenlayerPodServiceListData,
+  IntEigenlayerPodServiceListError,
+  IntEigenlayerPodServiceListResponse,
+  IntEigenlayerSlashingEventServiceGetData,
+  IntEigenlayerSlashingEventServiceGetError,
+  IntEigenlayerSlashingEventServiceGetResponse,
+  IntEigenlayerSlashingEventServiceListData,
+  IntEigenlayerSlashingEventServiceListError,
+  IntEigenlayerSlashingEventServiceListResponse,
+  IntEigenlayerStakerEventServiceGetData,
+  IntEigenlayerStakerEventServiceGetError,
+  IntEigenlayerStakerEventServiceGetResponse,
+  IntEigenlayerStakerEventServiceListData,
+  IntEigenlayerStakerEventServiceListError,
+  IntEigenlayerStakerEventServiceListResponse,
   IntEngineGetBlobsServiceGetData,
   IntEngineGetBlobsServiceGetError,
   IntEngineGetBlobsServiceGetResponse,
@@ -3313,6 +3623,36 @@ import type {
   IntEngineNewPayloadServiceListData,
   IntEngineNewPayloadServiceListError,
   IntEngineNewPayloadServiceListResponse,
+  IntEtherfiDepositServiceGetData,
+  IntEtherfiDepositServiceGetError,
+  IntEtherfiDepositServiceGetResponse,
+  IntEtherfiDepositServiceListData,
+  IntEtherfiDepositServiceListError,
+  IntEtherfiDepositServiceListResponse,
+  IntEtherfiExchangeRateServiceGetData,
+  IntEtherfiExchangeRateServiceGetError,
+  IntEtherfiExchangeRateServiceGetResponse,
+  IntEtherfiExchangeRateServiceListData,
+  IntEtherfiExchangeRateServiceListError,
+  IntEtherfiExchangeRateServiceListResponse,
+  IntEtherfiLiquifierDepositServiceGetData,
+  IntEtherfiLiquifierDepositServiceGetError,
+  IntEtherfiLiquifierDepositServiceGetResponse,
+  IntEtherfiLiquifierDepositServiceListData,
+  IntEtherfiLiquifierDepositServiceListError,
+  IntEtherfiLiquifierDepositServiceListResponse,
+  IntEtherfiNodeServiceGetData,
+  IntEtherfiNodeServiceGetError,
+  IntEtherfiNodeServiceGetResponse,
+  IntEtherfiNodeServiceListData,
+  IntEtherfiNodeServiceListError,
+  IntEtherfiNodeServiceListResponse,
+  IntEtherfiWithdrawalEventServiceGetData,
+  IntEtherfiWithdrawalEventServiceGetError,
+  IntEtherfiWithdrawalEventServiceGetResponse,
+  IntEtherfiWithdrawalEventServiceListData,
+  IntEtherfiWithdrawalEventServiceListError,
+  IntEtherfiWithdrawalEventServiceListResponse,
   IntExecutionBlockByDateServiceGetData,
   IntExecutionBlockByDateServiceGetError,
   IntExecutionBlockByDateServiceGetResponse,
@@ -3337,6 +3677,156 @@ import type {
   IntFinalizedCheckpointByNodeServiceListData,
   IntFinalizedCheckpointByNodeServiceListError,
   IntFinalizedCheckpointByNodeServiceListResponse,
+  IntLayerzeroConfigChangeServiceGetData,
+  IntLayerzeroConfigChangeServiceGetError,
+  IntLayerzeroConfigChangeServiceGetResponse,
+  IntLayerzeroConfigChangeServiceListData,
+  IntLayerzeroConfigChangeServiceListError,
+  IntLayerzeroConfigChangeServiceListResponse,
+  IntLayerzeroDvnVerificationServiceGetData,
+  IntLayerzeroDvnVerificationServiceGetError,
+  IntLayerzeroDvnVerificationServiceGetResponse,
+  IntLayerzeroDvnVerificationServiceListData,
+  IntLayerzeroDvnVerificationServiceListError,
+  IntLayerzeroDvnVerificationServiceListResponse,
+  IntLayerzeroLzReceiveCallServiceGetData,
+  IntLayerzeroLzReceiveCallServiceGetError,
+  IntLayerzeroLzReceiveCallServiceGetResponse,
+  IntLayerzeroLzReceiveCallServiceListData,
+  IntLayerzeroLzReceiveCallServiceListError,
+  IntLayerzeroLzReceiveCallServiceListResponse,
+  IntLayerzeroOftTransferServiceGetData,
+  IntLayerzeroOftTransferServiceGetError,
+  IntLayerzeroOftTransferServiceGetResponse,
+  IntLayerzeroOftTransferServiceListData,
+  IntLayerzeroOftTransferServiceListError,
+  IntLayerzeroOftTransferServiceListResponse,
+  IntLayerzeroPacketInboundEventServiceGetData,
+  IntLayerzeroPacketInboundEventServiceGetError,
+  IntLayerzeroPacketInboundEventServiceGetResponse,
+  IntLayerzeroPacketInboundEventServiceListData,
+  IntLayerzeroPacketInboundEventServiceListError,
+  IntLayerzeroPacketInboundEventServiceListResponse,
+  IntLayerzeroPacketSentServiceGetData,
+  IntLayerzeroPacketSentServiceGetError,
+  IntLayerzeroPacketSentServiceGetResponse,
+  IntLayerzeroPacketSentServiceListData,
+  IntLayerzeroPacketSentServiceListError,
+  IntLayerzeroPacketSentServiceListResponse,
+  IntLidoDepositServiceGetData,
+  IntLidoDepositServiceGetError,
+  IntLidoDepositServiceGetResponse,
+  IntLidoDepositServiceListData,
+  IntLidoDepositServiceListError,
+  IntLidoDepositServiceListResponse,
+  IntLidoExitRequestServiceGetData,
+  IntLidoExitRequestServiceGetError,
+  IntLidoExitRequestServiceGetResponse,
+  IntLidoExitRequestServiceListData,
+  IntLidoExitRequestServiceListError,
+  IntLidoExitRequestServiceListResponse,
+  IntLidoNodeOperatorEventServiceGetData,
+  IntLidoNodeOperatorEventServiceGetError,
+  IntLidoNodeOperatorEventServiceGetResponse,
+  IntLidoNodeOperatorEventServiceListData,
+  IntLidoNodeOperatorEventServiceListError,
+  IntLidoNodeOperatorEventServiceListResponse,
+  IntLidoWithdrawalQueueEventServiceGetData,
+  IntLidoWithdrawalQueueEventServiceGetError,
+  IntLidoWithdrawalQueueEventServiceGetResponse,
+  IntLidoWithdrawalQueueEventServiceListData,
+  IntLidoWithdrawalQueueEventServiceListError,
+  IntLidoWithdrawalQueueEventServiceListResponse,
+  IntLighterAssetConfigServiceGetData,
+  IntLighterAssetConfigServiceGetError,
+  IntLighterAssetConfigServiceGetResponse,
+  IntLighterAssetConfigServiceListData,
+  IntLighterAssetConfigServiceListError,
+  IntLighterAssetConfigServiceListResponse,
+  IntLighterBatchServiceGetData,
+  IntLighterBatchServiceGetError,
+  IntLighterBatchServiceGetResponse,
+  IntLighterBatchServiceListData,
+  IntLighterBatchServiceListError,
+  IntLighterBatchServiceListResponse,
+  IntLighterContractChangeServiceGetData,
+  IntLighterContractChangeServiceGetError,
+  IntLighterContractChangeServiceGetResponse,
+  IntLighterContractChangeServiceListData,
+  IntLighterContractChangeServiceListError,
+  IntLighterContractChangeServiceListResponse,
+  IntLighterDepositServiceGetData,
+  IntLighterDepositServiceGetError,
+  IntLighterDepositServiceGetResponse,
+  IntLighterDepositServiceListData,
+  IntLighterDepositServiceListError,
+  IntLighterDepositServiceListResponse,
+  IntLighterPriorityRequestServiceGetData,
+  IntLighterPriorityRequestServiceGetError,
+  IntLighterPriorityRequestServiceGetResponse,
+  IntLighterPriorityRequestServiceListData,
+  IntLighterPriorityRequestServiceListError,
+  IntLighterPriorityRequestServiceListResponse,
+  IntLighterProofVerificationServiceGetData,
+  IntLighterProofVerificationServiceGetError,
+  IntLighterProofVerificationServiceGetResponse,
+  IntLighterProofVerificationServiceListData,
+  IntLighterProofVerificationServiceListError,
+  IntLighterProofVerificationServiceListResponse,
+  IntLighterWithdrawalServiceGetData,
+  IntLighterWithdrawalServiceGetError,
+  IntLighterWithdrawalServiceGetResponse,
+  IntLighterWithdrawalServiceListData,
+  IntLighterWithdrawalServiceListError,
+  IntLighterWithdrawalServiceListResponse,
+  IntOpDepositServiceGetData,
+  IntOpDepositServiceGetError,
+  IntOpDepositServiceGetResponse,
+  IntOpDepositServiceListData,
+  IntOpDepositServiceListError,
+  IntOpDepositServiceListResponse,
+  IntOpDisputeGameEventServiceGetData,
+  IntOpDisputeGameEventServiceGetError,
+  IntOpDisputeGameEventServiceGetResponse,
+  IntOpDisputeGameEventServiceListData,
+  IntOpDisputeGameEventServiceListError,
+  IntOpDisputeGameEventServiceListResponse,
+  IntOpDisputeGameServiceGetData,
+  IntOpDisputeGameServiceGetError,
+  IntOpDisputeGameServiceGetResponse,
+  IntOpDisputeGameServiceListData,
+  IntOpDisputeGameServiceListError,
+  IntOpDisputeGameServiceListResponse,
+  IntOpPortalEventServiceGetData,
+  IntOpPortalEventServiceGetError,
+  IntOpPortalEventServiceGetResponse,
+  IntOpPortalEventServiceListData,
+  IntOpPortalEventServiceListError,
+  IntOpPortalEventServiceListResponse,
+  IntOpStandardBridgeTransferServiceGetData,
+  IntOpStandardBridgeTransferServiceGetError,
+  IntOpStandardBridgeTransferServiceGetResponse,
+  IntOpStandardBridgeTransferServiceListData,
+  IntOpStandardBridgeTransferServiceListError,
+  IntOpStandardBridgeTransferServiceListResponse,
+  IntOpWithdrawalCheckServiceGetData,
+  IntOpWithdrawalCheckServiceGetError,
+  IntOpWithdrawalCheckServiceGetResponse,
+  IntOpWithdrawalCheckServiceListData,
+  IntOpWithdrawalCheckServiceListError,
+  IntOpWithdrawalCheckServiceListResponse,
+  IntOpWithdrawalFinalizationServiceGetData,
+  IntOpWithdrawalFinalizationServiceGetError,
+  IntOpWithdrawalFinalizationServiceGetResponse,
+  IntOpWithdrawalFinalizationServiceListData,
+  IntOpWithdrawalFinalizationServiceListError,
+  IntOpWithdrawalFinalizationServiceListResponse,
+  IntOpWithdrawalProofServiceGetData,
+  IntOpWithdrawalProofServiceGetError,
+  IntOpWithdrawalProofServiceGetResponse,
+  IntOpWithdrawalProofServiceListData,
+  IntOpWithdrawalProofServiceListError,
+  IntOpWithdrawalProofServiceListResponse,
   IntPeerDailyOrderByPeerIdServiceGetData,
   IntPeerDailyOrderByPeerIdServiceGetError,
   IntPeerDailyOrderByPeerIdServiceGetResponse,
@@ -3367,6 +3857,12 @@ import type {
   IntRocketpoolMinipoolServiceListData,
   IntRocketpoolMinipoolServiceListError,
   IntRocketpoolMinipoolServiceListResponse,
+  IntRocketpoolNetworkBalanceServiceGetData,
+  IntRocketpoolNetworkBalanceServiceGetError,
+  IntRocketpoolNetworkBalanceServiceGetResponse,
+  IntRocketpoolNetworkBalanceServiceListData,
+  IntRocketpoolNetworkBalanceServiceListError,
+  IntRocketpoolNetworkBalanceServiceListResponse,
   IntRocketpoolNodeEventServiceGetData,
   IntRocketpoolNodeEventServiceGetError,
   IntRocketpoolNodeEventServiceGetResponse,
@@ -3379,6 +3875,12 @@ import type {
   IntRocketpoolNodeTimezoneServiceListData,
   IntRocketpoolNodeTimezoneServiceListError,
   IntRocketpoolNodeTimezoneServiceListResponse,
+  IntRocketpoolRethEventServiceGetData,
+  IntRocketpoolRethEventServiceGetError,
+  IntRocketpoolRethEventServiceGetResponse,
+  IntRocketpoolRethEventServiceListData,
+  IntRocketpoolRethEventServiceListError,
+  IntRocketpoolRethEventServiceListResponse,
   IntStorageSelfdestructDiffsServiceGetData,
   IntStorageSelfdestructDiffsServiceGetError,
   IntStorageSelfdestructDiffsServiceGetResponse,
@@ -3493,12 +3995,6 @@ import type {
   IntStorageSlotStateByBlockServiceListData,
   IntStorageSlotStateByBlockServiceListError,
   IntStorageSlotStateByBlockServiceListResponse,
-  IntStorageSlotStateServiceGetData,
-  IntStorageSlotStateServiceGetError,
-  IntStorageSlotStateServiceGetResponse,
-  IntStorageSlotStateServiceListData,
-  IntStorageSlotStateServiceListError,
-  IntStorageSlotStateServiceListResponse,
   IntStorageSlotStateWithExpiryByAddressServiceGetData,
   IntStorageSlotStateWithExpiryByAddressServiceGetError,
   IntStorageSlotStateWithExpiryByAddressServiceGetResponse,
@@ -3870,6 +4366,60 @@ export const dimBlockBlobSubmitterServiceGetOptions = (options: Options<DimBlock
     queryKey: dimBlockBlobSubmitterServiceGetQueryKey(options),
   });
 
+export const dimBridgeContractServiceListQueryKey = (options?: Options<DimBridgeContractServiceListData>) =>
+  createQueryKey('dimBridgeContractServiceList', options);
+
+/**
+ * List records
+ *
+ * Bridge contracts on this network: one row per contract, role and block range
+ */
+export const dimBridgeContractServiceListOptions = (options?: Options<DimBridgeContractServiceListData>) =>
+  queryOptions<
+    DimBridgeContractServiceListResponse,
+    DimBridgeContractServiceListError,
+    DimBridgeContractServiceListResponse,
+    ReturnType<typeof dimBridgeContractServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimBridgeContractServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimBridgeContractServiceListQueryKey(options),
+  });
+
+export const dimBridgeContractServiceGetQueryKey = (options: Options<DimBridgeContractServiceGetData>) =>
+  createQueryKey('dimBridgeContractServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const dimBridgeContractServiceGetOptions = (options: Options<DimBridgeContractServiceGetData>) =>
+  queryOptions<
+    DimBridgeContractServiceGetResponse,
+    DimBridgeContractServiceGetError,
+    DimBridgeContractServiceGetResponse,
+    ReturnType<typeof dimBridgeContractServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimBridgeContractServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimBridgeContractServiceGetQueryKey(options),
+  });
+
 export const dimBuilderServiceListQueryKey = (options?: Options<DimBuilderServiceListData>) =>
   createQueryKey('dimBuilderServiceList', options);
 
@@ -4086,6 +4636,60 @@ export const dimContractOwnerServiceGetOptions = (options: Options<DimContractOw
     queryKey: dimContractOwnerServiceGetQueryKey(options),
   });
 
+export const dimEigenlayerOperatorServiceListQueryKey = (options?: Options<DimEigenlayerOperatorServiceListData>) =>
+  createQueryKey('dimEigenlayerOperatorServiceList', options);
+
+/**
+ * List records
+ *
+ * EigenLayer operators with their registration, current metadata, AVS and operator set registrations, delegated stakers, restaked validators and slashings
+ */
+export const dimEigenlayerOperatorServiceListOptions = (options?: Options<DimEigenlayerOperatorServiceListData>) =>
+  queryOptions<
+    DimEigenlayerOperatorServiceListResponse,
+    DimEigenlayerOperatorServiceListError,
+    DimEigenlayerOperatorServiceListResponse,
+    ReturnType<typeof dimEigenlayerOperatorServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimEigenlayerOperatorServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimEigenlayerOperatorServiceListQueryKey(options),
+  });
+
+export const dimEigenlayerOperatorServiceGetQueryKey = (options: Options<DimEigenlayerOperatorServiceGetData>) =>
+  createQueryKey('dimEigenlayerOperatorServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by operator
+ */
+export const dimEigenlayerOperatorServiceGetOptions = (options: Options<DimEigenlayerOperatorServiceGetData>) =>
+  queryOptions<
+    DimEigenlayerOperatorServiceGetResponse,
+    DimEigenlayerOperatorServiceGetError,
+    DimEigenlayerOperatorServiceGetResponse,
+    ReturnType<typeof dimEigenlayerOperatorServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimEigenlayerOperatorServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimEigenlayerOperatorServiceGetQueryKey(options),
+  });
+
 export const dimFunctionSignatureServiceListQueryKey = (options?: Options<DimFunctionSignatureServiceListData>) =>
   createQueryKey('dimFunctionSignatureServiceList', options);
 
@@ -4138,6 +4742,60 @@ export const dimFunctionSignatureServiceGetOptions = (options: Options<DimFuncti
       return data;
     },
     queryKey: dimFunctionSignatureServiceGetQueryKey(options),
+  });
+
+export const dimLidoNodeOperatorServiceListQueryKey = (options?: Options<DimLidoNodeOperatorServiceListData>) =>
+  createQueryKey('dimLidoNodeOperatorServiceList', options);
+
+/**
+ * List records
+ *
+ * Lido node operators of the curated and simple DVT modules with their current names. Other Lido modules publish no names on chain
+ */
+export const dimLidoNodeOperatorServiceListOptions = (options?: Options<DimLidoNodeOperatorServiceListData>) =>
+  queryOptions<
+    DimLidoNodeOperatorServiceListResponse,
+    DimLidoNodeOperatorServiceListError,
+    DimLidoNodeOperatorServiceListResponse,
+    ReturnType<typeof dimLidoNodeOperatorServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimLidoNodeOperatorServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimLidoNodeOperatorServiceListQueryKey(options),
+  });
+
+export const dimLidoNodeOperatorServiceGetQueryKey = (options: Options<DimLidoNodeOperatorServiceGetData>) =>
+  createQueryKey('dimLidoNodeOperatorServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by staking_module_id
+ */
+export const dimLidoNodeOperatorServiceGetOptions = (options: Options<DimLidoNodeOperatorServiceGetData>) =>
+  queryOptions<
+    DimLidoNodeOperatorServiceGetResponse,
+    DimLidoNodeOperatorServiceGetError,
+    DimLidoNodeOperatorServiceGetResponse,
+    ReturnType<typeof dimLidoNodeOperatorServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimLidoNodeOperatorServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimLidoNodeOperatorServiceGetQueryKey(options),
   });
 
 export const dimNodeServiceListQueryKey = (options?: Options<DimNodeServiceListData>) =>
@@ -4300,6 +4958,64 @@ export const dimRocketpoolNodeServiceGetOptions = (options: Options<DimRocketpoo
       return data;
     },
     queryKey: dimRocketpoolNodeServiceGetQueryKey(options),
+  });
+
+export const dimStakingProtocolAddressServiceListQueryKey = (
+  options?: Options<DimStakingProtocolAddressServiceListData>
+) => createQueryKey('dimStakingProtocolAddressServiceList', options);
+
+/**
+ * List records
+ *
+ * Withdrawal credential addresses staking protocols control: the Lido vault, Rocket Pool minipools and megapools, EigenPods and ether.fi nodes. An address can appear under two protocols, and is_primary marks the one it counts under
+ */
+export const dimStakingProtocolAddressServiceListOptions = (
+  options?: Options<DimStakingProtocolAddressServiceListData>
+) =>
+  queryOptions<
+    DimStakingProtocolAddressServiceListResponse,
+    DimStakingProtocolAddressServiceListError,
+    DimStakingProtocolAddressServiceListResponse,
+    ReturnType<typeof dimStakingProtocolAddressServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimStakingProtocolAddressServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimStakingProtocolAddressServiceListQueryKey(options),
+  });
+
+export const dimStakingProtocolAddressServiceGetQueryKey = (
+  options: Options<DimStakingProtocolAddressServiceGetData>
+) => createQueryKey('dimStakingProtocolAddressServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by protocol
+ */
+export const dimStakingProtocolAddressServiceGetOptions = (options: Options<DimStakingProtocolAddressServiceGetData>) =>
+  queryOptions<
+    DimStakingProtocolAddressServiceGetResponse,
+    DimStakingProtocolAddressServiceGetError,
+    DimStakingProtocolAddressServiceGetResponse,
+    ReturnType<typeof dimStakingProtocolAddressServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await dimStakingProtocolAddressServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: dimStakingProtocolAddressServiceGetQueryKey(options),
   });
 
 export const dimTokenContractServiceListQueryKey = (options?: Options<DimTokenContractServiceListData>) =>
@@ -5102,6 +5818,168 @@ export const fctAddressSigningAfterDormancyDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctAddressSigningAfterDormancyDailyServiceGetQueryKey(options),
+  });
+
+export const fctArbitrumAssertionServiceListQueryKey = (options?: Options<FctArbitrumAssertionServiceListData>) =>
+  createQueryKey('fctArbitrumAssertionServiceList', options);
+
+/**
+ * List records
+ *
+ * The current state of every Arbitrum rollup assertion, before and after BoLD
+ */
+export const fctArbitrumAssertionServiceListOptions = (options?: Options<FctArbitrumAssertionServiceListData>) =>
+  queryOptions<
+    FctArbitrumAssertionServiceListResponse,
+    FctArbitrumAssertionServiceListError,
+    FctArbitrumAssertionServiceListResponse,
+    ReturnType<typeof fctArbitrumAssertionServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumAssertionServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumAssertionServiceListQueryKey(options),
+  });
+
+export const fctArbitrumAssertionServiceGetQueryKey = (options: Options<FctArbitrumAssertionServiceGetData>) =>
+  createQueryKey('fctArbitrumAssertionServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumAssertionServiceGetOptions = (options: Options<FctArbitrumAssertionServiceGetData>) =>
+  queryOptions<
+    FctArbitrumAssertionServiceGetResponse,
+    FctArbitrumAssertionServiceGetError,
+    FctArbitrumAssertionServiceGetResponse,
+    ReturnType<typeof fctArbitrumAssertionServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumAssertionServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumAssertionServiceGetQueryKey(options),
+  });
+
+export const fctArbitrumMessageServiceListQueryKey = (options?: Options<FctArbitrumMessageServiceListData>) =>
+  createQueryKey('fctArbitrumMessageServiceList', options);
+
+/**
+ * List records
+ *
+ * Every L1 to L2 message queued in an Arbitrum Nitro bridge, and the sequencer batch that included it
+ */
+export const fctArbitrumMessageServiceListOptions = (options?: Options<FctArbitrumMessageServiceListData>) =>
+  queryOptions<
+    FctArbitrumMessageServiceListResponse,
+    FctArbitrumMessageServiceListError,
+    FctArbitrumMessageServiceListResponse,
+    ReturnType<typeof fctArbitrumMessageServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumMessageServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumMessageServiceListQueryKey(options),
+  });
+
+export const fctArbitrumMessageServiceGetQueryKey = (options: Options<FctArbitrumMessageServiceGetData>) =>
+  createQueryKey('fctArbitrumMessageServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumMessageServiceGetOptions = (options: Options<FctArbitrumMessageServiceGetData>) =>
+  queryOptions<
+    FctArbitrumMessageServiceGetResponse,
+    FctArbitrumMessageServiceGetError,
+    FctArbitrumMessageServiceGetResponse,
+    ReturnType<typeof fctArbitrumMessageServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumMessageServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumMessageServiceGetQueryKey(options),
+  });
+
+export const fctArbitrumWithdrawalServiceListQueryKey = (options?: Options<FctArbitrumWithdrawalServiceListData>) =>
+  createQueryKey('fctArbitrumWithdrawalServiceList', options);
+
+/**
+ * List records
+ *
+ * Every call an Arbitrum bridge made for an outbox: executed L2 to L1 withdrawals of ETH, tokens and messages. ETH leaving the bridge is eth_value in every row
+ */
+export const fctArbitrumWithdrawalServiceListOptions = (options?: Options<FctArbitrumWithdrawalServiceListData>) =>
+  queryOptions<
+    FctArbitrumWithdrawalServiceListResponse,
+    FctArbitrumWithdrawalServiceListError,
+    FctArbitrumWithdrawalServiceListResponse,
+    ReturnType<typeof fctArbitrumWithdrawalServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumWithdrawalServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumWithdrawalServiceListQueryKey(options),
+  });
+
+export const fctArbitrumWithdrawalServiceGetQueryKey = (options: Options<FctArbitrumWithdrawalServiceGetData>) =>
+  createQueryKey('fctArbitrumWithdrawalServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumWithdrawalServiceGetOptions = (options: Options<FctArbitrumWithdrawalServiceGetData>) =>
+  queryOptions<
+    FctArbitrumWithdrawalServiceGetResponse,
+    FctArbitrumWithdrawalServiceGetError,
+    FctArbitrumWithdrawalServiceGetResponse,
+    ReturnType<typeof fctArbitrumWithdrawalServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumWithdrawalServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumWithdrawalServiceGetQueryKey(options),
   });
 
 export const fctAttestationCorrectnessServiceListQueryKey = (
@@ -9509,6 +10387,66 @@ export const fctBlockMevHeadServiceGetOptions = (options: Options<FctBlockMevHea
     queryKey: fctBlockMevHeadServiceGetQueryKey(options),
   });
 
+export const fctBlockOrphanedForkChoiceByNodeServiceListQueryKey = (
+  options?: Options<FctBlockOrphanedForkChoiceByNodeServiceListData>
+) => createQueryKey('fctBlockOrphanedForkChoiceByNodeServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per orphaned block per beacon node whose fork choice held its branch next to the block that won, with both blocks' fork choice weights as the node reported them. From the fork choice dumps of the sentries that poll fork choice, for losing branches that start within 64 slots of their parent. A block whose branch lost at two parent blocks has a row for each
+ */
+export const fctBlockOrphanedForkChoiceByNodeServiceListOptions = (
+  options?: Options<FctBlockOrphanedForkChoiceByNodeServiceListData>
+) =>
+  queryOptions<
+    FctBlockOrphanedForkChoiceByNodeServiceListResponse,
+    FctBlockOrphanedForkChoiceByNodeServiceListError,
+    FctBlockOrphanedForkChoiceByNodeServiceListResponse,
+    ReturnType<typeof fctBlockOrphanedForkChoiceByNodeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockOrphanedForkChoiceByNodeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockOrphanedForkChoiceByNodeServiceListQueryKey(options),
+  });
+
+export const fctBlockOrphanedForkChoiceByNodeServiceGetQueryKey = (
+  options: Options<FctBlockOrphanedForkChoiceByNodeServiceGetData>
+) => createQueryKey('fctBlockOrphanedForkChoiceByNodeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockOrphanedForkChoiceByNodeServiceGetOptions = (
+  options: Options<FctBlockOrphanedForkChoiceByNodeServiceGetData>
+) =>
+  queryOptions<
+    FctBlockOrphanedForkChoiceByNodeServiceGetResponse,
+    FctBlockOrphanedForkChoiceByNodeServiceGetError,
+    FctBlockOrphanedForkChoiceByNodeServiceGetResponse,
+    ReturnType<typeof fctBlockOrphanedForkChoiceByNodeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockOrphanedForkChoiceByNodeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockOrphanedForkChoiceByNodeServiceGetQueryKey(options),
+  });
+
 export const fctBlockPartialDataColumnHeaderFirstSeenServiceListQueryKey = (
   options?: Options<FctBlockPartialDataColumnHeaderFirstSeenServiceListData>
 ) => createQueryKey('fctBlockPartialDataColumnHeaderFirstSeenServiceList', options);
@@ -10900,6 +11838,66 @@ export const fctBlockProposerRewardByValidatorWeeklyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockProposerRewardByValidatorWeeklyServiceGetQueryKey(options),
+  });
+
+export const fctBridgeEscrowBalanceDailyServiceListQueryKey = (
+  options?: Options<FctBridgeEscrowBalanceDailyServiceListData>
+) => createQueryKey('fctBridgeEscrowBalanceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
+ */
+export const fctBridgeEscrowBalanceDailyServiceListOptions = (
+  options?: Options<FctBridgeEscrowBalanceDailyServiceListData>
+) =>
+  queryOptions<
+    FctBridgeEscrowBalanceDailyServiceListResponse,
+    FctBridgeEscrowBalanceDailyServiceListError,
+    FctBridgeEscrowBalanceDailyServiceListResponse,
+    ReturnType<typeof fctBridgeEscrowBalanceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBridgeEscrowBalanceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBridgeEscrowBalanceDailyServiceListQueryKey(options),
+  });
+
+export const fctBridgeEscrowBalanceDailyServiceGetQueryKey = (
+  options: Options<FctBridgeEscrowBalanceDailyServiceGetData>
+) => createQueryKey('fctBridgeEscrowBalanceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBridgeEscrowBalanceDailyServiceGetOptions = (
+  options: Options<FctBridgeEscrowBalanceDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBridgeEscrowBalanceDailyServiceGetResponse,
+    FctBridgeEscrowBalanceDailyServiceGetError,
+    FctBridgeEscrowBalanceDailyServiceGetResponse,
+    ReturnType<typeof fctBridgeEscrowBalanceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBridgeEscrowBalanceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBridgeEscrowBalanceDailyServiceGetQueryKey(options),
   });
 
 export const fctBuilderPerformanceDailyServiceListQueryKey = (
@@ -12623,6 +13621,114 @@ export const fctDataColumnPartialMessageHourlyServiceGetOptions = (
       return data;
     },
     queryKey: fctDataColumnPartialMessageHourlyServiceGetQueryKey(options),
+  });
+
+export const fctEigenlayerDailyServiceListQueryKey = (options?: Options<FctEigenlayerDailyServiceListData>) =>
+  createQueryKey('fctEigenlayerDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * EigenLayer totals at the end of each UTC day: restaked validators and their proven balance, pods, delegated stakers and operators, with the slashings of the day
+ */
+export const fctEigenlayerDailyServiceListOptions = (options?: Options<FctEigenlayerDailyServiceListData>) =>
+  queryOptions<
+    FctEigenlayerDailyServiceListResponse,
+    FctEigenlayerDailyServiceListError,
+    FctEigenlayerDailyServiceListResponse,
+    ReturnType<typeof fctEigenlayerDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctEigenlayerDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctEigenlayerDailyServiceListQueryKey(options),
+  });
+
+export const fctEigenlayerDailyServiceGetQueryKey = (options: Options<FctEigenlayerDailyServiceGetData>) =>
+  createQueryKey('fctEigenlayerDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctEigenlayerDailyServiceGetOptions = (options: Options<FctEigenlayerDailyServiceGetData>) =>
+  queryOptions<
+    FctEigenlayerDailyServiceGetResponse,
+    FctEigenlayerDailyServiceGetError,
+    FctEigenlayerDailyServiceGetResponse,
+    ReturnType<typeof fctEigenlayerDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctEigenlayerDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctEigenlayerDailyServiceGetQueryKey(options),
+  });
+
+export const fctEigenlayerValidatorServiceListQueryKey = (options?: Options<FctEigenlayerValidatorServiceListData>) =>
+  createQueryKey('fctEigenlayerValidatorServiceList', options);
+
+/**
+ * List records
+ *
+ * Beacon chain validators whose withdrawal credentials point at an EigenLayer EigenPod, with the pod owner, its delegated operator and the restaking state of the validator
+ */
+export const fctEigenlayerValidatorServiceListOptions = (options?: Options<FctEigenlayerValidatorServiceListData>) =>
+  queryOptions<
+    FctEigenlayerValidatorServiceListResponse,
+    FctEigenlayerValidatorServiceListError,
+    FctEigenlayerValidatorServiceListResponse,
+    ReturnType<typeof fctEigenlayerValidatorServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctEigenlayerValidatorServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctEigenlayerValidatorServiceListQueryKey(options),
+  });
+
+export const fctEigenlayerValidatorServiceGetQueryKey = (options: Options<FctEigenlayerValidatorServiceGetData>) =>
+  createQueryKey('fctEigenlayerValidatorServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const fctEigenlayerValidatorServiceGetOptions = (options: Options<FctEigenlayerValidatorServiceGetData>) =>
+  queryOptions<
+    FctEigenlayerValidatorServiceGetResponse,
+    FctEigenlayerValidatorServiceGetError,
+    FctEigenlayerValidatorServiceGetResponse,
+    ReturnType<typeof fctEigenlayerValidatorServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctEigenlayerValidatorServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctEigenlayerValidatorServiceGetQueryKey(options),
   });
 
 export const fctEngineGetBlobsByElClientServiceListQueryKey = (
@@ -16303,6 +17409,340 @@ export const fctHeadVoteCorrectnessRateHourlyServiceGetOptions = (
     queryKey: fctHeadVoteCorrectnessRateHourlyServiceGetQueryKey(options),
   });
 
+export const fctLayerzeroPacketDailyServiceListQueryKey = (options?: Options<FctLayerzeroPacketDailyServiceListData>) =>
+  createQueryKey('fctLayerzeroPacketDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
+ */
+export const fctLayerzeroPacketDailyServiceListOptions = (options?: Options<FctLayerzeroPacketDailyServiceListData>) =>
+  queryOptions<
+    FctLayerzeroPacketDailyServiceListResponse,
+    FctLayerzeroPacketDailyServiceListError,
+    FctLayerzeroPacketDailyServiceListResponse,
+    ReturnType<typeof fctLayerzeroPacketDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLayerzeroPacketDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLayerzeroPacketDailyServiceListQueryKey(options),
+  });
+
+export const fctLayerzeroPacketDailyServiceGetQueryKey = (options: Options<FctLayerzeroPacketDailyServiceGetData>) =>
+  createQueryKey('fctLayerzeroPacketDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctLayerzeroPacketDailyServiceGetOptions = (options: Options<FctLayerzeroPacketDailyServiceGetData>) =>
+  queryOptions<
+    FctLayerzeroPacketDailyServiceGetResponse,
+    FctLayerzeroPacketDailyServiceGetError,
+    FctLayerzeroPacketDailyServiceGetResponse,
+    ReturnType<typeof fctLayerzeroPacketDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLayerzeroPacketDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLayerzeroPacketDailyServiceGetQueryKey(options),
+  });
+
+export const fctLayerzeroPacketInboundServiceListQueryKey = (
+  options?: Options<FctLayerzeroPacketInboundServiceListData>
+) => createQueryKey('fctLayerzeroPacketInboundServiceList', options);
+
+/**
+ * List records
+ *
+ * The current state of every LayerZero packet sent to Ethereum: DVN verifications, commit, execution attempts and delivery
+ */
+export const fctLayerzeroPacketInboundServiceListOptions = (
+  options?: Options<FctLayerzeroPacketInboundServiceListData>
+) =>
+  queryOptions<
+    FctLayerzeroPacketInboundServiceListResponse,
+    FctLayerzeroPacketInboundServiceListError,
+    FctLayerzeroPacketInboundServiceListResponse,
+    ReturnType<typeof fctLayerzeroPacketInboundServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLayerzeroPacketInboundServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLayerzeroPacketInboundServiceListQueryKey(options),
+  });
+
+export const fctLayerzeroPacketInboundServiceGetQueryKey = (
+  options: Options<FctLayerzeroPacketInboundServiceGetData>
+) => createQueryKey('fctLayerzeroPacketInboundServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const fctLayerzeroPacketInboundServiceGetOptions = (options: Options<FctLayerzeroPacketInboundServiceGetData>) =>
+  queryOptions<
+    FctLayerzeroPacketInboundServiceGetResponse,
+    FctLayerzeroPacketInboundServiceGetError,
+    FctLayerzeroPacketInboundServiceGetResponse,
+    ReturnType<typeof fctLayerzeroPacketInboundServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLayerzeroPacketInboundServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLayerzeroPacketInboundServiceGetQueryKey(options),
+  });
+
+export const fctLidoExitRequestDailyServiceListQueryKey = (options?: Options<FctLidoExitRequestDailyServiceListData>) =>
+  createQueryKey('fctLidoExitRequestDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Lido exit requests per day, staking module and node operator: requests made, requested validators that started exiting, those still waiting at the end of the day, and how long exits took after the request. Exits Lido never requested have no module and are only in fct_lido_validator_exit
+ */
+export const fctLidoExitRequestDailyServiceListOptions = (options?: Options<FctLidoExitRequestDailyServiceListData>) =>
+  queryOptions<
+    FctLidoExitRequestDailyServiceListResponse,
+    FctLidoExitRequestDailyServiceListError,
+    FctLidoExitRequestDailyServiceListResponse,
+    ReturnType<typeof fctLidoExitRequestDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoExitRequestDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoExitRequestDailyServiceListQueryKey(options),
+  });
+
+export const fctLidoExitRequestDailyServiceGetQueryKey = (options: Options<FctLidoExitRequestDailyServiceGetData>) =>
+  createQueryKey('fctLidoExitRequestDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctLidoExitRequestDailyServiceGetOptions = (options: Options<FctLidoExitRequestDailyServiceGetData>) =>
+  queryOptions<
+    FctLidoExitRequestDailyServiceGetResponse,
+    FctLidoExitRequestDailyServiceGetError,
+    FctLidoExitRequestDailyServiceGetResponse,
+    ReturnType<typeof fctLidoExitRequestDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoExitRequestDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoExitRequestDailyServiceGetQueryKey(options),
+  });
+
+export const fctLidoOracleReportServiceListQueryKey = (options?: Options<FctLidoOracleReportServiceListData>) =>
+  createQueryKey('fctLidoOracleReportServiceList', options);
+
+/**
+ * List records
+ *
+ * Lido accounting oracle reports: stETH supply and backing before and after each rebase, rewards moved, the share rate and APR. From the TokenRebased and ETHDistributed events of the Lido contract, emitted since the Lido V2 upgrade in May 2023
+ */
+export const fctLidoOracleReportServiceListOptions = (options?: Options<FctLidoOracleReportServiceListData>) =>
+  queryOptions<
+    FctLidoOracleReportServiceListResponse,
+    FctLidoOracleReportServiceListError,
+    FctLidoOracleReportServiceListResponse,
+    ReturnType<typeof fctLidoOracleReportServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoOracleReportServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoOracleReportServiceListQueryKey(options),
+  });
+
+export const fctLidoOracleReportServiceGetQueryKey = (options: Options<FctLidoOracleReportServiceGetData>) =>
+  createQueryKey('fctLidoOracleReportServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by report_date_time
+ */
+export const fctLidoOracleReportServiceGetOptions = (options: Options<FctLidoOracleReportServiceGetData>) =>
+  queryOptions<
+    FctLidoOracleReportServiceGetResponse,
+    FctLidoOracleReportServiceGetError,
+    FctLidoOracleReportServiceGetResponse,
+    ReturnType<typeof fctLidoOracleReportServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoOracleReportServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoOracleReportServiceGetQueryKey(options),
+  });
+
+export const fctLidoValidatorExitServiceListQueryKey = (options?: Options<FctLidoValidatorExitServiceListData>) =>
+  createQueryKey('fctLidoValidatorExitServiceList', options);
+
+/**
+ * List records
+ *
+ * Lido validator exits compared with the exits Lido requested: one row per validator with Lido withdrawal credentials that was requested to exit or started exiting, with the first request, the first operation that started the exit and the time between them
+ */
+export const fctLidoValidatorExitServiceListOptions = (options?: Options<FctLidoValidatorExitServiceListData>) =>
+  queryOptions<
+    FctLidoValidatorExitServiceListResponse,
+    FctLidoValidatorExitServiceListError,
+    FctLidoValidatorExitServiceListResponse,
+    ReturnType<typeof fctLidoValidatorExitServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoValidatorExitServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoValidatorExitServiceListQueryKey(options),
+  });
+
+export const fctLidoValidatorExitServiceGetQueryKey = (options: Options<FctLidoValidatorExitServiceGetData>) =>
+  createQueryKey('fctLidoValidatorExitServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const fctLidoValidatorExitServiceGetOptions = (options: Options<FctLidoValidatorExitServiceGetData>) =>
+  queryOptions<
+    FctLidoValidatorExitServiceGetResponse,
+    FctLidoValidatorExitServiceGetError,
+    FctLidoValidatorExitServiceGetResponse,
+    ReturnType<typeof fctLidoValidatorExitServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoValidatorExitServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoValidatorExitServiceGetQueryKey(options),
+  });
+
+export const fctLidoValidatorExitOrderByExitTimeServiceListQueryKey = (
+  options?: Options<FctLidoValidatorExitOrderByExitTimeServiceListData>
+) => createQueryKey('fctLidoValidatorExitOrderByExitTimeServiceList', options);
+
+/**
+ * List records
+ *
+ * The Lido validators in fct_lido_validator_exit that Lido requested to exit and whose exit started, keyed by when the exit started, so a time range lists its exits per staking module and node operator
+ */
+export const fctLidoValidatorExitOrderByExitTimeServiceListOptions = (
+  options?: Options<FctLidoValidatorExitOrderByExitTimeServiceListData>
+) =>
+  queryOptions<
+    FctLidoValidatorExitOrderByExitTimeServiceListResponse,
+    FctLidoValidatorExitOrderByExitTimeServiceListError,
+    FctLidoValidatorExitOrderByExitTimeServiceListResponse,
+    ReturnType<typeof fctLidoValidatorExitOrderByExitTimeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoValidatorExitOrderByExitTimeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoValidatorExitOrderByExitTimeServiceListQueryKey(options),
+  });
+
+export const fctLidoValidatorExitOrderByExitTimeServiceGetQueryKey = (
+  options: Options<FctLidoValidatorExitOrderByExitTimeServiceGetData>
+) => createQueryKey('fctLidoValidatorExitOrderByExitTimeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by exit_slot_start_date_time
+ */
+export const fctLidoValidatorExitOrderByExitTimeServiceGetOptions = (
+  options: Options<FctLidoValidatorExitOrderByExitTimeServiceGetData>
+) =>
+  queryOptions<
+    FctLidoValidatorExitOrderByExitTimeServiceGetResponse,
+    FctLidoValidatorExitOrderByExitTimeServiceGetError,
+    FctLidoValidatorExitOrderByExitTimeServiceGetResponse,
+    ReturnType<typeof fctLidoValidatorExitOrderByExitTimeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLidoValidatorExitOrderByExitTimeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLidoValidatorExitOrderByExitTimeServiceGetQueryKey(options),
+  });
+
 export const fctMevBidCountByBuilderServiceListQueryKey = (options?: Options<FctMevBidCountByBuilderServiceListData>) =>
   createQueryKey('fctMevBidCountByBuilderServiceList', options);
 
@@ -17037,6 +18477,114 @@ export const fctNodeNetworkIoByProcessServiceGetOptions = (options: Options<FctN
       return data;
     },
     queryKey: fctNodeNetworkIoByProcessServiceGetQueryKey(options),
+  });
+
+export const fctOpDisputeGameServiceListQueryKey = (options?: Options<FctOpDisputeGameServiceListData>) =>
+  createQueryKey('fctOpDisputeGameServiceList', options);
+
+/**
+ * List records
+ *
+ * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
+ */
+export const fctOpDisputeGameServiceListOptions = (options?: Options<FctOpDisputeGameServiceListData>) =>
+  queryOptions<
+    FctOpDisputeGameServiceListResponse,
+    FctOpDisputeGameServiceListError,
+    FctOpDisputeGameServiceListResponse,
+    ReturnType<typeof fctOpDisputeGameServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpDisputeGameServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpDisputeGameServiceListQueryKey(options),
+  });
+
+export const fctOpDisputeGameServiceGetQueryKey = (options: Options<FctOpDisputeGameServiceGetData>) =>
+  createQueryKey('fctOpDisputeGameServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by factory
+ */
+export const fctOpDisputeGameServiceGetOptions = (options: Options<FctOpDisputeGameServiceGetData>) =>
+  queryOptions<
+    FctOpDisputeGameServiceGetResponse,
+    FctOpDisputeGameServiceGetError,
+    FctOpDisputeGameServiceGetResponse,
+    ReturnType<typeof fctOpDisputeGameServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpDisputeGameServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpDisputeGameServiceGetQueryKey(options),
+  });
+
+export const fctOpWithdrawalServiceListQueryKey = (options?: Options<FctOpWithdrawalServiceListData>) =>
+  createQueryKey('fctOpWithdrawalServiceList', options);
+
+/**
+ * List records
+ *
+ * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
+ */
+export const fctOpWithdrawalServiceListOptions = (options?: Options<FctOpWithdrawalServiceListData>) =>
+  queryOptions<
+    FctOpWithdrawalServiceListResponse,
+    FctOpWithdrawalServiceListError,
+    FctOpWithdrawalServiceListResponse,
+    ReturnType<typeof fctOpWithdrawalServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpWithdrawalServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpWithdrawalServiceListQueryKey(options),
+  });
+
+export const fctOpWithdrawalServiceGetQueryKey = (options: Options<FctOpWithdrawalServiceGetData>) =>
+  createQueryKey('fctOpWithdrawalServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctOpWithdrawalServiceGetOptions = (options: Options<FctOpWithdrawalServiceGetData>) =>
+  queryOptions<
+    FctOpWithdrawalServiceGetResponse,
+    FctOpWithdrawalServiceGetError,
+    FctOpWithdrawalServiceGetResponse,
+    ReturnType<typeof fctOpWithdrawalServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpWithdrawalServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpWithdrawalServiceGetQueryKey(options),
   });
 
 export const fctOpcodeCostByElClientDailyServiceListQueryKey = (
@@ -20126,6 +21674,306 @@ export const fctSlotSummaryServiceGetOptions = (options: Options<FctSlotSummaryS
       return data;
     },
     queryKey: fctSlotSummaryServiceGetQueryKey(options),
+  });
+
+export const fctStakingProtocolFlowDailyServiceListQueryKey = (
+  options?: Options<FctStakingProtocolFlowDailyServiceListData>
+) => createQueryKey('fctStakingProtocolFlowDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Staking protocol flows per day, from each protocol's first flow to today: ETH deposited, withdrawal requests, finalizations and ETH paid out
+ */
+export const fctStakingProtocolFlowDailyServiceListOptions = (
+  options?: Options<FctStakingProtocolFlowDailyServiceListData>
+) =>
+  queryOptions<
+    FctStakingProtocolFlowDailyServiceListResponse,
+    FctStakingProtocolFlowDailyServiceListError,
+    FctStakingProtocolFlowDailyServiceListResponse,
+    ReturnType<typeof fctStakingProtocolFlowDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolFlowDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolFlowDailyServiceListQueryKey(options),
+  });
+
+export const fctStakingProtocolFlowDailyServiceGetQueryKey = (
+  options: Options<FctStakingProtocolFlowDailyServiceGetData>
+) => createQueryKey('fctStakingProtocolFlowDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctStakingProtocolFlowDailyServiceGetOptions = (
+  options: Options<FctStakingProtocolFlowDailyServiceGetData>
+) =>
+  queryOptions<
+    FctStakingProtocolFlowDailyServiceGetResponse,
+    FctStakingProtocolFlowDailyServiceGetError,
+    FctStakingProtocolFlowDailyServiceGetResponse,
+    ReturnType<typeof fctStakingProtocolFlowDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolFlowDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolFlowDailyServiceGetQueryKey(options),
+  });
+
+export const fctStakingProtocolRateDailyServiceListQueryKey = (
+  options?: Options<FctStakingProtocolRateDailyServiceListData>
+) => createQueryKey('fctStakingProtocolRateDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Staking protocol exchange rates per day, from each protocol's first rate update to today, with 7 and 30 day APR
+ */
+export const fctStakingProtocolRateDailyServiceListOptions = (
+  options?: Options<FctStakingProtocolRateDailyServiceListData>
+) =>
+  queryOptions<
+    FctStakingProtocolRateDailyServiceListResponse,
+    FctStakingProtocolRateDailyServiceListError,
+    FctStakingProtocolRateDailyServiceListResponse,
+    ReturnType<typeof fctStakingProtocolRateDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolRateDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolRateDailyServiceListQueryKey(options),
+  });
+
+export const fctStakingProtocolRateDailyServiceGetQueryKey = (
+  options: Options<FctStakingProtocolRateDailyServiceGetData>
+) => createQueryKey('fctStakingProtocolRateDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctStakingProtocolRateDailyServiceGetOptions = (
+  options: Options<FctStakingProtocolRateDailyServiceGetData>
+) =>
+  queryOptions<
+    FctStakingProtocolRateDailyServiceGetResponse,
+    FctStakingProtocolRateDailyServiceGetError,
+    FctStakingProtocolRateDailyServiceGetResponse,
+    ReturnType<typeof fctStakingProtocolRateDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolRateDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolRateDailyServiceGetQueryKey(options),
+  });
+
+export const fctStakingProtocolRateUpdateServiceListQueryKey = (
+  options?: Options<FctStakingProtocolRateUpdateServiceListData>
+) => createQueryKey('fctStakingProtocolRateUpdateServiceList', options);
+
+/**
+ * List records
+ *
+ * Exchange rate updates of every staking protocol: Lido oracle reports, ether.fi rebases, cbETH oracle updates and Rocket Pool balance submissions
+ */
+export const fctStakingProtocolRateUpdateServiceListOptions = (
+  options?: Options<FctStakingProtocolRateUpdateServiceListData>
+) =>
+  queryOptions<
+    FctStakingProtocolRateUpdateServiceListResponse,
+    FctStakingProtocolRateUpdateServiceListError,
+    FctStakingProtocolRateUpdateServiceListResponse,
+    ReturnType<typeof fctStakingProtocolRateUpdateServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolRateUpdateServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolRateUpdateServiceListQueryKey(options),
+  });
+
+export const fctStakingProtocolRateUpdateServiceGetQueryKey = (
+  options: Options<FctStakingProtocolRateUpdateServiceGetData>
+) => createQueryKey('fctStakingProtocolRateUpdateServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_date_time
+ */
+export const fctStakingProtocolRateUpdateServiceGetOptions = (
+  options: Options<FctStakingProtocolRateUpdateServiceGetData>
+) =>
+  queryOptions<
+    FctStakingProtocolRateUpdateServiceGetResponse,
+    FctStakingProtocolRateUpdateServiceGetError,
+    FctStakingProtocolRateUpdateServiceGetResponse,
+    ReturnType<typeof fctStakingProtocolRateUpdateServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolRateUpdateServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolRateUpdateServiceGetQueryKey(options),
+  });
+
+export const fctStakingProtocolWithdrawalQueueDailyServiceListQueryKey = (
+  options?: Options<FctStakingProtocolWithdrawalQueueDailyServiceListData>
+) => createQueryKey('fctStakingProtocolWithdrawalQueueDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Staking protocol withdrawal queues per day, from each queue's first request to today: requests, finalizations and claims, and what was waiting for finalization at the end of the day
+ */
+export const fctStakingProtocolWithdrawalQueueDailyServiceListOptions = (
+  options?: Options<FctStakingProtocolWithdrawalQueueDailyServiceListData>
+) =>
+  queryOptions<
+    FctStakingProtocolWithdrawalQueueDailyServiceListResponse,
+    FctStakingProtocolWithdrawalQueueDailyServiceListError,
+    FctStakingProtocolWithdrawalQueueDailyServiceListResponse,
+    ReturnType<typeof fctStakingProtocolWithdrawalQueueDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolWithdrawalQueueDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolWithdrawalQueueDailyServiceListQueryKey(options),
+  });
+
+export const fctStakingProtocolWithdrawalQueueDailyServiceGetQueryKey = (
+  options: Options<FctStakingProtocolWithdrawalQueueDailyServiceGetData>
+) => createQueryKey('fctStakingProtocolWithdrawalQueueDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctStakingProtocolWithdrawalQueueDailyServiceGetOptions = (
+  options: Options<FctStakingProtocolWithdrawalQueueDailyServiceGetData>
+) =>
+  queryOptions<
+    FctStakingProtocolWithdrawalQueueDailyServiceGetResponse,
+    FctStakingProtocolWithdrawalQueueDailyServiceGetError,
+    FctStakingProtocolWithdrawalQueueDailyServiceGetResponse,
+    ReturnType<typeof fctStakingProtocolWithdrawalQueueDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolWithdrawalQueueDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolWithdrawalQueueDailyServiceGetQueryKey(options),
+  });
+
+export const fctStakingProtocolWithdrawalRequestServiceListQueryKey = (
+  options?: Options<FctStakingProtocolWithdrawalRequestServiceListData>
+) => createQueryKey('fctStakingProtocolWithdrawalRequestServiceList', options);
+
+/**
+ * List records
+ *
+ * Withdrawal requests of every staking protocol queue, one row per request with when it was finalized and claimed. Each queue keeps its own finalization rule
+ */
+export const fctStakingProtocolWithdrawalRequestServiceListOptions = (
+  options?: Options<FctStakingProtocolWithdrawalRequestServiceListData>
+) =>
+  queryOptions<
+    FctStakingProtocolWithdrawalRequestServiceListResponse,
+    FctStakingProtocolWithdrawalRequestServiceListError,
+    FctStakingProtocolWithdrawalRequestServiceListResponse,
+    ReturnType<typeof fctStakingProtocolWithdrawalRequestServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolWithdrawalRequestServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolWithdrawalRequestServiceListQueryKey(options),
+  });
+
+export const fctStakingProtocolWithdrawalRequestServiceGetQueryKey = (
+  options: Options<FctStakingProtocolWithdrawalRequestServiceGetData>
+) => createQueryKey('fctStakingProtocolWithdrawalRequestServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by protocol
+ */
+export const fctStakingProtocolWithdrawalRequestServiceGetOptions = (
+  options: Options<FctStakingProtocolWithdrawalRequestServiceGetData>
+) =>
+  queryOptions<
+    FctStakingProtocolWithdrawalRequestServiceGetResponse,
+    FctStakingProtocolWithdrawalRequestServiceGetError,
+    FctStakingProtocolWithdrawalRequestServiceGetResponse,
+    ReturnType<typeof fctStakingProtocolWithdrawalRequestServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctStakingProtocolWithdrawalRequestServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctStakingProtocolWithdrawalRequestServiceGetQueryKey(options),
   });
 
 export const fctStorageSlotStateByAddressDailyServiceListQueryKey = (
@@ -23726,6 +25574,230 @@ export const intAddressSigningAfterDormancyServiceGetOptions = (
     queryKey: intAddressSigningAfterDormancyServiceGetQueryKey(options),
   });
 
+export const intArbitrumConfigEventServiceListQueryKey = (options?: Options<IntArbitrumConfigEventServiceListData>) =>
+  createQueryKey('intArbitrumConfigEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Governance and permission changes on Arbitrum bridge contracts: validators, stakes, rollup settings, forced assertions, allowlists, batch posters, inbox and outbox changes, gateway registrations and UpgradeExecutor calls
+ */
+export const intArbitrumConfigEventServiceListOptions = (options?: Options<IntArbitrumConfigEventServiceListData>) =>
+  queryOptions<
+    IntArbitrumConfigEventServiceListResponse,
+    IntArbitrumConfigEventServiceListError,
+    IntArbitrumConfigEventServiceListResponse,
+    ReturnType<typeof intArbitrumConfigEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumConfigEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumConfigEventServiceListQueryKey(options),
+  });
+
+export const intArbitrumConfigEventServiceGetQueryKey = (options: Options<IntArbitrumConfigEventServiceGetData>) =>
+  createQueryKey('intArbitrumConfigEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumConfigEventServiceGetOptions = (options: Options<IntArbitrumConfigEventServiceGetData>) =>
+  queryOptions<
+    IntArbitrumConfigEventServiceGetResponse,
+    IntArbitrumConfigEventServiceGetError,
+    IntArbitrumConfigEventServiceGetResponse,
+    ReturnType<typeof intArbitrumConfigEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumConfigEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumConfigEventServiceGetQueryKey(options),
+  });
+
+export const intArbitrumDelayedMessageServiceListQueryKey = (
+  options?: Options<IntArbitrumDelayedMessageServiceListData>
+) => createQueryKey('intArbitrumDelayedMessageServiceList', options);
+
+/**
+ * List records
+ *
+ * Every message queued in the delayed inbox of an Arbitrum Nitro bridge, with its decoded data
+ */
+export const intArbitrumDelayedMessageServiceListOptions = (
+  options?: Options<IntArbitrumDelayedMessageServiceListData>
+) =>
+  queryOptions<
+    IntArbitrumDelayedMessageServiceListResponse,
+    IntArbitrumDelayedMessageServiceListError,
+    IntArbitrumDelayedMessageServiceListResponse,
+    ReturnType<typeof intArbitrumDelayedMessageServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumDelayedMessageServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumDelayedMessageServiceListQueryKey(options),
+  });
+
+export const intArbitrumDelayedMessageServiceGetQueryKey = (
+  options: Options<IntArbitrumDelayedMessageServiceGetData>
+) => createQueryKey('intArbitrumDelayedMessageServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumDelayedMessageServiceGetOptions = (options: Options<IntArbitrumDelayedMessageServiceGetData>) =>
+  queryOptions<
+    IntArbitrumDelayedMessageServiceGetResponse,
+    IntArbitrumDelayedMessageServiceGetError,
+    IntArbitrumDelayedMessageServiceGetResponse,
+    ReturnType<typeof intArbitrumDelayedMessageServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumDelayedMessageServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumDelayedMessageServiceGetQueryKey(options),
+  });
+
+export const intArbitrumRollupEventServiceListQueryKey = (options?: Options<IntArbitrumRollupEventServiceListData>) =>
+  createQueryKey('intArbitrumRollupEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Assertion, confirmation and challenge events of Arbitrum rollups, and Outbox send root updates
+ */
+export const intArbitrumRollupEventServiceListOptions = (options?: Options<IntArbitrumRollupEventServiceListData>) =>
+  queryOptions<
+    IntArbitrumRollupEventServiceListResponse,
+    IntArbitrumRollupEventServiceListError,
+    IntArbitrumRollupEventServiceListResponse,
+    ReturnType<typeof intArbitrumRollupEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumRollupEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumRollupEventServiceListQueryKey(options),
+  });
+
+export const intArbitrumRollupEventServiceGetQueryKey = (options: Options<IntArbitrumRollupEventServiceGetData>) =>
+  createQueryKey('intArbitrumRollupEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumRollupEventServiceGetOptions = (options: Options<IntArbitrumRollupEventServiceGetData>) =>
+  queryOptions<
+    IntArbitrumRollupEventServiceGetResponse,
+    IntArbitrumRollupEventServiceGetError,
+    IntArbitrumRollupEventServiceGetResponse,
+    ReturnType<typeof intArbitrumRollupEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumRollupEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumRollupEventServiceGetQueryKey(options),
+  });
+
+export const intArbitrumSequencerBatchServiceListQueryKey = (
+  options?: Options<IntArbitrumSequencerBatchServiceListData>
+) => createQueryKey('intArbitrumSequencerBatchServiceList', options);
+
+/**
+ * List records
+ *
+ * Every batch an Arbitrum sequencer inbox accepted
+ */
+export const intArbitrumSequencerBatchServiceListOptions = (
+  options?: Options<IntArbitrumSequencerBatchServiceListData>
+) =>
+  queryOptions<
+    IntArbitrumSequencerBatchServiceListResponse,
+    IntArbitrumSequencerBatchServiceListError,
+    IntArbitrumSequencerBatchServiceListResponse,
+    ReturnType<typeof intArbitrumSequencerBatchServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumSequencerBatchServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumSequencerBatchServiceListQueryKey(options),
+  });
+
+export const intArbitrumSequencerBatchServiceGetQueryKey = (
+  options: Options<IntArbitrumSequencerBatchServiceGetData>
+) => createQueryKey('intArbitrumSequencerBatchServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumSequencerBatchServiceGetOptions = (options: Options<IntArbitrumSequencerBatchServiceGetData>) =>
+  queryOptions<
+    IntArbitrumSequencerBatchServiceGetResponse,
+    IntArbitrumSequencerBatchServiceGetError,
+    IntArbitrumSequencerBatchServiceGetResponse,
+    ReturnType<typeof intArbitrumSequencerBatchServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intArbitrumSequencerBatchServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intArbitrumSequencerBatchServiceGetQueryKey(options),
+  });
+
 export const intAttestationAttestedServiceListQueryKey = (options?: Options<IntAttestationAttestedServiceListData>) =>
   createQueryKey('intAttestationAttestedServiceList', options);
 
@@ -25138,6 +27210,174 @@ export const intBlockTransactionSummaryServiceGetOptions = (
     queryKey: intBlockTransactionSummaryServiceGetQueryKey(options),
   });
 
+export const intBridgeContractChangeServiceListQueryKey = (options?: Options<IntBridgeContractChangeServiceListData>) =>
+  createQueryKey('intBridgeContractChangeServiceList', options);
+
+/**
+ * List records
+ *
+ * Ownership, role, pause, Safe, initialization, configuration and custody migration events of the contracts in dim_bridge_contract, one row per event. EIP-1967 proxy upgrades and admin changes are in int_bridge_contract_implementation
+ */
+export const intBridgeContractChangeServiceListOptions = (options?: Options<IntBridgeContractChangeServiceListData>) =>
+  queryOptions<
+    IntBridgeContractChangeServiceListResponse,
+    IntBridgeContractChangeServiceListError,
+    IntBridgeContractChangeServiceListResponse,
+    ReturnType<typeof intBridgeContractChangeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBridgeContractChangeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBridgeContractChangeServiceListQueryKey(options),
+  });
+
+export const intBridgeContractChangeServiceGetQueryKey = (options: Options<IntBridgeContractChangeServiceGetData>) =>
+  createQueryKey('intBridgeContractChangeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intBridgeContractChangeServiceGetOptions = (options: Options<IntBridgeContractChangeServiceGetData>) =>
+  queryOptions<
+    IntBridgeContractChangeServiceGetResponse,
+    IntBridgeContractChangeServiceGetError,
+    IntBridgeContractChangeServiceGetResponse,
+    ReturnType<typeof intBridgeContractChangeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBridgeContractChangeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBridgeContractChangeServiceGetQueryKey(options),
+  });
+
+export const intBridgeContractImplementationServiceListQueryKey = (
+  options?: Options<IntBridgeContractImplementationServiceListData>
+) => createQueryKey('intBridgeContractImplementationServiceList', options);
+
+/**
+ * List records
+ *
+ * Implementation and admin changes of the proxies in dim_bridge_contract, from their EIP-1967 storage slots
+ */
+export const intBridgeContractImplementationServiceListOptions = (
+  options?: Options<IntBridgeContractImplementationServiceListData>
+) =>
+  queryOptions<
+    IntBridgeContractImplementationServiceListResponse,
+    IntBridgeContractImplementationServiceListError,
+    IntBridgeContractImplementationServiceListResponse,
+    ReturnType<typeof intBridgeContractImplementationServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBridgeContractImplementationServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBridgeContractImplementationServiceListQueryKey(options),
+  });
+
+export const intBridgeContractImplementationServiceGetQueryKey = (
+  options: Options<IntBridgeContractImplementationServiceGetData>
+) => createQueryKey('intBridgeContractImplementationServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intBridgeContractImplementationServiceGetOptions = (
+  options: Options<IntBridgeContractImplementationServiceGetData>
+) =>
+  queryOptions<
+    IntBridgeContractImplementationServiceGetResponse,
+    IntBridgeContractImplementationServiceGetError,
+    IntBridgeContractImplementationServiceGetResponse,
+    ReturnType<typeof intBridgeContractImplementationServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intBridgeContractImplementationServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intBridgeContractImplementationServiceGetQueryKey(options),
+  });
+
+export const intCbethExchangeRateServiceListQueryKey = (options?: Options<IntCbethExchangeRateServiceListData>) =>
+  createQueryKey('intCbethExchangeRateServiceList', options);
+
+/**
+ * List records
+ *
+ * Coinbase cbETH exchange rate updates (ExchangeRateUpdated) on Ethereum mainnet
+ */
+export const intCbethExchangeRateServiceListOptions = (options?: Options<IntCbethExchangeRateServiceListData>) =>
+  queryOptions<
+    IntCbethExchangeRateServiceListResponse,
+    IntCbethExchangeRateServiceListError,
+    IntCbethExchangeRateServiceListResponse,
+    ReturnType<typeof intCbethExchangeRateServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intCbethExchangeRateServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intCbethExchangeRateServiceListQueryKey(options),
+  });
+
+export const intCbethExchangeRateServiceGetQueryKey = (options: Options<IntCbethExchangeRateServiceGetData>) =>
+  createQueryKey('intCbethExchangeRateServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intCbethExchangeRateServiceGetOptions = (options: Options<IntCbethExchangeRateServiceGetData>) =>
+  queryOptions<
+    IntCbethExchangeRateServiceGetResponse,
+    IntCbethExchangeRateServiceGetError,
+    IntCbethExchangeRateServiceGetResponse,
+    ReturnType<typeof intCbethExchangeRateServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intCbethExchangeRateServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intCbethExchangeRateServiceGetQueryKey(options),
+  });
+
 export const intChainlinkAnswerServiceListQueryKey = (options?: Options<IntChainlinkAnswerServiceListData>) =>
   createQueryKey('intChainlinkAnswerServiceList', options);
 
@@ -26546,6 +28786,291 @@ export const intDataColumnGossipBySlotServiceGetOptions = (options: Options<IntD
     queryKey: intDataColumnGossipBySlotServiceGetQueryKey(options),
   });
 
+export const intEigenlayerOperatorEventServiceListQueryKey = (
+  options?: Options<IntEigenlayerOperatorEventServiceListData>
+) => createQueryKey('intEigenlayerOperatorEventServiceList', options);
+
+/**
+ * List records
+ *
+ * EigenLayer operator registration, metadata, AVS registration and operator set membership events
+ */
+export const intEigenlayerOperatorEventServiceListOptions = (
+  options?: Options<IntEigenlayerOperatorEventServiceListData>
+) =>
+  queryOptions<
+    IntEigenlayerOperatorEventServiceListResponse,
+    IntEigenlayerOperatorEventServiceListError,
+    IntEigenlayerOperatorEventServiceListResponse,
+    ReturnType<typeof intEigenlayerOperatorEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerOperatorEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerOperatorEventServiceListQueryKey(options),
+  });
+
+export const intEigenlayerOperatorEventServiceGetQueryKey = (
+  options: Options<IntEigenlayerOperatorEventServiceGetData>
+) => createQueryKey('intEigenlayerOperatorEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by operator
+ */
+export const intEigenlayerOperatorEventServiceGetOptions = (
+  options: Options<IntEigenlayerOperatorEventServiceGetData>
+) =>
+  queryOptions<
+    IntEigenlayerOperatorEventServiceGetResponse,
+    IntEigenlayerOperatorEventServiceGetError,
+    IntEigenlayerOperatorEventServiceGetResponse,
+    ReturnType<typeof intEigenlayerOperatorEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerOperatorEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerOperatorEventServiceGetQueryKey(options),
+  });
+
+export const intEigenlayerPodServiceListQueryKey = (options?: Options<IntEigenlayerPodServiceListData>) =>
+  createQueryKey('intEigenlayerPodServiceList', options);
+
+/**
+ * List records
+ *
+ * EigenLayer EigenPods deployed by the mainnet EigenPodManager, one row per pod with its owner
+ */
+export const intEigenlayerPodServiceListOptions = (options?: Options<IntEigenlayerPodServiceListData>) =>
+  queryOptions<
+    IntEigenlayerPodServiceListResponse,
+    IntEigenlayerPodServiceListError,
+    IntEigenlayerPodServiceListResponse,
+    ReturnType<typeof intEigenlayerPodServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerPodServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerPodServiceListQueryKey(options),
+  });
+
+export const intEigenlayerPodServiceGetQueryKey = (options: Options<IntEigenlayerPodServiceGetData>) =>
+  createQueryKey('intEigenlayerPodServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by pod_address
+ */
+export const intEigenlayerPodServiceGetOptions = (options: Options<IntEigenlayerPodServiceGetData>) =>
+  queryOptions<
+    IntEigenlayerPodServiceGetResponse,
+    IntEigenlayerPodServiceGetError,
+    IntEigenlayerPodServiceGetResponse,
+    ReturnType<typeof intEigenlayerPodServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerPodServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerPodServiceGetQueryKey(options),
+  });
+
+export const intEigenlayerPodEventServiceListQueryKey = (options?: Options<IntEigenlayerPodEventServiceListData>) =>
+  createQueryKey('intEigenlayerPodEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Events emitted by EigenLayer EigenPods: validator restaking proofs, balance updates, checkpoints, withdrawals and execution-layer requests
+ */
+export const intEigenlayerPodEventServiceListOptions = (options?: Options<IntEigenlayerPodEventServiceListData>) =>
+  queryOptions<
+    IntEigenlayerPodEventServiceListResponse,
+    IntEigenlayerPodEventServiceListError,
+    IntEigenlayerPodEventServiceListResponse,
+    ReturnType<typeof intEigenlayerPodEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerPodEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerPodEventServiceListQueryKey(options),
+  });
+
+export const intEigenlayerPodEventServiceGetQueryKey = (options: Options<IntEigenlayerPodEventServiceGetData>) =>
+  createQueryKey('intEigenlayerPodEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by pod_address
+ */
+export const intEigenlayerPodEventServiceGetOptions = (options: Options<IntEigenlayerPodEventServiceGetData>) =>
+  queryOptions<
+    IntEigenlayerPodEventServiceGetResponse,
+    IntEigenlayerPodEventServiceGetError,
+    IntEigenlayerPodEventServiceGetResponse,
+    ReturnType<typeof intEigenlayerPodEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerPodEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerPodEventServiceGetQueryKey(options),
+  });
+
+export const intEigenlayerSlashingEventServiceListQueryKey = (
+  options?: Options<IntEigenlayerSlashingEventServiceListData>
+) => createQueryKey('intEigenlayerSlashingEventServiceList', options);
+
+/**
+ * List records
+ *
+ * EigenLayer slashing events: operators slashed by AVS operator sets (one row per strategy), slashed operator shares, beacon chain slashing factor decreases and burn or redistribution of slashed shares
+ */
+export const intEigenlayerSlashingEventServiceListOptions = (
+  options?: Options<IntEigenlayerSlashingEventServiceListData>
+) =>
+  queryOptions<
+    IntEigenlayerSlashingEventServiceListResponse,
+    IntEigenlayerSlashingEventServiceListError,
+    IntEigenlayerSlashingEventServiceListResponse,
+    ReturnType<typeof intEigenlayerSlashingEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerSlashingEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerSlashingEventServiceListQueryKey(options),
+  });
+
+export const intEigenlayerSlashingEventServiceGetQueryKey = (
+  options: Options<IntEigenlayerSlashingEventServiceGetData>
+) => createQueryKey('intEigenlayerSlashingEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_date_time
+ */
+export const intEigenlayerSlashingEventServiceGetOptions = (
+  options: Options<IntEigenlayerSlashingEventServiceGetData>
+) =>
+  queryOptions<
+    IntEigenlayerSlashingEventServiceGetResponse,
+    IntEigenlayerSlashingEventServiceGetError,
+    IntEigenlayerSlashingEventServiceGetResponse,
+    ReturnType<typeof intEigenlayerSlashingEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerSlashingEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerSlashingEventServiceGetQueryKey(options),
+  });
+
+export const intEigenlayerStakerEventServiceListQueryKey = (
+  options?: Options<IntEigenlayerStakerEventServiceListData>
+) => createQueryKey('intEigenlayerStakerEventServiceList', options);
+
+/**
+ * List records
+ *
+ * EigenLayer staker events: deposits into strategies, EigenPod share changes, delegation to and undelegation from operators, and operator share changes
+ */
+export const intEigenlayerStakerEventServiceListOptions = (
+  options?: Options<IntEigenlayerStakerEventServiceListData>
+) =>
+  queryOptions<
+    IntEigenlayerStakerEventServiceListResponse,
+    IntEigenlayerStakerEventServiceListError,
+    IntEigenlayerStakerEventServiceListResponse,
+    ReturnType<typeof intEigenlayerStakerEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerStakerEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerStakerEventServiceListQueryKey(options),
+  });
+
+export const intEigenlayerStakerEventServiceGetQueryKey = (options: Options<IntEigenlayerStakerEventServiceGetData>) =>
+  createQueryKey('intEigenlayerStakerEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by staker
+ */
+export const intEigenlayerStakerEventServiceGetOptions = (options: Options<IntEigenlayerStakerEventServiceGetData>) =>
+  queryOptions<
+    IntEigenlayerStakerEventServiceGetResponse,
+    IntEigenlayerStakerEventServiceGetError,
+    IntEigenlayerStakerEventServiceGetResponse,
+    ReturnType<typeof intEigenlayerStakerEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEigenlayerStakerEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEigenlayerStakerEventServiceGetQueryKey(options),
+  });
+
 export const intEngineGetBlobsServiceListQueryKey = (options?: Options<IntEngineGetBlobsServiceListData>) =>
   createQueryKey('intEngineGetBlobsServiceList', options);
 
@@ -26774,6 +29299,286 @@ export const intEngineNewPayloadOpcodeGramHourlyServiceGetOptions = (
     queryKey: intEngineNewPayloadOpcodeGramHourlyServiceGetQueryKey(options),
   });
 
+export const intEtherfiDepositServiceListQueryKey = (options?: Options<IntEtherfiDepositServiceListData>) =>
+  createQueryKey('intEtherfiDepositServiceList', options);
+
+/**
+ * List records
+ *
+ * ether.fi LiquidityPool deposits on Ethereum mainnet, excluding the protocol fee and MembershipManager rewards minted in rebase transactions
+ */
+export const intEtherfiDepositServiceListOptions = (options?: Options<IntEtherfiDepositServiceListData>) =>
+  queryOptions<
+    IntEtherfiDepositServiceListResponse,
+    IntEtherfiDepositServiceListError,
+    IntEtherfiDepositServiceListResponse,
+    ReturnType<typeof intEtherfiDepositServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiDepositServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiDepositServiceListQueryKey(options),
+  });
+
+export const intEtherfiDepositServiceGetQueryKey = (options: Options<IntEtherfiDepositServiceGetData>) =>
+  createQueryKey('intEtherfiDepositServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiDepositServiceGetOptions = (options: Options<IntEtherfiDepositServiceGetData>) =>
+  queryOptions<
+    IntEtherfiDepositServiceGetResponse,
+    IntEtherfiDepositServiceGetError,
+    IntEtherfiDepositServiceGetResponse,
+    ReturnType<typeof intEtherfiDepositServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiDepositServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiDepositServiceGetQueryKey(options),
+  });
+
+export const intEtherfiExchangeRateServiceListQueryKey = (options?: Options<IntEtherfiExchangeRateServiceListData>) =>
+  createQueryKey('intEtherfiExchangeRateServiceList', options);
+
+/**
+ * List records
+ *
+ * ether.fi LiquidityPool rebases (oracle reports) on Ethereum mainnet, with the eETH share rate
+ */
+export const intEtherfiExchangeRateServiceListOptions = (options?: Options<IntEtherfiExchangeRateServiceListData>) =>
+  queryOptions<
+    IntEtherfiExchangeRateServiceListResponse,
+    IntEtherfiExchangeRateServiceListError,
+    IntEtherfiExchangeRateServiceListResponse,
+    ReturnType<typeof intEtherfiExchangeRateServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiExchangeRateServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiExchangeRateServiceListQueryKey(options),
+  });
+
+export const intEtherfiExchangeRateServiceGetQueryKey = (options: Options<IntEtherfiExchangeRateServiceGetData>) =>
+  createQueryKey('intEtherfiExchangeRateServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiExchangeRateServiceGetOptions = (options: Options<IntEtherfiExchangeRateServiceGetData>) =>
+  queryOptions<
+    IntEtherfiExchangeRateServiceGetResponse,
+    IntEtherfiExchangeRateServiceGetError,
+    IntEtherfiExchangeRateServiceGetResponse,
+    ReturnType<typeof intEtherfiExchangeRateServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiExchangeRateServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiExchangeRateServiceGetQueryKey(options),
+  });
+
+export const intEtherfiLiquifierDepositServiceListQueryKey = (
+  options?: Options<IntEtherfiLiquifierDepositServiceListData>
+) => createQueryKey('intEtherfiLiquifierDepositServiceList', options);
+
+/**
+ * List records
+ *
+ * Staking tokens deposited into ether.fi through its Liquifier for eETH, from Liquified events
+ */
+export const intEtherfiLiquifierDepositServiceListOptions = (
+  options?: Options<IntEtherfiLiquifierDepositServiceListData>
+) =>
+  queryOptions<
+    IntEtherfiLiquifierDepositServiceListResponse,
+    IntEtherfiLiquifierDepositServiceListError,
+    IntEtherfiLiquifierDepositServiceListResponse,
+    ReturnType<typeof intEtherfiLiquifierDepositServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiLiquifierDepositServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiLiquifierDepositServiceListQueryKey(options),
+  });
+
+export const intEtherfiLiquifierDepositServiceGetQueryKey = (
+  options: Options<IntEtherfiLiquifierDepositServiceGetData>
+) => createQueryKey('intEtherfiLiquifierDepositServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiLiquifierDepositServiceGetOptions = (
+  options: Options<IntEtherfiLiquifierDepositServiceGetData>
+) =>
+  queryOptions<
+    IntEtherfiLiquifierDepositServiceGetResponse,
+    IntEtherfiLiquifierDepositServiceGetError,
+    IntEtherfiLiquifierDepositServiceGetResponse,
+    ReturnType<typeof intEtherfiLiquifierDepositServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiLiquifierDepositServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiLiquifierDepositServiceGetQueryKey(options),
+  });
+
+export const intEtherfiNodeServiceListQueryKey = (options?: Options<IntEtherfiNodeServiceListData>) =>
+  createQueryKey('intEtherfiNodeServiceList', options);
+
+/**
+ * List records
+ *
+ * ether.fi EtherFiNode contracts on Ethereum mainnet, one row per StakingManager or EtherFiNodesManager event that names one. ether.fi validators have a withdrawal address that is one of these nodes or an EigenPod a node owns
+ */
+export const intEtherfiNodeServiceListOptions = (options?: Options<IntEtherfiNodeServiceListData>) =>
+  queryOptions<
+    IntEtherfiNodeServiceListResponse,
+    IntEtherfiNodeServiceListError,
+    IntEtherfiNodeServiceListResponse,
+    ReturnType<typeof intEtherfiNodeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiNodeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiNodeServiceListQueryKey(options),
+  });
+
+export const intEtherfiNodeServiceGetQueryKey = (options: Options<IntEtherfiNodeServiceGetData>) =>
+  createQueryKey('intEtherfiNodeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by node_address
+ */
+export const intEtherfiNodeServiceGetOptions = (options: Options<IntEtherfiNodeServiceGetData>) =>
+  queryOptions<
+    IntEtherfiNodeServiceGetResponse,
+    IntEtherfiNodeServiceGetError,
+    IntEtherfiNodeServiceGetResponse,
+    ReturnType<typeof intEtherfiNodeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiNodeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiNodeServiceGetQueryKey(options),
+  });
+
+export const intEtherfiWithdrawalEventServiceListQueryKey = (
+  options?: Options<IntEtherfiWithdrawalEventServiceListData>
+) => createQueryKey('intEtherfiWithdrawalEventServiceList', options);
+
+/**
+ * List records
+ *
+ * ether.fi withdrawal lifecycle on Ethereum mainnet: WithdrawRequestNFT and PriorityWithdrawalQueue requests, finalizations and claims, EtherFiRedemptionManager instant redemptions, and LiquidityPool direct withdrawals before November 2023
+ */
+export const intEtherfiWithdrawalEventServiceListOptions = (
+  options?: Options<IntEtherfiWithdrawalEventServiceListData>
+) =>
+  queryOptions<
+    IntEtherfiWithdrawalEventServiceListResponse,
+    IntEtherfiWithdrawalEventServiceListError,
+    IntEtherfiWithdrawalEventServiceListResponse,
+    ReturnType<typeof intEtherfiWithdrawalEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiWithdrawalEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiWithdrawalEventServiceListQueryKey(options),
+  });
+
+export const intEtherfiWithdrawalEventServiceGetQueryKey = (
+  options: Options<IntEtherfiWithdrawalEventServiceGetData>
+) => createQueryKey('intEtherfiWithdrawalEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiWithdrawalEventServiceGetOptions = (options: Options<IntEtherfiWithdrawalEventServiceGetData>) =>
+  queryOptions<
+    IntEtherfiWithdrawalEventServiceGetResponse,
+    IntEtherfiWithdrawalEventServiceGetError,
+    IntEtherfiWithdrawalEventServiceGetResponse,
+    ReturnType<typeof intEtherfiWithdrawalEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intEtherfiWithdrawalEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intEtherfiWithdrawalEventServiceGetQueryKey(options),
+  });
+
 export const intExecutionBlockByDateServiceListQueryKey = (options?: Options<IntExecutionBlockByDateServiceListData>) =>
   createQueryKey('intExecutionBlockByDateServiceList', options);
 
@@ -27000,6 +29805,1409 @@ export const intFinalizedCheckpointByNodeServiceGetOptions = (
       return data;
     },
     queryKey: intFinalizedCheckpointByNodeServiceGetQueryKey(options),
+  });
+
+export const intLayerzeroConfigChangeServiceListQueryKey = (
+  options?: Options<IntLayerzeroConfigChangeServiceListData>
+) => createQueryKey('intLayerzeroConfigChangeServiceList', options);
+
+/**
+ * List records
+ *
+ * Changes to LayerZero libraries, DVN sets, executors, delegates and peers on Ethereum
+ */
+export const intLayerzeroConfigChangeServiceListOptions = (
+  options?: Options<IntLayerzeroConfigChangeServiceListData>
+) =>
+  queryOptions<
+    IntLayerzeroConfigChangeServiceListResponse,
+    IntLayerzeroConfigChangeServiceListError,
+    IntLayerzeroConfigChangeServiceListResponse,
+    ReturnType<typeof intLayerzeroConfigChangeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroConfigChangeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroConfigChangeServiceListQueryKey(options),
+  });
+
+export const intLayerzeroConfigChangeServiceGetQueryKey = (options: Options<IntLayerzeroConfigChangeServiceGetData>) =>
+  createQueryKey('intLayerzeroConfigChangeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intLayerzeroConfigChangeServiceGetOptions = (options: Options<IntLayerzeroConfigChangeServiceGetData>) =>
+  queryOptions<
+    IntLayerzeroConfigChangeServiceGetResponse,
+    IntLayerzeroConfigChangeServiceGetError,
+    IntLayerzeroConfigChangeServiceGetResponse,
+    ReturnType<typeof intLayerzeroConfigChangeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroConfigChangeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroConfigChangeServiceGetQueryKey(options),
+  });
+
+export const intLayerzeroDvnVerificationServiceListQueryKey = (
+  options?: Options<IntLayerzeroDvnVerificationServiceListData>
+) => createQueryKey('intLayerzeroDvnVerificationServiceList', options);
+
+/**
+ * List records
+ *
+ * Every packet verification a DVN submitted to a LayerZero receive library on Ethereum
+ */
+export const intLayerzeroDvnVerificationServiceListOptions = (
+  options?: Options<IntLayerzeroDvnVerificationServiceListData>
+) =>
+  queryOptions<
+    IntLayerzeroDvnVerificationServiceListResponse,
+    IntLayerzeroDvnVerificationServiceListError,
+    IntLayerzeroDvnVerificationServiceListResponse,
+    ReturnType<typeof intLayerzeroDvnVerificationServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroDvnVerificationServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroDvnVerificationServiceListQueryKey(options),
+  });
+
+export const intLayerzeroDvnVerificationServiceGetQueryKey = (
+  options: Options<IntLayerzeroDvnVerificationServiceGetData>
+) => createQueryKey('intLayerzeroDvnVerificationServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const intLayerzeroDvnVerificationServiceGetOptions = (
+  options: Options<IntLayerzeroDvnVerificationServiceGetData>
+) =>
+  queryOptions<
+    IntLayerzeroDvnVerificationServiceGetResponse,
+    IntLayerzeroDvnVerificationServiceGetError,
+    IntLayerzeroDvnVerificationServiceGetResponse,
+    ReturnType<typeof intLayerzeroDvnVerificationServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroDvnVerificationServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroDvnVerificationServiceGetQueryKey(options),
+  });
+
+export const intLayerzeroLzReceiveCallServiceListQueryKey = (
+  options?: Options<IntLayerzeroLzReceiveCallServiceListData>
+) => createQueryKey('intLayerzeroLzReceiveCallServiceList', options);
+
+/**
+ * List records
+ *
+ * Every call to lzReceive on the LayerZero EndpointV2, including the ones that reverted
+ */
+export const intLayerzeroLzReceiveCallServiceListOptions = (
+  options?: Options<IntLayerzeroLzReceiveCallServiceListData>
+) =>
+  queryOptions<
+    IntLayerzeroLzReceiveCallServiceListResponse,
+    IntLayerzeroLzReceiveCallServiceListError,
+    IntLayerzeroLzReceiveCallServiceListResponse,
+    ReturnType<typeof intLayerzeroLzReceiveCallServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroLzReceiveCallServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroLzReceiveCallServiceListQueryKey(options),
+  });
+
+export const intLayerzeroLzReceiveCallServiceGetQueryKey = (
+  options: Options<IntLayerzeroLzReceiveCallServiceGetData>
+) => createQueryKey('intLayerzeroLzReceiveCallServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const intLayerzeroLzReceiveCallServiceGetOptions = (options: Options<IntLayerzeroLzReceiveCallServiceGetData>) =>
+  queryOptions<
+    IntLayerzeroLzReceiveCallServiceGetResponse,
+    IntLayerzeroLzReceiveCallServiceGetError,
+    IntLayerzeroLzReceiveCallServiceGetResponse,
+    ReturnType<typeof intLayerzeroLzReceiveCallServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroLzReceiveCallServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroLzReceiveCallServiceGetQueryKey(options),
+  });
+
+export const intLayerzeroOftTransferServiceListQueryKey = (options?: Options<IntLayerzeroOftTransferServiceListData>) =>
+  createQueryKey('intLayerzeroOftTransferServiceList', options);
+
+/**
+ * List records
+ *
+ * Tokens bridged through LayerZero OFT contracts on Ethereum, confirmed by the EndpointV2, with how the tokens moved
+ */
+export const intLayerzeroOftTransferServiceListOptions = (options?: Options<IntLayerzeroOftTransferServiceListData>) =>
+  queryOptions<
+    IntLayerzeroOftTransferServiceListResponse,
+    IntLayerzeroOftTransferServiceListError,
+    IntLayerzeroOftTransferServiceListResponse,
+    ReturnType<typeof intLayerzeroOftTransferServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroOftTransferServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroOftTransferServiceListQueryKey(options),
+  });
+
+export const intLayerzeroOftTransferServiceGetQueryKey = (options: Options<IntLayerzeroOftTransferServiceGetData>) =>
+  createQueryKey('intLayerzeroOftTransferServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intLayerzeroOftTransferServiceGetOptions = (options: Options<IntLayerzeroOftTransferServiceGetData>) =>
+  queryOptions<
+    IntLayerzeroOftTransferServiceGetResponse,
+    IntLayerzeroOftTransferServiceGetError,
+    IntLayerzeroOftTransferServiceGetResponse,
+    ReturnType<typeof intLayerzeroOftTransferServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroOftTransferServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroOftTransferServiceGetQueryKey(options),
+  });
+
+export const intLayerzeroPacketInboundEventServiceListQueryKey = (
+  options?: Options<IntLayerzeroPacketInboundEventServiceListData>
+) => createQueryKey('intLayerzeroPacketInboundEventServiceList', options);
+
+/**
+ * List records
+ *
+ * LayerZero EndpointV2 events about packets arriving on Ethereum: commits, deliveries, failed execution alerts and voided packets
+ */
+export const intLayerzeroPacketInboundEventServiceListOptions = (
+  options?: Options<IntLayerzeroPacketInboundEventServiceListData>
+) =>
+  queryOptions<
+    IntLayerzeroPacketInboundEventServiceListResponse,
+    IntLayerzeroPacketInboundEventServiceListError,
+    IntLayerzeroPacketInboundEventServiceListResponse,
+    ReturnType<typeof intLayerzeroPacketInboundEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroPacketInboundEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroPacketInboundEventServiceListQueryKey(options),
+  });
+
+export const intLayerzeroPacketInboundEventServiceGetQueryKey = (
+  options: Options<IntLayerzeroPacketInboundEventServiceGetData>
+) => createQueryKey('intLayerzeroPacketInboundEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const intLayerzeroPacketInboundEventServiceGetOptions = (
+  options: Options<IntLayerzeroPacketInboundEventServiceGetData>
+) =>
+  queryOptions<
+    IntLayerzeroPacketInboundEventServiceGetResponse,
+    IntLayerzeroPacketInboundEventServiceGetError,
+    IntLayerzeroPacketInboundEventServiceGetResponse,
+    ReturnType<typeof intLayerzeroPacketInboundEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroPacketInboundEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroPacketInboundEventServiceGetQueryKey(options),
+  });
+
+export const intLayerzeroPacketSentServiceListQueryKey = (options?: Options<IntLayerzeroPacketSentServiceListData>) =>
+  createQueryKey('intLayerzeroPacketSentServiceList', options);
+
+/**
+ * List records
+ *
+ * Every packet sent out of Ethereum through the LayerZero EndpointV2, with the DVNs and executor its send library paid
+ */
+export const intLayerzeroPacketSentServiceListOptions = (options?: Options<IntLayerzeroPacketSentServiceListData>) =>
+  queryOptions<
+    IntLayerzeroPacketSentServiceListResponse,
+    IntLayerzeroPacketSentServiceListError,
+    IntLayerzeroPacketSentServiceListResponse,
+    ReturnType<typeof intLayerzeroPacketSentServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroPacketSentServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroPacketSentServiceListQueryKey(options),
+  });
+
+export const intLayerzeroPacketSentServiceGetQueryKey = (options: Options<IntLayerzeroPacketSentServiceGetData>) =>
+  createQueryKey('intLayerzeroPacketSentServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intLayerzeroPacketSentServiceGetOptions = (options: Options<IntLayerzeroPacketSentServiceGetData>) =>
+  queryOptions<
+    IntLayerzeroPacketSentServiceGetResponse,
+    IntLayerzeroPacketSentServiceGetError,
+    IntLayerzeroPacketSentServiceGetResponse,
+    ReturnType<typeof intLayerzeroPacketSentServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLayerzeroPacketSentServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLayerzeroPacketSentServiceGetQueryKey(options),
+  });
+
+export const intLidoDepositServiceListQueryKey = (options?: Options<IntLidoDepositServiceListData>) =>
+  createQueryKey('intLidoDepositServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH staked with Lido for stETH, one row per Submitted event of the Lido contract
+ */
+export const intLidoDepositServiceListOptions = (options?: Options<IntLidoDepositServiceListData>) =>
+  queryOptions<
+    IntLidoDepositServiceListResponse,
+    IntLidoDepositServiceListError,
+    IntLidoDepositServiceListResponse,
+    ReturnType<typeof intLidoDepositServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoDepositServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoDepositServiceListQueryKey(options),
+  });
+
+export const intLidoDepositServiceGetQueryKey = (options: Options<IntLidoDepositServiceGetData>) =>
+  createQueryKey('intLidoDepositServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intLidoDepositServiceGetOptions = (options: Options<IntLidoDepositServiceGetData>) =>
+  queryOptions<
+    IntLidoDepositServiceGetResponse,
+    IntLidoDepositServiceGetError,
+    IntLidoDepositServiceGetResponse,
+    ReturnType<typeof intLidoDepositServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoDepositServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoDepositServiceGetQueryKey(options),
+  });
+
+export const intLidoExitRequestServiceListQueryKey = (options?: Options<IntLidoExitRequestServiceListData>) =>
+  createQueryKey('intLidoExitRequestServiceList', options);
+
+/**
+ * List records
+ *
+ * Validator exits Lido requested through its validators exit bus oracle, one row per ValidatorExitRequest event. A validator can be requested more than once
+ */
+export const intLidoExitRequestServiceListOptions = (options?: Options<IntLidoExitRequestServiceListData>) =>
+  queryOptions<
+    IntLidoExitRequestServiceListResponse,
+    IntLidoExitRequestServiceListError,
+    IntLidoExitRequestServiceListResponse,
+    ReturnType<typeof intLidoExitRequestServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoExitRequestServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoExitRequestServiceListQueryKey(options),
+  });
+
+export const intLidoExitRequestServiceGetQueryKey = (options: Options<IntLidoExitRequestServiceGetData>) =>
+  createQueryKey('intLidoExitRequestServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const intLidoExitRequestServiceGetOptions = (options: Options<IntLidoExitRequestServiceGetData>) =>
+  queryOptions<
+    IntLidoExitRequestServiceGetResponse,
+    IntLidoExitRequestServiceGetError,
+    IntLidoExitRequestServiceGetResponse,
+    ReturnType<typeof intLidoExitRequestServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoExitRequestServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoExitRequestServiceGetQueryKey(options),
+  });
+
+export const intLidoNodeOperatorEventServiceListQueryKey = (
+  options?: Options<IntLidoNodeOperatorEventServiceListData>
+) => createQueryKey('intLidoNodeOperatorEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Lido node operator names, from the NodeOperatorAdded and NodeOperatorNameSet events of the curated and simple DVT node operator registries
+ */
+export const intLidoNodeOperatorEventServiceListOptions = (
+  options?: Options<IntLidoNodeOperatorEventServiceListData>
+) =>
+  queryOptions<
+    IntLidoNodeOperatorEventServiceListResponse,
+    IntLidoNodeOperatorEventServiceListError,
+    IntLidoNodeOperatorEventServiceListResponse,
+    ReturnType<typeof intLidoNodeOperatorEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoNodeOperatorEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoNodeOperatorEventServiceListQueryKey(options),
+  });
+
+export const intLidoNodeOperatorEventServiceGetQueryKey = (options: Options<IntLidoNodeOperatorEventServiceGetData>) =>
+  createQueryKey('intLidoNodeOperatorEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intLidoNodeOperatorEventServiceGetOptions = (options: Options<IntLidoNodeOperatorEventServiceGetData>) =>
+  queryOptions<
+    IntLidoNodeOperatorEventServiceGetResponse,
+    IntLidoNodeOperatorEventServiceGetError,
+    IntLidoNodeOperatorEventServiceGetResponse,
+    ReturnType<typeof intLidoNodeOperatorEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoNodeOperatorEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoNodeOperatorEventServiceGetQueryKey(options),
+  });
+
+export const intLidoWithdrawalQueueEventServiceListQueryKey = (
+  options?: Options<IntLidoWithdrawalQueueEventServiceListData>
+) => createQueryKey('intLidoWithdrawalQueueEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Lido withdrawal queue requests, finalizations and claims, from WithdrawalRequested, WithdrawalsFinalized and WithdrawalClaimed events
+ */
+export const intLidoWithdrawalQueueEventServiceListOptions = (
+  options?: Options<IntLidoWithdrawalQueueEventServiceListData>
+) =>
+  queryOptions<
+    IntLidoWithdrawalQueueEventServiceListResponse,
+    IntLidoWithdrawalQueueEventServiceListError,
+    IntLidoWithdrawalQueueEventServiceListResponse,
+    ReturnType<typeof intLidoWithdrawalQueueEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoWithdrawalQueueEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoWithdrawalQueueEventServiceListQueryKey(options),
+  });
+
+export const intLidoWithdrawalQueueEventServiceGetQueryKey = (
+  options: Options<IntLidoWithdrawalQueueEventServiceGetData>
+) => createQueryKey('intLidoWithdrawalQueueEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_name
+ */
+export const intLidoWithdrawalQueueEventServiceGetOptions = (
+  options: Options<IntLidoWithdrawalQueueEventServiceGetData>
+) =>
+  queryOptions<
+    IntLidoWithdrawalQueueEventServiceGetResponse,
+    IntLidoWithdrawalQueueEventServiceGetError,
+    IntLidoWithdrawalQueueEventServiceGetResponse,
+    ReturnType<typeof intLidoWithdrawalQueueEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLidoWithdrawalQueueEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLidoWithdrawalQueueEventServiceGetQueryKey(options),
+  });
+
+export const intLighterAssetConfigServiceListQueryKey = (options?: Options<IntLighterAssetConfigServiceListData>) =>
+  createQueryKey('intLighterAssetConfigServiceList', options);
+
+/**
+ * List records
+ *
+ * Every asset registered on the Lighter rollup contract, with its token and tick size
+ */
+export const intLighterAssetConfigServiceListOptions = (options?: Options<IntLighterAssetConfigServiceListData>) =>
+  queryOptions<
+    IntLighterAssetConfigServiceListResponse,
+    IntLighterAssetConfigServiceListError,
+    IntLighterAssetConfigServiceListResponse,
+    ReturnType<typeof intLighterAssetConfigServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterAssetConfigServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterAssetConfigServiceListQueryKey(options),
+  });
+
+export const intLighterAssetConfigServiceGetQueryKey = (options: Options<IntLighterAssetConfigServiceGetData>) =>
+  createQueryKey('intLighterAssetConfigServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterAssetConfigServiceGetOptions = (options: Options<IntLighterAssetConfigServiceGetData>) =>
+  queryOptions<
+    IntLighterAssetConfigServiceGetResponse,
+    IntLighterAssetConfigServiceGetError,
+    IntLighterAssetConfigServiceGetResponse,
+    ReturnType<typeof intLighterAssetConfigServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterAssetConfigServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterAssetConfigServiceGetQueryKey(options),
+  });
+
+export const intLighterBatchServiceListQueryKey = (options?: Options<IntLighterBatchServiceListData>) =>
+  createQueryKey('intLighterBatchServiceList', options);
+
+/**
+ * List records
+ *
+ * Every batch commit, verification, execution, revert and state root replacement on the Lighter rollup contract
+ */
+export const intLighterBatchServiceListOptions = (options?: Options<IntLighterBatchServiceListData>) =>
+  queryOptions<
+    IntLighterBatchServiceListResponse,
+    IntLighterBatchServiceListError,
+    IntLighterBatchServiceListResponse,
+    ReturnType<typeof intLighterBatchServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterBatchServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterBatchServiceListQueryKey(options),
+  });
+
+export const intLighterBatchServiceGetQueryKey = (options: Options<IntLighterBatchServiceGetData>) =>
+  createQueryKey('intLighterBatchServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterBatchServiceGetOptions = (options: Options<IntLighterBatchServiceGetData>) =>
+  queryOptions<
+    IntLighterBatchServiceGetResponse,
+    IntLighterBatchServiceGetError,
+    IntLighterBatchServiceGetResponse,
+    ReturnType<typeof intLighterBatchServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterBatchServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterBatchServiceGetQueryKey(options),
+  });
+
+export const intLighterContractChangeServiceListQueryKey = (
+  options?: Options<IntLighterContractChangeServiceListData>
+) => createQueryKey('intLighterContractChangeServiceList', options);
+
+/**
+ * List records
+ *
+ * Every change to the verifiers, governance, pauses and upgrade schedule of the Lighter contracts, and desert mode
+ */
+export const intLighterContractChangeServiceListOptions = (
+  options?: Options<IntLighterContractChangeServiceListData>
+) =>
+  queryOptions<
+    IntLighterContractChangeServiceListResponse,
+    IntLighterContractChangeServiceListError,
+    IntLighterContractChangeServiceListResponse,
+    ReturnType<typeof intLighterContractChangeServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterContractChangeServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterContractChangeServiceListQueryKey(options),
+  });
+
+export const intLighterContractChangeServiceGetQueryKey = (options: Options<IntLighterContractChangeServiceGetData>) =>
+  createQueryKey('intLighterContractChangeServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterContractChangeServiceGetOptions = (options: Options<IntLighterContractChangeServiceGetData>) =>
+  queryOptions<
+    IntLighterContractChangeServiceGetResponse,
+    IntLighterContractChangeServiceGetError,
+    IntLighterContractChangeServiceGetResponse,
+    ReturnType<typeof intLighterContractChangeServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterContractChangeServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterContractChangeServiceGetQueryKey(options),
+  });
+
+export const intLighterDepositServiceListQueryKey = (options?: Options<IntLighterDepositServiceListData>) =>
+  createQueryKey('intLighterDepositServiceList', options);
+
+/**
+ * List records
+ *
+ * Every deposit into the Lighter rollup contract on L1
+ */
+export const intLighterDepositServiceListOptions = (options?: Options<IntLighterDepositServiceListData>) =>
+  queryOptions<
+    IntLighterDepositServiceListResponse,
+    IntLighterDepositServiceListError,
+    IntLighterDepositServiceListResponse,
+    ReturnType<typeof intLighterDepositServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterDepositServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterDepositServiceListQueryKey(options),
+  });
+
+export const intLighterDepositServiceGetQueryKey = (options: Options<IntLighterDepositServiceGetData>) =>
+  createQueryKey('intLighterDepositServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterDepositServiceGetOptions = (options: Options<IntLighterDepositServiceGetData>) =>
+  queryOptions<
+    IntLighterDepositServiceGetResponse,
+    IntLighterDepositServiceGetError,
+    IntLighterDepositServiceGetResponse,
+    ReturnType<typeof intLighterDepositServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterDepositServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterDepositServiceGetQueryKey(options),
+  });
+
+export const intLighterPriorityRequestServiceListQueryKey = (
+  options?: Options<IntLighterPriorityRequestServiceListData>
+) => createQueryKey('intLighterPriorityRequestServiceList', options);
+
+/**
+ * List records
+ *
+ * Every priority request queued on the Lighter rollup contract
+ */
+export const intLighterPriorityRequestServiceListOptions = (
+  options?: Options<IntLighterPriorityRequestServiceListData>
+) =>
+  queryOptions<
+    IntLighterPriorityRequestServiceListResponse,
+    IntLighterPriorityRequestServiceListError,
+    IntLighterPriorityRequestServiceListResponse,
+    ReturnType<typeof intLighterPriorityRequestServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterPriorityRequestServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterPriorityRequestServiceListQueryKey(options),
+  });
+
+export const intLighterPriorityRequestServiceGetQueryKey = (
+  options: Options<IntLighterPriorityRequestServiceGetData>
+) => createQueryKey('intLighterPriorityRequestServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterPriorityRequestServiceGetOptions = (options: Options<IntLighterPriorityRequestServiceGetData>) =>
+  queryOptions<
+    IntLighterPriorityRequestServiceGetResponse,
+    IntLighterPriorityRequestServiceGetError,
+    IntLighterPriorityRequestServiceGetResponse,
+    ReturnType<typeof intLighterPriorityRequestServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterPriorityRequestServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterPriorityRequestServiceGetQueryKey(options),
+  });
+
+export const intLighterProofVerificationServiceListQueryKey = (
+  options?: Options<IntLighterProofVerificationServiceListData>
+) => createQueryKey('intLighterProofVerificationServiceList', options);
+
+/**
+ * List records
+ *
+ * Every proof the Lighter rollup contract checked, with the verifier that checked it
+ */
+export const intLighterProofVerificationServiceListOptions = (
+  options?: Options<IntLighterProofVerificationServiceListData>
+) =>
+  queryOptions<
+    IntLighterProofVerificationServiceListResponse,
+    IntLighterProofVerificationServiceListError,
+    IntLighterProofVerificationServiceListResponse,
+    ReturnType<typeof intLighterProofVerificationServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterProofVerificationServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterProofVerificationServiceListQueryKey(options),
+  });
+
+export const intLighterProofVerificationServiceGetQueryKey = (
+  options: Options<IntLighterProofVerificationServiceGetData>
+) => createQueryKey('intLighterProofVerificationServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterProofVerificationServiceGetOptions = (
+  options: Options<IntLighterProofVerificationServiceGetData>
+) =>
+  queryOptions<
+    IntLighterProofVerificationServiceGetResponse,
+    IntLighterProofVerificationServiceGetError,
+    IntLighterProofVerificationServiceGetResponse,
+    ReturnType<typeof intLighterProofVerificationServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterProofVerificationServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterProofVerificationServiceGetQueryKey(options),
+  });
+
+export const intLighterWithdrawalServiceListQueryKey = (options?: Options<IntLighterWithdrawalServiceListData>) =>
+  createQueryKey('intLighterWithdrawalServiceList', options);
+
+/**
+ * List records
+ *
+ * Every withdrawal the Lighter rollup contract paid out on L1
+ */
+export const intLighterWithdrawalServiceListOptions = (options?: Options<IntLighterWithdrawalServiceListData>) =>
+  queryOptions<
+    IntLighterWithdrawalServiceListResponse,
+    IntLighterWithdrawalServiceListError,
+    IntLighterWithdrawalServiceListResponse,
+    ReturnType<typeof intLighterWithdrawalServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterWithdrawalServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterWithdrawalServiceListQueryKey(options),
+  });
+
+export const intLighterWithdrawalServiceGetQueryKey = (options: Options<IntLighterWithdrawalServiceGetData>) =>
+  createQueryKey('intLighterWithdrawalServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterWithdrawalServiceGetOptions = (options: Options<IntLighterWithdrawalServiceGetData>) =>
+  queryOptions<
+    IntLighterWithdrawalServiceGetResponse,
+    IntLighterWithdrawalServiceGetError,
+    IntLighterWithdrawalServiceGetResponse,
+    ReturnType<typeof intLighterWithdrawalServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intLighterWithdrawalServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intLighterWithdrawalServiceGetQueryKey(options),
+  });
+
+export const intOpDepositServiceListQueryKey = (options?: Options<IntOpDepositServiceListData>) =>
+  createQueryKey('intOpDepositServiceList', options);
+
+/**
+ * List records
+ *
+ * Every deposit into an OP Stack chain through its portal on L1
+ */
+export const intOpDepositServiceListOptions = (options?: Options<IntOpDepositServiceListData>) =>
+  queryOptions<
+    IntOpDepositServiceListResponse,
+    IntOpDepositServiceListError,
+    IntOpDepositServiceListResponse,
+    ReturnType<typeof intOpDepositServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpDepositServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpDepositServiceListQueryKey(options),
+  });
+
+export const intOpDepositServiceGetQueryKey = (options: Options<IntOpDepositServiceGetData>) =>
+  createQueryKey('intOpDepositServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpDepositServiceGetOptions = (options: Options<IntOpDepositServiceGetData>) =>
+  queryOptions<
+    IntOpDepositServiceGetResponse,
+    IntOpDepositServiceGetError,
+    IntOpDepositServiceGetResponse,
+    ReturnType<typeof intOpDepositServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpDepositServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpDepositServiceGetQueryKey(options),
+  });
+
+export const intOpDisputeGameServiceListQueryKey = (options?: Options<IntOpDisputeGameServiceListData>) =>
+  createQueryKey('intOpDisputeGameServiceList', options);
+
+/**
+ * List records
+ *
+ * Every dispute game created by an OP Stack DisputeGameFactory on L1
+ */
+export const intOpDisputeGameServiceListOptions = (options?: Options<IntOpDisputeGameServiceListData>) =>
+  queryOptions<
+    IntOpDisputeGameServiceListResponse,
+    IntOpDisputeGameServiceListError,
+    IntOpDisputeGameServiceListResponse,
+    ReturnType<typeof intOpDisputeGameServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpDisputeGameServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpDisputeGameServiceListQueryKey(options),
+  });
+
+export const intOpDisputeGameServiceGetQueryKey = (options: Options<IntOpDisputeGameServiceGetData>) =>
+  createQueryKey('intOpDisputeGameServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by factory
+ */
+export const intOpDisputeGameServiceGetOptions = (options: Options<IntOpDisputeGameServiceGetData>) =>
+  queryOptions<
+    IntOpDisputeGameServiceGetResponse,
+    IntOpDisputeGameServiceGetError,
+    IntOpDisputeGameServiceGetResponse,
+    ReturnType<typeof intOpDisputeGameServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpDisputeGameServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpDisputeGameServiceGetQueryKey(options),
+  });
+
+export const intOpDisputeGameEventServiceListQueryKey = (options?: Options<IntOpDisputeGameEventServiceListData>) =>
+  createQueryKey('intOpDisputeGameEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Moves and resolutions of OP Stack dispute games
+ */
+export const intOpDisputeGameEventServiceListOptions = (options?: Options<IntOpDisputeGameEventServiceListData>) =>
+  queryOptions<
+    IntOpDisputeGameEventServiceListResponse,
+    IntOpDisputeGameEventServiceListError,
+    IntOpDisputeGameEventServiceListResponse,
+    ReturnType<typeof intOpDisputeGameEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpDisputeGameEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpDisputeGameEventServiceListQueryKey(options),
+  });
+
+export const intOpDisputeGameEventServiceGetQueryKey = (options: Options<IntOpDisputeGameEventServiceGetData>) =>
+  createQueryKey('intOpDisputeGameEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by game_address
+ */
+export const intOpDisputeGameEventServiceGetOptions = (options: Options<IntOpDisputeGameEventServiceGetData>) =>
+  queryOptions<
+    IntOpDisputeGameEventServiceGetResponse,
+    IntOpDisputeGameEventServiceGetError,
+    IntOpDisputeGameEventServiceGetResponse,
+    ReturnType<typeof intOpDisputeGameEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpDisputeGameEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpDisputeGameEventServiceGetQueryKey(options),
+  });
+
+export const intOpPortalEventServiceListQueryKey = (options?: Options<IntOpPortalEventServiceListData>) =>
+  createQueryKey('intOpPortalEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Deposit and withdrawal events of every OP Stack OptimismPortal on L1, with their fields decoded
+ */
+export const intOpPortalEventServiceListOptions = (options?: Options<IntOpPortalEventServiceListData>) =>
+  queryOptions<
+    IntOpPortalEventServiceListResponse,
+    IntOpPortalEventServiceListError,
+    IntOpPortalEventServiceListResponse,
+    ReturnType<typeof intOpPortalEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpPortalEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpPortalEventServiceListQueryKey(options),
+  });
+
+export const intOpPortalEventServiceGetQueryKey = (options: Options<IntOpPortalEventServiceGetData>) =>
+  createQueryKey('intOpPortalEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpPortalEventServiceGetOptions = (options: Options<IntOpPortalEventServiceGetData>) =>
+  queryOptions<
+    IntOpPortalEventServiceGetResponse,
+    IntOpPortalEventServiceGetError,
+    IntOpPortalEventServiceGetResponse,
+    ReturnType<typeof intOpPortalEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpPortalEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpPortalEventServiceGetQueryKey(options),
+  });
+
+export const intOpStandardBridgeTransferServiceListQueryKey = (
+  options?: Options<IntOpStandardBridgeTransferServiceListData>
+) => createQueryKey('intOpStandardBridgeTransferServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH and ERC-20 deposits and finalized withdrawals through every OP Stack L1StandardBridge on L1
+ */
+export const intOpStandardBridgeTransferServiceListOptions = (
+  options?: Options<IntOpStandardBridgeTransferServiceListData>
+) =>
+  queryOptions<
+    IntOpStandardBridgeTransferServiceListResponse,
+    IntOpStandardBridgeTransferServiceListError,
+    IntOpStandardBridgeTransferServiceListResponse,
+    ReturnType<typeof intOpStandardBridgeTransferServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpStandardBridgeTransferServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpStandardBridgeTransferServiceListQueryKey(options),
+  });
+
+export const intOpStandardBridgeTransferServiceGetQueryKey = (
+  options: Options<IntOpStandardBridgeTransferServiceGetData>
+) => createQueryKey('intOpStandardBridgeTransferServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpStandardBridgeTransferServiceGetOptions = (
+  options: Options<IntOpStandardBridgeTransferServiceGetData>
+) =>
+  queryOptions<
+    IntOpStandardBridgeTransferServiceGetResponse,
+    IntOpStandardBridgeTransferServiceGetError,
+    IntOpStandardBridgeTransferServiceGetResponse,
+    ReturnType<typeof intOpStandardBridgeTransferServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpStandardBridgeTransferServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpStandardBridgeTransferServiceGetQueryKey(options),
+  });
+
+export const intOpWithdrawalCheckServiceListQueryKey = (options?: Options<IntOpWithdrawalCheckServiceListData>) =>
+  createQueryKey('intOpWithdrawalCheckServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per read of OP Stack L2ToL1MessagePasser.sentMessages for a withdrawal proven on L1. A true answer is final, false and NULL answers are read again on later runs.
+ */
+export const intOpWithdrawalCheckServiceListOptions = (options?: Options<IntOpWithdrawalCheckServiceListData>) =>
+  queryOptions<
+    IntOpWithdrawalCheckServiceListResponse,
+    IntOpWithdrawalCheckServiceListError,
+    IntOpWithdrawalCheckServiceListResponse,
+    ReturnType<typeof intOpWithdrawalCheckServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpWithdrawalCheckServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpWithdrawalCheckServiceListQueryKey(options),
+  });
+
+export const intOpWithdrawalCheckServiceGetQueryKey = (options: Options<IntOpWithdrawalCheckServiceGetData>) =>
+  createQueryKey('intOpWithdrawalCheckServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intOpWithdrawalCheckServiceGetOptions = (options: Options<IntOpWithdrawalCheckServiceGetData>) =>
+  queryOptions<
+    IntOpWithdrawalCheckServiceGetResponse,
+    IntOpWithdrawalCheckServiceGetError,
+    IntOpWithdrawalCheckServiceGetResponse,
+    ReturnType<typeof intOpWithdrawalCheckServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpWithdrawalCheckServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpWithdrawalCheckServiceGetQueryKey(options),
+  });
+
+export const intOpWithdrawalFinalizationServiceListQueryKey = (
+  options?: Options<IntOpWithdrawalFinalizationServiceListData>
+) => createQueryKey('intOpWithdrawalFinalizationServiceList', options);
+
+/**
+ * List records
+ *
+ * Every withdrawal finalization on an OP Stack portal, with the proof submitter it used from the call that made it
+ */
+export const intOpWithdrawalFinalizationServiceListOptions = (
+  options?: Options<IntOpWithdrawalFinalizationServiceListData>
+) =>
+  queryOptions<
+    IntOpWithdrawalFinalizationServiceListResponse,
+    IntOpWithdrawalFinalizationServiceListError,
+    IntOpWithdrawalFinalizationServiceListResponse,
+    ReturnType<typeof intOpWithdrawalFinalizationServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpWithdrawalFinalizationServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpWithdrawalFinalizationServiceListQueryKey(options),
+  });
+
+export const intOpWithdrawalFinalizationServiceGetQueryKey = (
+  options: Options<IntOpWithdrawalFinalizationServiceGetData>
+) => createQueryKey('intOpWithdrawalFinalizationServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpWithdrawalFinalizationServiceGetOptions = (
+  options: Options<IntOpWithdrawalFinalizationServiceGetData>
+) =>
+  queryOptions<
+    IntOpWithdrawalFinalizationServiceGetResponse,
+    IntOpWithdrawalFinalizationServiceGetError,
+    IntOpWithdrawalFinalizationServiceGetResponse,
+    ReturnType<typeof intOpWithdrawalFinalizationServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpWithdrawalFinalizationServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpWithdrawalFinalizationServiceGetQueryKey(options),
+  });
+
+export const intOpWithdrawalProofServiceListQueryKey = (options?: Options<IntOpWithdrawalProofServiceListData>) =>
+  createQueryKey('intOpWithdrawalProofServiceList', options);
+
+/**
+ * List records
+ *
+ * Every withdrawal proof on an OP Stack portal, with the withdrawal decoded from the call that proved it
+ */
+export const intOpWithdrawalProofServiceListOptions = (options?: Options<IntOpWithdrawalProofServiceListData>) =>
+  queryOptions<
+    IntOpWithdrawalProofServiceListResponse,
+    IntOpWithdrawalProofServiceListError,
+    IntOpWithdrawalProofServiceListResponse,
+    ReturnType<typeof intOpWithdrawalProofServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpWithdrawalProofServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpWithdrawalProofServiceListQueryKey(options),
+  });
+
+export const intOpWithdrawalProofServiceGetQueryKey = (options: Options<IntOpWithdrawalProofServiceGetData>) =>
+  createQueryKey('intOpWithdrawalProofServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpWithdrawalProofServiceGetOptions = (options: Options<IntOpWithdrawalProofServiceGetData>) =>
+  queryOptions<
+    IntOpWithdrawalProofServiceGetResponse,
+    IntOpWithdrawalProofServiceGetError,
+    IntOpWithdrawalProofServiceGetResponse,
+    ReturnType<typeof intOpWithdrawalProofServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intOpWithdrawalProofServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intOpWithdrawalProofServiceGetQueryKey(options),
   });
 
 export const intPeerDailyServiceListQueryKey = (options?: Options<IntPeerDailyServiceListData>) =>
@@ -27276,6 +31484,66 @@ export const intRocketpoolMinipoolServiceGetOptions = (options: Options<IntRocke
     queryKey: intRocketpoolMinipoolServiceGetQueryKey(options),
   });
 
+export const intRocketpoolNetworkBalanceServiceListQueryKey = (
+  options?: Options<IntRocketpoolNetworkBalanceServiceListData>
+) => createQueryKey('intRocketpoolNetworkBalanceServiceList', options);
+
+/**
+ * List records
+ *
+ * Rocket Pool network balances the oracle DAO submitted, from the BalancesUpdated events of every RocketNetworkBalances version, with the rETH rate
+ */
+export const intRocketpoolNetworkBalanceServiceListOptions = (
+  options?: Options<IntRocketpoolNetworkBalanceServiceListData>
+) =>
+  queryOptions<
+    IntRocketpoolNetworkBalanceServiceListResponse,
+    IntRocketpoolNetworkBalanceServiceListError,
+    IntRocketpoolNetworkBalanceServiceListResponse,
+    ReturnType<typeof intRocketpoolNetworkBalanceServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intRocketpoolNetworkBalanceServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intRocketpoolNetworkBalanceServiceListQueryKey(options),
+  });
+
+export const intRocketpoolNetworkBalanceServiceGetQueryKey = (
+  options: Options<IntRocketpoolNetworkBalanceServiceGetData>
+) => createQueryKey('intRocketpoolNetworkBalanceServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intRocketpoolNetworkBalanceServiceGetOptions = (
+  options: Options<IntRocketpoolNetworkBalanceServiceGetData>
+) =>
+  queryOptions<
+    IntRocketpoolNetworkBalanceServiceGetResponse,
+    IntRocketpoolNetworkBalanceServiceGetError,
+    IntRocketpoolNetworkBalanceServiceGetResponse,
+    ReturnType<typeof intRocketpoolNetworkBalanceServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intRocketpoolNetworkBalanceServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intRocketpoolNetworkBalanceServiceGetQueryKey(options),
+  });
+
 export const intRocketpoolNodeEventServiceListQueryKey = (options?: Options<IntRocketpoolNodeEventServiceListData>) =>
   createQueryKey('intRocketpoolNodeEventServiceList', options);
 
@@ -27386,6 +31654,60 @@ export const intRocketpoolNodeTimezoneServiceGetOptions = (options: Options<IntR
       return data;
     },
     queryKey: intRocketpoolNodeTimezoneServiceGetQueryKey(options),
+  });
+
+export const intRocketpoolRethEventServiceListQueryKey = (options?: Options<IntRocketpoolRethEventServiceListData>) =>
+  createQueryKey('intRocketpoolRethEventServiceList', options);
+
+/**
+ * List records
+ *
+ * Rocket Pool rETH mints and burns, from the TokensMinted and TokensBurned events of the rETH token
+ */
+export const intRocketpoolRethEventServiceListOptions = (options?: Options<IntRocketpoolRethEventServiceListData>) =>
+  queryOptions<
+    IntRocketpoolRethEventServiceListResponse,
+    IntRocketpoolRethEventServiceListError,
+    IntRocketpoolRethEventServiceListResponse,
+    ReturnType<typeof intRocketpoolRethEventServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intRocketpoolRethEventServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intRocketpoolRethEventServiceListQueryKey(options),
+  });
+
+export const intRocketpoolRethEventServiceGetQueryKey = (options: Options<IntRocketpoolRethEventServiceGetData>) =>
+  createQueryKey('intRocketpoolRethEventServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intRocketpoolRethEventServiceGetOptions = (options: Options<IntRocketpoolRethEventServiceGetData>) =>
+  queryOptions<
+    IntRocketpoolRethEventServiceGetResponse,
+    IntRocketpoolRethEventServiceGetError,
+    IntRocketpoolRethEventServiceGetResponse,
+    ReturnType<typeof intRocketpoolRethEventServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intRocketpoolRethEventServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intRocketpoolRethEventServiceGetQueryKey(options),
   });
 
 export const intStorageSelfdestructDiffsServiceListQueryKey = (
@@ -28352,60 +32674,6 @@ export const intStorageSlotReadServiceGetOptions = (options: Options<IntStorageS
       return data;
     },
     queryKey: intStorageSlotReadServiceGetQueryKey(options),
-  });
-
-export const intStorageSlotStateServiceListQueryKey = (options?: Options<IntStorageSlotStateServiceListData>) =>
-  createQueryKey('intStorageSlotStateServiceList', options);
-
-/**
- * List records
- *
- * Cumulative storage slot state per block per address - tracks active slots and effective bytes with per-block deltas
- */
-export const intStorageSlotStateServiceListOptions = (options?: Options<IntStorageSlotStateServiceListData>) =>
-  queryOptions<
-    IntStorageSlotStateServiceListResponse,
-    IntStorageSlotStateServiceListError,
-    IntStorageSlotStateServiceListResponse,
-    ReturnType<typeof intStorageSlotStateServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intStorageSlotStateServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intStorageSlotStateServiceListQueryKey(options),
-  });
-
-export const intStorageSlotStateServiceGetQueryKey = (options: Options<IntStorageSlotStateServiceGetData>) =>
-  createQueryKey('intStorageSlotStateServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by block_number
- */
-export const intStorageSlotStateServiceGetOptions = (options: Options<IntStorageSlotStateServiceGetData>) =>
-  queryOptions<
-    IntStorageSlotStateServiceGetResponse,
-    IntStorageSlotStateServiceGetError,
-    IntStorageSlotStateServiceGetResponse,
-    ReturnType<typeof intStorageSlotStateServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intStorageSlotStateServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intStorageSlotStateServiceGetQueryKey(options),
   });
 
 export const intStorageSlotStateByAddressServiceListQueryKey = (
@@ -29574,280 +33842,4 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
-  });
-
-export const fctArbitrumAssertionServiceListQueryKey = (options?: Options<FctArbitrumAssertionServiceListData>) =>
-  createQueryKey('fctArbitrumAssertionServiceList', options);
-
-/**
- * List records
- *
- * The current state of every Arbitrum rollup assertion, before and after BoLD
- */
-export const fctArbitrumAssertionServiceListOptions = (options?: Options<FctArbitrumAssertionServiceListData>) =>
-  queryOptions<
-    FctArbitrumAssertionServiceListResponse,
-    FctArbitrumAssertionServiceListError,
-    FctArbitrumAssertionServiceListResponse,
-    ReturnType<typeof fctArbitrumAssertionServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctArbitrumAssertionServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctArbitrumAssertionServiceListQueryKey(options),
-  });
-
-export const fctArbitrumAssertionServiceGetQueryKey = (options: Options<FctArbitrumAssertionServiceGetData>) =>
-  createQueryKey('fctArbitrumAssertionServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by chain
- */
-export const fctArbitrumAssertionServiceGetOptions = (options: Options<FctArbitrumAssertionServiceGetData>) =>
-  queryOptions<
-    FctArbitrumAssertionServiceGetResponse,
-    FctArbitrumAssertionServiceGetError,
-    FctArbitrumAssertionServiceGetResponse,
-    ReturnType<typeof fctArbitrumAssertionServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctArbitrumAssertionServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctArbitrumAssertionServiceGetQueryKey(options),
-  });
-
-export const fctBridgeEscrowBalanceDailyServiceListQueryKey = (
-  options?: Options<FctBridgeEscrowBalanceDailyServiceListData>
-) => createQueryKey('fctBridgeEscrowBalanceDailyServiceList', options);
-
-/**
- * List records
- *
- * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
- */
-export const fctBridgeEscrowBalanceDailyServiceListOptions = (
-  options?: Options<FctBridgeEscrowBalanceDailyServiceListData>
-) =>
-  queryOptions<
-    FctBridgeEscrowBalanceDailyServiceListResponse,
-    FctBridgeEscrowBalanceDailyServiceListError,
-    FctBridgeEscrowBalanceDailyServiceListResponse,
-    ReturnType<typeof fctBridgeEscrowBalanceDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBridgeEscrowBalanceDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBridgeEscrowBalanceDailyServiceListQueryKey(options),
-  });
-
-export const fctBridgeEscrowBalanceDailyServiceGetQueryKey = (
-  options: Options<FctBridgeEscrowBalanceDailyServiceGetData>
-) => createQueryKey('fctBridgeEscrowBalanceDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBridgeEscrowBalanceDailyServiceGetOptions = (
-  options: Options<FctBridgeEscrowBalanceDailyServiceGetData>
-) =>
-  queryOptions<
-    FctBridgeEscrowBalanceDailyServiceGetResponse,
-    FctBridgeEscrowBalanceDailyServiceGetError,
-    FctBridgeEscrowBalanceDailyServiceGetResponse,
-    ReturnType<typeof fctBridgeEscrowBalanceDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBridgeEscrowBalanceDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBridgeEscrowBalanceDailyServiceGetQueryKey(options),
-  });
-
-export const fctLayerzeroPacketDailyServiceListQueryKey = (options?: Options<FctLayerzeroPacketDailyServiceListData>) =>
-  createQueryKey('fctLayerzeroPacketDailyServiceList', options);
-
-/**
- * List records
- *
- * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
- */
-export const fctLayerzeroPacketDailyServiceListOptions = (options?: Options<FctLayerzeroPacketDailyServiceListData>) =>
-  queryOptions<
-    FctLayerzeroPacketDailyServiceListResponse,
-    FctLayerzeroPacketDailyServiceListError,
-    FctLayerzeroPacketDailyServiceListResponse,
-    ReturnType<typeof fctLayerzeroPacketDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctLayerzeroPacketDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctLayerzeroPacketDailyServiceListQueryKey(options),
-  });
-
-export const fctLayerzeroPacketDailyServiceGetQueryKey = (options: Options<FctLayerzeroPacketDailyServiceGetData>) =>
-  createQueryKey('fctLayerzeroPacketDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctLayerzeroPacketDailyServiceGetOptions = (options: Options<FctLayerzeroPacketDailyServiceGetData>) =>
-  queryOptions<
-    FctLayerzeroPacketDailyServiceGetResponse,
-    FctLayerzeroPacketDailyServiceGetError,
-    FctLayerzeroPacketDailyServiceGetResponse,
-    ReturnType<typeof fctLayerzeroPacketDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctLayerzeroPacketDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctLayerzeroPacketDailyServiceGetQueryKey(options),
-  });
-
-export const fctOpDisputeGameServiceListQueryKey = (options?: Options<FctOpDisputeGameServiceListData>) =>
-  createQueryKey('fctOpDisputeGameServiceList', options);
-
-/**
- * List records
- *
- * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
- */
-export const fctOpDisputeGameServiceListOptions = (options?: Options<FctOpDisputeGameServiceListData>) =>
-  queryOptions<
-    FctOpDisputeGameServiceListResponse,
-    FctOpDisputeGameServiceListError,
-    FctOpDisputeGameServiceListResponse,
-    ReturnType<typeof fctOpDisputeGameServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctOpDisputeGameServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctOpDisputeGameServiceListQueryKey(options),
-  });
-
-export const fctOpDisputeGameServiceGetQueryKey = (options: Options<FctOpDisputeGameServiceGetData>) =>
-  createQueryKey('fctOpDisputeGameServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by factory
- */
-export const fctOpDisputeGameServiceGetOptions = (options: Options<FctOpDisputeGameServiceGetData>) =>
-  queryOptions<
-    FctOpDisputeGameServiceGetResponse,
-    FctOpDisputeGameServiceGetError,
-    FctOpDisputeGameServiceGetResponse,
-    ReturnType<typeof fctOpDisputeGameServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctOpDisputeGameServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctOpDisputeGameServiceGetQueryKey(options),
-  });
-
-export const fctOpWithdrawalServiceListQueryKey = (options?: Options<FctOpWithdrawalServiceListData>) =>
-  createQueryKey('fctOpWithdrawalServiceList', options);
-
-/**
- * List records
- *
- * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
- */
-export const fctOpWithdrawalServiceListOptions = (options?: Options<FctOpWithdrawalServiceListData>) =>
-  queryOptions<
-    FctOpWithdrawalServiceListResponse,
-    FctOpWithdrawalServiceListError,
-    FctOpWithdrawalServiceListResponse,
-    ReturnType<typeof fctOpWithdrawalServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctOpWithdrawalServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctOpWithdrawalServiceListQueryKey(options),
-  });
-
-export const fctOpWithdrawalServiceGetQueryKey = (options: Options<FctOpWithdrawalServiceGetData>) =>
-  createQueryKey('fctOpWithdrawalServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by chain
- */
-export const fctOpWithdrawalServiceGetOptions = (options: Options<FctOpWithdrawalServiceGetData>) =>
-  queryOptions<
-    FctOpWithdrawalServiceGetResponse,
-    FctOpWithdrawalServiceGetError,
-    FctOpWithdrawalServiceGetResponse,
-    ReturnType<typeof fctOpWithdrawalServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctOpWithdrawalServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctOpWithdrawalServiceGetQueryKey(options),
   });

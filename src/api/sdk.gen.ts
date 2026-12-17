@@ -27,6 +27,12 @@ import type {
   DimBlockBlobSubmitterServiceListData,
   DimBlockBlobSubmitterServiceListErrors,
   DimBlockBlobSubmitterServiceListResponses,
+  DimBridgeContractServiceGetData,
+  DimBridgeContractServiceGetErrors,
+  DimBridgeContractServiceGetResponses,
+  DimBridgeContractServiceListData,
+  DimBridgeContractServiceListErrors,
+  DimBridgeContractServiceListResponses,
   DimBuilderServiceGetData,
   DimBuilderServiceGetErrors,
   DimBuilderServiceGetResponses,
@@ -51,12 +57,24 @@ import type {
   DimContractOwnerServiceListData,
   DimContractOwnerServiceListErrors,
   DimContractOwnerServiceListResponses,
+  DimEigenlayerOperatorServiceGetData,
+  DimEigenlayerOperatorServiceGetErrors,
+  DimEigenlayerOperatorServiceGetResponses,
+  DimEigenlayerOperatorServiceListData,
+  DimEigenlayerOperatorServiceListErrors,
+  DimEigenlayerOperatorServiceListResponses,
   DimFunctionSignatureServiceGetData,
   DimFunctionSignatureServiceGetErrors,
   DimFunctionSignatureServiceGetResponses,
   DimFunctionSignatureServiceListData,
   DimFunctionSignatureServiceListErrors,
   DimFunctionSignatureServiceListResponses,
+  DimLidoNodeOperatorServiceGetData,
+  DimLidoNodeOperatorServiceGetErrors,
+  DimLidoNodeOperatorServiceGetResponses,
+  DimLidoNodeOperatorServiceListData,
+  DimLidoNodeOperatorServiceListErrors,
+  DimLidoNodeOperatorServiceListResponses,
   DimNodeServiceGetData,
   DimNodeServiceGetErrors,
   DimNodeServiceGetResponses,
@@ -75,6 +93,12 @@ import type {
   DimRocketpoolNodeServiceListData,
   DimRocketpoolNodeServiceListErrors,
   DimRocketpoolNodeServiceListResponses,
+  DimStakingProtocolAddressServiceGetData,
+  DimStakingProtocolAddressServiceGetErrors,
+  DimStakingProtocolAddressServiceGetResponses,
+  DimStakingProtocolAddressServiceListData,
+  DimStakingProtocolAddressServiceListErrors,
+  DimStakingProtocolAddressServiceListResponses,
   DimTokenContractServiceGetData,
   DimTokenContractServiceGetErrors,
   DimTokenContractServiceGetResponses,
@@ -165,6 +189,18 @@ import type {
   FctArbitrumAssertionServiceListData,
   FctArbitrumAssertionServiceListErrors,
   FctArbitrumAssertionServiceListResponses,
+  FctArbitrumMessageServiceGetData,
+  FctArbitrumMessageServiceGetErrors,
+  FctArbitrumMessageServiceGetResponses,
+  FctArbitrumMessageServiceListData,
+  FctArbitrumMessageServiceListErrors,
+  FctArbitrumMessageServiceListResponses,
+  FctArbitrumWithdrawalServiceGetData,
+  FctArbitrumWithdrawalServiceGetErrors,
+  FctArbitrumWithdrawalServiceGetResponses,
+  FctArbitrumWithdrawalServiceListData,
+  FctArbitrumWithdrawalServiceListErrors,
+  FctArbitrumWithdrawalServiceListResponses,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetErrors,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponses,
@@ -609,6 +645,12 @@ import type {
   FctBlockMevServiceListData,
   FctBlockMevServiceListErrors,
   FctBlockMevServiceListResponses,
+  FctBlockOrphanedForkChoiceByNodeServiceGetData,
+  FctBlockOrphanedForkChoiceByNodeServiceGetErrors,
+  FctBlockOrphanedForkChoiceByNodeServiceGetResponses,
+  FctBlockOrphanedForkChoiceByNodeServiceListData,
+  FctBlockOrphanedForkChoiceByNodeServiceListErrors,
+  FctBlockOrphanedForkChoiceByNodeServiceListResponses,
   FctBlockPartialDataColumnHeaderFirstSeenServiceGetData,
   FctBlockPartialDataColumnHeaderFirstSeenServiceGetErrors,
   FctBlockPartialDataColumnHeaderFirstSeenServiceGetResponses,
@@ -939,6 +981,18 @@ import type {
   FctDataColumnPartialMessageHourlyServiceListData,
   FctDataColumnPartialMessageHourlyServiceListErrors,
   FctDataColumnPartialMessageHourlyServiceListResponses,
+  FctEigenlayerDailyServiceGetData,
+  FctEigenlayerDailyServiceGetErrors,
+  FctEigenlayerDailyServiceGetResponses,
+  FctEigenlayerDailyServiceListData,
+  FctEigenlayerDailyServiceListErrors,
+  FctEigenlayerDailyServiceListResponses,
+  FctEigenlayerValidatorServiceGetData,
+  FctEigenlayerValidatorServiceGetErrors,
+  FctEigenlayerValidatorServiceGetResponses,
+  FctEigenlayerValidatorServiceListData,
+  FctEigenlayerValidatorServiceListErrors,
+  FctEigenlayerValidatorServiceListResponses,
   FctEngineGetBlobsByElClientDailyServiceGetData,
   FctEngineGetBlobsByElClientDailyServiceGetErrors,
   FctEngineGetBlobsByElClientDailyServiceGetResponses,
@@ -1317,6 +1371,36 @@ import type {
   FctLayerzeroPacketDailyServiceListData,
   FctLayerzeroPacketDailyServiceListErrors,
   FctLayerzeroPacketDailyServiceListResponses,
+  FctLayerzeroPacketInboundServiceGetData,
+  FctLayerzeroPacketInboundServiceGetErrors,
+  FctLayerzeroPacketInboundServiceGetResponses,
+  FctLayerzeroPacketInboundServiceListData,
+  FctLayerzeroPacketInboundServiceListErrors,
+  FctLayerzeroPacketInboundServiceListResponses,
+  FctLidoExitRequestDailyServiceGetData,
+  FctLidoExitRequestDailyServiceGetErrors,
+  FctLidoExitRequestDailyServiceGetResponses,
+  FctLidoExitRequestDailyServiceListData,
+  FctLidoExitRequestDailyServiceListErrors,
+  FctLidoExitRequestDailyServiceListResponses,
+  FctLidoOracleReportServiceGetData,
+  FctLidoOracleReportServiceGetErrors,
+  FctLidoOracleReportServiceGetResponses,
+  FctLidoOracleReportServiceListData,
+  FctLidoOracleReportServiceListErrors,
+  FctLidoOracleReportServiceListResponses,
+  FctLidoValidatorExitOrderByExitTimeServiceGetData,
+  FctLidoValidatorExitOrderByExitTimeServiceGetErrors,
+  FctLidoValidatorExitOrderByExitTimeServiceGetResponses,
+  FctLidoValidatorExitOrderByExitTimeServiceListData,
+  FctLidoValidatorExitOrderByExitTimeServiceListErrors,
+  FctLidoValidatorExitOrderByExitTimeServiceListResponses,
+  FctLidoValidatorExitServiceGetData,
+  FctLidoValidatorExitServiceGetErrors,
+  FctLidoValidatorExitServiceGetResponses,
+  FctLidoValidatorExitServiceListData,
+  FctLidoValidatorExitServiceListErrors,
+  FctLidoValidatorExitServiceListResponses,
   FctMevBidCountByBuilderServiceGetData,
   FctMevBidCountByBuilderServiceGetErrors,
   FctMevBidCountByBuilderServiceGetResponses,
@@ -1725,6 +1809,36 @@ import type {
   FctSlotSummaryServiceListData,
   FctSlotSummaryServiceListErrors,
   FctSlotSummaryServiceListResponses,
+  FctStakingProtocolFlowDailyServiceGetData,
+  FctStakingProtocolFlowDailyServiceGetErrors,
+  FctStakingProtocolFlowDailyServiceGetResponses,
+  FctStakingProtocolFlowDailyServiceListData,
+  FctStakingProtocolFlowDailyServiceListErrors,
+  FctStakingProtocolFlowDailyServiceListResponses,
+  FctStakingProtocolRateDailyServiceGetData,
+  FctStakingProtocolRateDailyServiceGetErrors,
+  FctStakingProtocolRateDailyServiceGetResponses,
+  FctStakingProtocolRateDailyServiceListData,
+  FctStakingProtocolRateDailyServiceListErrors,
+  FctStakingProtocolRateDailyServiceListResponses,
+  FctStakingProtocolRateUpdateServiceGetData,
+  FctStakingProtocolRateUpdateServiceGetErrors,
+  FctStakingProtocolRateUpdateServiceGetResponses,
+  FctStakingProtocolRateUpdateServiceListData,
+  FctStakingProtocolRateUpdateServiceListErrors,
+  FctStakingProtocolRateUpdateServiceListResponses,
+  FctStakingProtocolWithdrawalQueueDailyServiceGetData,
+  FctStakingProtocolWithdrawalQueueDailyServiceGetErrors,
+  FctStakingProtocolWithdrawalQueueDailyServiceGetResponses,
+  FctStakingProtocolWithdrawalQueueDailyServiceListData,
+  FctStakingProtocolWithdrawalQueueDailyServiceListErrors,
+  FctStakingProtocolWithdrawalQueueDailyServiceListResponses,
+  FctStakingProtocolWithdrawalRequestServiceGetData,
+  FctStakingProtocolWithdrawalRequestServiceGetErrors,
+  FctStakingProtocolWithdrawalRequestServiceGetResponses,
+  FctStakingProtocolWithdrawalRequestServiceListData,
+  FctStakingProtocolWithdrawalRequestServiceListErrors,
+  FctStakingProtocolWithdrawalRequestServiceListResponses,
   FctStorageSlotStateByAddressDailyServiceGetData,
   FctStorageSlotStateByAddressDailyServiceGetErrors,
   FctStorageSlotStateByAddressDailyServiceGetResponses,
@@ -2091,6 +2205,30 @@ import type {
   IntAddressSigningAfterDormancyServiceListData,
   IntAddressSigningAfterDormancyServiceListErrors,
   IntAddressSigningAfterDormancyServiceListResponses,
+  IntArbitrumConfigEventServiceGetData,
+  IntArbitrumConfigEventServiceGetErrors,
+  IntArbitrumConfigEventServiceGetResponses,
+  IntArbitrumConfigEventServiceListData,
+  IntArbitrumConfigEventServiceListErrors,
+  IntArbitrumConfigEventServiceListResponses,
+  IntArbitrumDelayedMessageServiceGetData,
+  IntArbitrumDelayedMessageServiceGetErrors,
+  IntArbitrumDelayedMessageServiceGetResponses,
+  IntArbitrumDelayedMessageServiceListData,
+  IntArbitrumDelayedMessageServiceListErrors,
+  IntArbitrumDelayedMessageServiceListResponses,
+  IntArbitrumRollupEventServiceGetData,
+  IntArbitrumRollupEventServiceGetErrors,
+  IntArbitrumRollupEventServiceGetResponses,
+  IntArbitrumRollupEventServiceListData,
+  IntArbitrumRollupEventServiceListErrors,
+  IntArbitrumRollupEventServiceListResponses,
+  IntArbitrumSequencerBatchServiceGetData,
+  IntArbitrumSequencerBatchServiceGetErrors,
+  IntArbitrumSequencerBatchServiceGetResponses,
+  IntArbitrumSequencerBatchServiceListData,
+  IntArbitrumSequencerBatchServiceListErrors,
+  IntArbitrumSequencerBatchServiceListResponses,
   IntAttestationAttestedCanonicalServiceGetData,
   IntAttestationAttestedCanonicalServiceGetErrors,
   IntAttestationAttestedCanonicalServiceGetResponses,
@@ -2241,6 +2379,24 @@ import type {
   IntBlockTransactionSummaryServiceListData,
   IntBlockTransactionSummaryServiceListErrors,
   IntBlockTransactionSummaryServiceListResponses,
+  IntBridgeContractChangeServiceGetData,
+  IntBridgeContractChangeServiceGetErrors,
+  IntBridgeContractChangeServiceGetResponses,
+  IntBridgeContractChangeServiceListData,
+  IntBridgeContractChangeServiceListErrors,
+  IntBridgeContractChangeServiceListResponses,
+  IntBridgeContractImplementationServiceGetData,
+  IntBridgeContractImplementationServiceGetErrors,
+  IntBridgeContractImplementationServiceGetResponses,
+  IntBridgeContractImplementationServiceListData,
+  IntBridgeContractImplementationServiceListErrors,
+  IntBridgeContractImplementationServiceListResponses,
+  IntCbethExchangeRateServiceGetData,
+  IntCbethExchangeRateServiceGetErrors,
+  IntCbethExchangeRateServiceGetResponses,
+  IntCbethExchangeRateServiceListData,
+  IntCbethExchangeRateServiceListErrors,
+  IntCbethExchangeRateServiceListResponses,
   IntChainlinkAnswerServiceGetData,
   IntChainlinkAnswerServiceGetErrors,
   IntChainlinkAnswerServiceGetResponses,
@@ -2385,6 +2541,36 @@ import type {
   IntDataColumnGossipBySlotServiceListData,
   IntDataColumnGossipBySlotServiceListErrors,
   IntDataColumnGossipBySlotServiceListResponses,
+  IntEigenlayerOperatorEventServiceGetData,
+  IntEigenlayerOperatorEventServiceGetErrors,
+  IntEigenlayerOperatorEventServiceGetResponses,
+  IntEigenlayerOperatorEventServiceListData,
+  IntEigenlayerOperatorEventServiceListErrors,
+  IntEigenlayerOperatorEventServiceListResponses,
+  IntEigenlayerPodEventServiceGetData,
+  IntEigenlayerPodEventServiceGetErrors,
+  IntEigenlayerPodEventServiceGetResponses,
+  IntEigenlayerPodEventServiceListData,
+  IntEigenlayerPodEventServiceListErrors,
+  IntEigenlayerPodEventServiceListResponses,
+  IntEigenlayerPodServiceGetData,
+  IntEigenlayerPodServiceGetErrors,
+  IntEigenlayerPodServiceGetResponses,
+  IntEigenlayerPodServiceListData,
+  IntEigenlayerPodServiceListErrors,
+  IntEigenlayerPodServiceListResponses,
+  IntEigenlayerSlashingEventServiceGetData,
+  IntEigenlayerSlashingEventServiceGetErrors,
+  IntEigenlayerSlashingEventServiceGetResponses,
+  IntEigenlayerSlashingEventServiceListData,
+  IntEigenlayerSlashingEventServiceListErrors,
+  IntEigenlayerSlashingEventServiceListResponses,
+  IntEigenlayerStakerEventServiceGetData,
+  IntEigenlayerStakerEventServiceGetErrors,
+  IntEigenlayerStakerEventServiceGetResponses,
+  IntEigenlayerStakerEventServiceListData,
+  IntEigenlayerStakerEventServiceListErrors,
+  IntEigenlayerStakerEventServiceListResponses,
   IntEngineGetBlobsServiceGetData,
   IntEngineGetBlobsServiceGetErrors,
   IntEngineGetBlobsServiceGetResponses,
@@ -2409,6 +2595,36 @@ import type {
   IntEngineNewPayloadServiceListData,
   IntEngineNewPayloadServiceListErrors,
   IntEngineNewPayloadServiceListResponses,
+  IntEtherfiDepositServiceGetData,
+  IntEtherfiDepositServiceGetErrors,
+  IntEtherfiDepositServiceGetResponses,
+  IntEtherfiDepositServiceListData,
+  IntEtherfiDepositServiceListErrors,
+  IntEtherfiDepositServiceListResponses,
+  IntEtherfiExchangeRateServiceGetData,
+  IntEtherfiExchangeRateServiceGetErrors,
+  IntEtherfiExchangeRateServiceGetResponses,
+  IntEtherfiExchangeRateServiceListData,
+  IntEtherfiExchangeRateServiceListErrors,
+  IntEtherfiExchangeRateServiceListResponses,
+  IntEtherfiLiquifierDepositServiceGetData,
+  IntEtherfiLiquifierDepositServiceGetErrors,
+  IntEtherfiLiquifierDepositServiceGetResponses,
+  IntEtherfiLiquifierDepositServiceListData,
+  IntEtherfiLiquifierDepositServiceListErrors,
+  IntEtherfiLiquifierDepositServiceListResponses,
+  IntEtherfiNodeServiceGetData,
+  IntEtherfiNodeServiceGetErrors,
+  IntEtherfiNodeServiceGetResponses,
+  IntEtherfiNodeServiceListData,
+  IntEtherfiNodeServiceListErrors,
+  IntEtherfiNodeServiceListResponses,
+  IntEtherfiWithdrawalEventServiceGetData,
+  IntEtherfiWithdrawalEventServiceGetErrors,
+  IntEtherfiWithdrawalEventServiceGetResponses,
+  IntEtherfiWithdrawalEventServiceListData,
+  IntEtherfiWithdrawalEventServiceListErrors,
+  IntEtherfiWithdrawalEventServiceListResponses,
   IntExecutionBlockByDateServiceGetData,
   IntExecutionBlockByDateServiceGetErrors,
   IntExecutionBlockByDateServiceGetResponses,
@@ -2433,6 +2649,156 @@ import type {
   IntFinalizedCheckpointByNodeServiceListData,
   IntFinalizedCheckpointByNodeServiceListErrors,
   IntFinalizedCheckpointByNodeServiceListResponses,
+  IntLayerzeroConfigChangeServiceGetData,
+  IntLayerzeroConfigChangeServiceGetErrors,
+  IntLayerzeroConfigChangeServiceGetResponses,
+  IntLayerzeroConfigChangeServiceListData,
+  IntLayerzeroConfigChangeServiceListErrors,
+  IntLayerzeroConfigChangeServiceListResponses,
+  IntLayerzeroDvnVerificationServiceGetData,
+  IntLayerzeroDvnVerificationServiceGetErrors,
+  IntLayerzeroDvnVerificationServiceGetResponses,
+  IntLayerzeroDvnVerificationServiceListData,
+  IntLayerzeroDvnVerificationServiceListErrors,
+  IntLayerzeroDvnVerificationServiceListResponses,
+  IntLayerzeroLzReceiveCallServiceGetData,
+  IntLayerzeroLzReceiveCallServiceGetErrors,
+  IntLayerzeroLzReceiveCallServiceGetResponses,
+  IntLayerzeroLzReceiveCallServiceListData,
+  IntLayerzeroLzReceiveCallServiceListErrors,
+  IntLayerzeroLzReceiveCallServiceListResponses,
+  IntLayerzeroOftTransferServiceGetData,
+  IntLayerzeroOftTransferServiceGetErrors,
+  IntLayerzeroOftTransferServiceGetResponses,
+  IntLayerzeroOftTransferServiceListData,
+  IntLayerzeroOftTransferServiceListErrors,
+  IntLayerzeroOftTransferServiceListResponses,
+  IntLayerzeroPacketInboundEventServiceGetData,
+  IntLayerzeroPacketInboundEventServiceGetErrors,
+  IntLayerzeroPacketInboundEventServiceGetResponses,
+  IntLayerzeroPacketInboundEventServiceListData,
+  IntLayerzeroPacketInboundEventServiceListErrors,
+  IntLayerzeroPacketInboundEventServiceListResponses,
+  IntLayerzeroPacketSentServiceGetData,
+  IntLayerzeroPacketSentServiceGetErrors,
+  IntLayerzeroPacketSentServiceGetResponses,
+  IntLayerzeroPacketSentServiceListData,
+  IntLayerzeroPacketSentServiceListErrors,
+  IntLayerzeroPacketSentServiceListResponses,
+  IntLidoDepositServiceGetData,
+  IntLidoDepositServiceGetErrors,
+  IntLidoDepositServiceGetResponses,
+  IntLidoDepositServiceListData,
+  IntLidoDepositServiceListErrors,
+  IntLidoDepositServiceListResponses,
+  IntLidoExitRequestServiceGetData,
+  IntLidoExitRequestServiceGetErrors,
+  IntLidoExitRequestServiceGetResponses,
+  IntLidoExitRequestServiceListData,
+  IntLidoExitRequestServiceListErrors,
+  IntLidoExitRequestServiceListResponses,
+  IntLidoNodeOperatorEventServiceGetData,
+  IntLidoNodeOperatorEventServiceGetErrors,
+  IntLidoNodeOperatorEventServiceGetResponses,
+  IntLidoNodeOperatorEventServiceListData,
+  IntLidoNodeOperatorEventServiceListErrors,
+  IntLidoNodeOperatorEventServiceListResponses,
+  IntLidoWithdrawalQueueEventServiceGetData,
+  IntLidoWithdrawalQueueEventServiceGetErrors,
+  IntLidoWithdrawalQueueEventServiceGetResponses,
+  IntLidoWithdrawalQueueEventServiceListData,
+  IntLidoWithdrawalQueueEventServiceListErrors,
+  IntLidoWithdrawalQueueEventServiceListResponses,
+  IntLighterAssetConfigServiceGetData,
+  IntLighterAssetConfigServiceGetErrors,
+  IntLighterAssetConfigServiceGetResponses,
+  IntLighterAssetConfigServiceListData,
+  IntLighterAssetConfigServiceListErrors,
+  IntLighterAssetConfigServiceListResponses,
+  IntLighterBatchServiceGetData,
+  IntLighterBatchServiceGetErrors,
+  IntLighterBatchServiceGetResponses,
+  IntLighterBatchServiceListData,
+  IntLighterBatchServiceListErrors,
+  IntLighterBatchServiceListResponses,
+  IntLighterContractChangeServiceGetData,
+  IntLighterContractChangeServiceGetErrors,
+  IntLighterContractChangeServiceGetResponses,
+  IntLighterContractChangeServiceListData,
+  IntLighterContractChangeServiceListErrors,
+  IntLighterContractChangeServiceListResponses,
+  IntLighterDepositServiceGetData,
+  IntLighterDepositServiceGetErrors,
+  IntLighterDepositServiceGetResponses,
+  IntLighterDepositServiceListData,
+  IntLighterDepositServiceListErrors,
+  IntLighterDepositServiceListResponses,
+  IntLighterPriorityRequestServiceGetData,
+  IntLighterPriorityRequestServiceGetErrors,
+  IntLighterPriorityRequestServiceGetResponses,
+  IntLighterPriorityRequestServiceListData,
+  IntLighterPriorityRequestServiceListErrors,
+  IntLighterPriorityRequestServiceListResponses,
+  IntLighterProofVerificationServiceGetData,
+  IntLighterProofVerificationServiceGetErrors,
+  IntLighterProofVerificationServiceGetResponses,
+  IntLighterProofVerificationServiceListData,
+  IntLighterProofVerificationServiceListErrors,
+  IntLighterProofVerificationServiceListResponses,
+  IntLighterWithdrawalServiceGetData,
+  IntLighterWithdrawalServiceGetErrors,
+  IntLighterWithdrawalServiceGetResponses,
+  IntLighterWithdrawalServiceListData,
+  IntLighterWithdrawalServiceListErrors,
+  IntLighterWithdrawalServiceListResponses,
+  IntOpDepositServiceGetData,
+  IntOpDepositServiceGetErrors,
+  IntOpDepositServiceGetResponses,
+  IntOpDepositServiceListData,
+  IntOpDepositServiceListErrors,
+  IntOpDepositServiceListResponses,
+  IntOpDisputeGameEventServiceGetData,
+  IntOpDisputeGameEventServiceGetErrors,
+  IntOpDisputeGameEventServiceGetResponses,
+  IntOpDisputeGameEventServiceListData,
+  IntOpDisputeGameEventServiceListErrors,
+  IntOpDisputeGameEventServiceListResponses,
+  IntOpDisputeGameServiceGetData,
+  IntOpDisputeGameServiceGetErrors,
+  IntOpDisputeGameServiceGetResponses,
+  IntOpDisputeGameServiceListData,
+  IntOpDisputeGameServiceListErrors,
+  IntOpDisputeGameServiceListResponses,
+  IntOpPortalEventServiceGetData,
+  IntOpPortalEventServiceGetErrors,
+  IntOpPortalEventServiceGetResponses,
+  IntOpPortalEventServiceListData,
+  IntOpPortalEventServiceListErrors,
+  IntOpPortalEventServiceListResponses,
+  IntOpStandardBridgeTransferServiceGetData,
+  IntOpStandardBridgeTransferServiceGetErrors,
+  IntOpStandardBridgeTransferServiceGetResponses,
+  IntOpStandardBridgeTransferServiceListData,
+  IntOpStandardBridgeTransferServiceListErrors,
+  IntOpStandardBridgeTransferServiceListResponses,
+  IntOpWithdrawalCheckServiceGetData,
+  IntOpWithdrawalCheckServiceGetErrors,
+  IntOpWithdrawalCheckServiceGetResponses,
+  IntOpWithdrawalCheckServiceListData,
+  IntOpWithdrawalCheckServiceListErrors,
+  IntOpWithdrawalCheckServiceListResponses,
+  IntOpWithdrawalFinalizationServiceGetData,
+  IntOpWithdrawalFinalizationServiceGetErrors,
+  IntOpWithdrawalFinalizationServiceGetResponses,
+  IntOpWithdrawalFinalizationServiceListData,
+  IntOpWithdrawalFinalizationServiceListErrors,
+  IntOpWithdrawalFinalizationServiceListResponses,
+  IntOpWithdrawalProofServiceGetData,
+  IntOpWithdrawalProofServiceGetErrors,
+  IntOpWithdrawalProofServiceGetResponses,
+  IntOpWithdrawalProofServiceListData,
+  IntOpWithdrawalProofServiceListErrors,
+  IntOpWithdrawalProofServiceListResponses,
   IntPeerDailyOrderByPeerIdServiceGetData,
   IntPeerDailyOrderByPeerIdServiceGetErrors,
   IntPeerDailyOrderByPeerIdServiceGetResponses,
@@ -2463,6 +2829,12 @@ import type {
   IntRocketpoolMinipoolServiceListData,
   IntRocketpoolMinipoolServiceListErrors,
   IntRocketpoolMinipoolServiceListResponses,
+  IntRocketpoolNetworkBalanceServiceGetData,
+  IntRocketpoolNetworkBalanceServiceGetErrors,
+  IntRocketpoolNetworkBalanceServiceGetResponses,
+  IntRocketpoolNetworkBalanceServiceListData,
+  IntRocketpoolNetworkBalanceServiceListErrors,
+  IntRocketpoolNetworkBalanceServiceListResponses,
   IntRocketpoolNodeEventServiceGetData,
   IntRocketpoolNodeEventServiceGetErrors,
   IntRocketpoolNodeEventServiceGetResponses,
@@ -2475,6 +2847,12 @@ import type {
   IntRocketpoolNodeTimezoneServiceListData,
   IntRocketpoolNodeTimezoneServiceListErrors,
   IntRocketpoolNodeTimezoneServiceListResponses,
+  IntRocketpoolRethEventServiceGetData,
+  IntRocketpoolRethEventServiceGetErrors,
+  IntRocketpoolRethEventServiceGetResponses,
+  IntRocketpoolRethEventServiceListData,
+  IntRocketpoolRethEventServiceListErrors,
+  IntRocketpoolRethEventServiceListResponses,
   IntStorageSelfdestructDiffsServiceGetData,
   IntStorageSelfdestructDiffsServiceGetErrors,
   IntStorageSelfdestructDiffsServiceGetResponses,
@@ -2589,12 +2967,6 @@ import type {
   IntStorageSlotStateByBlockServiceListData,
   IntStorageSlotStateByBlockServiceListErrors,
   IntStorageSlotStateByBlockServiceListResponses,
-  IntStorageSlotStateServiceGetData,
-  IntStorageSlotStateServiceGetErrors,
-  IntStorageSlotStateServiceGetResponses,
-  IntStorageSlotStateServiceListData,
-  IntStorageSlotStateServiceListErrors,
-  IntStorageSlotStateServiceListResponses,
   IntStorageSlotStateWithExpiryByAddressServiceGetData,
   IntStorageSlotStateWithExpiryByAddressServiceGetErrors,
   IntStorageSlotStateWithExpiryByAddressServiceGetResponses,
@@ -2721,6 +3093,10 @@ import {
   zDimBlockBlobSubmitterServiceGetResponse,
   zDimBlockBlobSubmitterServiceListData,
   zDimBlockBlobSubmitterServiceListResponse,
+  zDimBridgeContractServiceGetData,
+  zDimBridgeContractServiceGetResponse,
+  zDimBridgeContractServiceListData,
+  zDimBridgeContractServiceListResponse,
   zDimBuilderServiceGetData,
   zDimBuilderServiceGetResponse,
   zDimBuilderServiceListData,
@@ -2737,10 +3113,18 @@ import {
   zDimContractOwnerServiceGetResponse,
   zDimContractOwnerServiceListData,
   zDimContractOwnerServiceListResponse,
+  zDimEigenlayerOperatorServiceGetData,
+  zDimEigenlayerOperatorServiceGetResponse,
+  zDimEigenlayerOperatorServiceListData,
+  zDimEigenlayerOperatorServiceListResponse,
   zDimFunctionSignatureServiceGetData,
   zDimFunctionSignatureServiceGetResponse,
   zDimFunctionSignatureServiceListData,
   zDimFunctionSignatureServiceListResponse,
+  zDimLidoNodeOperatorServiceGetData,
+  zDimLidoNodeOperatorServiceGetResponse,
+  zDimLidoNodeOperatorServiceListData,
+  zDimLidoNodeOperatorServiceListResponse,
   zDimNodeServiceGetData,
   zDimNodeServiceGetResponse,
   zDimNodeServiceListData,
@@ -2753,6 +3137,10 @@ import {
   zDimRocketpoolNodeServiceGetResponse,
   zDimRocketpoolNodeServiceListData,
   zDimRocketpoolNodeServiceListResponse,
+  zDimStakingProtocolAddressServiceGetData,
+  zDimStakingProtocolAddressServiceGetResponse,
+  zDimStakingProtocolAddressServiceListData,
+  zDimStakingProtocolAddressServiceListResponse,
   zDimTokenContractServiceGetData,
   zDimTokenContractServiceGetResponse,
   zDimTokenContractServiceListData,
@@ -2813,6 +3201,14 @@ import {
   zFctArbitrumAssertionServiceGetResponse,
   zFctArbitrumAssertionServiceListData,
   zFctArbitrumAssertionServiceListResponse,
+  zFctArbitrumMessageServiceGetData,
+  zFctArbitrumMessageServiceGetResponse,
+  zFctArbitrumMessageServiceListData,
+  zFctArbitrumMessageServiceListResponse,
+  zFctArbitrumWithdrawalServiceGetData,
+  zFctArbitrumWithdrawalServiceGetResponse,
+  zFctArbitrumWithdrawalServiceListData,
+  zFctArbitrumWithdrawalServiceListResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceListData,
@@ -3109,6 +3505,10 @@ import {
   zFctBlockMevServiceGetResponse,
   zFctBlockMevServiceListData,
   zFctBlockMevServiceListResponse,
+  zFctBlockOrphanedForkChoiceByNodeServiceGetData,
+  zFctBlockOrphanedForkChoiceByNodeServiceGetResponse,
+  zFctBlockOrphanedForkChoiceByNodeServiceListData,
+  zFctBlockOrphanedForkChoiceByNodeServiceListResponse,
   zFctBlockPartialDataColumnHeaderFirstSeenServiceGetData,
   zFctBlockPartialDataColumnHeaderFirstSeenServiceGetResponse,
   zFctBlockPartialDataColumnHeaderFirstSeenServiceListData,
@@ -3329,6 +3729,14 @@ import {
   zFctDataColumnPartialMessageHourlyServiceGetResponse,
   zFctDataColumnPartialMessageHourlyServiceListData,
   zFctDataColumnPartialMessageHourlyServiceListResponse,
+  zFctEigenlayerDailyServiceGetData,
+  zFctEigenlayerDailyServiceGetResponse,
+  zFctEigenlayerDailyServiceListData,
+  zFctEigenlayerDailyServiceListResponse,
+  zFctEigenlayerValidatorServiceGetData,
+  zFctEigenlayerValidatorServiceGetResponse,
+  zFctEigenlayerValidatorServiceListData,
+  zFctEigenlayerValidatorServiceListResponse,
   zFctEngineGetBlobsByElClientDailyServiceGetData,
   zFctEngineGetBlobsByElClientDailyServiceGetResponse,
   zFctEngineGetBlobsByElClientDailyServiceListData,
@@ -3581,6 +3989,26 @@ import {
   zFctLayerzeroPacketDailyServiceGetResponse,
   zFctLayerzeroPacketDailyServiceListData,
   zFctLayerzeroPacketDailyServiceListResponse,
+  zFctLayerzeroPacketInboundServiceGetData,
+  zFctLayerzeroPacketInboundServiceGetResponse,
+  zFctLayerzeroPacketInboundServiceListData,
+  zFctLayerzeroPacketInboundServiceListResponse,
+  zFctLidoExitRequestDailyServiceGetData,
+  zFctLidoExitRequestDailyServiceGetResponse,
+  zFctLidoExitRequestDailyServiceListData,
+  zFctLidoExitRequestDailyServiceListResponse,
+  zFctLidoOracleReportServiceGetData,
+  zFctLidoOracleReportServiceGetResponse,
+  zFctLidoOracleReportServiceListData,
+  zFctLidoOracleReportServiceListResponse,
+  zFctLidoValidatorExitOrderByExitTimeServiceGetData,
+  zFctLidoValidatorExitOrderByExitTimeServiceGetResponse,
+  zFctLidoValidatorExitOrderByExitTimeServiceListData,
+  zFctLidoValidatorExitOrderByExitTimeServiceListResponse,
+  zFctLidoValidatorExitServiceGetData,
+  zFctLidoValidatorExitServiceGetResponse,
+  zFctLidoValidatorExitServiceListData,
+  zFctLidoValidatorExitServiceListResponse,
   zFctMevBidCountByBuilderServiceGetData,
   zFctMevBidCountByBuilderServiceGetResponse,
   zFctMevBidCountByBuilderServiceListData,
@@ -3853,6 +4281,26 @@ import {
   zFctSlotSummaryServiceGetResponse,
   zFctSlotSummaryServiceListData,
   zFctSlotSummaryServiceListResponse,
+  zFctStakingProtocolFlowDailyServiceGetData,
+  zFctStakingProtocolFlowDailyServiceGetResponse,
+  zFctStakingProtocolFlowDailyServiceListData,
+  zFctStakingProtocolFlowDailyServiceListResponse,
+  zFctStakingProtocolRateDailyServiceGetData,
+  zFctStakingProtocolRateDailyServiceGetResponse,
+  zFctStakingProtocolRateDailyServiceListData,
+  zFctStakingProtocolRateDailyServiceListResponse,
+  zFctStakingProtocolRateUpdateServiceGetData,
+  zFctStakingProtocolRateUpdateServiceGetResponse,
+  zFctStakingProtocolRateUpdateServiceListData,
+  zFctStakingProtocolRateUpdateServiceListResponse,
+  zFctStakingProtocolWithdrawalQueueDailyServiceGetData,
+  zFctStakingProtocolWithdrawalQueueDailyServiceGetResponse,
+  zFctStakingProtocolWithdrawalQueueDailyServiceListData,
+  zFctStakingProtocolWithdrawalQueueDailyServiceListResponse,
+  zFctStakingProtocolWithdrawalRequestServiceGetData,
+  zFctStakingProtocolWithdrawalRequestServiceGetResponse,
+  zFctStakingProtocolWithdrawalRequestServiceListData,
+  zFctStakingProtocolWithdrawalRequestServiceListResponse,
   zFctStorageSlotStateByAddressDailyServiceGetData,
   zFctStorageSlotStateByAddressDailyServiceGetResponse,
   zFctStorageSlotStateByAddressDailyServiceListData,
@@ -4097,6 +4545,22 @@ import {
   zIntAddressSigningAfterDormancyServiceGetResponse,
   zIntAddressSigningAfterDormancyServiceListData,
   zIntAddressSigningAfterDormancyServiceListResponse,
+  zIntArbitrumConfigEventServiceGetData,
+  zIntArbitrumConfigEventServiceGetResponse,
+  zIntArbitrumConfigEventServiceListData,
+  zIntArbitrumConfigEventServiceListResponse,
+  zIntArbitrumDelayedMessageServiceGetData,
+  zIntArbitrumDelayedMessageServiceGetResponse,
+  zIntArbitrumDelayedMessageServiceListData,
+  zIntArbitrumDelayedMessageServiceListResponse,
+  zIntArbitrumRollupEventServiceGetData,
+  zIntArbitrumRollupEventServiceGetResponse,
+  zIntArbitrumRollupEventServiceListData,
+  zIntArbitrumRollupEventServiceListResponse,
+  zIntArbitrumSequencerBatchServiceGetData,
+  zIntArbitrumSequencerBatchServiceGetResponse,
+  zIntArbitrumSequencerBatchServiceListData,
+  zIntArbitrumSequencerBatchServiceListResponse,
   zIntAttestationAttestedCanonicalServiceGetData,
   zIntAttestationAttestedCanonicalServiceGetResponse,
   zIntAttestationAttestedCanonicalServiceListData,
@@ -4197,6 +4661,18 @@ import {
   zIntBlockTransactionSummaryServiceGetResponse,
   zIntBlockTransactionSummaryServiceListData,
   zIntBlockTransactionSummaryServiceListResponse,
+  zIntBridgeContractChangeServiceGetData,
+  zIntBridgeContractChangeServiceGetResponse,
+  zIntBridgeContractChangeServiceListData,
+  zIntBridgeContractChangeServiceListResponse,
+  zIntBridgeContractImplementationServiceGetData,
+  zIntBridgeContractImplementationServiceGetResponse,
+  zIntBridgeContractImplementationServiceListData,
+  zIntBridgeContractImplementationServiceListResponse,
+  zIntCbethExchangeRateServiceGetData,
+  zIntCbethExchangeRateServiceGetResponse,
+  zIntCbethExchangeRateServiceListData,
+  zIntCbethExchangeRateServiceListResponse,
   zIntChainlinkAnswerServiceGetData,
   zIntChainlinkAnswerServiceGetResponse,
   zIntChainlinkAnswerServiceListData,
@@ -4293,6 +4769,26 @@ import {
   zIntDataColumnGossipBySlotServiceGetResponse,
   zIntDataColumnGossipBySlotServiceListData,
   zIntDataColumnGossipBySlotServiceListResponse,
+  zIntEigenlayerOperatorEventServiceGetData,
+  zIntEigenlayerOperatorEventServiceGetResponse,
+  zIntEigenlayerOperatorEventServiceListData,
+  zIntEigenlayerOperatorEventServiceListResponse,
+  zIntEigenlayerPodEventServiceGetData,
+  zIntEigenlayerPodEventServiceGetResponse,
+  zIntEigenlayerPodEventServiceListData,
+  zIntEigenlayerPodEventServiceListResponse,
+  zIntEigenlayerPodServiceGetData,
+  zIntEigenlayerPodServiceGetResponse,
+  zIntEigenlayerPodServiceListData,
+  zIntEigenlayerPodServiceListResponse,
+  zIntEigenlayerSlashingEventServiceGetData,
+  zIntEigenlayerSlashingEventServiceGetResponse,
+  zIntEigenlayerSlashingEventServiceListData,
+  zIntEigenlayerSlashingEventServiceListResponse,
+  zIntEigenlayerStakerEventServiceGetData,
+  zIntEigenlayerStakerEventServiceGetResponse,
+  zIntEigenlayerStakerEventServiceListData,
+  zIntEigenlayerStakerEventServiceListResponse,
   zIntEngineGetBlobsServiceGetData,
   zIntEngineGetBlobsServiceGetResponse,
   zIntEngineGetBlobsServiceListData,
@@ -4309,6 +4805,26 @@ import {
   zIntEngineNewPayloadServiceGetResponse,
   zIntEngineNewPayloadServiceListData,
   zIntEngineNewPayloadServiceListResponse,
+  zIntEtherfiDepositServiceGetData,
+  zIntEtherfiDepositServiceGetResponse,
+  zIntEtherfiDepositServiceListData,
+  zIntEtherfiDepositServiceListResponse,
+  zIntEtherfiExchangeRateServiceGetData,
+  zIntEtherfiExchangeRateServiceGetResponse,
+  zIntEtherfiExchangeRateServiceListData,
+  zIntEtherfiExchangeRateServiceListResponse,
+  zIntEtherfiLiquifierDepositServiceGetData,
+  zIntEtherfiLiquifierDepositServiceGetResponse,
+  zIntEtherfiLiquifierDepositServiceListData,
+  zIntEtherfiLiquifierDepositServiceListResponse,
+  zIntEtherfiNodeServiceGetData,
+  zIntEtherfiNodeServiceGetResponse,
+  zIntEtherfiNodeServiceListData,
+  zIntEtherfiNodeServiceListResponse,
+  zIntEtherfiWithdrawalEventServiceGetData,
+  zIntEtherfiWithdrawalEventServiceGetResponse,
+  zIntEtherfiWithdrawalEventServiceListData,
+  zIntEtherfiWithdrawalEventServiceListResponse,
   zIntExecutionBlockByDateServiceGetData,
   zIntExecutionBlockByDateServiceGetResponse,
   zIntExecutionBlockByDateServiceListData,
@@ -4325,6 +4841,106 @@ import {
   zIntFinalizedCheckpointByNodeServiceGetResponse,
   zIntFinalizedCheckpointByNodeServiceListData,
   zIntFinalizedCheckpointByNodeServiceListResponse,
+  zIntLayerzeroConfigChangeServiceGetData,
+  zIntLayerzeroConfigChangeServiceGetResponse,
+  zIntLayerzeroConfigChangeServiceListData,
+  zIntLayerzeroConfigChangeServiceListResponse,
+  zIntLayerzeroDvnVerificationServiceGetData,
+  zIntLayerzeroDvnVerificationServiceGetResponse,
+  zIntLayerzeroDvnVerificationServiceListData,
+  zIntLayerzeroDvnVerificationServiceListResponse,
+  zIntLayerzeroLzReceiveCallServiceGetData,
+  zIntLayerzeroLzReceiveCallServiceGetResponse,
+  zIntLayerzeroLzReceiveCallServiceListData,
+  zIntLayerzeroLzReceiveCallServiceListResponse,
+  zIntLayerzeroOftTransferServiceGetData,
+  zIntLayerzeroOftTransferServiceGetResponse,
+  zIntLayerzeroOftTransferServiceListData,
+  zIntLayerzeroOftTransferServiceListResponse,
+  zIntLayerzeroPacketInboundEventServiceGetData,
+  zIntLayerzeroPacketInboundEventServiceGetResponse,
+  zIntLayerzeroPacketInboundEventServiceListData,
+  zIntLayerzeroPacketInboundEventServiceListResponse,
+  zIntLayerzeroPacketSentServiceGetData,
+  zIntLayerzeroPacketSentServiceGetResponse,
+  zIntLayerzeroPacketSentServiceListData,
+  zIntLayerzeroPacketSentServiceListResponse,
+  zIntLidoDepositServiceGetData,
+  zIntLidoDepositServiceGetResponse,
+  zIntLidoDepositServiceListData,
+  zIntLidoDepositServiceListResponse,
+  zIntLidoExitRequestServiceGetData,
+  zIntLidoExitRequestServiceGetResponse,
+  zIntLidoExitRequestServiceListData,
+  zIntLidoExitRequestServiceListResponse,
+  zIntLidoNodeOperatorEventServiceGetData,
+  zIntLidoNodeOperatorEventServiceGetResponse,
+  zIntLidoNodeOperatorEventServiceListData,
+  zIntLidoNodeOperatorEventServiceListResponse,
+  zIntLidoWithdrawalQueueEventServiceGetData,
+  zIntLidoWithdrawalQueueEventServiceGetResponse,
+  zIntLidoWithdrawalQueueEventServiceListData,
+  zIntLidoWithdrawalQueueEventServiceListResponse,
+  zIntLighterAssetConfigServiceGetData,
+  zIntLighterAssetConfigServiceGetResponse,
+  zIntLighterAssetConfigServiceListData,
+  zIntLighterAssetConfigServiceListResponse,
+  zIntLighterBatchServiceGetData,
+  zIntLighterBatchServiceGetResponse,
+  zIntLighterBatchServiceListData,
+  zIntLighterBatchServiceListResponse,
+  zIntLighterContractChangeServiceGetData,
+  zIntLighterContractChangeServiceGetResponse,
+  zIntLighterContractChangeServiceListData,
+  zIntLighterContractChangeServiceListResponse,
+  zIntLighterDepositServiceGetData,
+  zIntLighterDepositServiceGetResponse,
+  zIntLighterDepositServiceListData,
+  zIntLighterDepositServiceListResponse,
+  zIntLighterPriorityRequestServiceGetData,
+  zIntLighterPriorityRequestServiceGetResponse,
+  zIntLighterPriorityRequestServiceListData,
+  zIntLighterPriorityRequestServiceListResponse,
+  zIntLighterProofVerificationServiceGetData,
+  zIntLighterProofVerificationServiceGetResponse,
+  zIntLighterProofVerificationServiceListData,
+  zIntLighterProofVerificationServiceListResponse,
+  zIntLighterWithdrawalServiceGetData,
+  zIntLighterWithdrawalServiceGetResponse,
+  zIntLighterWithdrawalServiceListData,
+  zIntLighterWithdrawalServiceListResponse,
+  zIntOpDepositServiceGetData,
+  zIntOpDepositServiceGetResponse,
+  zIntOpDepositServiceListData,
+  zIntOpDepositServiceListResponse,
+  zIntOpDisputeGameEventServiceGetData,
+  zIntOpDisputeGameEventServiceGetResponse,
+  zIntOpDisputeGameEventServiceListData,
+  zIntOpDisputeGameEventServiceListResponse,
+  zIntOpDisputeGameServiceGetData,
+  zIntOpDisputeGameServiceGetResponse,
+  zIntOpDisputeGameServiceListData,
+  zIntOpDisputeGameServiceListResponse,
+  zIntOpPortalEventServiceGetData,
+  zIntOpPortalEventServiceGetResponse,
+  zIntOpPortalEventServiceListData,
+  zIntOpPortalEventServiceListResponse,
+  zIntOpStandardBridgeTransferServiceGetData,
+  zIntOpStandardBridgeTransferServiceGetResponse,
+  zIntOpStandardBridgeTransferServiceListData,
+  zIntOpStandardBridgeTransferServiceListResponse,
+  zIntOpWithdrawalCheckServiceGetData,
+  zIntOpWithdrawalCheckServiceGetResponse,
+  zIntOpWithdrawalCheckServiceListData,
+  zIntOpWithdrawalCheckServiceListResponse,
+  zIntOpWithdrawalFinalizationServiceGetData,
+  zIntOpWithdrawalFinalizationServiceGetResponse,
+  zIntOpWithdrawalFinalizationServiceListData,
+  zIntOpWithdrawalFinalizationServiceListResponse,
+  zIntOpWithdrawalProofServiceGetData,
+  zIntOpWithdrawalProofServiceGetResponse,
+  zIntOpWithdrawalProofServiceListData,
+  zIntOpWithdrawalProofServiceListResponse,
   zIntPeerDailyOrderByPeerIdServiceGetData,
   zIntPeerDailyOrderByPeerIdServiceGetResponse,
   zIntPeerDailyOrderByPeerIdServiceListData,
@@ -4345,6 +4961,10 @@ import {
   zIntRocketpoolMinipoolServiceGetResponse,
   zIntRocketpoolMinipoolServiceListData,
   zIntRocketpoolMinipoolServiceListResponse,
+  zIntRocketpoolNetworkBalanceServiceGetData,
+  zIntRocketpoolNetworkBalanceServiceGetResponse,
+  zIntRocketpoolNetworkBalanceServiceListData,
+  zIntRocketpoolNetworkBalanceServiceListResponse,
   zIntRocketpoolNodeEventServiceGetData,
   zIntRocketpoolNodeEventServiceGetResponse,
   zIntRocketpoolNodeEventServiceListData,
@@ -4353,6 +4973,10 @@ import {
   zIntRocketpoolNodeTimezoneServiceGetResponse,
   zIntRocketpoolNodeTimezoneServiceListData,
   zIntRocketpoolNodeTimezoneServiceListResponse,
+  zIntRocketpoolRethEventServiceGetData,
+  zIntRocketpoolRethEventServiceGetResponse,
+  zIntRocketpoolRethEventServiceListData,
+  zIntRocketpoolRethEventServiceListResponse,
   zIntStorageSelfdestructDiffsServiceGetData,
   zIntStorageSelfdestructDiffsServiceGetResponse,
   zIntStorageSelfdestructDiffsServiceListData,
@@ -4429,10 +5053,6 @@ import {
   zIntStorageSlotStateByBlockServiceGetResponse,
   zIntStorageSlotStateByBlockServiceListData,
   zIntStorageSlotStateByBlockServiceListResponse,
-  zIntStorageSlotStateServiceGetData,
-  zIntStorageSlotStateServiceGetResponse,
-  zIntStorageSlotStateServiceListData,
-  zIntStorageSlotStateServiceListResponse,
   zIntStorageSlotStateWithExpiryByAddressServiceGetData,
   zIntStorageSlotStateWithExpiryByAddressServiceGetResponse,
   zIntStorageSlotStateWithExpiryByAddressServiceListData,
@@ -4671,6 +5291,42 @@ export const dimBlockBlobSubmitterServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Bridge contracts on this network: one row per contract, role and block range
+ */
+export const dimBridgeContractServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimBridgeContractServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimBridgeContractServiceListResponses,
+    DimBridgeContractServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimBridgeContractServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimBridgeContractServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_bridge_contract',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const dimBridgeContractServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimBridgeContractServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<DimBridgeContractServiceGetResponses, DimBridgeContractServiceGetErrors, ThrowOnError>(
+    {
+      requestValidator: async data => await zDimBridgeContractServiceGetData.parseAsync(data),
+      responseValidator: async data => await zDimBridgeContractServiceGetResponse.parseAsync(data),
+      url: '/api/v1/dim_bridge_contract/{chain}',
+      ...options,
+    }
+  );
+
+/**
+ * List records
+ *
  * Gloas (ePBS): builders with the operator they belong to, grouped by execution address and named by the extra_data of the blocks they won
  */
 export const dimBuilderServiceList = <ThrowOnError extends boolean = false>(
@@ -4799,6 +5455,44 @@ export const dimContractOwnerServiceGet = <ThrowOnError extends boolean = false>
 /**
  * List records
  *
+ * EigenLayer operators with their registration, current metadata, AVS and operator set registrations, delegated stakers, restaked validators and slashings
+ */
+export const dimEigenlayerOperatorServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimEigenlayerOperatorServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimEigenlayerOperatorServiceListResponses,
+    DimEigenlayerOperatorServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimEigenlayerOperatorServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimEigenlayerOperatorServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_eigenlayer_operator',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by operator
+ */
+export const dimEigenlayerOperatorServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimEigenlayerOperatorServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimEigenlayerOperatorServiceGetResponses,
+    DimEigenlayerOperatorServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimEigenlayerOperatorServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimEigenlayerOperatorServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_eigenlayer_operator/{operator}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Function signature lookup table populated from Sourcify signature database.
  */
 export const dimFunctionSignatureServiceList = <ThrowOnError extends boolean = false>(
@@ -4831,6 +5525,44 @@ export const dimFunctionSignatureServiceGet = <ThrowOnError extends boolean = fa
     requestValidator: async data => await zDimFunctionSignatureServiceGetData.parseAsync(data),
     responseValidator: async data => await zDimFunctionSignatureServiceGetResponse.parseAsync(data),
     url: '/api/v1/dim_function_signature/{selector}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Lido node operators of the curated and simple DVT modules with their current names. Other Lido modules publish no names on chain
+ */
+export const dimLidoNodeOperatorServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimLidoNodeOperatorServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimLidoNodeOperatorServiceListResponses,
+    DimLidoNodeOperatorServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimLidoNodeOperatorServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimLidoNodeOperatorServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_lido_node_operator',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by staking_module_id
+ */
+export const dimLidoNodeOperatorServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimLidoNodeOperatorServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimLidoNodeOperatorServiceGetResponses,
+    DimLidoNodeOperatorServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimLidoNodeOperatorServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimLidoNodeOperatorServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_lido_node_operator/{staking_module_id}',
     ...options,
   });
 
@@ -4929,6 +5661,44 @@ export const dimRocketpoolNodeServiceGet = <ThrowOnError extends boolean = false
       ...options,
     }
   );
+
+/**
+ * List records
+ *
+ * Withdrawal credential addresses staking protocols control: the Lido vault, Rocket Pool minipools and megapools, EigenPods and ether.fi nodes. An address can appear under two protocols, and is_primary marks the one it counts under
+ */
+export const dimStakingProtocolAddressServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimStakingProtocolAddressServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimStakingProtocolAddressServiceListResponses,
+    DimStakingProtocolAddressServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimStakingProtocolAddressServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimStakingProtocolAddressServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_staking_protocol_address',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by protocol
+ */
+export const dimStakingProtocolAddressServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimStakingProtocolAddressServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimStakingProtocolAddressServiceGetResponses,
+    DimStakingProtocolAddressServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimStakingProtocolAddressServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimStakingProtocolAddressServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_staking_protocol_address/{protocol}',
+    ...options,
+  });
 
 /**
  * List records
@@ -5441,6 +6211,120 @@ export const fctAddressSigningAfterDormancyDailyServiceGet = <ThrowOnError exten
     requestValidator: async data => await zFctAddressSigningAfterDormancyDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctAddressSigningAfterDormancyDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_address_signing_after_dormancy_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The current state of every Arbitrum rollup assertion, before and after BoLD
+ */
+export const fctArbitrumAssertionServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctArbitrumAssertionServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctArbitrumAssertionServiceListResponses,
+    FctArbitrumAssertionServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumAssertionServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumAssertionServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_assertion',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumAssertionServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctArbitrumAssertionServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctArbitrumAssertionServiceGetResponses,
+    FctArbitrumAssertionServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumAssertionServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumAssertionServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_assertion/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every L1 to L2 message queued in an Arbitrum Nitro bridge, and the sequencer batch that included it
+ */
+export const fctArbitrumMessageServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctArbitrumMessageServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctArbitrumMessageServiceListResponses,
+    FctArbitrumMessageServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumMessageServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumMessageServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_message',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumMessageServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctArbitrumMessageServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctArbitrumMessageServiceGetResponses,
+    FctArbitrumMessageServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumMessageServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumMessageServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_message/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every call an Arbitrum bridge made for an outbox: executed L2 to L1 withdrawals of ETH, tokens and messages. ETH leaving the bridge is eth_value in every row
+ */
+export const fctArbitrumWithdrawalServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctArbitrumWithdrawalServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctArbitrumWithdrawalServiceListResponses,
+    FctArbitrumWithdrawalServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumWithdrawalServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumWithdrawalServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_withdrawal',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumWithdrawalServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctArbitrumWithdrawalServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctArbitrumWithdrawalServiceGetResponses,
+    FctArbitrumWithdrawalServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumWithdrawalServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumWithdrawalServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_withdrawal/{chain}',
     ...options,
   });
 
@@ -8298,6 +9182,44 @@ export const fctBlockMevHeadServiceGet = <ThrowOnError extends boolean = false>(
 /**
  * List records
  *
+ * One row per orphaned block per beacon node whose fork choice held its branch next to the block that won, with both blocks' fork choice weights as the node reported them. From the fork choice dumps of the sentries that poll fork choice, for losing branches that start within 64 slots of their parent. A block whose branch lost at two parent blocks has a row for each
+ */
+export const fctBlockOrphanedForkChoiceByNodeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockOrphanedForkChoiceByNodeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockOrphanedForkChoiceByNodeServiceListResponses,
+    FctBlockOrphanedForkChoiceByNodeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockOrphanedForkChoiceByNodeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockOrphanedForkChoiceByNodeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_orphaned_fork_choice_by_node',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockOrphanedForkChoiceByNodeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockOrphanedForkChoiceByNodeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockOrphanedForkChoiceByNodeServiceGetResponses,
+    FctBlockOrphanedForkChoiceByNodeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockOrphanedForkChoiceByNodeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockOrphanedForkChoiceByNodeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_orphaned_fork_choice_by_node/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * When sentry nodes first received the gossipsub partial data column header for a Fulu block, the eager push that lets peers verify cells before the full column arrives
  */
 export const fctBlockPartialDataColumnHeaderFirstSeenServiceList = <ThrowOnError extends boolean = false>(
@@ -9193,6 +10115,44 @@ export const fctBlockProposerRewardByValidatorWeeklyServiceGet = <ThrowOnError e
     requestValidator: async data => await zFctBlockProposerRewardByValidatorWeeklyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockProposerRewardByValidatorWeeklyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_proposer_reward_by_validator_weekly/{proposer_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
+ */
+export const fctBridgeEscrowBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBridgeEscrowBalanceDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBridgeEscrowBalanceDailyServiceListResponses,
+    FctBridgeEscrowBalanceDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_escrow_balance_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBridgeEscrowBalanceDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBridgeEscrowBalanceDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBridgeEscrowBalanceDailyServiceGetResponses,
+    FctBridgeEscrowBalanceDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_escrow_balance_daily/{day_start_date}',
     ...options,
   });
 
@@ -10310,6 +11270,82 @@ export const fctDataColumnPartialMessageHourlyServiceGet = <ThrowOnError extends
     requestValidator: async data => await zFctDataColumnPartialMessageHourlyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctDataColumnPartialMessageHourlyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_data_column_partial_message_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * EigenLayer totals at the end of each UTC day: restaked validators and their proven balance, pods, delegated stakers and operators, with the slashings of the day
+ */
+export const fctEigenlayerDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctEigenlayerDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctEigenlayerDailyServiceListResponses,
+    FctEigenlayerDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctEigenlayerDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctEigenlayerDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_eigenlayer_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctEigenlayerDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctEigenlayerDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctEigenlayerDailyServiceGetResponses,
+    FctEigenlayerDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctEigenlayerDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctEigenlayerDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_eigenlayer_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Beacon chain validators whose withdrawal credentials point at an EigenLayer EigenPod, with the pod owner, its delegated operator and the restaking state of the validator
+ */
+export const fctEigenlayerValidatorServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctEigenlayerValidatorServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctEigenlayerValidatorServiceListResponses,
+    FctEigenlayerValidatorServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctEigenlayerValidatorServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctEigenlayerValidatorServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_eigenlayer_validator',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const fctEigenlayerValidatorServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctEigenlayerValidatorServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctEigenlayerValidatorServiceGetResponses,
+    FctEigenlayerValidatorServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctEigenlayerValidatorServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctEigenlayerValidatorServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_eigenlayer_validator/{validator_index}',
     ...options,
   });
 
@@ -12696,6 +13732,234 @@ export const fctHeadVoteCorrectnessRateHourlyServiceGet = <ThrowOnError extends 
 /**
  * List records
  *
+ * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
+ */
+export const fctLayerzeroPacketDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLayerzeroPacketDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLayerzeroPacketDailyServiceListResponses,
+    FctLayerzeroPacketDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLayerzeroPacketDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLayerzeroPacketDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_layerzero_packet_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctLayerzeroPacketDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLayerzeroPacketDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLayerzeroPacketDailyServiceGetResponses,
+    FctLayerzeroPacketDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLayerzeroPacketDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLayerzeroPacketDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_layerzero_packet_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The current state of every LayerZero packet sent to Ethereum: DVN verifications, commit, execution attempts and delivery
+ */
+export const fctLayerzeroPacketInboundServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLayerzeroPacketInboundServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLayerzeroPacketInboundServiceListResponses,
+    FctLayerzeroPacketInboundServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLayerzeroPacketInboundServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLayerzeroPacketInboundServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_layerzero_packet_inbound',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const fctLayerzeroPacketInboundServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLayerzeroPacketInboundServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLayerzeroPacketInboundServiceGetResponses,
+    FctLayerzeroPacketInboundServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLayerzeroPacketInboundServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLayerzeroPacketInboundServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_layerzero_packet_inbound/{receiver}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Lido exit requests per day, staking module and node operator: requests made, requested validators that started exiting, those still waiting at the end of the day, and how long exits took after the request. Exits Lido never requested have no module and are only in fct_lido_validator_exit
+ */
+export const fctLidoExitRequestDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLidoExitRequestDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLidoExitRequestDailyServiceListResponses,
+    FctLidoExitRequestDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoExitRequestDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLidoExitRequestDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_exit_request_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctLidoExitRequestDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLidoExitRequestDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLidoExitRequestDailyServiceGetResponses,
+    FctLidoExitRequestDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoExitRequestDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLidoExitRequestDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_exit_request_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Lido accounting oracle reports: stETH supply and backing before and after each rebase, rewards moved, the share rate and APR. From the TokenRebased and ETHDistributed events of the Lido contract, emitted since the Lido V2 upgrade in May 2023
+ */
+export const fctLidoOracleReportServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLidoOracleReportServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLidoOracleReportServiceListResponses,
+    FctLidoOracleReportServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoOracleReportServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLidoOracleReportServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_oracle_report',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by report_date_time
+ */
+export const fctLidoOracleReportServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLidoOracleReportServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLidoOracleReportServiceGetResponses,
+    FctLidoOracleReportServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoOracleReportServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLidoOracleReportServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_oracle_report/{report_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Lido validator exits compared with the exits Lido requested: one row per validator with Lido withdrawal credentials that was requested to exit or started exiting, with the first request, the first operation that started the exit and the time between them
+ */
+export const fctLidoValidatorExitServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLidoValidatorExitServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLidoValidatorExitServiceListResponses,
+    FctLidoValidatorExitServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoValidatorExitServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLidoValidatorExitServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_validator_exit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const fctLidoValidatorExitServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLidoValidatorExitServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLidoValidatorExitServiceGetResponses,
+    FctLidoValidatorExitServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoValidatorExitServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLidoValidatorExitServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_validator_exit/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The Lido validators in fct_lido_validator_exit that Lido requested to exit and whose exit started, keyed by when the exit started, so a time range lists its exits per staking module and node operator
+ */
+export const fctLidoValidatorExitOrderByExitTimeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLidoValidatorExitOrderByExitTimeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLidoValidatorExitOrderByExitTimeServiceListResponses,
+    FctLidoValidatorExitOrderByExitTimeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoValidatorExitOrderByExitTimeServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLidoValidatorExitOrderByExitTimeServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_validator_exit_order_by_exit_time',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by exit_slot_start_date_time
+ */
+export const fctLidoValidatorExitOrderByExitTimeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLidoValidatorExitOrderByExitTimeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLidoValidatorExitOrderByExitTimeServiceGetResponses,
+    FctLidoValidatorExitOrderByExitTimeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLidoValidatorExitOrderByExitTimeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLidoValidatorExitOrderByExitTimeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_lido_validator_exit_order_by_exit_time/{exit_slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Total number of MEV builder bids for a slot
  */
 export const fctMevBidCountByBuilderServiceList = <ThrowOnError extends boolean = false>(
@@ -13178,6 +14442,70 @@ export const fctNodeNetworkIoByProcessServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zFctNodeNetworkIoByProcessServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctNodeNetworkIoByProcessServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_node_network_io_by_process/{wallclock_slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
+ */
+export const fctOpDisputeGameServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctOpDisputeGameServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctOpDisputeGameServiceListResponses,
+    FctOpDisputeGameServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctOpDisputeGameServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctOpDisputeGameServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_op_dispute_game',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by factory
+ */
+export const fctOpDisputeGameServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctOpDisputeGameServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<FctOpDisputeGameServiceGetResponses, FctOpDisputeGameServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zFctOpDisputeGameServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctOpDisputeGameServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_op_dispute_game/{factory}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
+ */
+export const fctOpWithdrawalServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctOpWithdrawalServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<FctOpWithdrawalServiceListResponses, FctOpWithdrawalServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zFctOpWithdrawalServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctOpWithdrawalServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_op_withdrawal',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctOpWithdrawalServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctOpWithdrawalServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<FctOpWithdrawalServiceGetResponses, FctOpWithdrawalServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zFctOpWithdrawalServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctOpWithdrawalServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_op_withdrawal/{chain}',
     ...options,
   });
 
@@ -15169,6 +16497,196 @@ export const fctSlotSummaryServiceGet = <ThrowOnError extends boolean = false>(
     requestValidator: async data => await zFctSlotSummaryServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctSlotSummaryServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_slot_summary/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Staking protocol flows per day, from each protocol's first flow to today: ETH deposited, withdrawal requests, finalizations and ETH paid out
+ */
+export const fctStakingProtocolFlowDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctStakingProtocolFlowDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctStakingProtocolFlowDailyServiceListResponses,
+    FctStakingProtocolFlowDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolFlowDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolFlowDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_flow_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctStakingProtocolFlowDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctStakingProtocolFlowDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctStakingProtocolFlowDailyServiceGetResponses,
+    FctStakingProtocolFlowDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolFlowDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolFlowDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_flow_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Staking protocol exchange rates per day, from each protocol's first rate update to today, with 7 and 30 day APR
+ */
+export const fctStakingProtocolRateDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctStakingProtocolRateDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctStakingProtocolRateDailyServiceListResponses,
+    FctStakingProtocolRateDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolRateDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolRateDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_rate_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctStakingProtocolRateDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctStakingProtocolRateDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctStakingProtocolRateDailyServiceGetResponses,
+    FctStakingProtocolRateDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolRateDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolRateDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_rate_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Exchange rate updates of every staking protocol: Lido oracle reports, ether.fi rebases, cbETH oracle updates and Rocket Pool balance submissions
+ */
+export const fctStakingProtocolRateUpdateServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctStakingProtocolRateUpdateServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctStakingProtocolRateUpdateServiceListResponses,
+    FctStakingProtocolRateUpdateServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolRateUpdateServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolRateUpdateServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_rate_update',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_date_time
+ */
+export const fctStakingProtocolRateUpdateServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctStakingProtocolRateUpdateServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctStakingProtocolRateUpdateServiceGetResponses,
+    FctStakingProtocolRateUpdateServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolRateUpdateServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolRateUpdateServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_rate_update/{event_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Staking protocol withdrawal queues per day, from each queue's first request to today: requests, finalizations and claims, and what was waiting for finalization at the end of the day
+ */
+export const fctStakingProtocolWithdrawalQueueDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctStakingProtocolWithdrawalQueueDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctStakingProtocolWithdrawalQueueDailyServiceListResponses,
+    FctStakingProtocolWithdrawalQueueDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolWithdrawalQueueDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolWithdrawalQueueDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_withdrawal_queue_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctStakingProtocolWithdrawalQueueDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctStakingProtocolWithdrawalQueueDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctStakingProtocolWithdrawalQueueDailyServiceGetResponses,
+    FctStakingProtocolWithdrawalQueueDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolWithdrawalQueueDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolWithdrawalQueueDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_withdrawal_queue_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Withdrawal requests of every staking protocol queue, one row per request with when it was finalized and claimed. Each queue keeps its own finalization rule
+ */
+export const fctStakingProtocolWithdrawalRequestServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctStakingProtocolWithdrawalRequestServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctStakingProtocolWithdrawalRequestServiceListResponses,
+    FctStakingProtocolWithdrawalRequestServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolWithdrawalRequestServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolWithdrawalRequestServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_withdrawal_request',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by protocol
+ */
+export const fctStakingProtocolWithdrawalRequestServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctStakingProtocolWithdrawalRequestServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctStakingProtocolWithdrawalRequestServiceGetResponses,
+    FctStakingProtocolWithdrawalRequestServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctStakingProtocolWithdrawalRequestServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctStakingProtocolWithdrawalRequestServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_staking_protocol_withdrawal_request/{protocol}',
     ...options,
   });
 
@@ -17520,6 +19038,158 @@ export const intAddressSigningAfterDormancyServiceGet = <ThrowOnError extends bo
 /**
  * List records
  *
+ * Governance and permission changes on Arbitrum bridge contracts: validators, stakes, rollup settings, forced assertions, allowlists, batch posters, inbox and outbox changes, gateway registrations and UpgradeExecutor calls
+ */
+export const intArbitrumConfigEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntArbitrumConfigEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntArbitrumConfigEventServiceListResponses,
+    IntArbitrumConfigEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumConfigEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumConfigEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_config_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumConfigEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntArbitrumConfigEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntArbitrumConfigEventServiceGetResponses,
+    IntArbitrumConfigEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumConfigEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumConfigEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_config_event/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every message queued in the delayed inbox of an Arbitrum Nitro bridge, with its decoded data
+ */
+export const intArbitrumDelayedMessageServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntArbitrumDelayedMessageServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntArbitrumDelayedMessageServiceListResponses,
+    IntArbitrumDelayedMessageServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumDelayedMessageServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumDelayedMessageServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_delayed_message',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumDelayedMessageServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntArbitrumDelayedMessageServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntArbitrumDelayedMessageServiceGetResponses,
+    IntArbitrumDelayedMessageServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumDelayedMessageServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumDelayedMessageServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_delayed_message/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Assertion, confirmation and challenge events of Arbitrum rollups, and Outbox send root updates
+ */
+export const intArbitrumRollupEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntArbitrumRollupEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntArbitrumRollupEventServiceListResponses,
+    IntArbitrumRollupEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumRollupEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumRollupEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_rollup_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumRollupEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntArbitrumRollupEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntArbitrumRollupEventServiceGetResponses,
+    IntArbitrumRollupEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumRollupEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumRollupEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_rollup_event/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every batch an Arbitrum sequencer inbox accepted
+ */
+export const intArbitrumSequencerBatchServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntArbitrumSequencerBatchServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntArbitrumSequencerBatchServiceListResponses,
+    IntArbitrumSequencerBatchServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumSequencerBatchServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumSequencerBatchServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_sequencer_batch',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intArbitrumSequencerBatchServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntArbitrumSequencerBatchServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntArbitrumSequencerBatchServiceGetResponses,
+    IntArbitrumSequencerBatchServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntArbitrumSequencerBatchServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntArbitrumSequencerBatchServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_arbitrum_sequencer_batch/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Canonical-preferred merge of attested head and canonical attestations. Prefers finalized canonical values per validator and slot, falling back to real-time head.
  */
 export const intAttestationAttestedServiceList = <ThrowOnError extends boolean = false>(
@@ -18466,6 +20136,120 @@ export const intBlockTransactionSummaryServiceGet = <ThrowOnError extends boolea
 /**
  * List records
  *
+ * Ownership, role, pause, Safe, initialization, configuration and custody migration events of the contracts in dim_bridge_contract, one row per event. EIP-1967 proxy upgrades and admin changes are in int_bridge_contract_implementation
+ */
+export const intBridgeContractChangeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntBridgeContractChangeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntBridgeContractChangeServiceListResponses,
+    IntBridgeContractChangeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntBridgeContractChangeServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntBridgeContractChangeServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_bridge_contract_change',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intBridgeContractChangeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntBridgeContractChangeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntBridgeContractChangeServiceGetResponses,
+    IntBridgeContractChangeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntBridgeContractChangeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntBridgeContractChangeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_bridge_contract_change/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Implementation and admin changes of the proxies in dim_bridge_contract, from their EIP-1967 storage slots
+ */
+export const intBridgeContractImplementationServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntBridgeContractImplementationServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntBridgeContractImplementationServiceListResponses,
+    IntBridgeContractImplementationServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntBridgeContractImplementationServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntBridgeContractImplementationServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_bridge_contract_implementation',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by address
+ */
+export const intBridgeContractImplementationServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntBridgeContractImplementationServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntBridgeContractImplementationServiceGetResponses,
+    IntBridgeContractImplementationServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntBridgeContractImplementationServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntBridgeContractImplementationServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_bridge_contract_implementation/{address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Coinbase cbETH exchange rate updates (ExchangeRateUpdated) on Ethereum mainnet
+ */
+export const intCbethExchangeRateServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntCbethExchangeRateServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntCbethExchangeRateServiceListResponses,
+    IntCbethExchangeRateServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntCbethExchangeRateServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntCbethExchangeRateServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_cbeth_exchange_rate',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intCbethExchangeRateServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntCbethExchangeRateServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntCbethExchangeRateServiceGetResponses,
+    IntCbethExchangeRateServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntCbethExchangeRateServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntCbethExchangeRateServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_cbeth_exchange_rate/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Every answer a Chainlink aggregator published, from its AnswerUpdated events
  */
 export const intChainlinkAnswerServiceList = <ThrowOnError extends boolean = false>(
@@ -19373,6 +21157,192 @@ export const intDataColumnGossipBySlotServiceGet = <ThrowOnError extends boolean
 /**
  * List records
  *
+ * EigenLayer operator registration, metadata, AVS registration and operator set membership events
+ */
+export const intEigenlayerOperatorEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEigenlayerOperatorEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEigenlayerOperatorEventServiceListResponses,
+    IntEigenlayerOperatorEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerOperatorEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerOperatorEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_operator_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by operator
+ */
+export const intEigenlayerOperatorEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEigenlayerOperatorEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEigenlayerOperatorEventServiceGetResponses,
+    IntEigenlayerOperatorEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerOperatorEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerOperatorEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_operator_event/{operator}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * EigenLayer EigenPods deployed by the mainnet EigenPodManager, one row per pod with its owner
+ */
+export const intEigenlayerPodServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEigenlayerPodServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEigenlayerPodServiceListResponses,
+    IntEigenlayerPodServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerPodServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerPodServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_pod',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by pod_address
+ */
+export const intEigenlayerPodServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEigenlayerPodServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntEigenlayerPodServiceGetResponses, IntEigenlayerPodServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntEigenlayerPodServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerPodServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_pod/{pod_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Events emitted by EigenLayer EigenPods: validator restaking proofs, balance updates, checkpoints, withdrawals and execution-layer requests
+ */
+export const intEigenlayerPodEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEigenlayerPodEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEigenlayerPodEventServiceListResponses,
+    IntEigenlayerPodEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerPodEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerPodEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_pod_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by pod_address
+ */
+export const intEigenlayerPodEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEigenlayerPodEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEigenlayerPodEventServiceGetResponses,
+    IntEigenlayerPodEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerPodEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerPodEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_pod_event/{pod_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * EigenLayer slashing events: operators slashed by AVS operator sets (one row per strategy), slashed operator shares, beacon chain slashing factor decreases and burn or redistribution of slashed shares
+ */
+export const intEigenlayerSlashingEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEigenlayerSlashingEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEigenlayerSlashingEventServiceListResponses,
+    IntEigenlayerSlashingEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerSlashingEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerSlashingEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_slashing_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_date_time
+ */
+export const intEigenlayerSlashingEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEigenlayerSlashingEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEigenlayerSlashingEventServiceGetResponses,
+    IntEigenlayerSlashingEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerSlashingEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerSlashingEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_slashing_event/{event_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * EigenLayer staker events: deposits into strategies, EigenPod share changes, delegation to and undelegation from operators, and operator share changes
+ */
+export const intEigenlayerStakerEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEigenlayerStakerEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEigenlayerStakerEventServiceListResponses,
+    IntEigenlayerStakerEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerStakerEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerStakerEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_staker_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by staker
+ */
+export const intEigenlayerStakerEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEigenlayerStakerEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEigenlayerStakerEventServiceGetResponses,
+    IntEigenlayerStakerEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEigenlayerStakerEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEigenlayerStakerEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_eigenlayer_staker_event/{staker}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Individual engine_getBlobs observations enriched with slot context from beacon blob sidecar data
  */
 export const intEngineGetBlobsServiceList = <ThrowOnError extends boolean = false>(
@@ -19527,6 +21497,186 @@ export const intEngineNewPayloadOpcodeGramHourlyServiceGet = <ThrowOnError exten
 /**
  * List records
  *
+ * ether.fi LiquidityPool deposits on Ethereum mainnet, excluding the protocol fee and MembershipManager rewards minted in rebase transactions
+ */
+export const intEtherfiDepositServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEtherfiDepositServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEtherfiDepositServiceListResponses,
+    IntEtherfiDepositServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiDepositServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiDepositServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_deposit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiDepositServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEtherfiDepositServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntEtherfiDepositServiceGetResponses, IntEtherfiDepositServiceGetErrors, ThrowOnError>(
+    {
+      requestValidator: async data => await zIntEtherfiDepositServiceGetData.parseAsync(data),
+      responseValidator: async data => await zIntEtherfiDepositServiceGetResponse.parseAsync(data),
+      url: '/api/v1/int_etherfi_deposit/{event_block_number}',
+      ...options,
+    }
+  );
+
+/**
+ * List records
+ *
+ * ether.fi LiquidityPool rebases (oracle reports) on Ethereum mainnet, with the eETH share rate
+ */
+export const intEtherfiExchangeRateServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEtherfiExchangeRateServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEtherfiExchangeRateServiceListResponses,
+    IntEtherfiExchangeRateServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiExchangeRateServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiExchangeRateServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_exchange_rate',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiExchangeRateServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEtherfiExchangeRateServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEtherfiExchangeRateServiceGetResponses,
+    IntEtherfiExchangeRateServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiExchangeRateServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiExchangeRateServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_exchange_rate/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Staking tokens deposited into ether.fi through its Liquifier for eETH, from Liquified events
+ */
+export const intEtherfiLiquifierDepositServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEtherfiLiquifierDepositServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEtherfiLiquifierDepositServiceListResponses,
+    IntEtherfiLiquifierDepositServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiLiquifierDepositServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiLiquifierDepositServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_liquifier_deposit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiLiquifierDepositServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEtherfiLiquifierDepositServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEtherfiLiquifierDepositServiceGetResponses,
+    IntEtherfiLiquifierDepositServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiLiquifierDepositServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiLiquifierDepositServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_liquifier_deposit/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ether.fi EtherFiNode contracts on Ethereum mainnet, one row per StakingManager or EtherFiNodesManager event that names one. ether.fi validators have a withdrawal address that is one of these nodes or an EigenPod a node owns
+ */
+export const intEtherfiNodeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEtherfiNodeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<IntEtherfiNodeServiceListResponses, IntEtherfiNodeServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zIntEtherfiNodeServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiNodeServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_node',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by node_address
+ */
+export const intEtherfiNodeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEtherfiNodeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntEtherfiNodeServiceGetResponses, IntEtherfiNodeServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntEtherfiNodeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiNodeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_node/{node_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ether.fi withdrawal lifecycle on Ethereum mainnet: WithdrawRequestNFT and PriorityWithdrawalQueue requests, finalizations and claims, EtherFiRedemptionManager instant redemptions, and LiquidityPool direct withdrawals before November 2023
+ */
+export const intEtherfiWithdrawalEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntEtherfiWithdrawalEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntEtherfiWithdrawalEventServiceListResponses,
+    IntEtherfiWithdrawalEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiWithdrawalEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiWithdrawalEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_withdrawal_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intEtherfiWithdrawalEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntEtherfiWithdrawalEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntEtherfiWithdrawalEventServiceGetResponses,
+    IntEtherfiWithdrawalEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntEtherfiWithdrawalEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntEtherfiWithdrawalEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_etherfi_withdrawal_event/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Block number and block time of every canonical execution block of this network, for date range lookups. A range is only written once canonical_execution_block holds every block in it
  */
 export const intExecutionBlockByDateServiceList = <ThrowOnError extends boolean = false>(
@@ -19673,6 +21823,922 @@ export const intFinalizedCheckpointByNodeServiceGet = <ThrowOnError extends bool
     requestValidator: async data => await zIntFinalizedCheckpointByNodeServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntFinalizedCheckpointByNodeServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_finalized_checkpoint_by_node/{epoch_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Changes to LayerZero libraries, DVN sets, executors, delegates and peers on Ethereum
+ */
+export const intLayerzeroConfigChangeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLayerzeroConfigChangeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLayerzeroConfigChangeServiceListResponses,
+    IntLayerzeroConfigChangeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroConfigChangeServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroConfigChangeServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_config_change',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intLayerzeroConfigChangeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLayerzeroConfigChangeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLayerzeroConfigChangeServiceGetResponses,
+    IntLayerzeroConfigChangeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroConfigChangeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroConfigChangeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_config_change/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every packet verification a DVN submitted to a LayerZero receive library on Ethereum
+ */
+export const intLayerzeroDvnVerificationServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLayerzeroDvnVerificationServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLayerzeroDvnVerificationServiceListResponses,
+    IntLayerzeroDvnVerificationServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroDvnVerificationServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroDvnVerificationServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_dvn_verification',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const intLayerzeroDvnVerificationServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLayerzeroDvnVerificationServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLayerzeroDvnVerificationServiceGetResponses,
+    IntLayerzeroDvnVerificationServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroDvnVerificationServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroDvnVerificationServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_dvn_verification/{receiver}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every call to lzReceive on the LayerZero EndpointV2, including the ones that reverted
+ */
+export const intLayerzeroLzReceiveCallServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLayerzeroLzReceiveCallServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLayerzeroLzReceiveCallServiceListResponses,
+    IntLayerzeroLzReceiveCallServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroLzReceiveCallServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroLzReceiveCallServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_lz_receive_call',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const intLayerzeroLzReceiveCallServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLayerzeroLzReceiveCallServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLayerzeroLzReceiveCallServiceGetResponses,
+    IntLayerzeroLzReceiveCallServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroLzReceiveCallServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroLzReceiveCallServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_lz_receive_call/{receiver}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Tokens bridged through LayerZero OFT contracts on Ethereum, confirmed by the EndpointV2, with how the tokens moved
+ */
+export const intLayerzeroOftTransferServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLayerzeroOftTransferServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLayerzeroOftTransferServiceListResponses,
+    IntLayerzeroOftTransferServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroOftTransferServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroOftTransferServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_oft_transfer',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intLayerzeroOftTransferServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLayerzeroOftTransferServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLayerzeroOftTransferServiceGetResponses,
+    IntLayerzeroOftTransferServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroOftTransferServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroOftTransferServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_oft_transfer/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * LayerZero EndpointV2 events about packets arriving on Ethereum: commits, deliveries, failed execution alerts and voided packets
+ */
+export const intLayerzeroPacketInboundEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLayerzeroPacketInboundEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLayerzeroPacketInboundEventServiceListResponses,
+    IntLayerzeroPacketInboundEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroPacketInboundEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroPacketInboundEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_packet_inbound_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by receiver
+ */
+export const intLayerzeroPacketInboundEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLayerzeroPacketInboundEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLayerzeroPacketInboundEventServiceGetResponses,
+    IntLayerzeroPacketInboundEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroPacketInboundEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroPacketInboundEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_packet_inbound_event/{receiver}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every packet sent out of Ethereum through the LayerZero EndpointV2, with the DVNs and executor its send library paid
+ */
+export const intLayerzeroPacketSentServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLayerzeroPacketSentServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLayerzeroPacketSentServiceListResponses,
+    IntLayerzeroPacketSentServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroPacketSentServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroPacketSentServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_packet_sent',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intLayerzeroPacketSentServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLayerzeroPacketSentServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLayerzeroPacketSentServiceGetResponses,
+    IntLayerzeroPacketSentServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLayerzeroPacketSentServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLayerzeroPacketSentServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_layerzero_packet_sent/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH staked with Lido for stETH, one row per Submitted event of the Lido contract
+ */
+export const intLidoDepositServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLidoDepositServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<IntLidoDepositServiceListResponses, IntLidoDepositServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zIntLidoDepositServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLidoDepositServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lido_deposit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intLidoDepositServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLidoDepositServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntLidoDepositServiceGetResponses, IntLidoDepositServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntLidoDepositServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLidoDepositServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lido_deposit/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Validator exits Lido requested through its validators exit bus oracle, one row per ValidatorExitRequest event. A validator can be requested more than once
+ */
+export const intLidoExitRequestServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLidoExitRequestServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLidoExitRequestServiceListResponses,
+    IntLidoExitRequestServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLidoExitRequestServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLidoExitRequestServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lido_exit_request',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const intLidoExitRequestServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLidoExitRequestServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLidoExitRequestServiceGetResponses,
+    IntLidoExitRequestServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLidoExitRequestServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLidoExitRequestServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lido_exit_request/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Lido node operator names, from the NodeOperatorAdded and NodeOperatorNameSet events of the curated and simple DVT node operator registries
+ */
+export const intLidoNodeOperatorEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLidoNodeOperatorEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLidoNodeOperatorEventServiceListResponses,
+    IntLidoNodeOperatorEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLidoNodeOperatorEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLidoNodeOperatorEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lido_node_operator_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intLidoNodeOperatorEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLidoNodeOperatorEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLidoNodeOperatorEventServiceGetResponses,
+    IntLidoNodeOperatorEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLidoNodeOperatorEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLidoNodeOperatorEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lido_node_operator_event/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Lido withdrawal queue requests, finalizations and claims, from WithdrawalRequested, WithdrawalsFinalized and WithdrawalClaimed events
+ */
+export const intLidoWithdrawalQueueEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLidoWithdrawalQueueEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLidoWithdrawalQueueEventServiceListResponses,
+    IntLidoWithdrawalQueueEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLidoWithdrawalQueueEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLidoWithdrawalQueueEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lido_withdrawal_queue_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_name
+ */
+export const intLidoWithdrawalQueueEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLidoWithdrawalQueueEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLidoWithdrawalQueueEventServiceGetResponses,
+    IntLidoWithdrawalQueueEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLidoWithdrawalQueueEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLidoWithdrawalQueueEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lido_withdrawal_queue_event/{event_name}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every asset registered on the Lighter rollup contract, with its token and tick size
+ */
+export const intLighterAssetConfigServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterAssetConfigServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLighterAssetConfigServiceListResponses,
+    IntLighterAssetConfigServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterAssetConfigServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterAssetConfigServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_asset_config',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterAssetConfigServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterAssetConfigServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLighterAssetConfigServiceGetResponses,
+    IntLighterAssetConfigServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterAssetConfigServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLighterAssetConfigServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_asset_config/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every batch commit, verification, execution, revert and state root replacement on the Lighter rollup contract
+ */
+export const intLighterBatchServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterBatchServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<IntLighterBatchServiceListResponses, IntLighterBatchServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zIntLighterBatchServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterBatchServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_batch',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterBatchServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterBatchServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntLighterBatchServiceGetResponses, IntLighterBatchServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntLighterBatchServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLighterBatchServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_batch/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every change to the verifiers, governance, pauses and upgrade schedule of the Lighter contracts, and desert mode
+ */
+export const intLighterContractChangeServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterContractChangeServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLighterContractChangeServiceListResponses,
+    IntLighterContractChangeServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterContractChangeServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterContractChangeServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_contract_change',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterContractChangeServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterContractChangeServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLighterContractChangeServiceGetResponses,
+    IntLighterContractChangeServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterContractChangeServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLighterContractChangeServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_contract_change/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every deposit into the Lighter rollup contract on L1
+ */
+export const intLighterDepositServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterDepositServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLighterDepositServiceListResponses,
+    IntLighterDepositServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterDepositServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterDepositServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_deposit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterDepositServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterDepositServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntLighterDepositServiceGetResponses, IntLighterDepositServiceGetErrors, ThrowOnError>(
+    {
+      requestValidator: async data => await zIntLighterDepositServiceGetData.parseAsync(data),
+      responseValidator: async data => await zIntLighterDepositServiceGetResponse.parseAsync(data),
+      url: '/api/v1/int_lighter_deposit/{chain}',
+      ...options,
+    }
+  );
+
+/**
+ * List records
+ *
+ * Every priority request queued on the Lighter rollup contract
+ */
+export const intLighterPriorityRequestServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterPriorityRequestServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLighterPriorityRequestServiceListResponses,
+    IntLighterPriorityRequestServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterPriorityRequestServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterPriorityRequestServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_priority_request',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterPriorityRequestServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterPriorityRequestServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLighterPriorityRequestServiceGetResponses,
+    IntLighterPriorityRequestServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterPriorityRequestServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLighterPriorityRequestServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_priority_request/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every proof the Lighter rollup contract checked, with the verifier that checked it
+ */
+export const intLighterProofVerificationServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterProofVerificationServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLighterProofVerificationServiceListResponses,
+    IntLighterProofVerificationServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterProofVerificationServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterProofVerificationServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_proof_verification',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterProofVerificationServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterProofVerificationServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLighterProofVerificationServiceGetResponses,
+    IntLighterProofVerificationServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterProofVerificationServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLighterProofVerificationServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_proof_verification/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every withdrawal the Lighter rollup contract paid out on L1
+ */
+export const intLighterWithdrawalServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntLighterWithdrawalServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntLighterWithdrawalServiceListResponses,
+    IntLighterWithdrawalServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterWithdrawalServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntLighterWithdrawalServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_withdrawal',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intLighterWithdrawalServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntLighterWithdrawalServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntLighterWithdrawalServiceGetResponses,
+    IntLighterWithdrawalServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntLighterWithdrawalServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntLighterWithdrawalServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_lighter_withdrawal/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every deposit into an OP Stack chain through its portal on L1
+ */
+export const intOpDepositServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpDepositServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<IntOpDepositServiceListResponses, IntOpDepositServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zIntOpDepositServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpDepositServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_deposit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpDepositServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpDepositServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntOpDepositServiceGetResponses, IntOpDepositServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntOpDepositServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpDepositServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_deposit/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every dispute game created by an OP Stack DisputeGameFactory on L1
+ */
+export const intOpDisputeGameServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpDisputeGameServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpDisputeGameServiceListResponses,
+    IntOpDisputeGameServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpDisputeGameServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpDisputeGameServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_dispute_game',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by factory
+ */
+export const intOpDisputeGameServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpDisputeGameServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntOpDisputeGameServiceGetResponses, IntOpDisputeGameServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntOpDisputeGameServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpDisputeGameServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_dispute_game/{factory}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Moves and resolutions of OP Stack dispute games
+ */
+export const intOpDisputeGameEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpDisputeGameEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpDisputeGameEventServiceListResponses,
+    IntOpDisputeGameEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpDisputeGameEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpDisputeGameEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_dispute_game_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by game_address
+ */
+export const intOpDisputeGameEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpDisputeGameEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntOpDisputeGameEventServiceGetResponses,
+    IntOpDisputeGameEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpDisputeGameEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpDisputeGameEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_dispute_game_event/{game_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Deposit and withdrawal events of every OP Stack OptimismPortal on L1, with their fields decoded
+ */
+export const intOpPortalEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpPortalEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpPortalEventServiceListResponses,
+    IntOpPortalEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpPortalEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpPortalEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_portal_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpPortalEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpPortalEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<IntOpPortalEventServiceGetResponses, IntOpPortalEventServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zIntOpPortalEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpPortalEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_portal_event/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH and ERC-20 deposits and finalized withdrawals through every OP Stack L1StandardBridge on L1
+ */
+export const intOpStandardBridgeTransferServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpStandardBridgeTransferServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpStandardBridgeTransferServiceListResponses,
+    IntOpStandardBridgeTransferServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpStandardBridgeTransferServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpStandardBridgeTransferServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_standard_bridge_transfer',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpStandardBridgeTransferServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpStandardBridgeTransferServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntOpStandardBridgeTransferServiceGetResponses,
+    IntOpStandardBridgeTransferServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpStandardBridgeTransferServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpStandardBridgeTransferServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_standard_bridge_transfer/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * One row per read of OP Stack L2ToL1MessagePasser.sentMessages for a withdrawal proven on L1. A true answer is final, false and NULL answers are read again on later runs.
+ */
+export const intOpWithdrawalCheckServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpWithdrawalCheckServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpWithdrawalCheckServiceListResponses,
+    IntOpWithdrawalCheckServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpWithdrawalCheckServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpWithdrawalCheckServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_withdrawal_check',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const intOpWithdrawalCheckServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpWithdrawalCheckServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntOpWithdrawalCheckServiceGetResponses,
+    IntOpWithdrawalCheckServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpWithdrawalCheckServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpWithdrawalCheckServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_withdrawal_check/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every withdrawal finalization on an OP Stack portal, with the proof submitter it used from the call that made it
+ */
+export const intOpWithdrawalFinalizationServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpWithdrawalFinalizationServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpWithdrawalFinalizationServiceListResponses,
+    IntOpWithdrawalFinalizationServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpWithdrawalFinalizationServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpWithdrawalFinalizationServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_withdrawal_finalization',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpWithdrawalFinalizationServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpWithdrawalFinalizationServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntOpWithdrawalFinalizationServiceGetResponses,
+    IntOpWithdrawalFinalizationServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpWithdrawalFinalizationServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpWithdrawalFinalizationServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_withdrawal_finalization/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every withdrawal proof on an OP Stack portal, with the withdrawal decoded from the call that proved it
+ */
+export const intOpWithdrawalProofServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntOpWithdrawalProofServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntOpWithdrawalProofServiceListResponses,
+    IntOpWithdrawalProofServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpWithdrawalProofServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntOpWithdrawalProofServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_op_withdrawal_proof',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intOpWithdrawalProofServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntOpWithdrawalProofServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntOpWithdrawalProofServiceGetResponses,
+    IntOpWithdrawalProofServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntOpWithdrawalProofServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntOpWithdrawalProofServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_op_withdrawal_proof/{block_number}',
     ...options,
   });
 
@@ -19861,6 +22927,44 @@ export const intRocketpoolMinipoolServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Rocket Pool network balances the oracle DAO submitted, from the BalancesUpdated events of every RocketNetworkBalances version, with the rETH rate
+ */
+export const intRocketpoolNetworkBalanceServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntRocketpoolNetworkBalanceServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntRocketpoolNetworkBalanceServiceListResponses,
+    IntRocketpoolNetworkBalanceServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntRocketpoolNetworkBalanceServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntRocketpoolNetworkBalanceServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_rocketpool_network_balance',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intRocketpoolNetworkBalanceServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntRocketpoolNetworkBalanceServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntRocketpoolNetworkBalanceServiceGetResponses,
+    IntRocketpoolNetworkBalanceServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntRocketpoolNetworkBalanceServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntRocketpoolNetworkBalanceServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_rocketpool_network_balance/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Rocket Pool node lifecycle events (registration, RPL stake/withdraw, smoothing pool) decoded from execution layer logs
  */
 export const intRocketpoolNodeEventServiceList = <ThrowOnError extends boolean = false>(
@@ -19931,6 +23035,44 @@ export const intRocketpoolNodeTimezoneServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zIntRocketpoolNodeTimezoneServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntRocketpoolNodeTimezoneServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_rocketpool_node_timezone/{node_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Rocket Pool rETH mints and burns, from the TokensMinted and TokensBurned events of the rETH token
+ */
+export const intRocketpoolRethEventServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntRocketpoolRethEventServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntRocketpoolRethEventServiceListResponses,
+    IntRocketpoolRethEventServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntRocketpoolRethEventServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntRocketpoolRethEventServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_rocketpool_reth_event',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by event_block_number
+ */
+export const intRocketpoolRethEventServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntRocketpoolRethEventServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntRocketpoolRethEventServiceGetResponses,
+    IntRocketpoolRethEventServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntRocketpoolRethEventServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntRocketpoolRethEventServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_rocketpool_reth_event/{event_block_number}',
     ...options,
   });
 
@@ -20577,44 +23719,6 @@ export const intStorageSlotReadServiceGet = <ThrowOnError extends boolean = fals
     requestValidator: async data => await zIntStorageSlotReadServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntStorageSlotReadServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_storage_slot_read/{block_number}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Cumulative storage slot state per block per address - tracks active slots and effective bytes with per-block deltas
- */
-export const intStorageSlotStateServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<IntStorageSlotStateServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    IntStorageSlotStateServiceListResponses,
-    IntStorageSlotStateServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntStorageSlotStateServiceListData.parseAsync(data),
-    responseValidator: async data => await zIntStorageSlotStateServiceListResponse.parseAsync(data),
-    url: '/api/v1/int_storage_slot_state',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by block_number
- */
-export const intStorageSlotStateServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<IntStorageSlotStateServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    IntStorageSlotStateServiceGetResponses,
-    IntStorageSlotStateServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntStorageSlotStateServiceGetData.parseAsync(data),
-    responseValidator: async data => await zIntStorageSlotStateServiceGetResponse.parseAsync(data),
-    url: '/api/v1/int_storage_slot_state/{block_number}',
     ...options,
   });
 
@@ -21376,183 +24480,5 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * The current state of every Arbitrum rollup assertion, before and after BoLD
- */
-export const fctArbitrumAssertionServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctArbitrumAssertionServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctArbitrumAssertionServiceListResponses,
-    FctArbitrumAssertionServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctArbitrumAssertionServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctArbitrumAssertionServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_arbitrum_assertion',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by chain
- */
-export const fctArbitrumAssertionServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctArbitrumAssertionServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctArbitrumAssertionServiceGetResponses,
-    FctArbitrumAssertionServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctArbitrumAssertionServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctArbitrumAssertionServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_arbitrum_assertion/{chain}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
- */
-export const fctBridgeEscrowBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBridgeEscrowBalanceDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBridgeEscrowBalanceDailyServiceListResponses,
-    FctBridgeEscrowBalanceDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_escrow_balance_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBridgeEscrowBalanceDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBridgeEscrowBalanceDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBridgeEscrowBalanceDailyServiceGetResponses,
-    FctBridgeEscrowBalanceDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_bridge_escrow_balance_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
- */
-export const fctLayerzeroPacketDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctLayerzeroPacketDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctLayerzeroPacketDailyServiceListResponses,
-    FctLayerzeroPacketDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctLayerzeroPacketDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctLayerzeroPacketDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_layerzero_packet_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctLayerzeroPacketDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctLayerzeroPacketDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctLayerzeroPacketDailyServiceGetResponses,
-    FctLayerzeroPacketDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctLayerzeroPacketDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctLayerzeroPacketDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_layerzero_packet_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
- */
-export const fctOpDisputeGameServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctOpDisputeGameServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctOpDisputeGameServiceListResponses,
-    FctOpDisputeGameServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctOpDisputeGameServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctOpDisputeGameServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_op_dispute_game',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by factory
- */
-export const fctOpDisputeGameServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctOpDisputeGameServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<FctOpDisputeGameServiceGetResponses, FctOpDisputeGameServiceGetErrors, ThrowOnError>({
-    requestValidator: async data => await zFctOpDisputeGameServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctOpDisputeGameServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_op_dispute_game/{factory}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
- */
-export const fctOpWithdrawalServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctOpWithdrawalServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<FctOpWithdrawalServiceListResponses, FctOpWithdrawalServiceListErrors, ThrowOnError>({
-    requestValidator: async data => await zFctOpWithdrawalServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctOpWithdrawalServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_op_withdrawal',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by chain
- */
-export const fctOpWithdrawalServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctOpWithdrawalServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<FctOpWithdrawalServiceGetResponses, FctOpWithdrawalServiceGetErrors, ThrowOnError>({
-    requestValidator: async data => await zFctOpWithdrawalServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctOpWithdrawalServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_op_withdrawal/{chain}',
     ...options,
   });
