@@ -16,7 +16,7 @@ import { finalizationTimes } from '@/pages/ethereum/bridges/utils/bridges';
 import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
-import { withdrawalExceptions } from './utils/withdrawals';
+import { listedExceptions, NOT_SENT_LISTING, withdrawalExceptions } from './utils/withdrawals';
 
 const TABLES = [BRIDGE_GATES.opWithdrawals];
 
@@ -51,6 +51,7 @@ export function IndexPage(): JSX.Element {
   const flagged = [
     ...new Map([...notSent.rows, ...mismatched.rows].map(row => [`${row.chain}-${row.withdrawal_hash}`, row])).values(),
   ];
+  const exceptions = listedExceptions(withdrawalExceptions(ofChain(flagged), start), NOT_SENT_LISTING);
 
   return (
     <Container>
@@ -72,7 +73,10 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
           <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />
-          <ExceptionsTable rows={withdrawalExceptions(ofChain(flagged), start)} />
+          <ExceptionsTable
+            rows={exceptions.rows}
+            unlisted={NOT_SENT_LISTING === 'all' ? undefined : exceptions.unlisted}
+          />
         </div>
       )}
     </Container>
