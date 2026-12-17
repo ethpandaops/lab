@@ -33,9 +33,13 @@ export interface OverviewPeriod {
   status: { pending: number; active: number; exiting: number; exited: number };
   /** Active validators and their effective balance (ETH) per credential type, at the period's last epoch */
   credential: Record<CredentialType, { count: number; effectiveBalanceEth: number }>;
-  /** ETH waiting to activate (activation queue plus pending deposits) and to exit, at the period's last epoch */
+  /**
+   * ETH waiting to activate (activation queue plus pending deposits), to exit, and to leave as partial withdrawals, at
+   * the period's last epoch
+   */
   activationQueueEth: number | null;
   exitQueueEth: number | null;
+  partialWithdrawalQueueEth: number | null;
   /** Operations included on chain during the period */
   ops: Record<string, { count: number; amountEth: number }>;
   /**
@@ -86,6 +90,7 @@ const emptyPeriod = (day: string): OverviewPeriod => ({
   credential: emptyCredential(),
   activationQueueEth: null,
   exitQueueEth: null,
+  partialWithdrawalQueueEth: null,
   ops: {},
   rewards: null,
 });
@@ -105,6 +110,7 @@ function addCounts(p: OverviewPeriod, r: FctValidatorCountByCredentialTypeDaily)
 function addQueue(p: OverviewPeriod, q: FctValidatorQueueDaily): void {
   p.activationQueueEth = ((q.activation_queue_effective_balance ?? 0) + (q.pending_deposit_amount ?? 0)) / GWEI;
   p.exitQueueEth = (q.exit_queue_effective_balance ?? 0) / GWEI;
+  p.partialWithdrawalQueueEth = (q.pending_partial_withdrawal_amount ?? 0) / GWEI;
 }
 
 /**
