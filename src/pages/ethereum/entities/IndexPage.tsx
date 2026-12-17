@@ -17,6 +17,7 @@ import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 
 import { EntitiesSkeleton } from './components/EntitiesSkeleton';
+import { TableFromNote } from './components/TableFromNote';
 import { EntitiesTable } from './components/EntitiesTable';
 import { NetworkGap } from './components/NetworkGap';
 import { PerformanceStats } from './components/PerformanceStats';
@@ -159,6 +160,13 @@ export function IndexPage(): JSX.Element {
 
       {stake.error && <Alert variant="error" title="Could not load entities" description={stake.error.message} />}
       {!stake.error && stake.isLoading && <EntitiesSkeleton />}
+      {!stake.error && !stake.isLoading && (
+        <TableFromNote
+          tables={['fct_validator_stake_by_entity_daily']}
+          rangeStart={stake.rangeStart}
+          className="mb-6"
+        />
+      )}
       {!stake.error && !stake.isLoading && named.length === 0 && (
         <Alert variant="info" title="No entity data for this network" />
       )}

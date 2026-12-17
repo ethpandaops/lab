@@ -10,8 +10,11 @@ import { fetchAllPages } from '@/utils/api-pagination';
 import { ENTITIES_WINDOW_DAYS, type EntitiesWindow } from '@/pages/ethereum/entities/constants';
 import { addDays, dayOf, sampleDays } from '@/pages/ethereum/entities/utils/overview';
 
+import { useTableFrom } from './useTableFrom';
+
 const GWEI = 1e9;
 const PAGE_SIZE = 10_000;
+const STAKE_TABLES = ['fct_validator_stake_by_entity_daily'];
 /** The window's first and last day: the change between them is all the overview shows per entity */
 const SAMPLE_POINTS = 2;
 
@@ -34,8 +37,10 @@ export interface EntityStake {
 export interface UseEntityStakeResult {
   /** Newest day of validator data */
   latestDay: string | undefined;
-  /** First day of the window */
+  /** First day of the window, or of the rebuilt history while it starts later */
   firstDay: string | undefined;
+  /** First day of the window as asked for */
+  rangeStart: string | undefined;
   /** Days the entity series sample, oldest first */
   days: string[];
   /** First sample day the table has rows for: the window's start, or the earliest data inside it */
@@ -66,12 +71,15 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
 
   const genesisDay = currentNetwork ? dayOf(currentNetwork.genesis_time) : undefined;
   const windowDays = ENTITIES_WINDOW_DAYS[window];
-  const firstDay =
+  const rangeStart =
     latestDay && genesisDay
       ? windowDays === null
         ? genesisDay
         : [genesisDay, addDays(latestDay, -windowDays)].sort()[1]
       : undefined;
+  // While the history rebuilds, the window starts at its first day, so changes compare like with like
+  const from = useTableFrom(STAKE_TABLES);
+  const firstDay = from && rangeStart && from > rangeStart ? from : rangeStart;
   const days = latestDay && firstDay ? sampleDays(firstDay, latestDay, SAMPLE_POINTS) : [];
 
   const stake = useQuery({
@@ -137,6 +145,7 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
   return {
     latestDay,
     firstDay,
+    rangeStart,
     days: stake.data?.days ?? [],
     startDay,
     entities,

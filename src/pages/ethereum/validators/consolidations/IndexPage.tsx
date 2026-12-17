@@ -19,6 +19,7 @@ import { InspectSection } from '@/pages/ethereum/validators/components';
 import { useConsolidationHistory } from '@/pages/ethereum/validators/hooks/useConsolidationHistory';
 import { useCredentialHistory } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 import { useEntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
+import { TableFromNote } from '@/pages/ethereum/entities/components/TableFromNote';
 import { coveredDays } from '@/pages/ethereum/validators/utils/execution-requests';
 import {
   CREDENTIAL_LABELS,
@@ -384,7 +385,13 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <EntityCredentialsTable entities={entities.entities} range={window === 'all' ? 'since Electra' : window} />
+          <div className="flex flex-col gap-4">
+            <TableFromNote
+              tables={['fct_validator_stake_by_entity_daily', 'fct_validator_consolidation_by_entity_daily']}
+              rangeStart={first?.day}
+            />
+            <EntityCredentialsTable entities={entities.entities} range={window === 'all' ? 'since Electra' : window} />
+          </div>
         </div>
       )}
     </Container>

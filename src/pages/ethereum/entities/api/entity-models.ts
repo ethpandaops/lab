@@ -9,7 +9,7 @@ import type { AttestationColumns, ProposalColumns } from '@/pages/ethereum/entit
 type ListFn = Parameters<typeof fetchAllPages>[0];
 
 /** A list call by table path, in the shape `fetchAllPages` takes */
-function listByPath(table: string): ListFn {
+export function listByPath(table: string): ListFn {
   return params =>
     apiClient.get({
       url: `/api/v1/${table}`,

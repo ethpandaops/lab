@@ -25,7 +25,10 @@ import { EntitiesTable } from './components/EntitiesTable';
 import { PerformanceStats } from './components/PerformanceStats';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
+import { TableFromNote } from './components/TableFromNote';
+import { ENTITY_TABLES } from './api/entity-models';
 import { useEntityPerformance, useEntityPerformanceHistory, useEntityStake, useEntityStakeHistory } from './hooks';
+import { addDays } from './utils/overview';
 import { countsOf, entityGroupOf, entityLabel, isEntityGroup } from './utils/groups';
 import { formatPeriod, formatShare } from './utils/performance';
 
@@ -66,6 +69,9 @@ export function DetailPage(): JSX.Element {
   const parent = entityGroupOf(entity);
   const label = entityLabel(entity);
   const stake = useEntityStakeHistory(entity);
+  const lastDay = stake.days.at(-1)?.day;
+  // The window's first day, for the note while entity history backfills; the whole history has none
+  const rangeStart = windowDays === null || !lastDay ? undefined : addDays(lastDay, -windowDays);
   const performance = useEntityPerformance(window);
   const own = countsOf(performance.entities, entity);
   // A group lists its operators, from the same stake snapshots as the overview
@@ -206,6 +212,12 @@ export function DetailPage(): JSX.Element {
               ) : (
                 <PerformanceStats own={own} network={performance.network} />
               )}
+              {own && !group && (
+                <TableFromNote
+                  tables={[ENTITY_TABLES.attestationsDaily, ENTITY_TABLES.proposalsDaily]}
+                  rangeStart={rangeStart}
+                />
+              )}
               {own && (
                 <PerformanceTrend
                   entity={label}
@@ -233,7 +245,11 @@ export function DetailPage(): JSX.Element {
               )}
             </TabPanel>
 
-            <TabPanel>
+            <TabPanel className="flex flex-col gap-4">
+              <TableFromNote
+                tables={['fct_validator_stake_by_entity_daily', 'fct_validator_consolidation_by_entity_daily']}
+                rangeStart={rangeStart}
+              />
               <EntityCompounding
                 entity={entity}
                 days={stake.days}
@@ -245,6 +261,7 @@ export function DetailPage(): JSX.Element {
 
             <TabPanel className="flex flex-col gap-4">
               <div className="self-start">{windowControl}</div>
+              <TableFromNote tables={['fct_validator_stake_by_entity_daily']} rangeStart={rangeStart} />
               <EntityStakeChart days={stakeDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
 
@@ -254,6 +271,15 @@ export function DetailPage(): JSX.Element {
 
             <TabPanel className="flex flex-col gap-4">
               <div className="self-start">{windowControl}</div>
+              {!group && (
+                <TableFromNote
+                  tables={[
+                    'fct_block_graffiti_client_by_entity_daily',
+                    'fct_block_graffiti_client_version_by_entity_daily',
+                  ]}
+                  rangeStart={rangeStart}
+                />
+              )}
               <EntityClients entity={entityName} days={windowDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
           </TabPanels>

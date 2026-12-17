@@ -26,6 +26,7 @@ import { useReadinessData } from './hooks/useReadinessData';
 import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
 import { entityRows, movedByEntity } from './utils/remaining';
+import { TableFromNote } from '@/pages/ethereum/entities/components/TableFromNote';
 import { formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
@@ -437,12 +438,18 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <EntityProgressTable
-            rows={entities.rows}
-            range={RANGE_SHORT[range]}
-            pace={RANGE_PACE_SHORT[range]}
-            unlistedEth={entities.aggregateEth}
-          />
+          <div className="flex flex-col gap-4">
+            <TableFromNote
+              tables={['fct_validator_stake_by_entity_daily', 'fct_validator_consolidation_by_entity_daily']}
+              rangeStart={data.electraDay}
+            />
+            <EntityProgressTable
+              rows={entities.rows}
+              range={RANGE_SHORT[range]}
+              pace={RANGE_PACE_SHORT[range]}
+              unlistedEth={entities.aggregateEth}
+            />
+          </div>
         </div>
       )}
     </Container>
