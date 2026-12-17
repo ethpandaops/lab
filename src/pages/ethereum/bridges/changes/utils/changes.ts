@@ -50,14 +50,16 @@ const COUNT_NOUNS: Record<ChangeType, [string, string]> = {
   app_settings: ['app setting change', 'app setting changes'],
 };
 
-/** Nouns of the events that read on their own, and what a summary counts for each: contracts, or game types */
-const EVENT_NOUNS: Record<string, [string, string, 'address' | 'subject']> = {
+type EventCount = 'address' | 'subject' | 'event';
+
+/** Nouns of the events that read on their own, and what a summary counts for each: contracts, game types, or events */
+const EVENT_NOUNS: Record<string, [string, string, EventCount]> = {
   upgrade_announced: ['upgrade announced', 'upgrades announced', 'address'],
   upgrade_cancelled: ['upgrade cancelled', 'upgrades cancelled', 'address'],
   upgrade_executed: ['governance action', 'governance actions', 'address'],
   implementation_set: ['new game implementation', 'new game implementations', 'subject'],
   retirement_timestamp_set: ['game retirement', 'game retirements', 'address'],
-  dispute_game_blacklisted: ['blacklisted game', 'blacklisted games', 'address'],
+  dispute_game_blacklisted: ['blacklisted game', 'blacklisted games', 'event'],
   respected_game_type_set: ['respected game type change', 'respected game type changes', 'address'],
   portal_authorized: ['portal authorization', 'portal authorizations', 'address'],
   lockbox_authorized: ['lockbox authorization', 'lockbox authorizations', 'address'],
@@ -269,9 +271,9 @@ function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractC
       if (noun) byNoun.set(noun, [...(byNoun.get(noun) ?? []), row]);
     }
     for (const nounRows of byNoun.values()) {
-      const nouns = EVENT_NOUNS[nounRows[0]?.event_name ?? ''] as [string, string, 'address' | 'subject'];
+      const nouns = EVENT_NOUNS[nounRows[0]?.event_name ?? ''] as [string, string, EventCount];
       add(
-        distinct(nounRows, row => row[nouns[2]]),
+        nouns[2] === 'event' ? nounRows.length : distinct(nounRows, row => row[nouns[2] as 'address' | 'subject']),
         nouns
       );
     }

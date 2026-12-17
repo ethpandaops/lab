@@ -231,6 +231,28 @@ describe('changeEvents', () => {
       undefined
     );
     expect(admin?.sentence).toContain('2 admin actions');
+    const [blacklist] = changeEvents(
+      [
+        ...rows,
+        change({
+          address: '0xr',
+          label: 'AnchorStateRegistry',
+          change_type: 'game_type',
+          event_name: 'dispute_game_blacklisted',
+          log_index: 1,
+        }),
+        change({
+          address: '0xr',
+          label: 'AnchorStateRegistry',
+          change_type: 'game_type',
+          event_name: 'dispute_game_blacklisted',
+          log_index: 2,
+        }),
+      ],
+      undefined
+    );
+    expect(blacklist?.sentence).toContain('2 blacklisted games');
+    expect(blacklist?.details).toContain('2 dispute games blacklisted on AnchorStateRegistry.');
     const [withUpgrade] = changeEvents(
       [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
       undefined
