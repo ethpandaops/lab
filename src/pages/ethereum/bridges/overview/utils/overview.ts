@@ -74,7 +74,7 @@ export function chainSummaries({
           .filter(batch => batch.chain === chain)
           .map(({ kind, averageGap, longestGap }) => ({ kind, averageGap, longestGap })),
       ],
-      medianToFinalize: finalization.find(times => times.chain === chain)?.median,
+      medianToFinalize: finalization.find(times => times.chain === chain)?.median ?? undefined,
       lastChange: lastChange(changes, chain),
     };
   });

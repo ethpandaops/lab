@@ -57,12 +57,6 @@ export const SUMMARY_DAYS = 30;
 /** Days the ETH held chart and the change timeline cover */
 export const HISTORY_DAYS = 90;
 
-/**
- * Days of proofs read to time the withdrawals finalized over the summary window, so a withdrawal that took longer
- * than the window to finalize still counts
- */
-export const PROOF_LOOKBACK_DAYS = 60;
-
 /** The tables each part of the Bridges pages reads */
 export const BRIDGE_TABLES = {
   escrow: 'fct_bridge_escrow_balance_daily',

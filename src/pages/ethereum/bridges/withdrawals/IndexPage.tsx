@@ -13,7 +13,6 @@ import {
   BRIDGE_GATES,
   BRIDGE_TABLES,
   DAY_SECONDS,
-  PROOF_LOOKBACK_DAYS,
   SUMMARY_DAYS,
   type BridgeChain,
 } from '@/pages/ethereum/bridges/constants';
@@ -60,11 +59,15 @@ export function IndexPage(): JSX.Element {
     ready && has(BRIDGE_GATES.withdrawals)
   );
   const enabled = ready && has(BRIDGE_GATES.opWithdrawals);
-  const finalized = useWithdrawals(today - PROOF_LOOKBACK_DAYS * DAY_SECONDS, { finalized_eq: true }, enabled);
-  const notSent = useWithdrawals(start, { finalized_eq: false, l2_sent_confirmed_false_eq: true }, enabled);
-  const mismatched = useWithdrawals(start, { finalized_eq: false, hash_matches_eq: false }, enabled);
-  const reproving = useWithdrawals(start, { finalized_eq: false, needs_reproof_eq: true }, enabled);
-  const pastWindow = useWithdrawals(start, { finalized_eq: false, open_past_window_eq: true }, enabled);
+  const finalized = useWithdrawals(
+    { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
+    enabled
+  );
+  const open = { finalized_eq: false, last_proven_date_time_gte: start };
+  const notSent = useWithdrawals({ ...open, l2_sent_confirmed_false_eq: true }, enabled);
+  const mismatched = useWithdrawals({ ...open, hash_matches_eq: false }, enabled);
+  const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled);
+  const pastWindow = useWithdrawals({ ...open, open_past_window_eq: true }, enabled);
 
   const flaggedReads = [notSent, mismatched, reproving, pastWindow];
   const reads = [daily, finalized, ...flaggedReads];
