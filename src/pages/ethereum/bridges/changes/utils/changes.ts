@@ -251,7 +251,7 @@ function sentences(type: ChangeType, rows: FctBridgeContractChange[]): string[] 
 /**
  * "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializations". Each count is of the contracts
  * a sentence covers, so events that read on their own, such as a new game implementation, count apart from upgrades;
- * the entry is called an upgrade only when a contract was upgraded or deployed.
+ * the entry is called an upgrade only when an existing contract was upgraded, not when it only deployed new ones.
  */
 function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractChange[]): string {
   const counts: string[] = [];

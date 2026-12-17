@@ -53,6 +53,7 @@ export function IndexPage(): JSX.Element {
     { kind_eq: 'lighter_batch' },
     ready && daysWhole(ROLLUP_SOURCES.proofs, nowMs)
   );
+  const lighterShown = !chain || chain === 'lighter';
   const batchesIndexing = ready && has(BRIDGE_GATES.proofs) && !daysWhole(ROLLUP_SOURCES.proofs, nowMs);
   const layerzero = useDailyRows<FctLayerzeroPacketDaily>(
     fctLayerzeroPacketDailyServiceList,
@@ -95,14 +96,16 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
-          {batchesIndexing && (!chain || chain === 'lighter') && (
+          {batchesIndexing && lighterShown && (
             <Alert
               variant="info"
               title="Lighter’s batches are still being indexed"
               description="Lighter’s row fills in once its batches are indexed up to today."
             />
           )}
-          {chain !== 'layerzero' && !(batchesIndexing && proofRows.length === 0) && <ProofsTable rows={proofRows} />}
+          {chain !== 'layerzero' && !(lighterShown && batchesIndexing && proofRows.length === 0) && (
+            <ProofsTable rows={proofRows} />
+          )}
           {claimChain && <ContestedTable rows={contested} />}
           {packets.length > 0 && <LayerZeroCard rows={packets} />}
           {chain === 'layerzero' && packets.length === 0 && (
