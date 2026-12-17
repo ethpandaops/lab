@@ -4,7 +4,7 @@ import type { DimValidatorLabel } from '@/api/types.gen';
 import { Entity } from '@/components/Ethereum/Entity';
 
 import type { EntityGroup } from '@/pages/ethereum/entities/constants';
-import { labelName } from '@/pages/ethereum/entities/utils/labels';
+import { labelName, UNATTRIBUTED } from '@/pages/ethereum/entities/utils/labels';
 
 export interface EntityNameProps {
   /** Organisation, or operator organisation when grouped by operator */
@@ -15,8 +15,16 @@ export interface EntityNameProps {
 }
 
 /**
- * An entity or operator by its display name. Entities link to their page; operators have none.
+ * An entity or operator by its display name. Entities link to their page; operators and unattributed validators have
+ * none.
  */
 export function EntityName({ id, group, labels, className }: EntityNameProps): JSX.Element {
-  return <Entity entity={id} label={labelName(labels, id)} noLink={group === 'operator'} className={className} />;
+  return (
+    <Entity
+      entity={id}
+      label={labelName(labels, id)}
+      noLink={group === 'operator' || id === UNATTRIBUTED}
+      className={className}
+    />
+  );
 }

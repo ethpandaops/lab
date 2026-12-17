@@ -27,8 +27,14 @@ import { PerformanceStats } from './components/PerformanceStats';
 import { StakalyticsCredit } from './components/StakalyticsCredit';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
-import { useEntityLookup, useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory } from './hooks';
-import { setEntityPageName } from './utils/labels';
+import {
+  MAX_WHALE_MATCHES,
+  useEntityLatestStake,
+  useEntityLookup,
+  useEntityPerformance,
+  useEntityPerformanceHistory,
+} from './hooks';
+import { formatLabel, setEntityPageName } from './utils/labels';
 import { formatPeriod, formatShare } from './utils/performance';
 
 /** The window as text, for subtitles */
@@ -63,18 +69,18 @@ export function DetailPage(): JSX.Element {
   const entity = entityName ?? '';
   const lookup = useEntityLookup(entity);
   const label = lookup.label;
-  const title = label?.display_name || entity;
+  const title = formatLabel(entity, label?.display_name);
   const router = useRouter();
 
   // The route's title and breadcrumb read the name when they are built, so rebuild them once it loads
   useEffect(() => {
-    if (label?.display_name && setEntityPageName(entity, label.display_name)) void router.invalidate();
-  }, [entity, label?.display_name, router]);
+    if (label && setEntityPageName(entity, title)) void router.invalidate();
+  }, [entity, label, title, router]);
 
   const window: DetailWindow = t ?? 'all';
   const windowDays = DETAIL_WINDOW_DAYS[window];
 
-  const stake = useEntityStakeHistory(entity);
+  const stake = useEntityLatestStake(entity);
   const performance = useEntityPerformance(window);
   const own = performance.entities.get(entity);
   const history = useEntityPerformanceHistory(entity, performance.start, performance.end);
@@ -82,15 +88,6 @@ export function DetailPage(): JSX.Element {
     performance.start !== undefined && performance.end !== undefined
       ? formatPeriod(performance.start, performance.end)
       : '';
-
-  const stakeDays = useMemo(() => {
-    const lastDay = stake.days.at(-1);
-    if (windowDays === null || !lastDay) return stake.days;
-    const cutoff = new Date(Date.parse(`${lastDay.day}T00:00:00Z`) - windowDays * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    return stake.days.filter(d => d.day > cutoff);
-  }, [stake.days, windowDays]);
 
   const { selectedIndex, onChange } = useTabState([
     { id: 'performance' },
@@ -135,22 +132,29 @@ export function DetailPage(): JSX.Element {
   }
 
   if (lookup.whaleMatches.length > 0) {
+    const matches = lookup.whaleMatches;
     return (
       <Container>
-        <Header title={entity} />
-        <Alert
-          variant="info"
-          title={`This old name matches ${lookup.whaleMatches.length} whales`}
-          description={
-            <ul className="mt-1 flex flex-col gap-1">
-              {lookup.whaleMatches.map(match => (
-                <li key={match.label} className="break-all">
-                  <Entity entity={match.label} label={match.display_name || match.label} className="text-primary" />
-                </li>
-              ))}
-            </ul>
-          }
+        <Header
+          title={title}
+          description={`This old name matches ${matches.length < MAX_WHALE_MATCHES ? matches.length : `at least ${matches.length}`} whales. Pick one to open it.`}
         />
+        <Card title="Matching whales">
+          <ul className="flex flex-col divide-y divide-border">
+            {matches.map(match => (
+              <li key={match.label} className="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
+                <Entity
+                  entity={match.label}
+                  label={formatLabel(match.label ?? '', match.display_name)}
+                  className="text-primary"
+                />
+                <span className="text-sm text-muted tabular-nums">
+                  {(match.validator_count ?? 0).toLocaleString()} validators
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </Container>
     );
   }
@@ -158,7 +162,7 @@ export function DetailPage(): JSX.Element {
   if (stake.isLoading || lookup.isLoading) {
     return (
       <Container>
-        <Header title={entity} />
+        <Header title={title} />
         <LoadingContainer className="h-96" />
       </Container>
     );
@@ -173,7 +177,7 @@ export function DetailPage(): JSX.Element {
     );
   }
 
-  if (stake.days.length === 0) {
+  if (!stake.latest && !label) {
     return (
       <Container>
         <Header title={title} />
@@ -186,7 +190,7 @@ export function DetailPage(): JSX.Element {
 
   return (
     <Container>
-      <Card title={title} subtitle={latest && `On ${formatDayLabel(latest.day)}`} footer={<StakalyticsCredit />}>
+      <Card title={title} subtitle={stake.day && `On ${formatDayLabel(stake.day)}`} footer={<StakalyticsCredit />}>
         <Stats
           gridClassName="grid grid-cols-2"
           stats={[
@@ -242,15 +246,15 @@ export function DetailPage(): JSX.Element {
             </TabPanel>
 
             <TabPanel>
-              <EntityCompounding entity={entity} days={stake.days} windowDays={windowDays} control={windowControl} />
+              <EntityCompounding entity={entity} windowDays={windowDays} control={windowControl} />
             </TabPanel>
 
             <TabPanel className="flex flex-col gap-4">
               <div className="self-start">{windowControl}</div>
-              <EntityStakeChart days={stakeDays} window={WINDOW_TEXT[window]} />
+              <EntityStakeChart entity={entity} windowDays={windowDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
 
-            <TabPanel>{latest && <EntityOperators operators={stake.operators} day={latest.day} />}</TabPanel>
+            <TabPanel>{stake.day && <EntityOperators operators={stake.operators} day={stake.day} />}</TabPanel>
 
             <TabPanel>
               <EntityProposals entity={entityName} />

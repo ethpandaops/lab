@@ -7,6 +7,7 @@ import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
 import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 import type { EntityStake } from '@/pages/ethereum/entities/hooks';
 import { formatEthChange } from '@/pages/ethereum/entities/utils/overview';
+import { labelName, UNATTRIBUTED } from '@/pages/ethereum/entities/utils/labels';
 
 /** Entities shown on each side */
 const PER_SIDE = 8;
@@ -23,7 +24,7 @@ export interface StakeMoversProps {
  * Entities, or operators, whose stake grew and shrank the most over the window, side by side on one scale.
  */
 export function StakeMovers({ entities, group, labels, window }: StakeMoversProps): JSX.Element {
-  const named = entities.filter(e => e.entity !== 'unknown');
+  const named = entities.filter(e => e.entity !== UNATTRIBUTED);
   const gained = named
     .filter(e => Math.round(e.changeEth) > 0)
     .sort((a, b) => b.changeEth - a.changeEth)
@@ -43,12 +44,9 @@ export function StakeMovers({ entities, group, labels, window }: StakeMoversProp
         <ul className="flex flex-col gap-1">
           {rows.map(e => (
             <li key={e.entity} className="flex items-center gap-3 text-sm/6">
-              <EntityName
-                id={e.entity}
-                group={group}
-                labels={labels}
-                className="w-36 shrink-0 truncate text-foreground sm:w-44"
-              />
+              <span title={labelName(labels, e.entity)} className="w-36 shrink-0 truncate text-foreground sm:w-44">
+                <EntityName id={e.entity} group={group} labels={labels} />
+              </span>
               <span className="relative h-2.5 min-w-8 flex-1">
                 <span
                   className={`absolute inset-y-0 left-0 rounded-xs ${barClass}`}

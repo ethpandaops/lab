@@ -7,7 +7,7 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useValidatorLabels } from './useValidatorLabels';
 
 /** Most whale labels listed for an ambiguous retired whale name */
-const MAX_WHALE_MATCHES = 20;
+export const MAX_WHALE_MATCHES = 20;
 
 /** A retired whale name: `whale_` and the start of a withdrawal address, which the current whale label spells out */
 const SHORT_WHALE = /^whale_0x[0-9a-f]{1,39}$/i;
@@ -17,7 +17,7 @@ export interface UseEntityLookupResult {
   label?: DimValidatorLabel;
   /** The organisation a retired entity name now maps to */
   redirectTo?: string;
-  /** Whale labels a retired short whale name could mean, when it matches more than one */
+  /** Whale labels a retired short whale name could mean, largest first, when it matches more than one */
   whaleMatches: DimValidatorLabel[];
   isLoading: boolean;
 }
@@ -40,7 +40,12 @@ export function useEntityLookup(name: string): UseEntityLookupResult {
   });
   const whale = useQuery({
     ...dimValidatorLabelServiceListOptions({
-      query: { role_eq: 'organisation', label_like: `${name.toLowerCase()}%`, page_size: MAX_WHALE_MATCHES },
+      query: {
+        role_eq: 'organisation',
+        label_like: `${name.toLowerCase()}%`,
+        order_by: 'validator_count desc',
+        page_size: MAX_WHALE_MATCHES,
+      },
     }),
     enabled: settled && SHORT_WHALE.test(name),
     staleTime: Infinity,

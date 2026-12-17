@@ -62,10 +62,13 @@ function Figure({ label, value, detail }: { label: string; value: ReactNode; det
   );
 }
 
-/** Label and value in an identity card's fact grid */
-function Fact({ label, children }: { label: string; children: ReactNode }): JSX.Element {
+/** A group of facts in pairs: keys, attribution, lifecycle */
+const FACT_GROUP = 'grid grid-cols-1 gap-x-6 gap-y-3 py-4 last:pb-0 sm:grid-cols-2';
+
+/** Label and value in an identity card's fact grid; `wide` spans the whole row */
+function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }): JSX.Element {
   return (
-    <div className="min-w-0">
+    <div className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
       <dt className="text-xs/5 text-muted">{label}</dt>
       <dd className="text-sm/6 text-foreground">{children}</dd>
     </div>
@@ -105,7 +108,7 @@ function LabelName({ id, labels }: { id: string; labels: UseValidatorLabelsResul
 
 /**
  * One validator: status, balances, keys, who stands behind it and lifecycle. With `endState`, status and balances are
- * those on the range's last day, and credentials are labelled as current. Principal and custodian show only where
+ * those on the range's last day, and credentials are labelled as current. Principal and custodian show where
  * Stakalytics names someone.
  */
 export function ValidatorIdentityCard({
@@ -119,7 +122,9 @@ export function ValidatorIdentityCard({
 }): JSX.Element {
   const state = endState ?? identity;
   const maxEffective = identity.credentialType === '0x02' ? 2048 : 32;
-  const organisations = useValidatorLabels('organisation', ids(identity.entity));
+  // An allocator such as lido/1 is a module of the organisation before its slash
+  const allocatorParent = identity.allocator?.includes('/') ? (identity.allocator.split('/')[0] ?? null) : null;
+  const organisations = useValidatorLabels('organisation', [...ids(identity.entity), ...ids(allocatorParent)]);
   const allocators = useValidatorLabels('allocator', ids(identity.allocator));
   const operators = useValidatorLabels('operator', ids(identity.operator));
   const operatorOrganisations = useValidatorLabels('operator_organisation', ids(identity.operatorOrganisation));
@@ -154,91 +159,108 @@ export function ValidatorIdentityCard({
           detail={endState ? undefined : `of ${eth(maxEffective)} max`}
         />
       </div>
-      <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 sm:grid-cols-2">
-        <Fact label="Pubkey">
-          <span className="inline-flex items-center gap-1 font-mono">
-            {shortHex(identity.pubkey)}
-            <CopyToClipboard content={identity.pubkey} />
-          </span>
-        </Fact>
-        <Fact label={endState ? 'Current credentials' : 'Credentials'}>
-          {CREDENTIAL_LABELS[identity.credentialType]}
-        </Fact>
-        <Fact label={endState ? 'Current withdrawal address' : 'Withdrawal address'}>
-          {identity.withdrawalAddress ? (
-            <a
-              href={`https://etherscan.io/address/${identity.withdrawalAddress}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-primary hover:underline"
-            >
-              {shortHex(identity.withdrawalAddress)}
-            </a>
-          ) : (
-            <span className="text-muted">None (BLS credentials)</span>
-          )}
-        </Fact>
-        <Fact label="Entity">
-          {identity.entity ? (
-            organisations.isLoading ? (
-              <LabelName id={identity.entity} labels={organisations} />
+      <div className="mt-5 flex flex-col divide-y divide-border border-t border-border">
+        <dl className={FACT_GROUP}>
+          <Fact label="Pubkey">
+            <span className="inline-flex items-center gap-1 font-mono">
+              {shortHex(identity.pubkey)}
+              <CopyToClipboard content={identity.pubkey} />
+            </span>
+          </Fact>
+          <Fact label={endState ? 'Current credentials' : 'Credentials'}>
+            {CREDENTIAL_LABELS[identity.credentialType]}
+          </Fact>
+          <Fact label={endState ? 'Current withdrawal address' : 'Withdrawal address'} wide>
+            {identity.withdrawalAddress ? (
+              <a
+                href={`https://etherscan.io/address/${identity.withdrawalAddress}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-primary hover:underline"
+              >
+                {shortHex(identity.withdrawalAddress)}
+              </a>
             ) : (
-              <Entity entity={identity.entity} label={labelName(organisations.labels, identity.entity)} />
-            )
-          ) : (
-            unknown
-          )}
-        </Fact>
-        <Fact label="Allocator">
-          {identity.allocator ? <LabelName id={identity.allocator} labels={allocators} /> : unknown}
-        </Fact>
-        <Fact label="Operator organisation">
-          {identity.operatorOrganisation ? (
-            <LabelName id={identity.operatorOrganisation} labels={operatorOrganisations} />
-          ) : (
-            unknown
-          )}
-        </Fact>
-        {identity.operator && (
+              <span className="text-muted">None (BLS credentials)</span>
+            )}
+          </Fact>
+        </dl>
+        <dl className={FACT_GROUP}>
+          <Fact label="Entity">
+            {identity.entity ? (
+              organisations.isLoading ? (
+                <LabelName id={identity.entity} labels={organisations} />
+              ) : (
+                <Entity entity={identity.entity} label={labelName(organisations.labels, identity.entity)} />
+              )
+            ) : (
+              unknown
+            )}
+          </Fact>
+          <Fact label="Allocator">
+            {identity.allocator ? (
+              allocatorParent ? (
+                <>
+                  <LabelName id={allocatorParent} labels={organisations} />
+                  <span className="block text-xs/5 text-muted">
+                    <LabelName id={identity.allocator} labels={allocators} />
+                  </span>
+                </>
+              ) : (
+                <LabelName id={identity.allocator} labels={allocators} />
+              )
+            ) : (
+              unknown
+            )}
+          </Fact>
+          <Fact label="Operator organisation">
+            {identity.operatorOrganisation ? (
+              <LabelName id={identity.operatorOrganisation} labels={operatorOrganisations} />
+            ) : (
+              unknown
+            )}
+          </Fact>
           <Fact label="Operator">
-            <LabelName id={identity.operator} labels={operators} />
+            {identity.operator ? <LabelName id={identity.operator} labels={operators} /> : unknown}
           </Fact>
-        )}
-        {identity.principal && (
-          <Fact label="Principal">
-            <LabelName id={identity.principal} labels={principals} />
-          </Fact>
-        )}
-        {identity.custodian && (
-          <Fact label="Custodian">
-            <LabelName id={identity.custodian} labels={custodians} />
-          </Fact>
-        )}
-        <Fact label="Eligible">
-          {identity.activationEligibilityEpoch !== null ? (
-            <EpochDate epoch={identity.activationEligibilityEpoch} />
-          ) : (
-            <span className="text-muted">Not yet</span>
+          {(identity.principal || identity.custodian) && (
+            <>
+              <Fact label="Principal">
+                {identity.principal ? <LabelName id={identity.principal} labels={principals} /> : unknown}
+              </Fact>
+              <Fact label="Custodian">
+                {identity.custodian ? <LabelName id={identity.custodian} labels={custodians} /> : unknown}
+              </Fact>
+            </>
           )}
-        </Fact>
-        <Fact label="Activated">
-          {identity.activationEpoch !== null ? (
-            <EpochDate epoch={identity.activationEpoch} />
-          ) : (
-            <span className="text-muted">Pending</span>
+        </dl>
+        <dl className={FACT_GROUP}>
+          <Fact label="Eligible">
+            {identity.activationEligibilityEpoch !== null ? (
+              <EpochDate epoch={identity.activationEligibilityEpoch} />
+            ) : (
+              <span className="text-muted">Not yet</span>
+            )}
+          </Fact>
+          <Fact label="Activated">
+            {identity.activationEpoch !== null ? (
+              <EpochDate epoch={identity.activationEpoch} />
+            ) : (
+              <span className="text-muted">Pending</span>
+            )}
+          </Fact>
+          {identity.exitEpoch !== null && (
+            <>
+              <Fact label="Exit">
+                <EpochDate epoch={identity.exitEpoch} />
+              </Fact>
+              <Fact label="Withdrawable">
+                {identity.withdrawableEpoch !== null ? <EpochDate epoch={identity.withdrawableEpoch} /> : unknown}
+              </Fact>
+            </>
           )}
-        </Fact>
-        {identity.exitEpoch !== null && (
-          <Fact label="Exit">
-            <EpochDate epoch={identity.exitEpoch} />
-          </Fact>
-        )}
-        {identity.withdrawableEpoch !== null && (
-          <Fact label="Withdrawable">
-            <EpochDate epoch={identity.withdrawableEpoch} />
-          </Fact>
-        )}
-      </dl>
+        </dl>
+      </div>
     </Card>
   );
 }

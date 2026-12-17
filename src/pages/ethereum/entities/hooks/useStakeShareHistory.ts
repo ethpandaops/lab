@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { fctValidatorCountByCredentialTypeDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
-import { fctValidatorStakeByEntityDailyServiceList } from '@/api/sdk.gen';
-import type { FctValidatorStakeByEntityDaily } from '@/api/types.gen';
+import { fctValidatorStakeByLabelDailyServiceList } from '@/api/sdk.gen';
+import type { FctValidatorStakeByLabelDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 
@@ -27,7 +27,7 @@ export interface UseStakeShareHistoryResult {
 
 /**
  * Stake over the window for a few entities, or operator organisations when grouped by operator, next to the network
- * total so the rest can be shown as one band.
+ * total so the rest can be shown as one band. Reads one row per label and day.
  */
 export function useStakeShareHistory(
   entities: string[],
@@ -36,7 +36,7 @@ export function useStakeShareHistory(
   group: EntityGroup = 'entity'
 ): UseStakeShareHistoryResult {
   const { currentNetwork } = useNetwork();
-  const column = ENTITY_GROUP_COLUMNS[group];
+  const role = ENTITY_GROUP_COLUMNS[group];
 
   const days = firstDay && latestDay ? daysBack(firstDay, latestDay, 1) : [];
   const dayValues = days.join(',');
@@ -45,14 +45,12 @@ export function useStakeShareHistory(
     days.length > MAX_LISTED_DAYS ? { day_start_date_like: '20%' } : { day_start_date_in_values: dayValues };
 
   const stake = useQuery({
-    queryKey: ['entities', 'stake-history', currentNetwork?.name, column, entities.join(','), dayValues],
+    queryKey: ['entities', 'stake-history', currentNetwork?.name, role, entities.join(','), dayValues],
     queryFn: ({ signal }) =>
-      fetchAllPages<FctValidatorStakeByEntityDaily>(
-        fctValidatorStakeByEntityDailyServiceList,
-        {
-          query: { ...dayFilter, [`${column}_in_values`]: entities.join(','), page_size: PAGE_SIZE },
-        },
-        'fct_validator_stake_by_entity_daily',
+      fetchAllPages<FctValidatorStakeByLabelDaily>(
+        fctValidatorStakeByLabelDailyServiceList,
+        { query: { ...dayFilter, role_eq: role, label_in_values: entities.join(','), page_size: PAGE_SIZE } },
+        'fct_validator_stake_by_label_daily',
         signal
       ),
     enabled: days.length > 0 && entities.length > 0,
@@ -75,7 +73,7 @@ export function useStakeShareHistory(
   // An entity missing from a day with a network total had no stake that day
   const byEntity = new Map(entities.map(e => [e, totals.map(t => (t === null ? null : 0)) as (number | null)[]]));
   for (const row of stake.data ?? []) {
-    const series = byEntity.get(row[column] ?? '');
+    const series = byEntity.get(row.label ?? '');
     const i = dayIndex.get(row.day_start_date ?? '');
     if (!series || i === undefined || series[i] === null) continue;
     series[i] = (series[i] ?? 0) + (row.active_effective_balance ?? 0) / GWEI;

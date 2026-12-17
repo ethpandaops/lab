@@ -27,8 +27,9 @@ export function Stats({ stats, title, className, gridClassName }: StatsProps): J
           gridClassName ??
             'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 3xl:grid-cols-5 4xl:grid-cols-6',
           'gap-0! overflow-hidden rounded-sm bg-surface outline -outline-offset-1 outline-border',
-          // Inside a Card body the card is the panel: run flush to its edges with no second outline
-          'in-data-[slot=card-body]:rounded-none in-data-[slot=card-body]:outline-none'
+          // Inside a Card body the card is the panel: run flush to its edges with no second outline, and stay transparent
+          // so the card's inset outline still shows along them
+          'in-data-[slot=card-body]:rounded-none in-data-[slot=card-body]:bg-transparent in-data-[slot=card-body]:outline-none'
         )}
       >
         {stats.map(item => {

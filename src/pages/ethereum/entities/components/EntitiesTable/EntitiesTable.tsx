@@ -11,7 +11,12 @@ import { formatCompact } from '@/pages/ethereum/validators/utils/overview';
 import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
 import { ENTITY_GROUP_NOUNS, type EntityGroup } from '@/pages/ethereum/entities/constants';
 import type { EntityStake } from '@/pages/ethereum/entities/hooks';
-import { labelName } from '@/pages/ethereum/entities/utils/labels';
+import {
+  labelName,
+  UNATTRIBUTED,
+  unattributedLast,
+  withUnattributedLast,
+} from '@/pages/ethereum/entities/utils/labels';
 import { formatEthChange } from '@/pages/ethereum/entities/utils/overview';
 import {
   compare,
@@ -61,6 +66,11 @@ export interface EntitiesTableProps {
 
 const DASH = <span className="text-muted">-</span>;
 
+const entityId = (row: EntityRow): string => row.entity;
+const compoundingShare = (row: EntityRow): number => (row.stakeEth ? row.compoundingEth / row.stakeEth : 0);
+const sample = (row: EntityRow, kind: 'duties' | 'proposals'): number | undefined =>
+  row.counts ? (kind === 'duties' ? row.counts.duties : proposals(row.counts)) : undefined;
+
 /** A performance column: the value coloured against the network, faded when the sample is too small to compare */
 function metricColumn(id: MetricId): DataTableColumn<EntityRow> {
   const metric = metricById(id);
@@ -69,6 +79,7 @@ function metricColumn(id: MetricId): DataTableColumn<EntityRow> {
     header: metric.label,
     // Too small to compare sorts last either way
     accessorFn: row => {
+      if (row.entity === UNATTRIBUTED) return undefined;
       const comparison = row.comparisons[id];
       return comparison?.value === null || comparison?.verdict === 'thin' ? undefined : comparison?.value;
     },
@@ -120,7 +131,7 @@ export function EntitiesTable({
   // Memoised: DataTable returns to page 1 whenever its data array changes
   const rows = useMemo<EntityRow[]>(() => {
     const ids = Object.values(VIEW_METRICS).flat();
-    return entities
+    return withUnattributedLast(entities, e => e.entity)
       .map(e => ({ ...e, name: labelName(labels, e.entity) }))
       .filter(e => e.validators > 0 && (e.name.toLowerCase().includes(query) || e.entity.toLowerCase().includes(query)))
       .map(e => {
@@ -137,7 +148,7 @@ export function EntitiesTable({
   const entityColumn: DataTableColumn<EntityRow> = {
     id: 'entity',
     header: nouns.Noun,
-    accessorKey: 'name',
+    ...unattributedLast(entityId, row => row.name),
     cell: ({ row }) => <EntityName id={row.original.entity} group={group} labels={labels} />,
     meta: { cellClassName: 'text-foreground' },
   };
@@ -147,36 +158,36 @@ export function EntitiesTable({
     {
       id: 'validators',
       header: 'Validators',
-      accessorKey: 'validators',
+      ...unattributedLast(entityId, row => row.validators),
       cell: ({ row }) => row.original.validators.toLocaleString(),
       meta: { cellClassName: 'text-foreground tabular-nums' },
     },
     {
       id: 'stake',
       header: 'Stake',
-      accessorKey: 'stakeEth',
+      ...unattributedLast(entityId, row => row.stakeEth),
       cell: ({ row }) => `${formatCompact(row.original.stakeEth)} ETH`,
       meta: { cellClassName: 'text-foreground tabular-nums' },
     },
     {
       id: 'share',
       header: 'Share',
-      accessorKey: 'share',
+      ...unattributedLast(entityId, row => row.share),
       cell: ({ row }) => formatShare(row.original.share),
       meta: { cellClassName: 'tabular-nums' },
     },
     {
       id: 'change',
       header: 'Change',
-      accessorKey: 'changeEth',
+      ...unattributedLast(entityId, row => row.changeEth),
       cell: ({ row }) => (Math.round(row.original.changeEth) === 0 ? DASH : formatEthChange(row.original.changeEth)),
       meta: { cellClassName: 'tabular-nums' },
     },
     {
       id: 'compounding',
       header: 'Compounding',
-      accessorFn: e => (e.stakeEth ? e.compoundingEth / e.stakeEth : 0),
-      cell: ({ getValue }) => `${((getValue() as number) * 100).toFixed(0)}%`,
+      ...unattributedLast(entityId, compoundingShare),
+      cell: ({ row }) => `${(compoundingShare(row.original) * 100).toFixed(0)}%`,
       meta: { cellClassName: 'tabular-nums' },
     },
   ];
@@ -184,9 +195,11 @@ export function EntitiesTable({
   const sampleColumn = (kind: 'duties' | 'proposals'): DataTableColumn<EntityRow> => ({
     id: kind,
     header: kind === 'duties' ? 'Duties' : 'Proposals',
-    accessorFn: row => (row.counts ? (kind === 'duties' ? row.counts.duties : proposals(row.counts)) : undefined),
-    sortUndefined: 'last',
-    cell: ({ getValue }) => (getValue() === undefined ? DASH : formatSample(getValue() as number)),
+    ...unattributedLast(entityId, row => sample(row, kind)),
+    cell: ({ row }) => {
+      const value = sample(row.original, kind);
+      return value === undefined ? DASH : formatSample(value);
+    },
     meta: { cellClassName: 'text-foreground tabular-nums' },
   });
 
@@ -221,9 +234,12 @@ export function EntitiesTable({
         hideGlobalFilter
         hideColumnVisibility
         getRowId={e => e.entity}
+        getRowClassName={e => (e.entity === UNATTRIBUTED ? 'opacity-60' : undefined)}
         onRowClick={
           group === 'entity'
-            ? e => navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })
+            ? e =>
+                e.entity !== UNATTRIBUTED &&
+                navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })
             : undefined
         }
         emptyMessage={`No ${nouns.nouns} match this search`}

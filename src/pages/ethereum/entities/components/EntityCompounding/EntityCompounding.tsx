@@ -8,7 +8,7 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import type { EntityStakeDay } from '@/pages/ethereum/entities/hooks';
+import { useEntityCompoundingDays } from '@/pages/ethereum/entities/hooks';
 import {
   entityProgress,
   movedByEntity,
@@ -38,8 +38,6 @@ const STATUS: Record<EntityStatus, { label: string; className: string }> = {
 export interface EntityCompoundingProps {
   /** Entity name */
   entity: string;
-  /** The entity's stake on every day, oldest first */
-  days: EntityStakeDay[];
   /** Days the window spans; null for everything since Electra */
   windowDays: number | null;
   /** The range control */
@@ -79,7 +77,7 @@ const area = (stack: string): Partial<SeriesData> => ({
  * on 0x02, stake its validators moved and when the rest follows at that pace, by the same rules as the readiness page,
  * what it moved and merged each day, and its stake and validators by credential type each day.
  */
-export function EntityCompounding({ entity, days, windowDays, control }: EntityCompoundingProps): JSX.Element {
+export function EntityCompounding({ entity, windowDays, control }: EntityCompoundingProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
@@ -96,6 +94,10 @@ export function EntityCompounding({ entity, days, windowDays, control }: EntityC
       : undefined;
   const network = useCredentialHistory(fromEpoch);
   const moves = useConsolidationsByEntity(entity);
+  const genesisTime = currentNetwork?.genesis_time ?? 0;
+  const electraDay = electraEpoch !== undefined ? toUtcDate(epochToTimestamp(electraEpoch, genesisTime)) : undefined;
+  const stake = useEntityCompoundingDays(entity, windowDays, electraDay);
+  const days = stake.days;
 
   const window = useMemo(() => {
     const covered = new Set(network.days.map(d => d.day));
@@ -106,10 +108,8 @@ export function EntityCompounding({ entity, days, windowDays, control }: EntityC
   const networkFirst = network.days.find(d => d.day === first?.day);
   const networkLast = network.days.find(d => d.day === last?.day);
 
-  const genesisTime = currentNetwork?.genesis_time ?? 0;
   const fromSeconds = networkFirst ? epochToTimestamp(networkFirst.epoch, genesisTime) : 0;
   const toSeconds = networkLast ? epochToTimestamp(networkLast.epoch, genesisTime) : 0;
-  const electraDay = electraEpoch !== undefined ? toUtcDate(epochToTimestamp(electraEpoch, genesisTime)) : undefined;
   const atElectra = days.find(d => d.day === electraDay);
 
   const moved = useMemo(
@@ -133,8 +133,8 @@ export function EntityCompounding({ entity, days, windowDays, control }: EntityC
     return [...byDay.values()];
   }, [window, moves.days]);
 
-  const error = network.error ?? moves.error;
-  const isLoading = !currentNetwork || network.isLoading || moves.isLoading;
+  const error = stake.error ?? network.error ?? moves.error;
+  const isLoading = !currentNetwork || stake.isLoading || network.isLoading || moves.isLoading;
   const labels = window.map(d => formatDayLabel(d.day));
   const span = windowDays === null ? 'since Electra' : `in the last ${windowDays} days`;
 

@@ -1,15 +1,33 @@
 import type { DimValidatorLabel } from '@/api/types.gen';
 
-/** A label's display name, or its id when it has none */
+/** The label validators without one for a role carry */
+export const UNATTRIBUTED = 'unknown';
+
+/** A whale cluster's label: whale_ and its withdrawal address, or the start of one in a retired name */
+const WHALE = /^whale_(0x[0-9a-f]+)$/i;
+
+/**
+ * A label as people read it: its display name, "Whale 0xc7b9…250f" for a whale cluster that has none of its own, and
+ * "Unattributed" for validators without a label.
+ */
+export function formatLabel(id: string, displayName?: string): string {
+  if (id === UNATTRIBUTED) return 'Unattributed';
+  if (displayName && displayName !== id) return displayName;
+  const address = WHALE.exec(id)?.[1];
+  if (address) return address.length === 42 ? `Whale ${address.slice(0, 6)}…${address.slice(-4)}` : `Whale ${address}…`;
+  return displayName || id;
+}
+
+/** A label's name as people read it, from the labels loaded for its role */
 export function labelName(labels: ReadonlyMap<string, DimValidatorLabel>, id: string): string {
-  return labels.get(id)?.display_name || id;
+  return formatLabel(id, labels.get(id)?.display_name);
 }
 
 const loadedNames = new Map<string, string>();
 
-/** An entity page's name for its title and breadcrumb: the display name once the page has loaded it, else the id */
+/** An entity page's name for its title and breadcrumb: the display name once the page has loaded it */
 export function entityPageName(entity: string): string {
-  return loadedNames.get(entity) ?? entity;
+  return loadedNames.get(entity) ?? formatLabel(entity);
 }
 
 /** Records a loaded display name; true when it changes what `entityPageName` returns */
@@ -18,3 +36,17 @@ export function setEntityPageName(entity: string, displayName: string): boolean 
   loadedNames.set(entity, displayName);
   return true;
 }
+
+/** A table column's accessor and sort that keep the Unattributed row last whichever way the column sorts */
+export function unattributedLast<T, V>(
+  id: (row: T) => string,
+  value: (row: T) => V
+): { accessorFn: (row: T) => V | undefined; sortUndefined: 'last' } {
+  return { accessorFn: row => (id(row) === UNATTRIBUTED ? undefined : value(row)), sortUndefined: 'last' };
+}
+
+/** Rows with the Unattributed one moved to the end */
+export const withUnattributedLast = <T>(rows: T[], id: (row: T) => string): T[] => [
+  ...rows.filter(row => id(row) !== UNATTRIBUTED),
+  ...rows.filter(row => id(row) === UNATTRIBUTED),
+];

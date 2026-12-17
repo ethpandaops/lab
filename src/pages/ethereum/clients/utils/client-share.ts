@@ -2,6 +2,7 @@ import type { SeriesData } from '@/components/Charts/MultiLine';
 import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS, getClientColor } from '@/utils/ethereum';
 import { formatDailyDate, formatHourlyDate } from '@/pages/ethereum/execution/overview/overview.utils';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
+import { formatLabel } from '@/pages/ethereum/entities/utils/labels';
 
 export { formatClientName };
 
@@ -278,7 +279,7 @@ export function toEntityOptions(
     )
     .map(row => ({
       entity: row.label ?? '',
-      label: row.display_name || (row.label ?? ''),
+      label: formatLabel(row.label ?? '', row.display_name),
       validators: row.validator_count ?? 0,
     }))
     .sort((a, b) => b.validators - a.validators || a.label.localeCompare(b.label));
