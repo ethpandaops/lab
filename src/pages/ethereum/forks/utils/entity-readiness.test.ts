@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { IntBlockGraffitiRelease } from '@/api/types.gen';
-import { checkBlock, entityKey, toReachOutGroups, type CheckedBlock, type ForkMinVersions } from './entity-readiness';
+import { checkBlock, toReachOutGroups, type CheckedBlock, type ForkMinVersions } from './entity-readiness';
 
 const MIN_VERSIONS: ForkMinVersions = {
   consensus: new Map([
@@ -18,7 +18,7 @@ const MIN_VERSIONS: ForkMinVersions = {
 const block = (fields: Partial<IntBlockGraffitiRelease>): IntBlockGraffitiRelease => ({
   slot_start_date_time: 1000,
   proposer_index: 1,
-  entity: 'a',
+  operator_organisation: 'a',
   consensus_client: 'unknown',
   consensus_client_release_status: 'none',
   execution_client: 'unknown',
@@ -67,8 +67,8 @@ describe('checkBlock', () => {
 });
 
 describe('toReachOutGroups', () => {
-  const at = (time: number, fields: Partial<IntBlockGraffitiRelease>, entity = 'a'): CheckedBlock =>
-    checkBlock(block({ slot_start_date_time: time, entity, ...fields }), MIN_VERSIONS);
+  const at = (time: number, fields: Partial<IntBlockGraffitiRelease>, operator = 'a'): CheckedBlock =>
+    checkBlock(block({ slot_start_date_time: time, operator_organisation: operator, ...fields }), MIN_VERSIONS);
 
   it('keeps only groups with blocks below the minimum, and when the last one was', () => {
     const groups = toReachOutGroups(
@@ -79,7 +79,7 @@ describe('toReachOutGroups', () => {
         at(350, {}),
         at(500, cl('lighthouse', 'v8.4.0-rc.2'), 'ready-only'),
       ],
-      block => block.entity
+      block => block.operator
     );
     expect(groups).toEqual([
       {
@@ -93,27 +93,20 @@ describe('toReachOutGroups', () => {
     ]);
   });
 
-  it('leaves out blocks without a group and sums versions across blocks, most blocks first', () => {
+  it('leaves out unattributed blocks and sums versions across blocks, most blocks first', () => {
     const groups = toReachOutGroups(
       [
         at(1, el('geth', 'v1.17.10')),
         at(2, el('reth', 'v2.8.1')),
         at(3, el('reth', 'v2.8.1')),
         at(4, el('geth', 'v1.17.10'), ''),
+        at(5, el('geth', 'v1.17.10'), 'unknown'),
       ],
-      block => block.entity
+      block => block.operator
     );
     expect(groups[0]?.behind.map(behind => [behind.client, behind.blocks])).toEqual([
       ['reth', 2],
       ['geth', 1],
     ]);
-  });
-});
-
-describe('entityKey', () => {
-  it("puts dora's labels for one operator under one key", () => {
-    expect(entityKey('Lodestar')).toBe(entityKey('lodestar'));
-    expect(entityKey('SSVLabs')).toBe(entityKey('ssv'));
-    expect(entityKey('Lido')).not.toBe(entityKey('lodestar'));
   });
 });

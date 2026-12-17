@@ -1,21 +1,14 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
-import {
-  dimNodeServiceList,
-  dimValidatorServiceList,
-  fctAttestationParticipationRateHourlyServiceList,
-  intBlockGraffitiReleaseServiceList,
-} from '@/api/sdk.gen';
-import type { DimNode, DimValidator, IntBlockGraffitiRelease } from '@/api/types.gen';
+import { fctAttestationParticipationRateHourlyServiceList, intBlockGraffitiReleaseServiceList } from '@/api/sdk.gen';
+import type { IntBlockGraffitiRelease } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { useEntityStake } from '@/pages/ethereum/entities/hooks/useEntityStake';
 import {
   checkBlock,
-  entityKey,
   toReachOutGroups,
-  type CheckedBlock,
   type ForkMinVersions,
   type ReachOutGroup,
 } from '@/pages/ethereum/forks/utils/entity-readiness';
@@ -29,24 +22,12 @@ const TREND_SMOOTHING_HOURS = 6;
 /** The window moves in steps this long, so its queries are reused between steps */
 const STEP_SECONDS = 600;
 const PAGE_SIZE = 10_000;
-/** Validator indices, and withdrawal addresses, per lookup, to keep its URL short */
-const INDEX_CHUNK = 200;
-const ADDRESS_CHUNK = 50;
-const ACTIVE_STATUSES = 'active_ongoing,active_exiting,active_slashed';
-const GWEI = 1e9;
 /** Rows need at least this share of the network's active stake */
 const MIN_STAKE_SHARE = 0.01;
-/**
- * Unlabeled withdrawal addresses proposing less than this share of the window's blocks are not looked up: with 1% of
- * stake an address proposes about 1% of blocks
- */
-const MIN_ADDRESS_BLOCK_SHARE = 0.005;
 
 export interface ReachOutRow extends ReachOutGroup {
-  /** The entity's label, the variant with the most stake when dora labels it several ways */
-  entity?: string;
-  /** Withdrawal address an unlabeled group shares */
-  withdrawalAddress?: string;
+  /** The operator organisation running the proposers' keys */
+  operator: string;
   /** Share of the network's active stake (0-1) */
   stakeShare: number;
 }
@@ -55,7 +36,7 @@ export interface ReachOutRow extends ReachOutGroup {
 interface FinalityForecast {
   /** Share of all stake (0-1) estimated to drop off: participation times the share of checked blocks below the minimum */
   dropShare: number;
-  /** The part of `dropShare` from entities and addresses under 1% of stake, which get no row */
+  /** The part of `dropShare` from operators under 1% of stake and unattributed proposers, which get no row */
   otherShare: number;
   /**
    * The same estimate and margin for each hour of the last {@link TREND_DAYS} days, each from the blocks of the
@@ -74,7 +55,7 @@ export interface UseEntityReachOutResult {
   isLoading: boolean;
   /** The blocks or stake failed to load, so there is no table */
   error: Error | null;
-  /** Unlabeled withdrawal addresses or participation failed to load, so rows or the forecast may be missing */
+  /** Participation failed to load, so the forecast may be missing */
   lookupError: Error | null;
 }
 
@@ -102,15 +83,10 @@ function joinChunks(chunks: DayChunk[]): DayChunk {
   };
 }
 
-/** Splits a list into chunks of `size` */
-function chunk<T>(items: T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
-}
-
 /**
- * Entities, and unlabeled proposers grouped by withdrawal address, with at least 1% of stake that proposed a block
- * in the 24 hours up to `end` (unix seconds; now when omitted) with a consensus or execution client below the fork's
- * minimum, ranked by stake times the share of their checked blocks below it.
+ * Operator organisations with at least 1% of stake that proposed a block in the 24 hours up to `end` (unix seconds;
+ * now when omitted) with a consensus or execution client below the fork's minimum, ranked by stake times the share of
+ * their checked blocks below it.
  */
 export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): UseEntityReachOutResult {
   const { currentNetwork } = useNetwork();
@@ -163,85 +139,7 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     [trendBlocks.data, minVersions]
   );
 
-  const unlabeled = useMemo(
-    () => [...new Set(checked.filter(block => !block.entity).map(block => block.proposerIndex))].sort((a, b) => a - b),
-    [checked]
-  );
-  const proposers = useQuery({
-    queryKey: ['fork-reach-out', 'proposers', network, unlabeled.join(',')],
-    queryFn: async ({ signal }) => {
-      const rows = await Promise.all(
-        chunk(unlabeled, INDEX_CHUNK).map(indices =>
-          fetchAllPages<DimValidator>(
-            dimValidatorServiceList,
-            { query: { validator_index_in_values: indices.join(','), page_size: PAGE_SIZE } },
-            'dim_validator',
-            signal
-          )
-        )
-      );
-      return new Map(rows.flat().map(row => [row.validator_index ?? -1, row.withdrawal_address?.toLowerCase()]));
-    },
-    enabled: enabled && unlabeled.length > 0,
-    staleTime: Infinity,
-    placeholderData: keepPreviousData,
-  });
-
-  const groups = useMemo(() => {
-    const groupOf = (block: CheckedBlock): string | undefined => {
-      if (block.entity) return `entity:${entityKey(block.entity)}`;
-      const address = proposers.data?.get(block.proposerIndex);
-      return address ? `address:${address}` : undefined;
-    };
-    return toReachOutGroups(checked, groupOf);
-  }, [checked, proposers.data]);
-
-  const addresses = groups
-    .filter(group => group.key.startsWith('address:') && group.blocks >= checked.length * MIN_ADDRESS_BLOCK_SHARE)
-    .map(group => group.key.slice(8));
-  // An address can also fund validators an entity label covers; those count under the entity, not here
-  const addressValidators = useQuery({
-    queryKey: ['fork-reach-out', 'addresses', network, addresses.join(',')],
-    queryFn: async ({ signal }) => {
-      const validators = (
-        await Promise.all(
-          chunk(addresses, ADDRESS_CHUNK).map(list =>
-            fetchAllPages<DimValidator>(
-              dimValidatorServiceList,
-              {
-                query: {
-                  withdrawal_address_in_values: list.join(','),
-                  status_in_values: ACTIVE_STATUSES,
-                  validator_index_gte: 0,
-                  page_size: PAGE_SIZE,
-                },
-              },
-              'dim_validator',
-              signal
-            )
-          )
-        )
-      ).flat();
-      const labelled = await Promise.all(
-        chunk(
-          validators.map(validator => validator.validator_index ?? -1),
-          INDEX_CHUNK
-        ).map(indices =>
-          fetchAllPages<DimNode>(
-            dimNodeServiceList,
-            { query: { validator_index_in_values: indices.join(','), page_size: PAGE_SIZE } },
-            'dim_node',
-            signal
-          )
-        )
-      );
-      const labelledIndices = new Set(labelled.flat().flatMap(node => (node.source ? [node.validator_index] : [])));
-      return validators.filter(validator => !labelledIndices.has(validator.validator_index));
-    },
-    enabled: enabled && addresses.length > 0,
-    staleTime: Infinity,
-    placeholderData: keepPreviousData,
-  });
+  const groups = useMemo(() => toReachOutGroups(checked, block => block.operator), [checked]);
 
   const participation = useQuery({
     queryKey: ['fork-reach-out', 'participation', network, to],
@@ -263,42 +161,18 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
     staleTime: STEP_SECONDS * 1000,
     placeholderData: keepPreviousData,
   });
-  const stake = useEntityStake('24h', enabled);
+  const stake = useEntityStake('24h', enabled, 'operator');
   const rows = useMemo(() => {
     const total = stake.totalStakeEth;
     if (total <= 0) return [];
-    const entities = new Map<string, { entity: string; stakeEth: number; topEth: number }>();
-    for (const row of stake.entities) {
-      const key = entityKey(row.entity);
-      const entry = entities.get(key) ?? { entity: row.entity, stakeEth: 0, topEth: -1 };
-      entry.stakeEth += row.stakeEth;
-      if (row.stakeEth > entry.topEth) Object.assign(entry, { entity: row.entity, topEth: row.stakeEth });
-      entities.set(key, entry);
-    }
-    const byAddress = new Map<string, { stakeEth: number }>();
-    for (const validator of addressValidators.data ?? []) {
-      const address = validator.withdrawal_address?.toLowerCase() ?? '';
-      const entry = byAddress.get(address) ?? { stakeEth: 0 };
-      entry.stakeEth += (validator.effective_balance ?? 0) / GWEI;
-      byAddress.set(address, entry);
-    }
+    const stakeEth = new Map(stake.entities.map(row => [row.entity, row.stakeEth]));
     return groups
       .flatMap((group): ReachOutRow[] => {
-        const entity = group.key.startsWith('entity:') ? entities.get(group.key.slice(7)) : undefined;
-        const address = group.key.startsWith('address:') ? group.key.slice(8) : undefined;
-        const holding = entity ?? (address ? byAddress.get(address) : undefined);
-        if (!holding || holding.stakeEth / total < MIN_STAKE_SHARE) return [];
-        return [
-          {
-            ...group,
-            entity: entity?.entity,
-            withdrawalAddress: address,
-            stakeShare: holding.stakeEth / total,
-          },
-        ];
+        const share = (stakeEth.get(group.key) ?? 0) / total;
+        return share < MIN_STAKE_SHARE ? [] : [{ ...group, operator: group.key, stakeShare: share }];
       })
       .sort((a, b) => (b.stakeShare * b.below) / b.known - (a.stakeShare * a.below) / a.known);
-  }, [groups, stake.entities, stake.totalStakeEth, addressValidators.data]);
+  }, [groups, stake.entities, stake.totalStakeEth]);
 
   const rates = participation.data;
   const forecast = useMemo((): FinalityForecast | undefined => {
@@ -339,14 +213,11 @@ export function useEntityReachOut(minVersions: ForkMinVersions, end?: number): U
   }, [checked, allChecked, rows, rates, trendFrom, to]);
 
   // The app's queries retry failures indefinitely, so a lookup that keeps failing reports a failure reason, not an error
-  const lookupFailure = [proposers, addressValidators, participation].find(query => query.failureReason)?.failureReason;
   return {
     rows,
     forecast,
-    isLoading: [blocks, stake, proposers, addressValidators, participation].some(
-      query => query.isLoading && !query.failureReason
-    ),
+    isLoading: [blocks, stake, participation].some(query => query.isLoading && !query.failureReason),
     error: (blocks.data ? null : blocks.failureReason) ?? (stake.entities.length > 0 ? null : stake.failureReason),
-    lookupError: (lookupFailure as Error | null | undefined) ?? null,
+    lookupError: (participation.failureReason as Error | null) ?? null,
   };
 }

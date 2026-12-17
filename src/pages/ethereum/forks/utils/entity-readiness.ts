@@ -22,7 +22,8 @@ export interface CheckedBlock {
   /** Slot start (unix seconds) */
   time: number;
   proposerIndex: number;
-  entity?: string;
+  /** Organisation running the proposer's keys, when attributed */
+  operator?: string;
   /** below: a layer runs a tagged release under its minimum; ready: a layer is checked and none is below */
   status: LayerResult;
   behind: BehindVersion[];
@@ -74,7 +75,8 @@ export function checkBlock(row: IntBlockGraffitiRelease, minVersions: ForkMinVer
   return {
     time: row.slot_start_date_time ?? 0,
     proposerIndex: row.proposer_index ?? 0,
-    entity: row.entity || undefined,
+    operator:
+      row.operator_organisation && row.operator_organisation !== 'unknown' ? row.operator_organisation : undefined,
     status:
       behind.length > 0 ? 'below' : consensus.result === 'ready' || execution.result === 'ready' ? 'ready' : 'unknown',
     behind,
@@ -86,7 +88,7 @@ interface BehindCount extends BehindVersion {
   blocks: number;
 }
 
-/** A group of proposers, an entity or one unlabeled withdrawal address, with blocks below the minimum */
+/** A group of proposers, such as an operator organisation, with blocks below the minimum */
 export interface ReachOutGroup {
   key: string;
   blocks: number;
@@ -96,18 +98,6 @@ export interface ReachOutGroup {
   /** Slot time of the latest below-minimum block (unix seconds) */
   lastBelow: number;
   behind: BehindCount[];
-}
-
-/** Labels dora gives one operator under different names, by lowercase label */
-const ENTITY_ALIASES: Record<string, string> = { ssvlabs: 'ssv' };
-
-/**
- * The key an entity label groups under: lowercase, so dora's range and depositor labels for one operator, such as
- * "lodestar" and "Lodestar", land together, and aliased the same way.
- */
-export function entityKey(entity: string): string {
-  const lower = entity.trim().toLowerCase();
-  return ENTITY_ALIASES[lower] ?? lower;
 }
 
 /**
