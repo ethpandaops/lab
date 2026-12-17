@@ -1,7 +1,7 @@
 import { type JSX } from 'react';
 import { clsx } from 'clsx';
 import { Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
-import { ChevronUpDownIcon } from '@heroicons/react/16/solid';
+import { CheckIcon, ChevronUpDownIcon } from '@heroicons/react/16/solid';
 import type { SelectMenuProps } from './SelectMenu.types';
 
 /**
@@ -11,6 +11,7 @@ import type { SelectMenuProps } from './SelectMenu.types';
  * - Fully accessible keyboard navigation
  * - Dark mode support
  * - Optional icons for each option
+ * - The hovered option gets a background wash; the selected option is primary with a trailing check
  * - Customizable styling
  * - Type-safe with TypeScript generics
  *
@@ -81,12 +82,25 @@ export function SelectMenu<T>({
             <ListboxOption
               key={String(option.value)}
               value={option.value}
-              className="relative cursor-pointer py-1.5 pr-9 pl-2.5 text-sm text-foreground transition-colors select-none data-focus:bg-primary-10 data-focus:text-primary data-selected:text-primary"
+              className="relative cursor-pointer py-1.5 pr-9 pl-2.5 text-sm text-foreground transition-colors select-none data-focus:bg-surface-hover data-selected:text-primary"
             >
-              <span className="flex items-center gap-2">
-                {option.icon && <span className="flex size-5 shrink-0 items-center justify-center">{option.icon}</span>}
-                <span className={clsx('block', expandToFit ? 'whitespace-nowrap' : 'truncate')}>{option.label}</span>
-              </span>
+              {({ selected }) => (
+                <>
+                  <span className="flex items-center gap-2">
+                    {option.icon && (
+                      <span className="flex size-5 shrink-0 items-center justify-center">{option.icon}</span>
+                    )}
+                    <span className={clsx('block', expandToFit ? 'whitespace-nowrap' : 'truncate')}>
+                      {option.label}
+                    </span>
+                  </span>
+                  {selected && (
+                    <span className="absolute inset-y-0 right-0 flex items-center pr-2.5">
+                      <CheckIcon aria-hidden="true" data-testid="select-menu-check" className="size-4" />
+                    </span>
+                  )}
+                </>
+              )}
             </ListboxOption>
           ))}
         </ListboxOptions>

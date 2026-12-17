@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, screen, userEvent } from 'storybook/test';
 import { useState } from 'react';
 import { SelectMenu } from './SelectMenu';
 import type { SelectMenuOption } from './SelectMenu.types';
@@ -50,6 +51,32 @@ export const Default: Story = {
   render: () => {
     const [selected, setSelected] = useState(unitedStates);
     return <SelectMenu value={selected} onChange={setSelected} options={countries} showLabel label="Country" />;
+  },
+};
+
+/**
+ * Open, with the pointer on another option: the hovered option gets a wash, and only the selected one is primary
+ * with a check
+ */
+export const OpenWithHover: Story = {
+  render: () => {
+    const [selected, setSelected] = useState(unitedStates);
+    return <SelectMenu value={selected} onChange={setSelected} options={countries} showLabel label="Country" />;
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button'));
+    const selectedOption = await screen.findByRole('option', { name: 'United States' });
+    const hovered = screen.getByRole('option', { name: 'Canada' });
+    await userEvent.hover(hovered);
+    // Headless UI only moves focus on a pointer move whose screen position changed
+    await userEvent.pointer({ target: hovered, coords: { screenX: 5, screenY: 5 } });
+    await expect(selectedOption).toHaveAttribute('aria-selected', 'true');
+    await expect(hovered).toHaveAttribute('aria-selected', 'false');
+    await expect(hovered).toHaveAttribute('data-focus');
+    await expect(selectedOption.querySelector('[data-testid="select-menu-check"]')).toBeVisible();
+    await expect(hovered.querySelector('[data-testid="select-menu-check"]')).toBeNull();
+    await Promise.all(hovered.getAnimations().map(animation => animation.finished));
+    await expect(getComputedStyle(hovered).color).not.toBe(getComputedStyle(selectedOption).color);
   },
 };
 
