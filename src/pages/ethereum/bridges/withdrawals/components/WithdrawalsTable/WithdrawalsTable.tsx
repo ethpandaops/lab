@@ -7,7 +7,7 @@ import { chainName, formatDuration, type FinalizationTimes } from '@/pages/ether
 
 import type { WithdrawalsTableProps } from './WithdrawalsTable.types';
 
-const numeric = 'tabular-nums whitespace-nowrap text-right';
+const numeric = 'tabular-nums whitespace-nowrap';
 
 const columns: DataTableColumn<FinalizationTimes>[] = [
   {

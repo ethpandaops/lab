@@ -4,6 +4,7 @@ import type {
   FctOpDisputeGame,
   FctOpWithdrawal,
 } from '@/api/types.gen';
+import type { BadgeColor } from '@/components/Elements/Badge';
 import { getDataVizColors } from '@/utils';
 import { weiToEth } from '@/utils/ethereum';
 import { BRIDGE_CHAIN_IDS, BRIDGE_CHAINS, DAY_SECONDS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
@@ -22,12 +23,37 @@ export function chainName(chain: string | undefined): string {
   );
 }
 
+/** Palette slot of each chain, picked so no two chains on one chart look alike */
+const COLOR_SLOTS: Record<BridgeChain, number> = {
+  base: 0,
+  arbitrum_one: 1,
+  op_mainnet: 2,
+  unichain: 3,
+  robinhood_chain: 4,
+  lighter: 5,
+  layerzero: 7,
+};
+
 /** The chart colour of a chain, the same on every Bridges chart */
 export function chainColor(chain: string | undefined): string {
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const slot = BRIDGE_CHAIN_IDS.indexOf(chain as BridgeChain);
-  return palette[(slot < 0 ? palette.length - 1 : slot) % palette.length] as string;
+  return palette[(COLOR_SLOTS[chain as BridgeChain] ?? palette.length - 1) % palette.length] as string;
 }
+
+/** The name of what holds a chain's ETH: LayerZero's is Stargate's native ETH pool */
+export const custodyName = (chain: string): string =>
+  chain === 'layerzero' ? 'Stargate (LayerZero)' : chainName(chain);
+
+/** How the Bridges tables show a dispute game's or an assertion's status */
+export const CLAIM_STATUS: Record<string, { label: string; color: BadgeColor }> = {
+  in_progress: { label: 'In progress', color: 'blue' },
+  challenger_wins: { label: 'Challenger won', color: 'red' },
+  defender_wins: { label: 'Defender won', color: 'green' },
+  pending: { label: 'Pending', color: 'blue' },
+  confirmed: { label: 'Confirmed', color: 'green' },
+  rejected: { label: 'Rejected', color: 'red' },
+  superseded: { label: 'Superseded', color: 'gray' },
+};
 
 /** Whether a row with `chain` and `shared_with` covers `selected`; every row does when nothing is selected */
 export function coversChain(
@@ -173,32 +199,29 @@ export interface ChainProofs {
   resolvedAgainst: number;
   /** Mean seconds between consecutive creations */
   averageGap: number | null;
+  /** Unix seconds of the latest creation, set when a later factory took over from this one */
+  replacedAfter?: number;
   /**
-   * Longest seconds between two creations, counting the time from the latest to now, so a chain that stopped posting
-   * shows it; a factory that a later one replaced doesn't count that time
+   * Longest seconds between two creations, counting the time from its latest to the newest claim of any chain, so a
+   * chain that stopped posting shows it while Lab's own lag doesn't; a replaced factory doesn't count that time
    */
   longestGap: number | null;
 }
 
 /**
- * Each chain, shared set and kind of claim created from `start` on: created, contested and resolved counts, and the
- * mean and longest gap between creations. A shared factory's games get their own entry; filtering to `chain` keeps
- * them along with its own.
+ * Each chain, shared set and kind of claim: created, contested and resolved counts, and the mean and longest gap
+ * between creations. A shared factory's games get their own entry; filtering to `chain` keeps them along with its own.
  */
-export function chainProofs(
-  claims: Claim[],
-  chain: BridgeChain | undefined,
-  start: number,
-  now: number
-): ChainProofs[] {
+export function chainProofs(claims: Claim[], chain: BridgeChain | undefined): ChainProofs[] {
+  const newest = Math.max(0, ...claims.map(claim => claim.created));
   const byKey = new Map<string, Claim[]>();
   for (const claim of claims) {
-    if (claim.created < start || !coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain)) continue;
+    if (!coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain)) continue;
     const key = `${claim.chain}|${[...claim.sharedWith].sort().join(',')}|${claim.kind}`;
     byKey.set(key, [...(byKey.get(key) ?? []), claim]);
   }
   return [...byKey.values()]
-    .map(group => summarize(group, now, retired(group, claims)))
+    .map(group => summarize(group, newest, retired(group, claims)))
     .sort(
       (a, b) =>
         BRIDGE_CHAIN_IDS.indexOf(a.chain as BridgeChain) - BRIDGE_CHAIN_IDS.indexOf(b.chain as BridgeChain) ||
@@ -219,7 +242,7 @@ function retired(group: Claim[], claims: Claim[]): boolean {
   );
 }
 
-function summarize(group: Claim[], now: number, isRetired: boolean): ChainProofs {
+function summarize(group: Claim[], newest: number, isRetired: boolean): ChainProofs {
   const times = group.map(claim => claim.created).sort((a, b) => a - b);
   const gaps = times.slice(1).map((time, i) => time - (times[i] as number));
   const first = times[0] as number;
@@ -233,7 +256,8 @@ function summarize(group: Claim[], now: number, isRetired: boolean): ChainProofs
     resolvedFor: group.filter(claim => claim.outcome === 'for').length,
     resolvedAgainst: group.filter(claim => claim.outcome === 'against').length,
     averageGap: gaps.length ? (last - first) / gaps.length : null,
-    longestGap: Math.max(isRetired ? 0 : now - last, ...gaps),
+    ...(isRetired ? { replacedAfter: last } : {}),
+    longestGap: isRetired && !gaps.length ? null : Math.max(isRetired ? 0 : newest - last, ...gaps),
   };
 }
 
@@ -248,18 +272,22 @@ export interface ProofCadence {
 }
 
 /**
- * How often `chain` posted claims in [start, now): its kinds with their mean and longest gap. Its own claims and those
- * of a factory it shares count together, since both secure its withdrawals.
+ * How often `chain` proposed state: its kinds of claim with their mean and longest gap, measured up to the newest claim
+ * of any chain. Its own claims and those of a factory it shares count together, since both secure its withdrawals.
  */
-export function proofCadence(claims: Claim[], chain: BridgeChain, start: number, now: number): ProofCadence[] {
+export function proofCadence(claims: Claim[], chain: BridgeChain): ProofCadence[] {
+  const newest = Math.max(0, ...claims.map(claim => claim.created));
   const merged = claims
     .filter(claim => coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain))
     .map(claim => ({ ...claim, chain, sharedWith: [] }));
-  return chainProofs(merged, chain, start, now).map(({ kind, averageGap, longestGap }) => ({
-    kind,
-    averageGap,
-    longestGap,
-  }));
+  return [...new Set(merged.map(claim => claim.kind))].map(kind => {
+    const { averageGap, longestGap } = summarize(
+      merged.filter(claim => claim.kind === kind),
+      newest,
+      false
+    );
+    return { kind, averageGap, longestGap };
+  });
 }
 
 /** The plain name of a kind of claim */
@@ -268,7 +296,7 @@ export const proofKindName = (kind: Claim['kind']): string => (kind === 'asserti
 export interface FinalizationTimes {
   chain: string;
   finalized: number;
-  /** Seconds from the latest proof to finalization */
+  /** Seconds from proof to finalization */
   median: number;
   p90: number;
 }
@@ -278,8 +306,9 @@ const quantile = (sorted: number[], q: number): number =>
   sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))] as number;
 
 /**
- * Each chain's withdrawals finalized in [start, end): how many, and the median and p90 time from their latest proof
- * to finalization. A withdrawal can't be proven again after it finalizes, so its latest proof is the last one before.
+ * Each chain's withdrawals finalized in [start, end): how many, and the median and p90 time from their proof to
+ * finalization. Only withdrawals one account proved count, since the portal keeps a proof per account and the timing
+ * would otherwise start from whichever proof came last, not the one the finalization used.
  */
 export function finalizationTimes(withdrawals: FctOpWithdrawal[], start: number, end: number): FinalizationTimes[] {
   const byChain = new Map<string, number[]>();
@@ -289,6 +318,7 @@ export function finalizationTimes(withdrawals: FctOpWithdrawal[], start: number,
     if (!withdrawal.finalized || !finalized || !proven || finalized < start || finalized >= end || !withdrawal.chain) {
       continue;
     }
+    if ((withdrawal.proof_submitters?.length ?? 0) > 1) continue;
     byChain.set(withdrawal.chain, [...(byChain.get(withdrawal.chain) ?? []), finalized - proven]);
   }
   return [...byChain].map(([chain, durations]) => {

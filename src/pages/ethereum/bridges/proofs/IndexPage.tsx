@@ -50,8 +50,9 @@ export function IndexPage(): JSX.Element {
   const { status, has } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
-  const start = completeBucketEnd('day', nowMs) - SUMMARY_DAYS * DAY_SECONDS;
-  const claims = useClaims(start, {
+  const today = completeBucketEnd('day', nowMs);
+  const start = today - SUMMARY_DAYS * DAY_SECONDS;
+  const claims = useClaims(start, today, {
     games: ready && has(BRIDGE_GATES.disputeGames),
     assertions: ready && has(BRIDGE_GATES.assertions),
   });
@@ -66,7 +67,7 @@ export function IndexPage(): JSX.Element {
   const error = claims.error ?? layerzero.error;
   const isLoading = status === 'loading' || claims.isLoading || layerzero.isLoading;
   const empty = claims.claims.length === 0 && layerzero.rows.length === 0;
-  const proofRows = chainProofs(claims.claims, chain, start, Math.floor(nowMs / 1000));
+  const proofRows = chainProofs(claims.claims, chain);
   const contested = claims.claims
     .filter(claim => isContested(claim) && coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain))
     .reverse();
@@ -84,15 +85,19 @@ export function IndexPage(): JSX.Element {
         </div>
       )}
       {status === 'missing' && <NoBridgeData reason="network" />}
-      {status === 'error' && <Alert variant="error" title="Could not load proofs" />}
-      {error && <Alert variant="error" title="Could not load proofs" description={error.message} />}
+      {(status === 'error' || error) && (
+        <Alert variant="error" title="Could not load proofs" description={error?.message} />
+      )}
       {!error && isLoading && <ProofsSkeleton />}
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
-          {proofRows.length > 0 && <ProofsTable rows={proofRows} />}
-          {proofRows.length > 0 && <ContestedTable rows={contested} />}
+          {chain !== 'layerzero' && <ProofsTable rows={proofRows} />}
+          {chain !== 'layerzero' && <ContestedTable rows={contested} />}
           {packets.length > 0 && <LayerZeroCard rows={packets} />}
+          {chain === 'layerzero' && packets.length === 0 && (
+            <Alert variant="info" title="No LayerZero messages into Ethereum in the last 30 days" />
+          )}
         </div>
       )}
     </Container>

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
+import { formatDayLabel, toUtcDate } from '@/utils/time';
 import {
   formatDuration,
   proofKindName,
@@ -12,7 +13,7 @@ import {
 import type { ProofsTableProps } from './ProofsTable.types';
 
 const DASH = <span className="text-muted">-</span>;
-const numeric = 'tabular-nums whitespace-nowrap text-right';
+const numeric = 'tabular-nums whitespace-nowrap';
 const count = (value: number): string => value.toLocaleString('en-US');
 const duration = (value: number | null): JSX.Element | string => (value === null ? DASH : formatDuration(value));
 
@@ -22,7 +23,17 @@ const columns: DataTableColumn<ChainProofs>[] = [
     header: 'Chain',
     accessorFn: proofsChainName,
     enableSorting: false,
-    meta: { cellClassName: 'text-foreground' },
+    cell: ({ row }) => (
+      <>
+        {proofsChainName(row.original)}
+        {row.original.replacedAfter !== undefined && (
+          <span className="block text-xs text-muted">
+            until {formatDayLabel(toUtcDate(row.original.replacedAfter))}
+          </span>
+        )}
+      </>
+    ),
+    meta: { cellClassName: 'text-foreground whitespace-normal' },
   },
   {
     id: 'kind',
@@ -84,13 +95,14 @@ const columns: DataTableColumn<ChainProofs>[] = [
 /**
  * Each chain's dispute games or assertions created over the last 30 days: how many, how many were contested and how
  * many have resolved for and against their claim, and the average and longest time between two, counting the time
- * since the latest. A shared factory's games get their own row, named for every chain they secure.
+ * since the latest. A shared factory's games get their own row, named for every chain they secure; a replaced factory's
+ * row says until when it created games.
  */
 export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
   return (
     <Card
       title="Cadence and status"
-      subtitle="Created in the last 30 days. Of those, a game resolves for its claim when the defender wins, an assertion when confirmed"
+      subtitle="Created in the last 30 days. Resolved for: defender won, or assertion confirmed"
       allowContentOverflow
     >
       <DataTable

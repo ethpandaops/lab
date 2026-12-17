@@ -29,10 +29,8 @@ describe('chainSummaries', () => {
       days: 30,
       claims: [],
       finalization: [{ chain: 'op_mainnet', finalized: 3, median: 604_800, p90: 700_000 }],
-      start: 0,
-      now: 1,
     });
-    expect(op).toMatchObject({ ethHeld: 190, ethHeldBefore: 190, medianToFinalize: 604_800 });
+    expect(op).toMatchObject({ ethHeld: 190, ethHeldBefore: 190, holdsFor: ['unichain'], medianToFinalize: 604_800 });
     expect(uni).toMatchObject({ ethHeld: undefined, heldWith: 'op_mainnet', medianToFinalize: undefined });
     expect(base?.ethHeld).toBeUndefined();
   });
