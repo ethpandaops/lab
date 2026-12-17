@@ -28,12 +28,16 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 }
 
 describe('useClaims', () => {
-  it('reads games and assertions over the window and merges them oldest first', async () => {
+  it('reads games and assertions over the window, naming the leading key cbt-api requires, and merges them oldest first', async () => {
     const windows: (string | null)[][] = [];
     server.use(
       http.get('*/fct_op_dispute_game', ({ request }) => {
         const params = new URL(request.url).searchParams;
-        windows.push([params.get('created_date_time_gte'), params.get('created_date_time_lt')]);
+        windows.push([
+          params.get('factory_ne'),
+          params.get('created_date_time_gte'),
+          params.get('created_date_time_lt'),
+        ]);
         return HttpResponse.json({
           fct_op_dispute_game: [
             { chain: 'base', game_address: '0xg2', created_date_time: 300 },
@@ -43,7 +47,7 @@ describe('useClaims', () => {
       }),
       http.get('*/fct_arbitrum_assertion', ({ request }) => {
         const params = new URL(request.url).searchParams;
-        windows.push([params.get('block_date_time_gte'), params.get('block_date_time_lt')]);
+        windows.push([params.get('chain_ne'), params.get('block_date_time_gte'), params.get('block_date_time_lt')]);
         return HttpResponse.json({
           fct_arbitrum_assertion: [{ chain: 'arbitrum_one', assertion_hash: '0xa', block_date_time: 200 }],
         });
@@ -53,8 +57,8 @@ describe('useClaims', () => {
     await waitFor(() => expect(result.current.claims).toHaveLength(3));
 
     expect(windows).toEqual([
-      ['100', '400'],
-      ['100', '400'],
+      ['', '100', '400'],
+      ['', '100', '400'],
     ]);
     expect(result.current.claims.map(claim => claim.id)).toEqual(['0xg1', '0xa', '0xg2']);
   });

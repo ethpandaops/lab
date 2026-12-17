@@ -6,13 +6,7 @@ import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd } from '@/utils/time';
-import {
-  BRIDGE_GATES,
-  DAY_SECONDS,
-  PROOF_LOOKBACK_DAYS,
-  SUMMARY_DAYS,
-  type BridgeChain,
-} from '@/pages/ethereum/bridges/constants';
+import { BRIDGE_GATES, DAY_SECONDS, SUMMARY_DAYS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
@@ -40,9 +34,13 @@ export function IndexPage(): JSX.Element {
   const today = completeBucketEnd('day', nowMs);
   const start = today - SUMMARY_DAYS * DAY_SECONDS;
   const enabled = ready && has(BRIDGE_GATES.opWithdrawals);
-  const finalized = useWithdrawals(today - PROOF_LOOKBACK_DAYS * DAY_SECONDS, { finalized_eq: true }, enabled);
-  const notSent = useWithdrawals(start, { finalized_eq: false, l2_sent_confirmed_false_eq: true }, enabled);
-  const mismatched = useWithdrawals(start, { finalized_eq: false, hash_matches_eq: false }, enabled);
+  const finalized = useWithdrawals(
+    { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
+    enabled
+  );
+  const open = { finalized_eq: false, last_proven_date_time_gte: start };
+  const notSent = useWithdrawals({ ...open, l2_sent_confirmed_false_eq: true }, enabled);
+  const mismatched = useWithdrawals({ ...open, hash_matches_eq: false }, enabled);
 
   const reads = [finalized, notSent, mismatched];
   const error = reads.find(read => read.error)?.error;

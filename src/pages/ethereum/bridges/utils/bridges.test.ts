@@ -173,7 +173,7 @@ describe('finalizationTimes', () => {
     ...over,
   });
 
-  it('times each chain’s finalizations in the window from the proof, with nearest-rank median and p90, skipping withdrawals more than one account proved', () => {
+  it('times each chain’s finalizations in the window from the proof, with nearest-rank median and p90, timing only withdrawals one account proved', () => {
     const rows = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1_000].map(seconds =>
       withdrawal({ last_proven_date_time: 2_000 - seconds, finalized_date_time: 2_000 })
     );
@@ -191,7 +191,7 @@ describe('finalizationTimes', () => {
       )
     ).toEqual([
       { chain: 'op_mainnet', finalized: 10, median: 500, p90: 900 },
-      { chain: 'base', finalized: 1, median: 1_000, p90: 1_000 },
+      { chain: 'base', finalized: 2, median: 1_000, p90: 1_000 },
     ]);
   });
 });

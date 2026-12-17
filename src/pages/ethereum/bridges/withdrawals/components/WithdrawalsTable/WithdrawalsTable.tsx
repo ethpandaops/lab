@@ -9,6 +9,8 @@ import type { WithdrawalsTableProps } from './WithdrawalsTable.types';
 
 const numeric = 'tabular-nums whitespace-nowrap';
 
+const DASH = <span className="text-muted">-</span>;
+
 const columns: DataTableColumn<FinalizationTimes>[] = [
   {
     id: 'chain',
@@ -30,15 +32,17 @@ const columns: DataTableColumn<FinalizationTimes>[] = [
   {
     id: 'median',
     header: 'Median',
-    accessorKey: 'median',
-    cell: ({ row }) => formatDuration(row.original.median),
+    accessorFn: row => row.median ?? undefined,
+    sortUndefined: 'last',
+    cell: ({ row }) => (row.original.median === null ? DASH : formatDuration(row.original.median)),
     meta: { cellClassName: numeric },
   },
   {
     id: 'p90',
     header: 'p90',
-    accessorKey: 'p90',
-    cell: ({ row }) => formatDuration(row.original.p90),
+    accessorFn: row => row.p90 ?? undefined,
+    sortUndefined: 'last',
+    cell: ({ row }) => (row.original.p90 === null ? DASH : formatDuration(row.original.p90)),
     meta: { cellClassName: numeric },
   },
 ];

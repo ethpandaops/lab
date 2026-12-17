@@ -23,7 +23,7 @@ export function useClaims(
     queryFn: ({ signal }) =>
       fetchAllPages<FctOpDisputeGame>(
         fctOpDisputeGameServiceList,
-        { query: { created_date_time_gte: since, created_date_time_lt: until, page_size: 10_000 } },
+        { query: { factory_ne: '', created_date_time_gte: since, created_date_time_lt: until, page_size: 10_000 } },
         BRIDGE_TABLES.disputeGames,
         signal
       ),
@@ -36,7 +36,7 @@ export function useClaims(
     queryFn: ({ signal }) =>
       fetchAllPages<FctArbitrumAssertion>(
         fctArbitrumAssertionServiceList,
-        { query: { block_date_time_gte: since, block_date_time_lt: until, page_size: 10_000 } },
+        { query: { chain_ne: '', block_date_time_gte: since, block_date_time_lt: until, page_size: 10_000 } },
         BRIDGE_TABLES.assertions,
         signal
       ),
