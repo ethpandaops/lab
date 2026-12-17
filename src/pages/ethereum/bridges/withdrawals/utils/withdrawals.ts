@@ -12,11 +12,8 @@ export function completedName(chain: string): string {
   return 'Finalized';
 }
 
-/**
- * Whether Waiting on their owner lists withdrawals that need a new proof. Off while `needs_reproof` flags every open
- * withdrawal of a chain that moved to a shared dispute game factory.
- */
-export const SHOW_NEEDS_REPROOF = false;
+/** Whether Waiting on their owner lists withdrawals that need a new proof */
+export const SHOW_NEEDS_REPROOF = true;
 
 /** Why an open withdrawal waits on its owner, with how the list shows it */
 export const WAITING_STATES = {
