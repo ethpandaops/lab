@@ -458,6 +458,15 @@ export function IndexPage(): JSX.Element {
                         areaOpacity: 0.3,
                         showSymbol: false,
                       },
+                      {
+                        name: 'Partial withdrawals',
+                        data: snapshotDays.map(d =>
+                          d.partialWithdrawalQueueEth === null ? null : -Math.round(d.partialWithdrawalQueueEth)
+                        ),
+                        color: themeColors.warning,
+                        showSymbol: false,
+                        lineStyle: 'dashed',
+                      },
                     ]}
                     xAxis={{ type: 'category', labels: snapshotLabels, tooltipLabels: tooltipLabels(snapshotDays) }}
                     yAxis={{ name: 'Queued ETH', formatter: v => formatCompact(Math.abs(v)) }}
