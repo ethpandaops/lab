@@ -32,13 +32,13 @@ const row = (
 });
 
 describe('forkChoiceContest', () => {
-  it('takes median weights from boost-including clients and counts moved nodes per client', () => {
+  it('takes median weights from clients reporting the boost and counts moved nodes per client', () => {
     const contest = forkChoiceContest(
       [
         row('a', 'prysm', true, 43_488, 553_279, true),
         row('b', 'nimbus', true, 43_488, 553_279, true),
         row('c', 'teku', true, 43_488, 553_000, false),
-        // Lighthouse leaves the boost out and reports the winner at 0
+        // Lighthouse leaves the boost out of the weights it reports, so the winner shows 0
         row('d', 'lighthouse', false, 43_488, 0, true),
         row('e', 'lighthouse', false, 43_488, 0, true),
         // Another orphaned block in the slot, ignored
@@ -62,7 +62,7 @@ describe('forkChoiceContest', () => {
     });
   });
 
-  it('falls back to every node when no client counts the boost', () => {
+  it('falls back to every node when no client reports the boost in its weights', () => {
     const contest = forkChoiceContest(
       [row('a', 'lighthouse', false, 10, 30, false), row('b', 'grandine', false, 20, 50, false)],
       ORPHAN

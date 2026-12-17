@@ -89,7 +89,7 @@ export function ForkChoiceAtReorg({ slotStartDateTime, blockRoot }: ForkChoiceAt
       </dl>
       <p className="text-xs text-muted">
         {contest.withBoost
-          ? 'Fork choice weight, the median of nodes whose client counts proposer boost'
+          ? 'Fork choice weight, the median of nodes whose client reports proposer boost in its weights'
           : 'Fork choice weight as nodes report it, which can leave out proposer boost'}
       </p>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">

@@ -13,12 +13,15 @@ export interface ForkChoiceContest {
   orphanedBranchRoot: string;
   winningSlot: number;
   winningRoot: string;
-  /** Median weights in ETH over the nodes whose client counts proposer boost, or over every node when none does */
+  /**
+   * Median weights in ETH over the nodes whose client reports proposer boost in its weights, or over every node when
+   * none does
+   */
   orphanedEth: number;
   winningEth: number;
   /** Nodes the medians cover */
   weightNodes: number;
-  /** Whether the medians come from clients that count proposer boost */
+  /** Whether the medians come from clients that report proposer boost in their weights */
   withBoost: boolean;
   nodes: number;
   /** Wall clock slot of the dumps the weights come from */
