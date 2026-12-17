@@ -72,10 +72,20 @@ export const DETAIL_WINDOW_DAYS: Record<DetailWindow, number | null> = {
 };
 
 export const entityDetailSearchSchema = z.object({
-  tab: z.enum(['performance', 'compounding', 'stake', 'blocks', 'clients']).default('performance').catch('performance'),
+  tab: z
+    .enum(['performance', 'compounding', 'stake', 'operators', 'blocks', 'clients'])
+    .default('performance')
+    .catch('performance'),
   t: z.enum(['7d', '30d', '90d', '1y', 'all']).optional().catch(undefined),
   /** Blocks tab filters, sort and page */
   ...blockSearchShape,
   /** Blocks tab status; absent means canonical */
   status: z.enum(['orphaned', 'missed']).optional().catch(undefined),
 });
+
+/** Organisations with a liquid staking protocol page, by the protocol's id on it */
+export const STAKING_PROTOCOLS: Readonly<Record<string, string>> = {
+  lido: 'lido',
+  etherfi: 'etherfi',
+  coinbase: 'cbeth',
+};

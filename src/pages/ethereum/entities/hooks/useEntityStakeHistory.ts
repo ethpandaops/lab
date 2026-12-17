@@ -19,18 +19,28 @@ export interface EntityStakeDay {
   byType: Record<CredentialType, { count: number; stakeEth: number }>;
 }
 
+/** The stake one operator organisation runs for the entity */
+export interface EntityOperatorStake {
+  operator: string;
+  validators: number;
+  /** Active effective balance, in ETH */
+  stakeEth: number;
+}
+
 export interface UseEntityStakeHistoryResult {
   /** Every day the entity had active stake, oldest first */
   days: EntityStakeDay[];
   /** The newest day, with the entity's share of all active stake that day */
   latest?: EntityStakeDay & { share: number | null };
+  /** Its stake on the newest day per operator organisation, largest first */
+  operators: EntityOperatorStake[];
   isLoading: boolean;
   error: Error | null;
 }
 
 /**
- * An entity's active stake and validators on every day, in all and per credential type, and its share of all stake on
- * the newest one.
+ * An entity's active stake and validators on every day, in all and per credential type, and its share of all stake and
+ * split by operator organisation on the newest one.
  */
 export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResult {
   const { currentNetwork } = useNetwork();
@@ -74,6 +84,18 @@ export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResu
   }, [stake.data]);
 
   const newest = days[days.length - 1];
+  const operators = useMemo(() => {
+    const byOperator = new Map<string, EntityOperatorStake>();
+    for (const row of stake.data ?? []) {
+      if (!newest || row.day_start_date !== newest.day) continue;
+      const operator = row.operator_organisation || 'unknown';
+      const entry = byOperator.get(operator) ?? { operator, validators: 0, stakeEth: 0 };
+      entry.validators += row.active_validator_count ?? 0;
+      entry.stakeEth += (row.active_effective_balance ?? 0) / GWEI;
+      byOperator.set(operator, entry);
+    }
+    return [...byOperator.values()].filter(o => o.validators > 0).sort((a, b) => b.stakeEth - a.stakeEth);
+  }, [stake.data, newest]);
   const totals = useQuery({
     ...fctValidatorCountByCredentialTypeDailyServiceListOptions({
       query: { day_start_date_eq: newest?.day ?? '', page_size: 10 },
@@ -88,6 +110,7 @@ export function useEntityStakeHistory(entity: string): UseEntityStakeHistoryResu
   return {
     days,
     latest: newest && { ...newest, share: totalEth > 0 ? newest.stakeEth / totalEth : null },
+    operators,
     isLoading: stake.isLoading || (!!newest && totals.isLoading),
     error: (stake.error ?? totals.error ?? null) as Error | null,
   };

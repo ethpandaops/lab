@@ -18,12 +18,14 @@ import { Route } from '@/routes/ethereum/entities/$entity';
 
 import { EntityClients } from './components/EntityClients';
 import { EntityCompounding } from './components/EntityCompounding';
+import { EntityOperators } from './components/EntityOperators';
+import { EntityProfile } from './components/EntityProfile';
 import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
 import { PerformanceStats } from './components/PerformanceStats';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
-import { useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory } from './hooks';
+import { useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory, useValidatorLabels } from './hooks';
 import { formatPeriod, formatShare } from './utils/performance';
 
 /** The window as text, for subtitles */
@@ -36,8 +38,9 @@ const WINDOW_TEXT: Record<DetailWindow, string> = {
 };
 
 /**
- * One entity: its size up top; then how it performs against the network, how far it has moved onto compounding
- * credentials, its stake over time, the blocks it proposed and the clients it runs.
+ * One organisation: its size and where its label comes from up top; then how it performs against the network, how far
+ * it has moved onto compounding credentials, its stake over time, who operates it, the blocks it proposed and the
+ * clients it runs.
  */
 export function DetailPage(): JSX.Element {
   const params = useParams({ from: '/ethereum/entities/$entity' });
@@ -55,6 +58,9 @@ export function DetailPage(): JSX.Element {
     }
   }, [params.entity]);
   const entity = entityName ?? '';
+  const organisation = useValidatorLabels('organisation', entityName ? [entityName] : []);
+  const label = organisation.labels.get(entity);
+  const title = label?.display_name || entity;
 
   const window: DetailWindow = t ?? 'all';
   const windowDays = DETAIL_WINDOW_DAYS[window];
@@ -84,6 +90,7 @@ export function DetailPage(): JSX.Element {
       anchors: ['entity-compounding-moves', 'entity-compounding-stake', 'entity-compounding-validators'],
     },
     { id: 'stake', anchors: ['entity-stake-chart'] },
+    { id: 'operators' },
     { id: 'blocks', anchors: ['block-proposals'] },
     { id: 'clients' },
   ]);
@@ -106,7 +113,7 @@ export function DetailPage(): JSX.Element {
     );
   }
 
-  if (stake.isLoading) {
+  if (stake.isLoading || organisation.isLoading) {
     return (
       <Container>
         <Header title={entity} />
@@ -118,7 +125,7 @@ export function DetailPage(): JSX.Element {
   if (stake.error) {
     return (
       <Container>
-        <Header title={entity} />
+        <Header title={title} />
         <Alert variant="error" title="Could not load the entity" description={stake.error.message} />
       </Container>
     );
@@ -127,7 +134,7 @@ export function DetailPage(): JSX.Element {
   if (stake.days.length === 0) {
     return (
       <Container>
-        <Header title={entity} />
+        <Header title={title} />
         <Alert variant="info" title="No validators for this entity" />
       </Container>
     );
@@ -137,7 +144,7 @@ export function DetailPage(): JSX.Element {
 
   return (
     <Container>
-      <Card title={entity} subtitle={latest && `On ${formatDayLabel(latest.day)}`}>
+      <Card title={title} subtitle={latest && `On ${formatDayLabel(latest.day)}`}>
         <Stats
           gridClassName="grid grid-cols-2"
           stats={[
@@ -150,6 +157,7 @@ export function DetailPage(): JSX.Element {
             },
           ]}
         />
+        <EntityProfile entity={entity} label={label} />
       </Card>
 
       <div className="mt-8">
@@ -158,6 +166,7 @@ export function DetailPage(): JSX.Element {
             <Tab>Performance</Tab>
             <Tab>Compounding</Tab>
             <Tab>Stake</Tab>
+            <Tab>Operators</Tab>
             <Tab>Blocks</Tab>
             <Tab>Clients</Tab>
           </ScrollableTabs>
@@ -180,7 +189,7 @@ export function DetailPage(): JSX.Element {
               )}
               {own && (
                 <PerformanceTrend
-                  entity={entity}
+                  entity={title}
                   days={history.days}
                   own={history.entity}
                   network={history.network}
@@ -198,6 +207,8 @@ export function DetailPage(): JSX.Element {
               <div className="self-start">{windowControl}</div>
               <EntityStakeChart days={stakeDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
+
+            <TabPanel>{latest && <EntityOperators operators={stake.operators} day={latest.day} />}</TabPanel>
 
             <TabPanel>
               <EntityProposals entity={entityName} />
