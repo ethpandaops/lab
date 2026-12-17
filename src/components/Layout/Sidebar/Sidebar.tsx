@@ -226,21 +226,7 @@ const ethereumNetworkPages: NavItem[] = [
 /** Liquid staking and restaking, and the rollup bridges holding ETH on Ethereum: one page each */
 const ethereumStakingBridgesPages: NavItem[] = [
   { name: 'Staking', to: '/ethereum/staking', icon: BanknotesIcon },
-  {
-    name: 'Bridges',
-    to: '/ethereum/bridges',
-    icon: ArrowsRightLeftIcon,
-    children: [
-      {
-        items: [
-          { name: 'Overview', to: '/ethereum/bridges/overview' },
-          { name: 'Withdrawals', to: '/ethereum/bridges/withdrawals' },
-          { name: 'Proofs', to: '/ethereum/bridges/proofs' },
-          { name: 'Changes', to: '/ethereum/bridges/changes' },
-        ],
-      },
-    ],
-  },
+  { name: 'Bridges', to: '/ethereum/bridges', icon: ArrowsRightLeftIcon },
 ];
 
 const ethereumConsensusPages: NavItem[] = [
@@ -502,19 +488,7 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
   );
 
   const filteredEthereumStakingBridgesPages = useMemo(
-    () =>
-      ethereumStakingBridgesPages
-        .filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name))
-        .flatMap(page => {
-          if (!page.children) return [page];
-          const children = page.children
-            .map(group => ({
-              ...group,
-              items: group.items.filter(item => isPageEnabled(item.to, config?.features, currentNetwork?.name)),
-            }))
-            .filter(group => group.items.length > 0);
-          return children.length > 0 ? [{ ...page, children }] : [];
-        }),
+    () => ethereumStakingBridgesPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
   );
 
