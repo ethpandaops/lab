@@ -10,6 +10,7 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { epochToTimestamp } from '@/utils';
 import type { DimValidatorStatus } from '@/api/types.gen';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { ValidatorIdentity as Identity } from '@/pages/ethereum/validators/hooks/useValidatorIdentity';
 
@@ -123,6 +124,7 @@ export function ValidatorIdentityCard({
     <Card
       title={`Validator ${identity.index}`}
       className={className}
+      footer={<StakalyticsCredit />}
       actions={
         <div className="flex items-center gap-2">
           <Badge color={statusColor(state.status)} dot>
@@ -254,6 +256,7 @@ export function ValidatorSetCard({
     <Card
       title={`${identities.length} validators`}
       className={className}
+      footer={<StakalyticsCredit />}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {[...statuses].map(([status, count]) => (

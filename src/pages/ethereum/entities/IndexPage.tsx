@@ -20,6 +20,7 @@ import { EntitiesSkeleton } from './components/EntitiesSkeleton';
 import { EntitiesTable } from './components/EntitiesTable';
 import { NetworkGap } from './components/NetworkGap';
 import { PerformanceStats } from './components/PerformanceStats';
+import { StakalyticsCredit } from './components/StakalyticsCredit';
 import { StakeMovers } from './components/StakeMovers';
 import {
   AGGREGATE_ENTITIES,
@@ -316,6 +317,7 @@ export function IndexPage(): JSX.Element {
             stakeWindow={stakeWindow}
             performanceWindow={performanceWindow}
           />
+          <StakalyticsCredit />
         </div>
       )}
     </Container>

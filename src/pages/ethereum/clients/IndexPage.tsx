@@ -21,6 +21,7 @@ import { CENSUS_TABLES } from './api/client-models';
 import { windowStart } from './utils/client-versions';
 import { useActiveNodes } from '@/pages/xatu/nodes/hooks/useActiveNodes';
 import { normalizeClientName } from '@/utils/ethereum';
+import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import {
   BLOCK_GRAFFITI_TABLE,
   DEFAULT_TIME_PERIOD,
@@ -282,6 +283,8 @@ export function IndexPage(): JSX.Element {
               </>
             )}
           </section>
+
+          <StakalyticsCredit />
         </div>
       )}
     </Container>

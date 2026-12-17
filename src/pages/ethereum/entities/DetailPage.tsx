@@ -23,6 +23,7 @@ import { EntityProfile } from './components/EntityProfile';
 import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
 import { PerformanceStats } from './components/PerformanceStats';
+import { StakalyticsCredit } from './components/StakalyticsCredit';
 import { PerformanceTrend } from './components/PerformanceTrend';
 import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
 import { useEntityLookup, useEntityPerformance, useEntityPerformanceHistory, useEntityStakeHistory } from './hooks';
@@ -156,7 +157,7 @@ export function DetailPage(): JSX.Element {
 
   return (
     <Container>
-      <Card title={title} subtitle={latest && `On ${formatDayLabel(latest.day)}`}>
+      <Card title={title} subtitle={latest && `On ${formatDayLabel(latest.day)}`} footer={<StakalyticsCredit />}>
         <Stats
           gridClassName="grid grid-cols-2"
           stats={[
