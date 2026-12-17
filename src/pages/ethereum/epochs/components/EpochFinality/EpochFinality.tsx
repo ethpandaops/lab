@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import {
@@ -11,6 +11,7 @@ import { Badge } from '@/components/Elements/Badge';
 import { CopyToClipboard } from '@/components/Elements/CopyToClipboard';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
 import { useTableBounds } from '@/hooks/useBounds';
 
@@ -25,6 +26,7 @@ const shortRoot = (root: string): string => `${root.slice(0, 10)}…${root.slice
  * most common root or whose root changed first. Renders nothing for an epoch the finality tables have no row for.
  */
 export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.Element | null {
+  const [shown, setShown] = useState<'differing' | 'all'>('differing');
   const bounds = useTableBounds('fct_finalized_checkpoint_agreement');
   // An epoch past the tables' processed range has no row yet; reading it would cache an empty answer
   const covered = !!bounds.data && epochStartDateTime >= bounds.data.min && epochStartDateTime <= bounds.data.max;
@@ -61,7 +63,8 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
   const nodeCount = row.node_count ?? 0;
   const onRoot = row.block_root_node_count ?? 0;
   const tied = disputed && onRoot * 2 === nodeCount;
-  const sorted = [...nodeRows].sort(
+  const odd = nodeRows.filter(n => differs(n) || changed(n));
+  const sorted = [...(shown === 'all' ? nodeRows : odd)].sort(
     (a, b) =>
       Number(differs(b) || changed(b)) - Number(differs(a) || changed(a)) ||
       (a.meta_consensus_implementation ?? '').localeCompare(b.meta_consensus_implementation ?? '') ||
@@ -156,6 +159,18 @@ export function EpochFinality({ epochStartDateTime }: EpochFinalityProps): JSX.E
               </li>
             ))}
         </ul>
+        {(disputed || anyChanged) && (
+          <SegmentedControl
+            options={[
+              { value: 'differing', label: `Differing ${odd.length.toLocaleString()}` },
+              { value: 'all', label: `All ${nodeRows.length.toLocaleString()}` },
+            ]}
+            value={shown}
+            onChange={setShown}
+            ariaLabel="Nodes shown"
+            className="self-start"
+          />
+        )}
         {(disputed || anyChanged) && (
           <DataTable
             data={sorted}

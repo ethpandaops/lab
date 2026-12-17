@@ -4,7 +4,7 @@ import type { JSX, ReactNode } from 'react';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import { NotificationProvider } from '@/providers/NotificationProvider';
 import { getBoundsQueryKey } from '@/lab-api/@tanstack/react-query.gen';
-import { render, screen, server, waitFor } from '@/test-utils';
+import { fireEvent, render, screen, server, waitFor } from '@/test-utils';
 import { FINALITY_EPOCH_START, finalityHandlers, gloasNetwork } from '@/test-utils/handlers';
 import { createQueryClient } from '@/utils/query-client';
 
@@ -34,7 +34,12 @@ describe('EpochFinality', () => {
     render(<EpochFinality epochStartDateTime={FINALITY_EPOCH_START} />, { wrapper });
     expect(await screen.findByText('2 of 3 on the root below')).toBeInTheDocument();
     expect(screen.getByText('Roots differ')).toBeInTheDocument();
+    // Only the differing node by default; the agreeing ones on request
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('n-3');
+    fireEvent.click(screen.getByRole('button', { name: 'All 3' }));
     const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(4);
     expect(rows[1]).toHaveTextContent('n-3');
     expect(rows[1]).toHaveTextContent('Differs');
   });
