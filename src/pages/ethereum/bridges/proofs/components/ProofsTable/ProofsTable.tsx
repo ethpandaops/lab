@@ -1,0 +1,107 @@
+import type { JSX } from 'react';
+
+import { DataTable, type DataTableColumn } from '@/components/DataTable';
+import { Card } from '@/components/Layout/Card';
+import {
+  formatDuration,
+  proofKindName,
+  proofsChainName,
+  type ChainProofs,
+} from '@/pages/ethereum/bridges/utils/bridges';
+
+import type { ProofsTableProps } from './ProofsTable.types';
+
+const DASH = <span className="text-muted">-</span>;
+const numeric = 'tabular-nums whitespace-nowrap text-right';
+const count = (value: number): string => value.toLocaleString('en-US');
+const duration = (value: number | null): JSX.Element | string => (value === null ? DASH : formatDuration(value));
+
+const columns: DataTableColumn<ChainProofs>[] = [
+  {
+    id: 'chain',
+    header: 'Chain',
+    accessorFn: proofsChainName,
+    enableSorting: false,
+    meta: { cellClassName: 'text-foreground' },
+  },
+  {
+    id: 'kind',
+    header: 'Kind',
+    accessorFn: row => proofKindName(row.kind),
+    meta: { cellClassName: 'whitespace-nowrap', columnClassName: 'hidden md:table-cell' },
+  },
+  {
+    id: 'created',
+    header: 'Created',
+    accessorKey: 'created',
+    sortDescFirst: true,
+    cell: ({ row }) => count(row.original.created),
+    meta: { cellClassName: `${numeric} text-foreground`, columnClassName: 'hidden sm:table-cell' },
+  },
+  {
+    id: 'contested',
+    header: 'Contested',
+    accessorKey: 'contested',
+    sortDescFirst: true,
+    cell: ({ row }) => (row.original.kind === 'lighter_batch' ? DASH : count(row.original.contested)),
+    meta: { cellClassName: numeric, columnClassName: 'hidden sm:table-cell' },
+  },
+  {
+    id: 'for',
+    header: 'Resolved for',
+    accessorKey: 'resolvedFor',
+    sortDescFirst: true,
+    cell: ({ row }) => count(row.original.resolvedFor),
+    meta: { cellClassName: numeric, columnClassName: 'hidden md:table-cell' },
+  },
+  {
+    id: 'against',
+    header: 'Resolved against',
+    accessorKey: 'resolvedAgainst',
+    sortDescFirst: true,
+    cell: ({ row }) => count(row.original.resolvedAgainst),
+    meta: { cellClassName: numeric, columnClassName: 'hidden md:table-cell' },
+  },
+  {
+    id: 'gap',
+    header: 'Average gap',
+    accessorFn: row => row.averageGap ?? undefined,
+    sortUndefined: 'last',
+    cell: ({ row }) => duration(row.original.averageGap),
+    meta: { cellClassName: numeric },
+  },
+  {
+    id: 'longest',
+    header: 'Longest gap',
+    accessorFn: row => row.longestGap ?? undefined,
+    sortUndefined: 'last',
+    sortDescFirst: true,
+    cell: ({ row }) => duration(row.original.longestGap),
+    meta: { cellClassName: numeric },
+  },
+];
+
+/**
+ * Each chain's dispute games, assertions or batches over the last 30 days: created, contested, resolved for and
+ * against the claim, and the average and longest time between two, counting the time since the latest. A shared
+ * factory's games get their own row, named for every chain they secure.
+ */
+export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
+  return (
+    <Card
+      title="Cadence and status"
+      subtitle="Last 30 days. A game resolves for its claim when the defender wins, an assertion when confirmed, a batch when verified. Resolved counts what settled in the window, whenever it was created"
+      allowContentOverflow
+    >
+      <DataTable
+        data={rows}
+        columns={columns}
+        pageSize={10}
+        hideGlobalFilter
+        hideColumnVisibility
+        getRowId={row => `${proofsChainName(row)}-${row.kind}`}
+        emptyMessage="No proofs for this chain in the last 30 days"
+      />
+    </Card>
+  );
+}
