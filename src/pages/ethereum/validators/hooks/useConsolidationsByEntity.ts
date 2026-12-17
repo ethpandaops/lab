@@ -4,7 +4,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fctValidatorConsolidationByEntityDailyServiceList } from '@/api/sdk.gen';
 import type { FctValidatorConsolidationByEntityDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
-import { isEntityGroup } from '@/pages/ethereum/clients/utils/client-share';
 import { fetchAllPages } from '@/utils/api-pagination';
 
 const GWEI = 1e9;
@@ -23,7 +22,7 @@ export interface EntityMoveDay {
 
 /**
  * Stake moved onto compounding (0x02) credentials each day since Electra, credited to the entity of the validators it
- * left: every entity's, one entity's, or each member's of a group value such as "*lido". Includes today's partial day.
+ * left: every entity's, or one entity's. Includes today's partial day.
  */
 export function useConsolidationsByEntity(entity?: string): {
   days: EntityMoveDay[];
@@ -31,8 +30,7 @@ export function useConsolidationsByEntity(entity?: string): {
   error: Error | null;
 } {
   const { currentNetwork } = useNetwork();
-  const filter =
-    entity === undefined ? {} : isEntityGroup(entity) ? { entity_like: `%${entity.slice(1)}%` } : { entity_eq: entity };
+  const filter = entity === undefined ? {} : { organisation_eq: entity };
 
   const query = useQuery({
     queryKey: ['validators', 'consolidations-by-entity', currentNetwork?.name, entity ?? '*'],
@@ -47,17 +45,20 @@ export function useConsolidationsByEntity(entity?: string): {
     placeholderData: keepPreviousData,
   });
 
-  const days = useMemo(
-    () =>
-      (query.data ?? []).map(row => ({
-        day: row.day_start_date ?? '',
-        entity: row.entity || 'unknown',
-        consolidatedEth: (row.consolidated_effective_balance ?? 0) / GWEI,
-        switchedEth: (row.switched_effective_balance ?? 0) / GWEI,
-        mergedEth: (row.merged_effective_balance ?? 0) / GWEI,
-      })),
-    [query.data]
-  );
+  const days = useMemo(() => {
+    const byDayEntity = new Map<string, EntityMoveDay>();
+    for (const row of query.data ?? []) {
+      const day = row.day_start_date ?? '';
+      const entity = row.organisation || 'unknown';
+      const key = `${day}|${entity}`;
+      const entry = byDayEntity.get(key) ?? { day, entity, consolidatedEth: 0, switchedEth: 0, mergedEth: 0 };
+      entry.consolidatedEth += (row.consolidated_effective_balance ?? 0) / GWEI;
+      entry.switchedEth += (row.switched_effective_balance ?? 0) / GWEI;
+      entry.mergedEth += (row.merged_effective_balance ?? 0) / GWEI;
+      byDayEntity.set(key, entry);
+    }
+    return [...byDayEntity.values()];
+  }, [query.data]);
 
   return { days, isLoading: query.isLoading, error: query.error as Error | null };
 }

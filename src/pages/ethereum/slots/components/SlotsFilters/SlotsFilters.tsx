@@ -14,7 +14,8 @@ import { DateTimeRange } from '@/components/Forms/DateTimeRange';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { EntityFilter } from '@/pages/ethereum/clients/components/EntityFilter';
 import { useEntityOptions } from '@/pages/ethereum/clients/hooks/useEntityOptions';
-import { entityLabel } from '@/pages/ethereum/clients/utils/client-share';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS, truncateAddress } from '@/utils/ethereum';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { KNOWN_RELAYS, type SlotFilters } from '@/pages/ethereum/slots/IndexPage.types';
@@ -72,7 +73,11 @@ function ClientChip({ client }: { client: string }): JSX.Element {
 }
 
 /** Removable chips for the applied filters, one per filter or range */
-function toChips(filters: SlotFilters, onChange: (filters: SlotFilters) => void): FilterChipItem[] {
+function toChips(
+  filters: SlotFilters,
+  onChange: (filters: SlotFilters) => void,
+  entityName: (id: string) => string
+): FilterChipItem[] {
   const chips: FilterChipItem[] = [];
   const add = (
     id: string,
@@ -91,7 +96,7 @@ function toChips(filters: SlotFilters, onChange: (filters: SlotFilters) => void)
   add('source', 'Source', filters.source && SOURCE_LABELS[filters.source], ['source']);
   add('relay', 'Relay', filters.relay, ['relay']);
   add('builder', 'Builder', filters.builder && truncateAddress(filters.builder), ['builder']);
-  add('entity', 'Entity', filters.entity && entityLabel(filters.entity), ['entity']);
+  add('entity', 'Entity', filters.entity && entityName(filters.entity), ['entity']);
   add('proposer', 'Proposer', filters.proposer === undefined ? undefined : String(filters.proposer), ['proposer']);
   add('blobs', 'Blobs', formatRange(filters.blobsMin, filters.blobsMax), ['blobsMin', 'blobsMax']);
   add('gas', 'Gas used', formatRange(filters.gasMin, filters.gasMax, 'M'), ['gasMin', 'gasMax']);
@@ -121,6 +126,7 @@ const PRESETS: Preset[] = [
 export function SlotsFilters({ filters, onChange, onGoToSlot }: SlotsFiltersProps): JSX.Element {
   const [jump, setJump] = useState('');
   const entityOptions = useEntityOptions();
+  const { labels: entityLabels } = useValidatorLabels('organisation', filters.entity ? [filters.entity] : []);
 
   const submitJump = (event: FormEvent): void => {
     event.preventDefault();
@@ -165,7 +171,12 @@ export function SlotsFilters({ filters, onChange, onGoToSlot }: SlotsFiltersProp
         </form>
       </div>
 
-      <FilterBar filters={filters} onChange={onChange} chips={toChips(filters, onChange)} title="Filter slots">
+      <FilterBar
+        filters={filters}
+        onChange={onChange}
+        chips={toChips(filters, onChange, id => labelName(entityLabels, id))}
+        title="Filter slots"
+      >
         {(draft, setDraft) => {
           const update = (patch: Partial<SlotFilters>): void => setDraft({ ...draft, ...patch });
           const relays = [...new Set([...KNOWN_RELAYS, ...(draft.relay ? [draft.relay] : [])])];

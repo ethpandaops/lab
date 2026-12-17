@@ -21,6 +21,7 @@ import { CENSUS_TABLES } from './api/client-models';
 import { windowStart } from './utils/client-versions';
 import { useActiveNodes } from '@/pages/xatu/nodes/hooks/useActiveNodes';
 import { normalizeClientName } from '@/utils/ethereum';
+import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import {
   BLOCK_GRAFFITI_TABLE,
   DEFAULT_TIME_PERIOD,
@@ -32,7 +33,6 @@ import {
   bucketShares,
   buildShareChartConfig,
   computeCoverage,
-  entityLabel,
   formatClientName,
   summariseClients,
   summarisePairs,
@@ -62,7 +62,7 @@ const LAYER_OPTIONS: ReadonlyArray<{ value: ClientLayer; label: string }> = [
 
 /** Describes the blocks counted, e.g. "from coinbase in the last 7 days" */
 function describeBlocks(entity: string | undefined, timePeriod: TimePeriod): string {
-  return entity ? `from ${entityLabel(entity)} ${WINDOW_TEXT[timePeriod]}` : WINDOW_TEXT[timePeriod];
+  return entity ? `from ${entity} ${WINDOW_TEXT[timePeriod]}` : WINDOW_TEXT[timePeriod];
 }
 
 /**
@@ -83,6 +83,7 @@ export function IndexPage(): JSX.Element {
 
   const { records, keys, isDaily, isLoading, error } = useClientCounts(timePeriod, entity);
   const entityOptions = useEntityOptions();
+  const entityLabel = entityOptions.options.find(option => option.entity === entity)?.label ?? entity;
   const { latest: latestReleases } = useLatestReleases();
   const { adoption } = useLatestAdoption(latestReleases, entity);
   const days = TIME_RANGE_CONFIG[timePeriod].days;
@@ -226,7 +227,7 @@ export function IndexPage(): JSX.Element {
                 layer="consensus"
                 blockSummaries={consensusSummary}
                 blockTotal={coverage.total}
-                blockScope={describeBlocks(entity, timePeriod)}
+                blockScope={describeBlocks(entityLabel, timePeriod)}
                 blockChart={consensusChart}
                 blockChartDaily={chartDaily}
                 blockTooltip={makeTooltip('consensus')}
@@ -237,13 +238,13 @@ export function IndexPage(): JSX.Element {
                 latestReleases={latestReleases}
                 latestAdoption={adoption}
                 unfilteredNote={unfilteredNote('consensus', entity)}
-                adoptionScope={entity ? `from ${entityLabel(entity)}` : undefined}
+                adoptionScope={entityLabel ? `from ${entityLabel}` : undefined}
               />
               <LayerClients
                 layer="execution"
                 blockSummaries={executionSummary}
                 blockTotal={coverage.total}
-                blockScope={describeBlocks(entity, timePeriod)}
+                blockScope={describeBlocks(entityLabel, timePeriod)}
                 blockChart={executionChart}
                 blockChartDaily={chartDaily}
                 blockTooltip={makeTooltip('execution')}
@@ -253,9 +254,9 @@ export function IndexPage(): JSX.Element {
                 latestReleases={latestReleases}
                 latestAdoption={adoption}
                 unfilteredNote={unfilteredNote('execution', entity)}
-                adoptionScope={entity ? `from ${entityLabel(entity)}` : undefined}
+                adoptionScope={entityLabel ? `from ${entityLabel}` : undefined}
               />
-              <ClientPairs pairs={pairs} scope={describeBlocks(entity, timePeriod)} />
+              <ClientPairs pairs={pairs} scope={describeBlocks(entityLabel, timePeriod)} />
             </>
           )}
 
@@ -282,6 +283,8 @@ export function IndexPage(): JSX.Element {
               </>
             )}
           </section>
+
+          <StakalyticsCredit />
         </div>
       )}
     </Container>

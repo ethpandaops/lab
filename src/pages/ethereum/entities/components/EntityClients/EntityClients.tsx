@@ -1,11 +1,8 @@
 import { type JSX, useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import {
-  fctBlockGraffitiClientByEntityDailyServiceList,
-  fctBlockGraffitiClientByEntityGroupDailyServiceList,
-} from '@/api/sdk.gen';
-import type { FctBlockGraffitiClientByEntityDaily, FctBlockGraffitiClientByEntityGroupDaily } from '@/api/types.gen';
+import { fctBlockGraffitiClientByEntityDailyServiceList } from '@/api/sdk.gen';
+import type { FctBlockGraffitiClientByEntityDaily } from '@/api/types.gen';
 import { Card } from '@/components/Layout/Card';
 import { Table } from '@/components/Lists/Table';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
@@ -18,7 +15,6 @@ import { completeBucketEnd, completeUtcDays, toUtcDate } from '@/utils/time';
 import { ShareTable } from '@/pages/ethereum/clients/components/ShareTable';
 import {
   entityQuery,
-  isEntityGroup,
   summariseClients,
   toClientCountRecords,
   type ClientLayer,
@@ -114,11 +110,10 @@ function LayerCard({
 
 /**
  * Which clients and releases an entity proposes with over the window, from block graffiti, linked to the client and
- * version pages. An entity group such as `*lido` reads the per-group tables, which already sum its members.
+ * version pages.
  */
 export function EntityClients({ entity, days, window }: EntityClientsProps): JSX.Element {
   const { currentNetwork } = useNetwork();
-  const group = isEntityGroup(entity);
   // Whole UTC days ending yesterday, so today's partial count never sits beside complete days
   const today = useMemo(() => completeBucketEnd('day'), []);
   const since = days === null ? undefined : today - days * 86400;
@@ -133,25 +128,16 @@ export function EntityClients({ entity, days, window }: EntityClientsProps): JSX
       : { day_start_date_in_values: completeUtcDays(days, today * 1000).join(',') };
   const counts = useQuery({
     queryKey: ['entity-clients', 'counts', currentNetwork?.name, entity, days, todayDay],
-    queryFn: ({
-      signal,
-    }): Promise<Array<FctBlockGraffitiClientByEntityDaily | FctBlockGraffitiClientByEntityGroupDaily>> =>
-      group
-        ? fetchAllPages<FctBlockGraffitiClientByEntityGroupDaily>(
-            fctBlockGraffitiClientByEntityGroupDailyServiceList,
-            { query: { entity_group_eq: entity.slice(1), ...dayFilter, page_size: 10000 } },
-            'fct_block_graffiti_client_by_entity_group_daily',
-            signal
-          )
-        : fetchAllPages<FctBlockGraffitiClientByEntityDaily>(
-            fctBlockGraffitiClientByEntityDailyServiceList,
-            { query: { ...entityQuery(entity), ...dayFilter, page_size: 10000 } },
-            'fct_block_graffiti_client_by_entity_daily',
-            signal
-          ),
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctBlockGraffitiClientByEntityDaily>(
+        fctBlockGraffitiClientByEntityDailyServiceList,
+        { query: { ...entityQuery(entity), ...dayFilter, page_size: 10000 } },
+        'fct_block_graffiti_client_by_entity_daily',
+        signal
+      ),
     enabled: !!currentNetwork,
   });
-  const blocks = useVersionCounts({ grain: group ? 'group-daily' : 'entity-daily', entity, from: since, to: today });
+  const blocks = useVersionCounts({ grain: 'entity-daily', entity, from: since, to: today });
 
   const shares = useMemo(() => {
     const inWindow = (counts.data ?? []).filter(row => {

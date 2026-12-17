@@ -4,8 +4,6 @@ import {
   bucketShares,
   buildShareChartConfig,
   computeCoverage,
-  entityLabel,
-  entityQuery,
   formatClientName,
   normaliseClient,
   summariseClients,
@@ -139,48 +137,21 @@ describe('formatClientName', () => {
 });
 
 describe('toEntityOptions', () => {
-  it('uses each entity latest day and sorts by validators', () => {
+  it('lists named organisations with active validators by display name, largest first', () => {
     const options = toEntityOptions([
-      { day_start_date: '2026-10-19', entity: 'lido', validator_count: 90 },
-      { day_start_date: '2026-10-20', entity: 'lido', validator_count: 100 },
-      { day_start_date: '2026-10-19', entity: 'kiln', validator_count: 120 },
-      { day_start_date: '2026-10-20', entity: 'coinbase', validator_count: 100 },
-      { day_start_date: '2026-10-20', entity: '', validator_count: 500 },
-      { day_start_date: '2026-10-20', entity: 'unknown', validator_count: 400 },
+      { label: 'lido', display_name: 'Lido', source: 'stakalytics', validator_count: 100 },
+      { label: 'kiln', display_name: 'Kiln', source: 'stakalytics', validator_count: 120 },
+      { label: 'coinbase', display_name: '', source: 'stakalytics', validator_count: 100 },
+      { label: 'whale_0xabc', display_name: 'whale_0xabc', source: 'whale_cluster', validator_count: 900 },
+      { label: 'unknown', display_name: 'unknown', source: '', validator_count: 400 },
+      { label: 'exited', display_name: 'Exited', source: 'stakalytics', validator_count: 0 },
+      { label: '', display_name: '', source: '', validator_count: 500 },
     ]);
     expect(options).toEqual([
-      { entity: 'kiln', validators: 120 },
-      { entity: 'coinbase', validators: 100 },
-      { entity: 'lido', validators: 100 },
+      { entity: 'kiln', label: 'Kiln', validators: 120 },
+      { entity: 'coinbase', label: 'coinbase', validators: 100 },
+      { entity: 'lido', label: 'Lido', validators: 100 },
     ]);
-  });
-});
-
-describe('entity groups', () => {
-  it('adds a group for every entity whose name contains its id, Simple DVT clusters included', () => {
-    const options = toEntityOptions([
-      { day_start_date: '2026-10-20', entity: 'kiln_lido', validator_count: 50 },
-      { day_start_date: '2026-10-20', entity: 'p2porg_lido', validator_count: 40 },
-      { day_start_date: '2026-10-20', entity: 'lidoxssv_aridanubis', validator_count: 7 },
-      { day_start_date: '2026-10-20', entity: 'lido', validator_count: 5 },
-      { day_start_date: '2026-10-20', entity: 'kiln', validator_count: 60 },
-    ]);
-    expect(options[0]).toEqual({ entity: '*lido', validators: 102, label: 'Lido (all operators)' });
-    expect(options.map(o => o.entity)).toEqual([
-      '*lido',
-      'kiln',
-      'kiln_lido',
-      'p2porg_lido',
-      'lidoxssv_aridanubis',
-      'lido',
-    ]);
-  });
-
-  it('builds the API filter and label for a value', () => {
-    expect(entityQuery('coinbase')).toEqual({ entity_eq: 'coinbase' });
-    expect(entityQuery('*lido')).toEqual({ entity_contains: 'lido' });
-    expect(entityLabel('coinbase')).toBe('coinbase');
-    expect(entityLabel('*lido')).toBe('Lido (all operators)');
   });
 });
 

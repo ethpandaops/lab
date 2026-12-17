@@ -27,7 +27,7 @@ function buildTables(): void {
   }));
   tables.int_block_proposer_canonical = tables.fct_block_proposer_head;
   tables.fct_block_proposer = slots.map(slot => ({ ...at(slot), status: isMissed(slot) ? 'missed' : 'canonical' }));
-  tables.fct_block_proposer_entity = slots.map(slot => ({ ...at(slot), entity: entityOf(slot) }));
+  tables.fct_block_proposer_entity = slots.map(slot => ({ ...at(slot), organisation: entityOf(slot) }));
   const blocks = slots.filter(slot => !isMissed(slot));
   tables.fct_block_head = blocks.map(slot => ({
     ...at(slot),

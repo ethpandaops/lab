@@ -10,12 +10,13 @@ import { useDailyByClient, type UseDailyByClientResult } from './useDailyByClien
 /** Blocks proposed with each client of a layer per day, over a window */
 export function useProposalRows(
   layer: ClientLayer,
-  from: number | undefined
+  from: number | undefined,
+  enabled = true
 ): UseDailyByClientResult<FctBlockProposalByClientDaily> {
   return useDailyByClient<FctBlockProposalByClientDaily>(
     fctBlockProposalByClientDailyList,
     'fct_block_proposal_by_client_daily',
-    { layer_eq: layer },
+    enabled ? { layer_eq: layer } : null,
     from
   );
 }
@@ -23,12 +24,13 @@ export function useProposalRows(
 /** Attestation duties of validators per client of a layer per day, over a window */
 export function useAttestationRows(
   layer: ClientLayer,
-  from: number | undefined
+  from: number | undefined,
+  enabled = true
 ): UseDailyByClientResult<FctAttestationVoteCorrectnessByClientDaily> {
   return useDailyByClient<FctAttestationVoteCorrectnessByClientDaily>(
     fctAttestationVoteCorrectnessByClientDailyList,
     'fct_attestation_vote_correctness_by_client_daily',
-    { layer_eq: layer },
+    enabled ? { layer_eq: layer } : null,
     from
   );
 }

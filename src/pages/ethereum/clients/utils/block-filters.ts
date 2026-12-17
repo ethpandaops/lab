@@ -17,7 +17,7 @@ const GRAFFITI_SORT_FIELDS = [
   'slot_start_date_time',
   'slot',
   'proposer_index',
-  'entity',
+  'organisation',
   'consensus_client',
   'execution_client',
   'graffiti_format',

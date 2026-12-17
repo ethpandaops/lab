@@ -2,6 +2,7 @@ import type { SeriesData } from '@/components/Charts/MultiLine';
 import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS, getClientColor } from '@/utils/ethereum';
 import { formatDailyDate, formatHourlyDate } from '@/pages/ethereum/execution/overview/overview.utils';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
+import { formatLabel } from '@/pages/ethereum/entities/utils/labels';
 
 export { formatClientName };
 
@@ -246,88 +247,42 @@ export function bucketShares(
   };
 }
 
-/** Entity name the validator counts give validators without a mapping */
+/** Organisation label of validators nobody is attributed to */
 const UNKNOWN_ENTITY = 'unknown';
 
-/** Prefix that marks an entity filter value as a group, such as "*lido" */
-const GROUP_MARKER = '*';
+/** Source of the organisations that cluster one withdrawal address's validators rather than name who holds them */
+const WHALE_SOURCE = 'whale_cluster';
 
-/**
- * Entities split per node operator that can also be read as a whole. An entity belongs to a group when its name
- * contains the group id, the rule xatu-cbt's *_by_entity_group_daily tables use: for Lido that is lido itself, the
- * *_lido operators, the csm_operator*_lido Community Staking operators and the lidox* Simple DVT clusters.
- */
-export const ENTITY_GROUPS: ReadonlyArray<{ id: string; label: string; name: string }> = [
-  { id: 'lido', label: 'Lido (all operators)', name: 'Lido' },
-];
-
-/** Whether an entity value names a group rather than one entity */
-export function isEntityGroup(entity: string): boolean {
-  return entity.startsWith(GROUP_MARKER);
-}
-
-/** The group value ("*lido") an entity belongs to, if any; a group belongs to none */
-export function entityGroupOf(entity: string): string | undefined {
-  if (isEntityGroup(entity)) return undefined;
-  const group = ENTITY_GROUPS.find(({ id }) => entity.includes(id));
-  return group && `${GROUP_MARKER}${group.id}`;
-}
-
-/** An entity to filter by, with its active validator count */
+/** An entity to filter by, with its display name and active validator count */
 export interface EntityOption {
-  /** Entity name, or a group value such as "*lido" */
   entity: string;
+  label: string;
   validators: number;
-  /** Display name when it differs from the entity */
-  label?: string;
+}
+
+/** API filter for an entity filter value on the tables keyed by organisation */
+export function entityQuery(entity: string): { organisation_eq: string } {
+  return { organisation_eq: entity };
 }
 
 /**
- * API filter for an entity filter value: an exact match, or every member of a group.
- */
-export function entityQuery(entity: string): { entity_eq: string } | { entity_contains: string } {
-  return isEntityGroup(entity) ? { entity_contains: entity.slice(1) } : { entity_eq: entity };
-}
-
-/**
- * Display name for an entity filter value.
- */
-export function entityLabel(entity: string): string {
-  if (!isEntityGroup(entity)) return entity;
-  const id = entity.slice(1);
-  return ENTITY_GROUPS.find(group => group.id === id)?.label ?? entity;
-}
-
-/**
- * Entities from daily per-entity validator counts, using each entity's latest day, plus a group option for each
- * entry in {@link ENTITY_GROUPS} with several members, largest first. The counts label unmapped validators
- * "unknown", which the graffiti tables leave empty, so that bucket is not offered.
+ * Entities from the organisation labels, largest first: every named organisation with active validators, leaving out
+ * whale clusters and unknown.
  */
 export function toEntityOptions(
-  rows: Array<{ day_start_date?: string; entity?: string; validator_count?: number }>
+  labels: Iterable<{ label?: string; display_name?: string; source?: string; validator_count?: number }>
 ): EntityOption[] {
-  const latest = new Map<string, { day: string; validators: number }>();
-  for (const row of rows) {
-    const entity = row.entity?.trim();
-    const day = row.day_start_date ?? '';
-    if (!entity || entity === UNKNOWN_ENTITY) continue;
-    const current = latest.get(entity);
-    if (!current || day > current.day) {
-      latest.set(entity, { day, validators: row.validator_count ?? 0 });
-    } else if (day === current.day) {
-      current.validators += row.validator_count ?? 0;
-    }
-  }
-
-  const options: EntityOption[] = [...latest.entries()].map(([entity, { validators }]) => ({ entity, validators }));
-  const groups = ENTITY_GROUPS.flatMap(({ id, label }) => {
-    const members = options.filter(option => entityGroupOf(option.entity) === `${GROUP_MARKER}${id}`);
-    if (members.length < 2) return [];
-    const validators = members.reduce((sum, member) => sum + member.validators, 0);
-    return [{ entity: `${GROUP_MARKER}${id}`, validators, label }];
-  });
-
-  return [...groups, ...options].sort((a, b) => b.validators - a.validators || a.entity.localeCompare(b.entity));
+  return [...labels]
+    .filter(
+      row =>
+        !!row.label && row.label !== UNKNOWN_ENTITY && row.source !== WHALE_SOURCE && (row.validator_count ?? 0) > 0
+    )
+    .map(row => ({
+      entity: row.label ?? '',
+      label: formatLabel(row.label ?? '', row.display_name),
+      validators: row.validator_count ?? 0,
+    }))
+    .sort((a, b) => b.validators - a.validators || a.label.localeCompare(b.label));
 }
 
 /** A client of the other layer that runs with this one, by proposed blocks and by IP pairing */

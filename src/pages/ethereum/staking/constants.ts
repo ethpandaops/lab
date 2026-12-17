@@ -14,7 +14,7 @@ export interface StakingProtocol {
   rateToken: string;
   /** What the rate prices it in: the rebasing token it unwraps to, or ETH */
   rateBase: string;
-  /** Entity page with the protocol's validators and stake, and the entity's name */
+  /** Organisation whose entity page has the protocol's validators and stake, and its name */
   entity: string;
   entityName: string;
   /** Short cell text and the reason the protocol has no onchain withdrawal queue; undefined when it has one */
@@ -40,7 +40,7 @@ export const STAKING_PROTOCOLS: StakingProtocol[] = [
     token: 'stETH',
     rateToken: 'wstETH',
     rateBase: 'stETH',
-    entity: '*lido',
+    entity: 'lido',
     entityName: 'Lido',
     paidOut: 'Paid out is withdrawal claims.',
     rateSources: [['fct_lido_oracle_report', 17_260_000]],
@@ -57,7 +57,7 @@ export const STAKING_PROTOCOLS: StakingProtocol[] = [
     token: 'eETH',
     rateToken: 'weETH',
     rateBase: 'eETH',
-    entity: 'ether.fi',
+    entity: 'etherfi',
     entityName: 'ether.fi',
     paidOut: 'Paid out is withdrawal claims and instant redemptions.',
     rateSources: [['int_etherfi_exchange_rate', 17_100_000]],
@@ -89,7 +89,7 @@ export const STAKING_PROTOCOLS: StakingProtocol[] = [
     token: 'rETH',
     rateToken: 'rETH',
     rateBase: 'ETH',
-    entity: 'rocketpool',
+    entity: 'rocket-pool',
     entityName: 'Rocket Pool',
     noQueue: {
       label: 'No queue',
@@ -102,6 +102,10 @@ export const STAKING_PROTOCOLS: StakingProtocol[] = [
     firstFlowDay: '2021-10-02',
   },
 ];
+
+/** The liquid staking protocol an organisation runs, when lab has a page for it */
+export const stakingProtocolOf = (organisation: string): StakingProtocol | undefined =>
+  STAKING_PROTOCOLS.find(p => p.entity === organisation);
 
 /** Tries before a staking query shows its error, so a table cbt-api doesn't serve fails instead of loading forever */
 export const QUERY_RETRIES = 3;

@@ -1,7 +1,6 @@
-import { type JSX, useState } from 'react';
+import { type JSX, useMemo, useState } from 'react';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
-import { Entity } from '@/components/Ethereum/Entity';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
@@ -12,6 +11,9 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
+import type { DimValidatorLabel } from '@/api/types.gen';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { REACH_OUT_DAYS_AFTER_FORK } from '@/pages/ethereum/forks/constants';
 import { useEntityReachOut, type ReachOutRow } from '@/pages/ethereum/forks/hooks/useEntityReachOut';
 import { useForkMinVersions } from '@/pages/ethereum/forks/hooks/useForkMinVersions';
@@ -44,20 +46,19 @@ function formatAgo(seconds: number, nowSeconds: number): string {
   })} UTC`;
 }
 
-/**
- * The row's name, its entity or the withdrawal address of unlabeled validators, over its validator count and when it
- * last proposed on an old client
- */
-function GroupName({ row, nowSeconds }: { row: ReachOutRow; nowSeconds: number }): JSX.Element {
+/** The row's operator, over its share of stake and when it last proposed on an old client */
+function GroupName({
+  row,
+  labels,
+  nowSeconds,
+}: {
+  row: ReachOutRow;
+  labels: ReadonlyMap<string, DimValidatorLabel>;
+  nowSeconds: number;
+}): JSX.Element {
   return (
     <span className="flex flex-col">
-      {row.entity ? (
-        <Entity entity={row.entity} tab="clients" className="font-medium text-foreground" />
-      ) : (
-        <span className="font-mono text-xs/6 text-foreground" title={row.withdrawalAddress}>
-          {row.withdrawalAddress?.slice(0, 8)}…{row.withdrawalAddress?.slice(-4)}
-        </span>
-      )}
+      <span className="font-medium text-foreground">{labelName(labels, row.operator)}</span>
       <span className="text-xs/5 text-muted md:hidden">{(row.stakeShare * 100).toFixed(1)}% of stake</span>
       <span className="text-xs/5 text-muted md:hidden">Last seen {formatAgo(row.lastBelow, nowSeconds)}</span>
     </span>
@@ -105,9 +106,9 @@ function Versions({ row }: { row: ReachOutRow }): JSX.Element {
 }
 
 /**
- * Entities, and unlabeled withdrawal addresses, with over 1% of stake whose blocks in the last 24 hours, or once the
- * fork has activated the 24 hours before it, ran a consensus or execution client below the fork's minimum. Renders
- * nothing for forks without minimum versions.
+ * Operator organisations, or organisations for validators without one, with over 1% of stake whose blocks in the last 24 hours, or once the fork has activated the
+ * 24 hours before it, ran a consensus or execution client below the fork's minimum. Renders nothing for forks without
+ * minimum versions.
  */
 export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JSX.Element | null {
   const minVersions = useForkMinVersions(fork);
@@ -122,17 +123,24 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
     minVersions,
     span === 'before' ? activatesAt : undefined
   );
+  const ids = rows.map(row => row.operator);
+  const operatorLabels = useValidatorLabels('operator_organisation', ids).labels;
+  const organisationLabels = useValidatorLabels('organisation', ids).labels;
+  const labels = useMemo(
+    () => new Map([...organisationLabels, ...operatorLabels]),
+    [organisationLabels, operatorLabels]
+  );
 
   if (minVersions.consensus.size === 0 && minVersions.execution.size === 0) return null;
 
   return (
     <Card
       rounded
-      title="Entities on old clients"
+      title="Operators on old clients"
       subtitle={
         span === 'before'
-          ? 'Entities over 1% of stake whose blocks in the day before the fork ran a client older than it needs.'
-          : 'Entities over 1% of stake whose blocks in the last day ran a client older than this fork needs.'
+          ? 'Operators over 1% of stake whose blocks in the day before the fork ran a client older than it needs.'
+          : 'Operators over 1% of stake whose blocks in the last day ran a client older than this fork needs.'
       }
       actions={
         active && (
@@ -209,7 +217,7 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
           )}
           {lookupError && (
             <div className="mb-4">
-              <Alert variant="warning" title="Some of this couldn't load, so rows or the forecast may be missing" />
+              <Alert variant="warning" title="Couldn't load the forecast" />
             </div>
           )}
           {rows.length === 0 ? (
@@ -221,8 +229,8 @@ export function EntityReadiness({ fork, activatesAt }: EntityReadinessProps): JS
               getRowKey={row => row.key}
               columns={[
                 {
-                  header: 'Entity',
-                  accessor: row => <GroupName row={row} nowSeconds={nowSeconds} />,
+                  header: 'Operator',
+                  accessor: row => <GroupName row={row} labels={labels} nowSeconds={nowSeconds} />,
                   cellClassName: 'align-top',
                 },
                 {

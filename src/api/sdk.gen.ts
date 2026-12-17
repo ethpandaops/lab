@@ -63,6 +63,18 @@ import type {
   DimEigenlayerOperatorServiceListData,
   DimEigenlayerOperatorServiceListErrors,
   DimEigenlayerOperatorServiceListResponses,
+  DimEntityAddressSeedServiceGetData,
+  DimEntityAddressSeedServiceGetErrors,
+  DimEntityAddressSeedServiceGetResponses,
+  DimEntityAddressSeedServiceListData,
+  DimEntityAddressSeedServiceListErrors,
+  DimEntityAddressSeedServiceListResponses,
+  DimEntityAliasServiceGetData,
+  DimEntityAliasServiceGetErrors,
+  DimEntityAliasServiceGetResponses,
+  DimEntityAliasServiceListData,
+  DimEntityAliasServiceListErrors,
+  DimEntityAliasServiceListResponses,
   DimFunctionSignatureServiceGetData,
   DimFunctionSignatureServiceGetErrors,
   DimFunctionSignatureServiceGetResponses,
@@ -93,6 +105,12 @@ import type {
   DimRocketpoolNodeServiceListData,
   DimRocketpoolNodeServiceListErrors,
   DimRocketpoolNodeServiceListResponses,
+  DimStakalyticsEntityServiceGetData,
+  DimStakalyticsEntityServiceGetErrors,
+  DimStakalyticsEntityServiceGetResponses,
+  DimStakalyticsEntityServiceListData,
+  DimStakalyticsEntityServiceListErrors,
+  DimStakalyticsEntityServiceListResponses,
   DimStakingProtocolAddressServiceGetData,
   DimStakingProtocolAddressServiceGetErrors,
   DimStakingProtocolAddressServiceGetResponses,
@@ -105,6 +123,18 @@ import type {
   DimTokenContractServiceListData,
   DimTokenContractServiceListErrors,
   DimTokenContractServiceListResponses,
+  DimValidatorAttributionServiceGetData,
+  DimValidatorAttributionServiceGetErrors,
+  DimValidatorAttributionServiceGetResponses,
+  DimValidatorAttributionServiceListData,
+  DimValidatorAttributionServiceListErrors,
+  DimValidatorAttributionServiceListResponses,
+  DimValidatorLabelServiceGetData,
+  DimValidatorLabelServiceGetErrors,
+  DimValidatorLabelServiceGetResponses,
+  DimValidatorLabelServiceListData,
+  DimValidatorLabelServiceListErrors,
+  DimValidatorLabelServiceListResponses,
   DimValidatorPubkeyServiceGetData,
   DimValidatorPubkeyServiceGetErrors,
   DimValidatorPubkeyServiceGetResponses,
@@ -1221,6 +1251,18 @@ import type {
   FctEthTransferDailyServiceListData,
   FctEthTransferDailyServiceListErrors,
   FctEthTransferDailyServiceListResponses,
+  FctExecutionBlockHeadServiceGetData,
+  FctExecutionBlockHeadServiceGetErrors,
+  FctExecutionBlockHeadServiceGetResponses,
+  FctExecutionBlockHeadServiceListData,
+  FctExecutionBlockHeadServiceListErrors,
+  FctExecutionBlockHeadServiceListResponses,
+  FctExecutionBlockServiceGetData,
+  FctExecutionBlockServiceGetErrors,
+  FctExecutionBlockServiceGetResponses,
+  FctExecutionBlockServiceListData,
+  FctExecutionBlockServiceListErrors,
+  FctExecutionBlockServiceListResponses,
   FctExecutionBlockSizeDailyServiceGetData,
   FctExecutionBlockSizeDailyServiceGetErrors,
   FctExecutionBlockSizeDailyServiceGetResponses,
@@ -1287,6 +1329,18 @@ import type {
   FctExecutionReceiptSizeHourlyServiceListData,
   FctExecutionReceiptSizeHourlyServiceListErrors,
   FctExecutionReceiptSizeHourlyServiceListResponses,
+  FctExecutionReorgDailyServiceGetData,
+  FctExecutionReorgDailyServiceGetErrors,
+  FctExecutionReorgDailyServiceGetResponses,
+  FctExecutionReorgDailyServiceListData,
+  FctExecutionReorgDailyServiceListErrors,
+  FctExecutionReorgDailyServiceListResponses,
+  FctExecutionReorgHourlyServiceGetData,
+  FctExecutionReorgHourlyServiceGetErrors,
+  FctExecutionReorgHourlyServiceGetResponses,
+  FctExecutionReorgHourlyServiceListData,
+  FctExecutionReorgHourlyServiceListErrors,
+  FctExecutionReorgHourlyServiceListResponses,
   FctExecutionRequestOutcomeDailyServiceGetData,
   FctExecutionRequestOutcomeDailyServiceGetErrors,
   FctExecutionRequestOutcomeDailyServiceGetResponses,
@@ -1323,6 +1377,12 @@ import type {
   FctExecutionTpsHourlyServiceListData,
   FctExecutionTpsHourlyServiceListErrors,
   FctExecutionTpsHourlyServiceListResponses,
+  FctExecutionTransactionHeadServiceGetData,
+  FctExecutionTransactionHeadServiceGetErrors,
+  FctExecutionTransactionHeadServiceGetResponses,
+  FctExecutionTransactionHeadServiceListData,
+  FctExecutionTransactionHeadServiceListErrors,
+  FctExecutionTransactionHeadServiceListResponses,
   FctExecutionTransactionsDailyServiceGetData,
   FctExecutionTransactionsDailyServiceGetErrors,
   FctExecutionTransactionsDailyServiceGetResponses,
@@ -2169,6 +2229,12 @@ import type {
   FctValidatorStakeByEntityGroupDailyServiceListData,
   FctValidatorStakeByEntityGroupDailyServiceListErrors,
   FctValidatorStakeByEntityGroupDailyServiceListResponses,
+  FctValidatorStakeByLabelDailyServiceGetData,
+  FctValidatorStakeByLabelDailyServiceGetErrors,
+  FctValidatorStakeByLabelDailyServiceGetResponses,
+  FctValidatorStakeByLabelDailyServiceListData,
+  FctValidatorStakeByLabelDailyServiceListErrors,
+  FctValidatorStakeByLabelDailyServiceListResponses,
   FctVerifierCallDailyServiceGetData,
   FctVerifierCallDailyServiceGetErrors,
   FctVerifierCallDailyServiceGetResponses,
@@ -3093,6 +3159,12 @@ import type {
   IntTransactionResourceGasServiceListData,
   IntTransactionResourceGasServiceListErrors,
   IntTransactionResourceGasServiceListResponses,
+  IntValidatorAttributionStakalyticsServiceGetData,
+  IntValidatorAttributionStakalyticsServiceGetErrors,
+  IntValidatorAttributionStakalyticsServiceGetResponses,
+  IntValidatorAttributionStakalyticsServiceListData,
+  IntValidatorAttributionStakalyticsServiceListErrors,
+  IntValidatorAttributionStakalyticsServiceListResponses,
   IntVerifierPrecompileCallServiceGetData,
   IntVerifierPrecompileCallServiceGetErrors,
   IntVerifierPrecompileCallServiceGetResponses,
@@ -3147,6 +3219,14 @@ import {
   zDimEigenlayerOperatorServiceGetResponse,
   zDimEigenlayerOperatorServiceListData,
   zDimEigenlayerOperatorServiceListResponse,
+  zDimEntityAddressSeedServiceGetData,
+  zDimEntityAddressSeedServiceGetResponse,
+  zDimEntityAddressSeedServiceListData,
+  zDimEntityAddressSeedServiceListResponse,
+  zDimEntityAliasServiceGetData,
+  zDimEntityAliasServiceGetResponse,
+  zDimEntityAliasServiceListData,
+  zDimEntityAliasServiceListResponse,
   zDimFunctionSignatureServiceGetData,
   zDimFunctionSignatureServiceGetResponse,
   zDimFunctionSignatureServiceListData,
@@ -3167,6 +3247,10 @@ import {
   zDimRocketpoolNodeServiceGetResponse,
   zDimRocketpoolNodeServiceListData,
   zDimRocketpoolNodeServiceListResponse,
+  zDimStakalyticsEntityServiceGetData,
+  zDimStakalyticsEntityServiceGetResponse,
+  zDimStakalyticsEntityServiceListData,
+  zDimStakalyticsEntityServiceListResponse,
   zDimStakingProtocolAddressServiceGetData,
   zDimStakingProtocolAddressServiceGetResponse,
   zDimStakingProtocolAddressServiceListData,
@@ -3175,6 +3259,14 @@ import {
   zDimTokenContractServiceGetResponse,
   zDimTokenContractServiceListData,
   zDimTokenContractServiceListResponse,
+  zDimValidatorAttributionServiceGetData,
+  zDimValidatorAttributionServiceGetResponse,
+  zDimValidatorAttributionServiceListData,
+  zDimValidatorAttributionServiceListResponse,
+  zDimValidatorLabelServiceGetData,
+  zDimValidatorLabelServiceGetResponse,
+  zDimValidatorLabelServiceListData,
+  zDimValidatorLabelServiceListResponse,
   zDimValidatorPubkeyServiceGetData,
   zDimValidatorPubkeyServiceGetResponse,
   zDimValidatorPubkeyServiceListData,
@@ -3919,6 +4011,14 @@ import {
   zFctEthTransferDailyServiceGetResponse,
   zFctEthTransferDailyServiceListData,
   zFctEthTransferDailyServiceListResponse,
+  zFctExecutionBlockHeadServiceGetData,
+  zFctExecutionBlockHeadServiceGetResponse,
+  zFctExecutionBlockHeadServiceListData,
+  zFctExecutionBlockHeadServiceListResponse,
+  zFctExecutionBlockServiceGetData,
+  zFctExecutionBlockServiceGetResponse,
+  zFctExecutionBlockServiceListData,
+  zFctExecutionBlockServiceListResponse,
   zFctExecutionBlockSizeDailyServiceGetData,
   zFctExecutionBlockSizeDailyServiceGetResponse,
   zFctExecutionBlockSizeDailyServiceListData,
@@ -3963,6 +4063,14 @@ import {
   zFctExecutionReceiptSizeHourlyServiceGetResponse,
   zFctExecutionReceiptSizeHourlyServiceListData,
   zFctExecutionReceiptSizeHourlyServiceListResponse,
+  zFctExecutionReorgDailyServiceGetData,
+  zFctExecutionReorgDailyServiceGetResponse,
+  zFctExecutionReorgDailyServiceListData,
+  zFctExecutionReorgDailyServiceListResponse,
+  zFctExecutionReorgHourlyServiceGetData,
+  zFctExecutionReorgHourlyServiceGetResponse,
+  zFctExecutionReorgHourlyServiceListData,
+  zFctExecutionReorgHourlyServiceListResponse,
   zFctExecutionRequestOutcomeDailyServiceGetData,
   zFctExecutionRequestOutcomeDailyServiceGetResponse,
   zFctExecutionRequestOutcomeDailyServiceListData,
@@ -3987,6 +4095,10 @@ import {
   zFctExecutionTpsHourlyServiceGetResponse,
   zFctExecutionTpsHourlyServiceListData,
   zFctExecutionTpsHourlyServiceListResponse,
+  zFctExecutionTransactionHeadServiceGetData,
+  zFctExecutionTransactionHeadServiceGetResponse,
+  zFctExecutionTransactionHeadServiceListData,
+  zFctExecutionTransactionHeadServiceListResponse,
   zFctExecutionTransactionsDailyServiceGetData,
   zFctExecutionTransactionsDailyServiceGetResponse,
   zFctExecutionTransactionsDailyServiceListData,
@@ -4551,6 +4663,10 @@ import {
   zFctValidatorStakeByEntityGroupDailyServiceGetResponse,
   zFctValidatorStakeByEntityGroupDailyServiceListData,
   zFctValidatorStakeByEntityGroupDailyServiceListResponse,
+  zFctValidatorStakeByLabelDailyServiceGetData,
+  zFctValidatorStakeByLabelDailyServiceGetResponse,
+  zFctValidatorStakeByLabelDailyServiceListData,
+  zFctValidatorStakeByLabelDailyServiceListResponse,
   zFctVerifierCallDailyServiceGetData,
   zFctVerifierCallDailyServiceGetResponse,
   zFctVerifierCallDailyServiceListData,
@@ -5167,6 +5283,10 @@ import {
   zIntTransactionResourceGasServiceGetResponse,
   zIntTransactionResourceGasServiceListData,
   zIntTransactionResourceGasServiceListResponse,
+  zIntValidatorAttributionStakalyticsServiceGetData,
+  zIntValidatorAttributionStakalyticsServiceGetResponse,
+  zIntValidatorAttributionStakalyticsServiceListData,
+  zIntValidatorAttributionStakalyticsServiceListResponse,
   zIntVerifierPrecompileCallServiceGetData,
   zIntVerifierPrecompileCallServiceGetResponse,
   zIntVerifierPrecompileCallServiceListData,
@@ -5543,6 +5663,74 @@ export const dimEigenlayerOperatorServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Withdrawal addresses whose validators Stakalytics leaves unattributed and the retired MigaLabs labels named one way (at least 90% of their stake), mapped once to organisations through dim_entity_alias
+ */
+export const dimEntityAddressSeedServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimEntityAddressSeedServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimEntityAddressSeedServiceListResponses,
+    DimEntityAddressSeedServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimEntityAddressSeedServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimEntityAddressSeedServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_entity_address_seed',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by withdrawal_address
+ */
+export const dimEntityAddressSeedServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimEntityAddressSeedServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimEntityAddressSeedServiceGetResponses,
+    DimEntityAddressSeedServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimEntityAddressSeedServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimEntityAddressSeedServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_entity_address_seed/{withdrawal_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Crosswalk from the retired MigaLabs entity labels to organisations
+ */
+export const dimEntityAliasServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimEntityAliasServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<DimEntityAliasServiceListResponses, DimEntityAliasServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zDimEntityAliasServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimEntityAliasServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_entity_alias',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by name
+ */
+export const dimEntityAliasServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimEntityAliasServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<DimEntityAliasServiceGetResponses, DimEntityAliasServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zDimEntityAliasServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimEntityAliasServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_entity_alias/{name}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Function signature lookup table populated from Sourcify signature database.
  */
 export const dimFunctionSignatureServiceList = <ThrowOnError extends boolean = false>(
@@ -5715,6 +5903,44 @@ export const dimRocketpoolNodeServiceGet = <ThrowOnError extends boolean = false
 /**
  * List records
  *
+ * Entities named by Stakalytics (pintail.xyz/staking, CC BY 4.0). Mainnet only
+ */
+export const dimStakalyticsEntityServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimStakalyticsEntityServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimStakalyticsEntityServiceListResponses,
+    DimStakalyticsEntityServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimStakalyticsEntityServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimStakalyticsEntityServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_stakalytics_entity',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by entity
+ */
+export const dimStakalyticsEntityServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimStakalyticsEntityServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimStakalyticsEntityServiceGetResponses,
+    DimStakalyticsEntityServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimStakalyticsEntityServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimStakalyticsEntityServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_stakalytics_entity/{entity}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Withdrawal credential addresses staking protocols control: the Lido vault, Rocket Pool minipools and megapools, EigenPods and ether.fi nodes. An address can appear under two protocols, and is_primary marks the one it counts under
  */
 export const dimStakingProtocolAddressServiceList = <ThrowOnError extends boolean = false>(
@@ -5813,6 +6039,80 @@ export const dimValidatorServiceGet = <ThrowOnError extends boolean = false>(
     url: '/api/v1/dim_validator/{validator_index}',
     ...options,
   });
+
+/**
+ * List records
+ *
+ * Who stands behind each validator as of each epoch: Stakalytics (pintail.xyz/staking, CC BY 4.0), then the Rocket Pool registry, our own validator ranges and names, the address seed, address matching and whale clusters
+ */
+export const dimValidatorAttributionServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimValidatorAttributionServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimValidatorAttributionServiceListResponses,
+    DimValidatorAttributionServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimValidatorAttributionServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimValidatorAttributionServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_validator_attribution',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const dimValidatorAttributionServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimValidatorAttributionServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    DimValidatorAttributionServiceGetResponses,
+    DimValidatorAttributionServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimValidatorAttributionServiceGetData.parseAsync(data),
+    responseValidator: async data => await zDimValidatorAttributionServiceGetResponse.parseAsync(data),
+    url: '/api/v1/dim_validator_attribution/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Every label of each attribution role with its display name and the evidence behind it. Names, kinds and websites come from Stakalytics (pintail.xyz/staking, CC BY 4.0)
+ */
+export const dimValidatorLabelServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<DimValidatorLabelServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    DimValidatorLabelServiceListResponses,
+    DimValidatorLabelServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zDimValidatorLabelServiceListData.parseAsync(data),
+    responseValidator: async data => await zDimValidatorLabelServiceListResponse.parseAsync(data),
+    url: '/api/v1/dim_validator_label',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by role
+ */
+export const dimValidatorLabelServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<DimValidatorLabelServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<DimValidatorLabelServiceGetResponses, DimValidatorLabelServiceGetErrors, ThrowOnError>(
+    {
+      requestValidator: async data => await zDimValidatorLabelServiceGetData.parseAsync(data),
+      responseValidator: async data => await zDimValidatorLabelServiceGetResponse.parseAsync(data),
+      url: '/api/v1/dim_validator_label/{role}',
+      ...options,
+    }
+  );
 
 /**
  * List records
@@ -6765,7 +7065,7 @@ export const fctAttestationInclusionDelayHourlyServiceGet = <ThrowOnError extend
 /**
  * List records
  *
- * Attestation liveness aggregated by entity, preferring settled canonical participation over the real-time head view. One row per (slot, entity) with counts for both attested and missed attestations.
+ * Attestation liveness aggregated by organisation and operator organisation, preferring settled canonical participation over the real-time head view. One row per (slot, organisation, operator_organisation) with counts for both attested and missed attestations. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationLivenessByEntityServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAttestationLivenessByEntityServiceListData, ThrowOnError>
@@ -6803,7 +7103,7 @@ export const fctAttestationLivenessByEntityServiceGet = <ThrowOnError extends bo
 /**
  * List records
  *
- * Attestation liveness aggregated by entity for the head chain. One row per (slot, entity) with counts for both attested and missed attestations.
+ * Attestation liveness aggregated by organisation and operator organisation for the head chain. One row per (slot, organisation, operator_organisation) with counts for both attested and missed attestations. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationLivenessByEntityHeadServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAttestationLivenessByEntityHeadServiceListData, ThrowOnError>
@@ -7341,7 +7641,7 @@ export const fctAttestationVoteCorrectnessByClientPairDailyServiceGet = <ThrowOn
 /**
  * List records
  *
- * Daily attestation liveness, vote correctness and inclusion per staking entity on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of a day sum to the whole network
+ * Daily attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationVoteCorrectnessByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAttestationVoteCorrectnessByEntityDailyServiceListData, ThrowOnError>
@@ -7423,7 +7723,7 @@ export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceGet = <ThrowO
 /**
  * List records
  *
- * Hourly attestation liveness, vote correctness and inclusion per staking entity on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of an hour sum to the whole network
+ * Hourly attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of an hour sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationVoteCorrectnessByEntityHourlyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctAttestationVoteCorrectnessByEntityHourlyServiceListData, ThrowOnError>
@@ -8565,7 +8865,7 @@ export const fctBlockFirstSeenByNodeWeeklyServiceGet = <ThrowOnError extends boo
 /**
  * List records
  *
- * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti
+ * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiServiceListData, ThrowOnError>
@@ -8599,7 +8899,7 @@ export const fctBlockGraffitiServiceGet = <ThrowOnError extends boolean = false>
 /**
  * List records
  *
- * Daily canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
+ * Daily canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiClientByEntityDailyServiceListData, ThrowOnError>
@@ -8676,7 +8976,7 @@ export const fctBlockGraffitiClientByEntityGroupDailyServiceGet = <ThrowOnError 
 /**
  * List records
  *
- * Hourly canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
+ * Hourly canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientByEntityHourlyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiClientByEntityHourlyServiceListData, ThrowOnError>
@@ -8828,7 +9128,7 @@ export const fctBlockGraffitiClientHourlyServiceGet = <ThrowOnError extends bool
 /**
  * List records
  *
- * Daily canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Daily canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientVersionByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiClientVersionByEntityDailyServiceListData, ThrowOnError>
@@ -8910,7 +9210,7 @@ export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceGet = <ThrowO
 /**
  * List records
  *
- * Hourly canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Hourly canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientVersionByEntityHourlyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiClientVersionByEntityHourlyServiceListData, ThrowOnError>
@@ -8950,7 +9250,7 @@ export const fctBlockGraffitiClientVersionByEntityHourlyServiceGet = <ThrowOnErr
 /**
  * List records
  *
- * Weekly (Monday to Sunday, UTC) canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Weekly (Monday to Sunday, UTC) canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientVersionByEntityWeeklyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiClientVersionByEntityWeeklyServiceListData, ThrowOnError>
@@ -9719,7 +10019,7 @@ export const fctBlockProposalByClientPairDailyServiceGet = <ThrowOnError extends
 /**
  * List records
  *
- * Daily block proposals per staking entity on the finalized chain: canonical blocks, MEV share and value, orphaned blocks and missed slots. Proposals due are block_count + orphaned_block_count + missed_slot_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of a day sum to the whole network
+ * Daily block proposals per staking organisation and operator organisation on the finalized chain: canonical blocks, MEV share and value, orphaned blocks and missed slots. Proposals due are block_count + orphaned_block_count + missed_slot_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockProposalByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockProposalByEntityDailyServiceListData, ThrowOnError>
@@ -9905,7 +10205,7 @@ export const fctBlockProposerServiceGet = <ThrowOnError extends boolean = false>
 /**
  * List records
  *
- * Every slot of the finalized chain with the staking entity of its scheduled proposer and how the proposal ended: canonical, orphaned or missed. Validators map to their current entity in dim_node, and validators it does not name are unknown
+ * Every slot of the finalized chain with the organisation and operator of its scheduled proposer and how the proposal ended: canonical, orphaned or missed. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockProposerByEntityServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockProposerByEntityServiceListData, ThrowOnError>
@@ -9981,7 +10281,7 @@ export const fctBlockProposerByValidatorServiceGet = <ThrowOnError extends boole
 /**
  * List records
  *
- * Block proposer entity for the unfinalized chain
+ * Block proposer organisation, allocator, operator organisation and operator for the unfinalized chain. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockProposerEntityServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockProposerEntityServiceListData, ThrowOnError>
@@ -12870,6 +13170,80 @@ export const fctEthTransferDailyServiceGet = <ThrowOnError extends boolean = fal
 /**
  * List records
  *
+ * Execution blocks from the first head block on, with their status: every finalized block as canonical, and every block seen at head that lost its height to another as orphaned
+ */
+export const fctExecutionBlockServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionBlockServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionBlockServiceListResponses,
+    FctExecutionBlockServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionBlockServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionBlockServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_block',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const fctExecutionBlockServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionBlockServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<FctExecutionBlockServiceGetResponses, FctExecutionBlockServiceGetErrors, ThrowOnError>(
+    {
+      requestValidator: async data => await zFctExecutionBlockServiceGetData.parseAsync(data),
+      responseValidator: async data => await zFctExecutionBlockServiceGetResponse.parseAsync(data),
+      url: '/api/v1/fct_execution_block/{block_number}',
+      ...options,
+    }
+  );
+
+/**
+ * List records
+ *
+ * Execution blocks seen at chain head, one row per block hash, including blocks later orphaned. A contested height has one row per competing block. fct_execution_block says which one became canonical
+ */
+export const fctExecutionBlockHeadServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionBlockHeadServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionBlockHeadServiceListResponses,
+    FctExecutionBlockHeadServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionBlockHeadServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionBlockHeadServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_block_head',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const fctExecutionBlockHeadServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionBlockHeadServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionBlockHeadServiceGetResponses,
+    FctExecutionBlockHeadServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionBlockHeadServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionBlockHeadServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_block_head/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Daily RLP size of execution blocks against the EIP-7934 cap
  */
 export const fctExecutionBlockSizeDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -13288,6 +13662,82 @@ export const fctExecutionReceiptSizeHourlyServiceGet = <ThrowOnError extends boo
 /**
  * List records
  *
+ * Daily execution reorg counts by depth, from the orphaned blocks in fct_execution_block. A reorg is a block seen at head that lost its height, with the blocks built on it. That includes a payload replaced without a beacon reorg, such as a canonical beacon block whose payload the next slot rebuilt at the same height (hoodi block 4,230,583), so it can exceed fct_reorg_daily for the same period
+ */
+export const fctExecutionReorgDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionReorgDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionReorgDailyServiceListResponses,
+    FctExecutionReorgDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionReorgDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionReorgDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_reorg_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctExecutionReorgDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionReorgDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionReorgDailyServiceGetResponses,
+    FctExecutionReorgDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionReorgDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionReorgDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_reorg_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Hourly execution reorg counts by depth, from the orphaned blocks in fct_execution_block. A reorg is a block seen at head that lost its height, with the blocks built on it. That includes a payload replaced without a beacon reorg, such as a canonical beacon block whose payload the next slot rebuilt at the same height (hoodi block 4,230,583), so it can exceed fct_reorg_hourly for the same period
+ */
+export const fctExecutionReorgHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionReorgHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionReorgHourlyServiceListResponses,
+    FctExecutionReorgHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionReorgHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionReorgHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_reorg_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctExecutionReorgHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionReorgHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionReorgHourlyServiceGetResponses,
+    FctExecutionReorgHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionReorgHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionReorgHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_reorg_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
  */
 export const fctExecutionRequestOutcomeServiceList = <ThrowOnError extends boolean = false>(
@@ -13510,6 +13960,44 @@ export const fctExecutionTpsHourlyServiceGet = <ThrowOnError extends boolean = f
     requestValidator: async data => await zFctExecutionTpsHourlyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctExecutionTpsHourlyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_execution_tps_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Transactions of the execution blocks seen at chain head, one row per transaction and block hash, including blocks later orphaned. A transaction in two competing blocks has a row for each, with that block's outcome
+ */
+export const fctExecutionTransactionHeadServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionTransactionHeadServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionTransactionHeadServiceListResponses,
+    FctExecutionTransactionHeadServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionTransactionHeadServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionTransactionHeadServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_transaction_head',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const fctExecutionTransactionHeadServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionTransactionHeadServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionTransactionHeadServiceGetResponses,
+    FctExecutionTransactionHeadServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionTransactionHeadServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionTransactionHeadServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_transaction_head/{block_number}',
     ...options,
   });
 
@@ -16667,7 +17155,7 @@ export const fctSlotSummaryServiceGet = <ThrowOnError extends boolean = false>(
 /**
  * List records
  *
- * Staking protocol flows per day, from each protocol's first flow to today: ETH deposited, withdrawal requests, finalizations and ETH paid out
+ * Staking protocol flows per day, from each protocol's first flow to its latest: ETH deposited, withdrawal requests, finalizations and ETH paid out
  */
 export const fctStakingProtocolFlowDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctStakingProtocolFlowDailyServiceListData, ThrowOnError>
@@ -16705,7 +17193,7 @@ export const fctStakingProtocolFlowDailyServiceGet = <ThrowOnError extends boole
 /**
  * List records
  *
- * Staking protocol exchange rates per day, from each protocol's first rate update to today, with 7 and 30 day APR
+ * Staking protocol exchange rates per day, from each protocol's first rate update to the latest rate update of any protocol, with 7 and 30 day APR
  */
 export const fctStakingProtocolRateDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctStakingProtocolRateDailyServiceListData, ThrowOnError>
@@ -16781,7 +17269,7 @@ export const fctStakingProtocolRateUpdateServiceGet = <ThrowOnError extends bool
 /**
  * List records
  *
- * Staking protocol withdrawal queues per day, from each queue's first request to today: requests, finalizations and claims, and what was waiting for finalization at the end of the day
+ * Staking protocol withdrawal queues per day, from each queue's first request to the day of its protocol's latest event: requests, finalizations and claims, and what was waiting for finalization at the end of the day
  */
 export const fctStakingProtocolWithdrawalQueueDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctStakingProtocolWithdrawalQueueDailyServiceListData, ThrowOnError>
@@ -18250,7 +18738,7 @@ export const fctValidatorBalanceWeeklyServiceGet = <ThrowOnError extends boolean
 /**
  * List records
  *
- * Stake each entity moved onto 0x02 credentials each day, by the entity of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches
+ * Stake each organisation moved onto 0x02 credentials each day, by the organisation and operator organisation of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorConsolidationByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctValidatorConsolidationByEntityDailyServiceListData, ThrowOnError>
@@ -18402,7 +18890,7 @@ export const fctValidatorCountByCredentialTypeWeeklyServiceGet = <ThrowOnError e
 /**
  * List records
  *
- * Daily validator count by entity and status, derived from canonical_beacon_validators joined with dim_node
+ * Daily validator count by organisation and status, from canonical_beacon_validators and dim_validator_attribution. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorCountByEntityByStatusDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctValidatorCountByEntityByStatusDailyServiceListData, ThrowOnError>
@@ -18594,7 +19082,7 @@ export const fctValidatorOperationWeeklyServiceGet = <ThrowOnError extends boole
 /**
  * List records
  *
- * Attestation and block proposal performance per staking entity over rolling periods, refreshed every 30 minutes: one row per period and entity with duties or proposals in it. 24h sums fct_attestation_vote_correctness_by_entity_hourly and fct_block_proposer_by_entity over the last 24 complete hours. The day periods sum fct_attestation_vote_correctness_by_entity_daily and fct_block_proposal_by_entity_daily over the last complete UTC days. The rows of a period sum to the whole network
+ * Attestation and block proposal performance per staking organisation and operator organisation over rolling periods, refreshed every 30 minutes: one row per period, organisation and operator organisation with duties or proposals in it. 24h sums fct_attestation_vote_correctness_by_entity_hourly and fct_block_proposer_by_entity over the last 24 complete hours. The day periods sum fct_attestation_vote_correctness_by_entity_daily and fct_block_proposal_by_entity_daily over the last complete UTC days. The rows of a period sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorPerformanceByEntityRollingServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctValidatorPerformanceByEntityRollingServiceListData, ThrowOnError>
@@ -18784,7 +19272,7 @@ export const fctValidatorRewardTotalWeeklyServiceGet = <ThrowOnError extends boo
 /**
  * List records
  *
- * Active validators and stake by entity and withdrawal credential type, one snapshot per day
+ * Active validators and stake by organisation and operator organisation and withdrawal credential type, one snapshot per day. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctValidatorStakeByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctValidatorStakeByEntityDailyServiceListData, ThrowOnError>
@@ -18854,6 +19342,44 @@ export const fctValidatorStakeByEntityGroupDailyServiceGet = <ThrowOnError exten
     requestValidator: async data => await zFctValidatorStakeByEntityGroupDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctValidatorStakeByEntityGroupDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_stake_by_entity_group_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Active validators and stake per day for each label of each attribution role. Each role's rows of a day sum to the day in fct_validator_stake_by_entity_daily. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorStakeByLabelDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorStakeByLabelDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorStakeByLabelDailyServiceListResponses,
+    FctValidatorStakeByLabelDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorStakeByLabelDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorStakeByLabelDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_stake_by_label_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeByLabelDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorStakeByLabelDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorStakeByLabelDailyServiceGetResponses,
+    FctValidatorStakeByLabelDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorStakeByLabelDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorStakeByLabelDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_stake_by_label_daily/{day_start_date}',
     ...options,
   });
 
@@ -19922,7 +20448,7 @@ export const intBlockGasDimensionServiceGet = <ThrowOnError extends boolean = fa
 /**
  * List records
  *
- * Canonical blocks with the client releases their graffiti resolves to, resolved like the Lab slot page. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Canonical blocks with the client releases their graffiti resolves to, resolved like the Lab slot page. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const intBlockGraffitiReleaseServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<IntBlockGraffitiReleaseServiceListData, ThrowOnError>
@@ -24644,6 +25170,44 @@ export const intTransactionResourceGasServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zIntTransactionResourceGasServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntTransactionResourceGasServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_transaction_resource_gas/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Validator attributions from Stakalytics (pintail.xyz/staking, CC BY 4.0): one row per validator per interval it kept one attribution, per load. Loads stay separate until the loader removes earlier ones. Mainnet only
+ */
+export const intValidatorAttributionStakalyticsServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntValidatorAttributionStakalyticsServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntValidatorAttributionStakalyticsServiceListResponses,
+    IntValidatorAttributionStakalyticsServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntValidatorAttributionStakalyticsServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntValidatorAttributionStakalyticsServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_validator_attribution_stakalytics',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by validator_index
+ */
+export const intValidatorAttributionStakalyticsServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntValidatorAttributionStakalyticsServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntValidatorAttributionStakalyticsServiceGetResponses,
+    IntValidatorAttributionStakalyticsServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntValidatorAttributionStakalyticsServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntValidatorAttributionStakalyticsServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_validator_attribution_stakalytics/{validator_index}',
     ...options,
   });
 

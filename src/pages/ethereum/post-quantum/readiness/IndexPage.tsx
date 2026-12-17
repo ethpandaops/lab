@@ -10,7 +10,6 @@ import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { entityGroupOf } from '@/pages/ethereum/clients/utils/client-share';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
@@ -26,6 +25,7 @@ import { useReadinessData } from './hooks/useReadinessData';
 import { churnCapacity } from './utils/capacity';
 import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
 import { entityRows, movedByEntity } from './utils/remaining';
+import { TableFromNote } from '@/pages/ethereum/entities/components/TableFromNote';
 import { formatSpan } from './utils/verdict';
 
 const DAY = 86_400;
@@ -131,7 +131,7 @@ export function IndexPage(): JSX.Element {
       model && first && last
         ? entityRows(
             data.entities,
-            movedByEntity(data.moves, first.day, last.day, entity => entityGroupOf(entity) ?? entity),
+            movedByEntity(data.moves, first.day, last.day),
             AGGREGATE_ENTITIES,
             model.fromSeconds,
             model.toSeconds
@@ -437,12 +437,18 @@ export function IndexPage(): JSX.Element {
             </div>
           </InspectSection>
 
-          <EntityProgressTable
-            rows={entities.rows}
-            range={RANGE_SHORT[range]}
-            pace={RANGE_PACE_SHORT[range]}
-            unlistedEth={entities.aggregateEth}
-          />
+          <div className="flex flex-col gap-4">
+            <TableFromNote
+              tables={['fct_validator_stake_by_entity_daily', 'fct_validator_consolidation_by_entity_daily']}
+              rangeStart={data.electraDay}
+            />
+            <EntityProgressTable
+              rows={entities.rows}
+              range={RANGE_SHORT[range]}
+              pace={RANGE_PACE_SHORT[range]}
+              unlistedEth={entities.aggregateEth}
+            />
+          </div>
         </div>
       )}
     </Container>

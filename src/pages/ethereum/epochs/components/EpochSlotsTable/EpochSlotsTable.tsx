@@ -16,6 +16,8 @@ import { timestampToSlot } from '@/utils/beacon';
 import { outcomeAt } from '@/hooks/usePayloadOutcomes';
 import { PAYLOAD_OUTCOME_COLORS } from '@/utils/epbs';
 import type { SlotData } from '@/pages/ethereum/epochs/hooks/useEpochDetailData.types';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { EpochSlotsTableProps } from './EpochSlotsTable.types';
 
 /**
@@ -74,6 +76,10 @@ export function EpochSlotsTable({
   const sortedSlots = useMemo((): SlotData[] => {
     return [...slots].sort((a, b) => (sortOrder === 'asc' ? a.slot - b.slot : b.slot - a.slot));
   }, [slots, sortOrder]);
+  const { labels: entityLabels } = useValidatorLabels(
+    'organisation',
+    slots.map(slot => slot.proposerEntity ?? '')
+  );
 
   /**
    * Table column definitions
@@ -131,7 +137,11 @@ export function EpochSlotsTable({
         header: 'Proposer Entity',
         accessor: row =>
           row.proposerEntity ? (
-            <Entity entity={row.proposerEntity} className="text-muted" />
+            <Entity
+              entity={row.proposerEntity}
+              label={labelName(entityLabels, row.proposerEntity)}
+              className="text-muted"
+            />
           ) : (
             <span className="text-muted">-</span>
           ),
@@ -262,7 +272,7 @@ export function EpochSlotsTable({
         },
       },
     ],
-    [effectiveCurrentSlot, showSlotInEpoch, maxProcessedSlot, payloads]
+    [effectiveCurrentSlot, showSlotInEpoch, maxProcessedSlot, payloads, entityLabels]
   );
 
   /**

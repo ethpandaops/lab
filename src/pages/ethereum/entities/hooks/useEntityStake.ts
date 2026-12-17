@@ -7,15 +7,24 @@ import type { FctValidatorStakeByEntityDaily } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 
-import { ENTITIES_WINDOW_DAYS, type EntitiesWindow } from '@/pages/ethereum/entities/constants';
+import {
+  ENTITIES_WINDOW_DAYS,
+  ENTITY_GROUP_COLUMNS,
+  type EntitiesWindow,
+  type EntityGroup,
+} from '@/pages/ethereum/entities/constants';
 import { addDays, dayOf, sampleDays } from '@/pages/ethereum/entities/utils/overview';
+
+import { useTableFrom } from './useTableFrom';
 
 const GWEI = 1e9;
 const PAGE_SIZE = 10_000;
+const STAKE_TABLES = ['fct_validator_stake_by_entity_daily'];
 /** The window's first and last day: the change between them is all the overview shows per entity */
 const SAMPLE_POINTS = 2;
 
 export interface EntityStake {
+  /** The organisation, or the operator organisation when grouped by operator */
   entity: string;
   /** Active validators on the latest day */
   validators: number;
@@ -34,8 +43,10 @@ export interface EntityStake {
 export interface UseEntityStakeResult {
   /** Newest day of validator data */
   latestDay: string | undefined;
-  /** First day of the window */
+  /** First day of the window, or of the stake history while it backfills and starts later */
   firstDay: string | undefined;
+  /** First day of the window as asked for */
+  rangeStart: string | undefined;
   /** Days the entity series sample, oldest first */
   days: string[];
   /** First sample day the table has rows for: the window's start, or the earliest data inside it */
@@ -50,9 +61,15 @@ export interface UseEntityStakeResult {
 }
 
 /**
- * Stake and validator counts per entity on the latest day, and each entity's stake on the window's first day.
+ * Stake and validator counts per entity on the latest day, and each entity's stake on the window's first day. Grouped
+ * by operator, the same rows add up per operator organisation instead; a function groups them by the id it returns.
+ * The function must be stable between renders.
  */
-export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntityStakeResult {
+export function useEntityStake(
+  window: EntitiesWindow,
+  enabled = true,
+  group: EntityGroup | ((row: FctValidatorStakeByEntityDaily) => string | undefined) = 'entity'
+): UseEntityStakeResult {
   const { currentNetwork } = useNetwork();
 
   // Shares its query with the validators overview
@@ -66,13 +83,16 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
 
   const genesisDay = currentNetwork ? dayOf(currentNetwork.genesis_time) : undefined;
   const windowDays = ENTITIES_WINDOW_DAYS[window];
-  const firstDay =
+  const rangeStart =
     latestDay && genesisDay
       ? windowDays === null
         ? genesisDay
         : [genesisDay, addDays(latestDay, -windowDays)].sort()[1]
       : undefined;
-  const days = latestDay && firstDay ? sampleDays(firstDay, latestDay, SAMPLE_POINTS) : [];
+  // While the history backfills, the window starts at its first day, so changes compare like with like
+  const { from, settled } = useTableFrom(STAKE_TABLES, enabled);
+  const firstDay = from && rangeStart && from > rangeStart ? from : rangeStart;
+  const days = latestDay && firstDay && settled ? sampleDays(firstDay, latestDay, SAMPLE_POINTS) : [];
 
   const stake = useQuery({
     queryKey: ['entities', 'stake', currentNetwork?.name, days.join(',')],
@@ -100,7 +120,7 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
       const i = dayIndex.get(row.day_start_date ?? '');
       if (i === undefined) continue;
       daysWithRows.add(i);
-      const name = row.entity || 'unknown';
+      const name = (typeof group === 'function' ? group(row) : row[ENTITY_GROUP_COLUMNS[group]]) || 'unknown';
       const entity =
         byEntity.get(name) ??
         ({
@@ -132,16 +152,17 @@ export function useEntityStake(window: EntitiesWindow, enabled = true): UseEntit
       entities: entities.sort((a, b) => b.stakeEth - a.stakeEth),
       startDay: firstWithRows === -1 ? undefined : days[firstWithRows],
     };
-  }, [stake.data]);
+  }, [stake.data, group]);
 
   return {
     latestDay,
     firstDay,
+    rangeStart,
     days: stake.data?.days ?? [],
     startDay,
     entities,
     totalStakeEth: entities.reduce((sum, e) => sum + e.stakeEth, 0),
-    isLoading: latest.isLoading || stake.isLoading,
+    isLoading: latest.isLoading || stake.isLoading || (enabled && !settled),
     error: (latest.error ?? stake.error ?? null) as Error | null,
     failureReason: (latest.failureReason ?? stake.failureReason ?? null) as Error | null,
   };

@@ -359,15 +359,17 @@ export function useSlotDetailData(slot: number, coverage: SlotTableCoverage): Us
       : livenessHeadQuery.data?.fct_attestation_liveness_by_entity_head) ?? [];
   const totalMissedAttestations = attestationLivenessData.reduce((sum, record) => sum + (record.missed_count ?? 0), 0);
 
-  // Sort by missed_count and get top 10
-  const missedAttestations: MissedAttestationEntity[] = attestationLivenessData
-    .filter(record => (record.missed_count ?? 0) > 0)
-    .sort((a, b) => (b.missed_count ?? 0) - (a.missed_count ?? 0))
+  // Sum each entity's operator organisations, then sort by missed count and get top 10
+  const missedByEntity = new Map<string, number>();
+  for (const record of attestationLivenessData) {
+    const entity = record.organisation || 'unknown';
+    missedByEntity.set(entity, (missedByEntity.get(entity) ?? 0) + (record.missed_count ?? 0));
+  }
+  const missedAttestations: MissedAttestationEntity[] = [...missedByEntity]
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
-    .map(record => ({
-      entity: record.entity ?? 'unknown',
-      count: record.missed_count ?? 0,
-    }));
+    .map(([entity, count]) => ({ entity, count }));
 
   // Get block data from both sources
   const rawBlockHeadData = queries[0].data?.fct_block_head ?? [];

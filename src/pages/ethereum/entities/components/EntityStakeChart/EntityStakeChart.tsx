@@ -3,15 +3,18 @@ import { useState, type JSX } from 'react';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { getDataVizColors } from '@/utils';
 
-import type { EntityStakeDay } from '@/pages/ethereum/entities/hooks';
+import { useEntityStakeDays } from '@/pages/ethereum/entities/hooks';
 
 export interface EntityStakeChartProps {
-  /** Days in the window, oldest first */
-  days: EntityStakeDay[];
+  /** The organisation */
+  entity: string;
+  /** Days the window spans; null for its whole history */
+  windowDays: number | null;
   /** The window as text, e.g. "last 30 days" */
   window: string;
 }
@@ -19,8 +22,9 @@ export interface EntityStakeChartProps {
 type Measure = 'stake' | 'validators';
 
 /** The entity's active stake, or active validators, on each day of the window */
-export function EntityStakeChart({ days, window }: EntityStakeChartProps): JSX.Element {
+export function EntityStakeChart({ entity, windowDays, window }: EntityStakeChartProps): JSX.Element {
   const { CHART_CATEGORICAL_COLORS } = getDataVizColors();
+  const { days, isLoading, error } = useEntityStakeDays(entity, windowDays);
   const [measure, setMeasure] = useState<Measure>('stake');
   return (
     <PopoutCard
@@ -41,7 +45,11 @@ export function EntityStakeChart({ days, window }: EntityStakeChartProps): JSX.E
       }
     >
       {({ inModal }) =>
-        days.length === 0 ? (
+        error ? (
+          <Alert variant="error" title="Could not load stake" description={error.message} />
+        ) : isLoading ? (
+          <LoadingContainer className="h-90 w-full rounded-sm" />
+        ) : days.length === 0 ? (
           <Alert variant="info" description="No active stake in this window." />
         ) : (
           <MultiLineChart

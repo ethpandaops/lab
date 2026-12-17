@@ -23,6 +23,8 @@ import {
   type BlockSearch,
 } from '@/pages/ethereum/clients/utils/block-filters';
 import { normaliseClient } from '@/pages/ethereum/clients/utils/client-share';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { shortVersion } from '@/pages/ethereum/clients/utils/client-versions';
 import { BlockFilterPanel } from './BlockFilterPanel';
 
@@ -78,6 +80,10 @@ export function GraffitiBlocksTable({
   const { field, desc } = parseSort(sortable ? search.sort : undefined);
   const hasFilters = fields.some(key => search[key] !== undefined);
   const canFilterFormat = fields.includes('format');
+  const { labels } = useValidatorLabels(
+    'organisation',
+    hideEntity ? [] : blocks.map(block => block.organisation ?? '')
+  );
 
   const columns = [
     columnHelper.accessor('slot', {
@@ -97,9 +103,9 @@ export function GraffitiBlocksTable({
     ...(hideEntity
       ? []
       : [
-          columnHelper.accessor('entity', {
+          columnHelper.accessor('organisation', {
             header: 'Entity',
-            cell: info => <Entity entity={info.getValue()} />,
+            cell: info => <Entity entity={info.getValue()} label={labelName(labels, info.getValue() ?? '')} />,
             meta: { cellClassName: 'text-foreground' },
           }),
         ]),

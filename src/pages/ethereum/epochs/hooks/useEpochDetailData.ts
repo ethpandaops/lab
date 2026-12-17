@@ -298,8 +298,8 @@ export function useEpochDetailData(epoch: number, isLive = false): UseEpochDetai
     );
     // Graffiti entities first so fct_block_proposer_entity wins where it has data
     const proposerEntityMap = new Map<number | undefined, string | null>([
-      ...graffitiData.filter(g => g.entity).map(g => [g.slot, g.entity ?? null] as const),
-      ...proposerEntityData.filter(p => p.entity).map(p => [p.slot, p.entity ?? null] as const),
+      ...graffitiData.filter(g => g.organisation).map(g => [g.slot, g.organisation ?? null] as const),
+      ...proposerEntityData.filter(p => p.organisation).map(p => [p.slot, p.organisation ?? null] as const),
     ]);
 
     // Track which slots have blocks in head chain and canonical chain
@@ -401,13 +401,18 @@ export function useEpochDetailData(epoch: number, isLive = false): UseEpochDetai
       averageBlockFirstSeenTime,
     };
 
-    // Process missed attestations by entity
+    // Process missed attestations by entity, summing each slot's operator organisations
     // Note: API query already filters for missed_count > 0
-    const missedAttestationsByEntity: SlotMissedAttestationEntity[] = attestationLivenessData.map(record => ({
-      slot: record.slot ?? 0,
-      entity: record.entity ?? 'unknown',
-      count: record.missed_count ?? 0,
-    }));
+    const missedBySlotEntity = new Map<string, SlotMissedAttestationEntity>();
+    for (const record of attestationLivenessData) {
+      const slot = record.slot ?? 0;
+      const entity = record.organisation || 'unknown';
+      const key = `${slot}|${entity}`;
+      const entry = missedBySlotEntity.get(key) ?? { slot, entity, count: 0 };
+      entry.count += record.missed_count ?? 0;
+      missedBySlotEntity.set(key, entry);
+    }
+    const missedAttestationsByEntity = [...missedBySlotEntity.values()];
 
     // Calculate top 10 entities by total missed attestations
     const entityTotals = new Map<string, number>();

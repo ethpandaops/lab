@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart, type MarkLineConfig } from '@/components/Charts/MultiLine';
@@ -20,11 +20,20 @@ import { EntitiesSkeleton } from './components/EntitiesSkeleton';
 import { EntitiesTable } from './components/EntitiesTable';
 import { NetworkGap } from './components/NetworkGap';
 import { PerformanceStats } from './components/PerformanceStats';
+import { StakalyticsCredit } from './components/StakalyticsCredit';
+import { TableFromNote } from './components/TableFromNote';
 import { StakeMovers } from './components/StakeMovers';
-import { AGGREGATE_ENTITIES, ENTITIES_WINDOW_OPTIONS, type EntitiesWindow } from './constants';
-import { useEntityPerformance, useEntityStake, useStakeShareHistory } from './hooks';
+import {
+  AGGREGATE_ENTITIES,
+  ENTITIES_WINDOW_OPTIONS,
+  ENTITY_GROUP_NOUNS,
+  ENTITY_GROUP_OPTIONS,
+  type EntitiesWindow,
+  type EntityGroup,
+} from './constants';
+import { useEntityPerformance, useEntityStake, useStakeShareHistory, useValidatorLabels } from './hooks';
+import { labelName } from './utils/labels';
 import { dayOf, entitiesToReach } from './utils/overview';
-import { entityLabel, groupCounts, groupMembers, groupName, groupStakes } from './utils/groups';
 import { formatPeriod } from './utils/performance';
 
 /** Entities drawn as their own band in the stake share chart */
@@ -54,30 +63,36 @@ function concentration(
 /**
  * Entities overview over one time range: concentration now and where it started, stake share over time, movers and
  * proposer clients; then how the network performed and how the largest entities compare with it; then every entity
- * by stake, attestations or proposals.
+ * by stake, attestations or proposals. Grouped by operator, the same stake and performance add up per operator
+ * organisation instead.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const search = useSearch({ from: '/ethereum/entities/' });
   const window: EntitiesWindow = search.t ?? 'all';
+  const group: EntityGroup = search.group ?? 'entity';
+  const nouns = ENTITY_GROUP_NOUNS[group];
   const [shareMode, setShareMode] = useState<'share' | 'stake'>('share');
 
   const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
   const { currentNetwork } = useNetwork();
   const { allForks } = useForks();
 
-  const stake = useEntityStake(window);
+  const stake = useEntityStake(window, true, group);
   const { totalStakeEth, firstDay, latestDay, startDay } = stake;
-  const performance = useEntityPerformance(window);
-  // Lido's operators count as one entity everywhere below; its row in the table expands to them
-  const entities = useMemo(() => groupStakes(stake.entities), [stake.entities]);
-  const counts = useMemo(() => groupCounts(performance.entities), [performance.entities]);
-  const members = useMemo(() => groupMembers(stake.entities), [stake.entities]);
+  const performance = useEntityPerformance(window, group);
+  const {
+    labels: names,
+    isLoading: labelsLoading,
+    error: labelsError,
+  } = useValidatorLabels(group === 'entity' ? 'organisation' : 'operator_organisation');
+  const entities = stake.entities;
+  const counts = performance.entities;
 
   // Named operators only: the aggregate buckets hold unrelated validators
   const named = entities.filter(e => e.validators > 0 && !AGGREGATE_ENTITIES.has(e.entity));
   const chartEntities = named.slice(0, SHARE_CHART_ENTITIES).map(e => e.entity);
-  const history = useStakeShareHistory(chartEntities, firstDay, latestDay);
+  const history = useStakeShareHistory(chartEntities, firstDay, latestDay, group);
   const labels = history.days.map(formatDayLabel);
 
   // --- Concentration at the window's end and start, against all stake ---
@@ -91,11 +106,6 @@ export function IndexPage(): JSX.Element {
   const start = concentration(
     entities.filter(e => !AGGREGATE_ENTITIES.has(e.entity)).map(e => e.startEth),
     startTotalEth
-  );
-  // The same figures with Lido's operators counted separately, for the note under the stats
-  const ungrouped = concentration(
-    stake.entities.filter(e => e.validators > 0 && !AGGREGATE_ENTITIES.has(e.entity)).map(e => e.stakeEth),
-    totalStakeEth
   );
   const from = (value: string | undefined): string | undefined =>
     startDay && startDay !== latestDay && value !== undefined ? `From ${value}` : undefined;
@@ -133,7 +143,7 @@ export function IndexPage(): JSX.Element {
     return shareMode === 'share' ? Number(((eth / total) * 100).toFixed(2)) : Math.round(eth);
   };
   const shareSeries = chartEntities.map((entity, i) => ({
-    name: entityLabel(entity),
+    name: labelName(names, entity),
     data: (history.byEntity.get(entity) ?? []).map(toValue),
     color: palette[i % palette.length],
     stack: 'stake',
@@ -147,31 +157,60 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header title="Entities" description="Who runs Ethereum's validators, and how well they perform" />
 
-      <SegmentedControl
-        options={ENTITIES_WINDOW_OPTIONS}
-        value={window}
-        onChange={value =>
-          navigate({ to: '/ethereum/entities', search: { ...search, t: value }, replace: true, resetScroll: false })
-        }
-        ariaLabel="Time range"
-        className="mb-6"
-      />
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <SegmentedControl
+          options={ENTITIES_WINDOW_OPTIONS}
+          value={window}
+          onChange={value =>
+            navigate({ to: '/ethereum/entities', search: { ...search, t: value }, replace: true, resetScroll: false })
+          }
+          ariaLabel="Time range"
+        />
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted">Group by</span>
+          <SegmentedControl
+            options={ENTITY_GROUP_OPTIONS}
+            value={group}
+            onChange={value =>
+              navigate({
+                to: '/ethereum/entities',
+                search: { ...search, group: value === 'entity' ? undefined : value },
+                replace: true,
+                resetScroll: false,
+              })
+            }
+            ariaLabel="Group by"
+          />
+        </div>
+      </div>
 
-      {stake.error && <Alert variant="error" title="Could not load entities" description={stake.error.message} />}
-      {!stake.error && stake.isLoading && <EntitiesSkeleton />}
-      {!stake.error && !stake.isLoading && named.length === 0 && (
-        <Alert variant="info" title="No entity data for this network" />
+      {stake.error && (
+        <Alert variant="error" title={`Could not load ${nouns.nouns}`} description={stake.error.message} />
+      )}
+      {!stake.error && (stake.isLoading || labelsLoading) && <EntitiesSkeleton />}
+      {!stake.error && !stake.isLoading && !labelsLoading && (
+        <TableFromNote
+          tables={['fct_validator_stake_by_entity_daily']}
+          rangeStart={window === 'all' ? undefined : stake.rangeStart}
+          className="mb-6"
+        />
+      )}
+      {!stake.error && !stake.isLoading && !labelsLoading && named.length === 0 && (
+        <Alert variant="info" title={`No ${nouns.noun} data for this network`} />
       )}
 
-      {!stake.error && !stake.isLoading && largest && (
+      {!stake.error && !stake.isLoading && !labelsLoading && largest && (
         <div className="flex flex-col gap-10">
+          {labelsError && (
+            <Alert variant="warning" title={`Could not load ${nouns.noun} names`} description={labelsError.message} />
+          )}
           <InspectSection title="Stake" meta={stakeWindow || undefined}>
             <Stats
               gridClassName="grid grid-cols-2 gap-px md:grid-cols-3 xl:grid-cols-6"
               stats={[
                 {
                   id: 'entities',
-                  name: 'Entities',
+                  name: nouns.Nouns,
                   value: now.entities.toLocaleString(),
                   subtitle: from(start.entities.toLocaleString()),
                 },
@@ -183,8 +222,8 @@ export function IndexPage(): JSX.Element {
                 },
                 {
                   id: 'largest',
-                  name: 'Largest entity',
-                  value: groupName(largest.entity) ?? largest.entity,
+                  name: `Largest ${nouns.noun}`,
+                  value: labelName(names, largest.entity),
                   valueClassName: 'truncate',
                   subtitle: `${percent(largest.stakeEth / totalStakeEth)} of stake`,
                 },
@@ -196,27 +235,22 @@ export function IndexPage(): JSX.Element {
                 },
                 {
                   id: 'halt',
-                  name: 'Entities to halt finality',
+                  name: `${nouns.Nouns} to halt finality`,
                   value: now.halt ? now.halt.count.toLocaleString() : '-',
                   subtitle: from(start.halt?.count.toLocaleString()),
                 },
                 {
                   id: 'majority',
-                  name: 'Entities to finalize',
+                  name: `${nouns.Nouns} to finalize`,
                   value: now.majority ? now.majority.count.toLocaleString() : '-',
                   subtitle: from(start.majority?.count.toLocaleString()),
                 },
               ]}
             />
-            <p className="-mt-2 text-xs/5 text-muted">
-              Lido&apos;s operators count as one entity. Counted separately: {ungrouped.entities.toLocaleString()}{' '}
-              entities, {ungrouped.halt?.count.toLocaleString() ?? '-'} to halt finality,{' '}
-              {ungrouped.majority?.count.toLocaleString() ?? '-'} to finalize.
-            </p>
 
             <PopoutCard
-              title="Stake by entity"
-              subtitle={`Active effective balance of the ${SHARE_CHART_ENTITIES} largest entities, daily snapshots`}
+              title={`Stake by ${nouns.noun}`}
+              subtitle={`Active effective balance of the ${SHARE_CHART_ENTITIES} largest ${nouns.nouns}, daily snapshots`}
               anchorId="stake-by-entity"
               modalSize="full"
               headerActions={
@@ -255,7 +289,7 @@ export function IndexPage(): JSX.Element {
               }
             </PopoutCard>
 
-            <StakeMovers entities={entities} window={stakeWindow} />
+            <StakeMovers entities={entities} group={group} labels={names} window={stakeWindow} />
           </InspectSection>
 
           <InspectSection
@@ -271,6 +305,8 @@ export function IndexPage(): JSX.Element {
                 <PerformanceStats network={performance.network} />
                 <NetworkGap
                   entities={named.map(e => e.entity)}
+                  group={group}
+                  labels={names}
                   counts={counts}
                   network={performance.network}
                   window={performanceWindow}
@@ -281,14 +317,15 @@ export function IndexPage(): JSX.Element {
 
           <EntitiesTable
             entities={entities}
+            group={group}
+            labels={names}
             totalStakeEth={totalStakeEth}
             performance={counts}
             network={performance.network}
             stakeWindow={stakeWindow}
             performanceWindow={performanceWindow}
-            members={members}
-            memberPerformance={performance.entities}
           />
+          <StakalyticsCredit />
         </div>
       )}
     </Container>

@@ -9,6 +9,10 @@ import { Epoch } from '@/components/Ethereum/Epoch';
 import { useNetwork } from '@/hooks/useNetwork';
 import { epochToTimestamp } from '@/utils';
 import type { DimValidatorStatus } from '@/api/types.gen';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { type UseValidatorLabelsResult, useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import type { ValidatorIdentity as Identity } from '@/pages/ethereum/validators/hooks/useValidatorIdentity';
 
 /** Status and balances at one point in time */
@@ -58,10 +62,13 @@ function Figure({ label, value, detail }: { label: string; value: ReactNode; det
   );
 }
 
-/** Label and value in an identity card's fact grid */
-function Fact({ label, children }: { label: string; children: ReactNode }): JSX.Element {
+/** A group of facts in pairs: keys, attribution, lifecycle */
+const FACT_GROUP = 'grid grid-cols-1 gap-x-6 gap-y-3 py-4 last:pb-0 sm:grid-cols-2';
+
+/** Label and value in an identity card's fact grid; `wide` spans the whole row */
+function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }): JSX.Element {
   return (
-    <div className="min-w-0">
+    <div className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
       <dt className="text-xs/5 text-muted">{label}</dt>
       <dd className="text-sm/6 text-foreground">{children}</dd>
     </div>
@@ -90,9 +97,19 @@ function EpochDate({ epoch }: { epoch: number }): JSX.Element {
   );
 }
 
+/** Ids of a role to look up, none when the validator has no label for it */
+const ids = (label: string | null): string[] => (label ? [label] : []);
+
+/** A label's display name, the id when it has none, or a placeholder while it loads */
+function LabelName({ id, labels }: { id: string; labels: UseValidatorLabelsResult }): JSX.Element {
+  if (labels.isLoading) return <LoadingContainer className="h-6 w-24 rounded-xs" />;
+  return <>{labelName(labels.labels, id)}</>;
+}
+
 /**
- * One validator: status, balances, keys, entity and lifecycle. With `endState`, status and balances are
- * those on the range's last day, and credentials are labelled as current.
+ * One validator: status, balances, keys, who stands behind it and lifecycle. With `endState`, status and balances are
+ * those on the range's last day, and credentials are labelled as current. Principal and custodian show where
+ * Stakalytics names someone.
  */
 export function ValidatorIdentityCard({
   identity,
@@ -105,11 +122,21 @@ export function ValidatorIdentityCard({
 }): JSX.Element {
   const state = endState ?? identity;
   const maxEffective = identity.credentialType === '0x02' ? 2048 : 32;
+  // An allocator such as lido/1 is a module of the organisation before its slash
+  const allocatorParent = identity.allocator?.includes('/') ? (identity.allocator.split('/')[0] ?? null) : null;
+  const organisations = useValidatorLabels('organisation', [...ids(identity.entity), ...ids(allocatorParent)]);
+  const allocators = useValidatorLabels('allocator', ids(identity.allocator));
+  const operators = useValidatorLabels('operator', ids(identity.operator));
+  const operatorOrganisations = useValidatorLabels('operator_organisation', ids(identity.operatorOrganisation));
+  const principals = useValidatorLabels('principal', ids(identity.principal));
+  const custodians = useValidatorLabels('custodian', ids(identity.custodian));
+  const unknown = <span className="text-muted">Unknown</span>;
 
   return (
     <Card
       title={`Validator ${identity.index}`}
       className={className}
+      footer={<StakalyticsCredit />}
       actions={
         <div className="flex items-center gap-2">
           <Badge color={statusColor(state.status)} dot>
@@ -132,58 +159,108 @@ export function ValidatorIdentityCard({
           detail={endState ? undefined : `of ${eth(maxEffective)} max`}
         />
       </div>
-      <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border pt-4 sm:grid-cols-2">
-        <Fact label="Pubkey">
-          <span className="inline-flex items-center gap-1 font-mono">
-            {shortHex(identity.pubkey)}
-            <CopyToClipboard content={identity.pubkey} />
-          </span>
-        </Fact>
-        <Fact label={endState ? 'Current credentials' : 'Credentials'}>
-          {CREDENTIAL_LABELS[identity.credentialType]}
-        </Fact>
-        <Fact label={endState ? 'Current withdrawal address' : 'Withdrawal address'}>
-          {identity.withdrawalAddress ? (
-            <a
-              href={`https://etherscan.io/address/${identity.withdrawalAddress}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-primary hover:underline"
-            >
-              {shortHex(identity.withdrawalAddress)}
-            </a>
-          ) : (
-            <span className="text-muted">None (BLS credentials)</span>
-          )}
-        </Fact>
-        <Fact label="Entity">
-          {identity.entity ? <Entity entity={identity.entity} /> : <span className="text-muted">Unknown</span>}
-        </Fact>
-        <Fact label="Eligible">
-          {identity.activationEligibilityEpoch !== null ? (
-            <EpochDate epoch={identity.activationEligibilityEpoch} />
-          ) : (
-            <span className="text-muted">Not yet</span>
-          )}
-        </Fact>
-        <Fact label="Activated">
-          {identity.activationEpoch !== null ? (
-            <EpochDate epoch={identity.activationEpoch} />
-          ) : (
-            <span className="text-muted">Pending</span>
-          )}
-        </Fact>
-        {identity.exitEpoch !== null && (
-          <Fact label="Exit">
-            <EpochDate epoch={identity.exitEpoch} />
+      <div className="mt-5 flex flex-col divide-y divide-border border-t border-border">
+        <dl className={FACT_GROUP}>
+          <Fact label="Pubkey">
+            <span className="inline-flex items-center gap-1 font-mono">
+              {shortHex(identity.pubkey)}
+              <CopyToClipboard content={identity.pubkey} />
+            </span>
           </Fact>
-        )}
-        {identity.withdrawableEpoch !== null && (
-          <Fact label="Withdrawable">
-            <EpochDate epoch={identity.withdrawableEpoch} />
+          <Fact label={endState ? 'Current credentials' : 'Credentials'}>
+            {CREDENTIAL_LABELS[identity.credentialType]}
           </Fact>
-        )}
-      </dl>
+          <Fact label={endState ? 'Current withdrawal address' : 'Withdrawal address'} wide>
+            {identity.withdrawalAddress ? (
+              <a
+                href={`https://etherscan.io/address/${identity.withdrawalAddress}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-primary hover:underline"
+              >
+                {shortHex(identity.withdrawalAddress)}
+              </a>
+            ) : (
+              <span className="text-muted">None (BLS credentials)</span>
+            )}
+          </Fact>
+        </dl>
+        <dl className={FACT_GROUP}>
+          <Fact label="Entity">
+            {identity.entity ? (
+              organisations.isLoading ? (
+                <LabelName id={identity.entity} labels={organisations} />
+              ) : (
+                <Entity entity={identity.entity} label={labelName(organisations.labels, identity.entity)} />
+              )
+            ) : (
+              unknown
+            )}
+          </Fact>
+          <Fact label="Allocator">
+            {identity.allocator ? (
+              allocatorParent ? (
+                <>
+                  <LabelName id={allocatorParent} labels={organisations} />
+                  <span className="block text-xs/5 text-muted">
+                    <LabelName id={identity.allocator} labels={allocators} />
+                  </span>
+                </>
+              ) : (
+                <LabelName id={identity.allocator} labels={allocators} />
+              )
+            ) : (
+              unknown
+            )}
+          </Fact>
+          <Fact label="Operator organisation">
+            {identity.operatorOrganisation ? (
+              <LabelName id={identity.operatorOrganisation} labels={operatorOrganisations} />
+            ) : (
+              unknown
+            )}
+          </Fact>
+          <Fact label="Operator">
+            {identity.operator ? <LabelName id={identity.operator} labels={operators} /> : unknown}
+          </Fact>
+          {(identity.principal || identity.custodian) && (
+            <>
+              <Fact label="Principal">
+                {identity.principal ? <LabelName id={identity.principal} labels={principals} /> : unknown}
+              </Fact>
+              <Fact label="Custodian">
+                {identity.custodian ? <LabelName id={identity.custodian} labels={custodians} /> : unknown}
+              </Fact>
+            </>
+          )}
+        </dl>
+        <dl className={FACT_GROUP}>
+          <Fact label="Eligible">
+            {identity.activationEligibilityEpoch !== null ? (
+              <EpochDate epoch={identity.activationEligibilityEpoch} />
+            ) : (
+              <span className="text-muted">Not yet</span>
+            )}
+          </Fact>
+          <Fact label="Activated">
+            {identity.activationEpoch !== null ? (
+              <EpochDate epoch={identity.activationEpoch} />
+            ) : (
+              <span className="text-muted">Pending</span>
+            )}
+          </Fact>
+          {identity.exitEpoch !== null && (
+            <>
+              <Fact label="Exit">
+                <EpochDate epoch={identity.exitEpoch} />
+              </Fact>
+              <Fact label="Withdrawable">
+                {identity.withdrawableEpoch !== null ? <EpochDate epoch={identity.withdrawableEpoch} /> : unknown}
+              </Fact>
+            </>
+          )}
+        </dl>
+      </div>
     </Card>
   );
 }
@@ -214,6 +291,8 @@ export function ValidatorSetCard({
     if (i.entity) entities.set(i.entity, (entities.get(i.entity) ?? 0) + 1);
     if (i.withdrawalAddress) addresses.add(i.withdrawalAddress);
   }
+  const onlyEntity = entities.size === 1 ? [...entities.keys()][0] : undefined;
+  const entityNames = useValidatorLabels('organisation', onlyEntity ? [onlyEntity] : []);
   const credentials = (['0x02', '0x01', '0x00'] as const)
     .map(ct => {
       const members = states.filter((_, n) => identities[n]?.credentialType === ct);
@@ -225,6 +304,7 @@ export function ValidatorSetCard({
     <Card
       title={`${identities.length} validators`}
       className={className}
+      footer={<StakalyticsCredit />}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {[...statuses].map(([status, count]) => (
@@ -245,7 +325,11 @@ export function ValidatorSetCard({
           {addresses.size.toLocaleString()}
         </Fact>
         <Fact label="Entities">
-          {entities.size === 1 ? <Entity entity={[...entities.keys()][0]} /> : entities.size || '—'}
+          {onlyEntity ? (
+            <Entity entity={onlyEntity} label={labelName(entityNames.labels, onlyEntity)} />
+          ) : (
+            entities.size || '—'
+          )}
         </Fact>
       </dl>
       <table className="mt-5 w-full text-sm/6">

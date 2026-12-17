@@ -38,7 +38,7 @@ export const slotsSearchSchema = z.object({
   relay: z.string().optional().catch(undefined),
   /** Builder pubkey */
   builder: z.string().optional().catch(undefined),
-  /** Entity name, or a group such as `*lido` */
+  /** Entity name */
   entity: z.string().optional().catch(undefined),
   /** Proposer validator index */
   proposer: optionalCount,

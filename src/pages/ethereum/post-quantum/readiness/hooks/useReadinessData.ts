@@ -25,6 +25,8 @@ export interface ReadinessData {
   consolidations: ConsolidationDay[];
   /** Entities on the range's last day, with their stake on Electra's first day */
   entities: EntityCredentials[];
+  /** Electra's first day, which the entities' stake is measured from */
+  electraDay?: string;
   /** Stake each entity moved onto 0x02 each day since Electra, by the entity it left */
   moves: EntityMoveDay[];
   genesisTime: number;
@@ -62,6 +64,7 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
     history,
     consolidations: consolidations.days,
     entities: entities.entities,
+    electraDay,
     moves: moves.days,
     genesisTime: currentNetwork?.genesis_time ?? 0,
     gloas:

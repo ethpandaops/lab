@@ -175,7 +175,7 @@ type AggregateRow = {
   day_start_date?: string;
   week_start_date?: string;
   hour_start_date_time?: number;
-  entity?: string;
+  organisation?: string;
   version?: string;
   commit_prefix?: string;
   release_status?: string;
@@ -201,7 +201,7 @@ export function toVersionCounts(rows: AggregateRow[]): VersionCount[] {
         client: row.client || undefined,
         layer: row.layer || undefined,
         commit: row.commit_prefix || undefined,
-        entity: row.entity || undefined,
+        entity: row.organisation || undefined,
         count: row.block_count ?? 0,
       };
     });

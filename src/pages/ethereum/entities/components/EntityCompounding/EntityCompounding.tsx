@@ -8,12 +8,9 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import type { EntityStakeDay } from '@/pages/ethereum/entities/hooks';
-import { groupName } from '@/pages/ethereum/entities/utils/groups';
-import { EntityProgressTable } from '@/pages/ethereum/post-quantum/readiness/components/EntityProgressTable';
+import { useEntityCompoundingDays } from '@/pages/ethereum/entities/hooks';
 import {
   entityProgress,
-  entityRows,
   movedByEntity,
   type EntityProgress,
   type EntityStatus,
@@ -21,7 +18,6 @@ import {
 import { rangeStartEpoch } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
 import { useConsolidationsByEntity } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import { useCredentialHistory } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
-import { useEntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
 import {
   CREDENTIAL_LABELS,
   CREDENTIAL_TYPES,
@@ -40,14 +36,10 @@ const STATUS: Record<EntityStatus, { label: string; className: string }> = {
 };
 
 export interface EntityCompoundingProps {
-  /** Entity name, or a group value such as "*lido" */
+  /** Entity name */
   entity: string;
-  /** The entity's stake on every day, oldest first */
-  days: EntityStakeDay[];
   /** Days the window spans; null for everything since Electra */
   windowDays: number | null;
-  /** The window as column headers name it, e.g. "30d" or "since Electra" */
-  range: string;
   /** The range control */
   control: ReactNode;
 }
@@ -83,10 +75,9 @@ const area = (stack: string): Partial<SeriesData> => ({
 /**
  * How far one entity has moved onto compounding (0x02) credentials over the window, never before Electra: its share
  * on 0x02, stake its validators moved and when the rest follows at that pace, by the same rules as the readiness page,
- * what it moved and merged each day, its stake and validators by credential type each day, and for a group, each
- * operator's progress.
+ * what it moved and merged each day, and its stake and validators by credential type each day.
  */
-export function EntityCompounding({ entity, days, windowDays, range, control }: EntityCompoundingProps): JSX.Element {
+export function EntityCompounding({ entity, windowDays, control }: EntityCompoundingProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
@@ -103,7 +94,10 @@ export function EntityCompounding({ entity, days, windowDays, range, control }: 
       : undefined;
   const network = useCredentialHistory(fromEpoch);
   const moves = useConsolidationsByEntity(entity);
-  const group = groupName(entity);
+  const genesisTime = currentNetwork?.genesis_time ?? 0;
+  const electraDay = electraEpoch !== undefined ? toUtcDate(epochToTimestamp(electraEpoch, genesisTime)) : undefined;
+  const stake = useEntityCompoundingDays(entity, windowDays, electraDay);
+  const days = stake.days;
 
   const window = useMemo(() => {
     const covered = new Set(network.days.map(d => d.day));
@@ -114,16 +108,9 @@ export function EntityCompounding({ entity, days, windowDays, range, control }: 
   const networkFirst = network.days.find(d => d.day === first?.day);
   const networkLast = network.days.find(d => d.day === last?.day);
 
-  const genesisTime = currentNetwork?.genesis_time ?? 0;
   const fromSeconds = networkFirst ? epochToTimestamp(networkFirst.epoch, genesisTime) : 0;
   const toSeconds = networkLast ? epochToTimestamp(networkLast.epoch, genesisTime) : 0;
-  const electraDay = electraEpoch !== undefined ? toUtcDate(epochToTimestamp(electraEpoch, genesisTime)) : undefined;
   const atElectra = days.find(d => d.day === electraDay);
-  const operators = useEntityCredentials(
-    group ? electraDay : undefined,
-    group ? last?.day : undefined,
-    group ? entity : undefined
-  );
 
   const moved = useMemo(
     () => (first && last ? movedByEntity(moves.days, first.day, last.day) : new Map<string, number>()),
@@ -134,7 +121,6 @@ export function EntityCompounding({ entity, days, windowDays, range, control }: 
     ? { stakeEth: atElectra.stakeEth, compoundingEth: atElectra.byType['0x02'].stakeEth }
     : null;
   const progress = first && last ? entityProgress({ ...last, start }, movedEth, fromSeconds, toSeconds) : null;
-  const operatorRows = group ? entityRows(operators.entities, moved, new Set(), fromSeconds, toSeconds).rows : [];
   const daily = useMemo(() => {
     const byDay = new Map(window.map(d => [d.day, { consolidatedEth: 0, switchedEth: 0, mergedEth: 0 }]));
     for (const m of moves.days) {
@@ -147,8 +133,8 @@ export function EntityCompounding({ entity, days, windowDays, range, control }: 
     return [...byDay.values()];
   }, [window, moves.days]);
 
-  const error = network.error ?? moves.error ?? operators.error;
-  const isLoading = !currentNetwork || network.isLoading || moves.isLoading;
+  const error = stake.error ?? network.error ?? moves.error;
+  const isLoading = !currentNetwork || stake.isLoading || network.isLoading || moves.isLoading;
   const labels = window.map(d => formatDayLabel(d.day));
   const span = windowDays === null ? 'since Electra' : `in the last ${windowDays} days`;
 
@@ -275,15 +261,6 @@ export function EntityCompounding({ entity, days, windowDays, range, control }: 
               )}
             </PopoutCard>
           </div>
-
-          {group && operatorRows.length > 0 && (
-            <EntityProgressTable
-              rows={operatorRows}
-              range={range}
-              pace={windowDays === null ? 'pace since Electra' : `${range} pace`}
-              operatorsOf={group}
-            />
-          )}
         </>
       )}
     </div>

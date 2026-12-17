@@ -394,6 +394,58 @@ export type DimEigenlayerOperator = {
 };
 
 /**
+ * Withdrawal addresses whose validators Stakalytics leaves unattributed and the retired MigaLabs labels named one way (at least 90% of their stake), mapped once to organisations through dim_entity_alias
+ */
+export type DimEntityAddressSeed = {
+  /**
+   * The retired MigaLabs label the address was seeded from
+   */
+  migalabs_name?: string;
+  /**
+   * Operator organisation the address maps to, empty when the labels did not say
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation the address maps to
+   */
+  organisation?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Withdrawal address, lowercase 0x-prefixed
+   */
+  withdrawal_address?: string;
+};
+
+/**
+ * Crosswalk from the retired MigaLabs entity labels to organisations
+ */
+export type DimEntityAlias = {
+  /**
+   * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address)
+   */
+  method?: string;
+  /**
+   * A retired MigaLabs entity label
+   */
+  name?: string;
+  /**
+   * Operator organisation the label maps to, empty when it does not name one
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none
+   */
+  organisation?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Function signature lookup table populated from Sourcify signature database.
  */
 export type DimFunctionSignature = {
@@ -558,6 +610,44 @@ export type DimRocketpoolNode = {
 };
 
 /**
+ * Entities named by Stakalytics (pintail.xyz/staking, CC BY 4.0). Mainnet only
+ */
+export type DimStakalyticsEntity = {
+  /**
+   * Stakalytics entity id, such as coinbase/prime, stable across releases
+   */
+  entity?: string;
+  /**
+   * Kind of entity, such as exchange, node_operator or liquid_staking_protocol
+   */
+  kind?: string;
+  /**
+   * Display name
+   */
+  name?: string;
+  /**
+   * Top of the entity chain of parents
+   */
+  organisation?: string;
+  /**
+   * Ultimate owner of an operator organisation, where a Stakalytics decision records one
+   */
+  owner?: string;
+  /**
+   * Parent entity id, empty for an organisation
+   */
+  parent?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Website
+   */
+  url?: string;
+};
+
+/**
  * Withdrawal credential addresses staking protocols control: the Lido vault, Rocket Pool minipools and megapools, EigenPods and ether.fi nodes. An address can appear under two protocols, and is_primary marks the one it counts under
  */
 export type DimStakingProtocolAddress = {
@@ -681,6 +771,114 @@ export type DimValidator = {
    * Current withdrawal credentials
    */
   withdrawal_credentials?: string;
+};
+
+/**
+ * Who stands behind each validator as of each epoch: Stakalytics (pintail.xyz/staking, CC BY 4.0), then the Rocket Pool registry, our own validator ranges and names, the address seed, address matching and whale clusters
+ */
+export type DimValidatorAttribution = {
+  /**
+   * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown
+   */
+  allocator?: string;
+  /**
+   * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only
+   */
+  custodian?: string;
+  /**
+   * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation
+   */
+  from_epoch?: number;
+  /**
+   * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown
+   */
+  operator?: string;
+  /**
+   * How the operator is known, as organisation_basis
+   */
+  operator_basis?: string;
+  /**
+   * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none
+   */
+  operator_organisation?: string;
+  /**
+   * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics
+   */
+  operator_source?: string;
+  /**
+   * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed
+   */
+  organisation?: string;
+  /**
+   * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed)
+   */
+  organisation_basis?: string;
+  /**
+   * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster
+   */
+  organisation_source?: string;
+  /**
+   * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only
+   */
+  principal?: string;
+  /**
+   * from_epoch of the validator's next row, NULL on its current row
+   */
+  to_epoch?: number | null;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * The index of the validator
+   */
+  validator_index?: number;
+};
+
+/**
+ * Every label of each attribution role with its display name and the evidence behind it. Names, kinds and websites come from Stakalytics (pintail.xyz/staking, CC BY 4.0)
+ */
+export type DimValidatorLabel = {
+  /**
+   * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian
+   */
+  basis?: string;
+  /**
+   * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label
+   */
+  display_name?: string;
+  /**
+   * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label
+   */
+  kind?: string;
+  /**
+   * The label, as dim_validator_attribution writes it
+   */
+  label?: string;
+  /**
+   * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources
+   */
+  method?: string;
+  /**
+   * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it)
+   */
+  role?: string;
+  /**
+   * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster
+   */
+  source?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * The entity's website, from Stakalytics
+   */
+  url?: string;
+  /**
+   * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0
+   */
+  validator_count?: number;
 };
 
 /**
@@ -1962,7 +2160,7 @@ export type FctAttestationInclusionDelayHourly = {
 };
 
 /**
- * Attestation liveness aggregated by entity, preferring settled canonical participation over the real-time head view. One row per (slot, entity) with counts for both attested and missed attestations.
+ * Attestation liveness aggregated by organisation and operator organisation, preferring settled canonical participation over the real-time head view. One row per (slot, organisation, operator_organisation) with counts for both attested and missed attestations. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctAttestationLivenessByEntity = {
   /**
@@ -1970,7 +2168,7 @@ export type FctAttestationLivenessByEntity = {
    */
   attestation_count?: number;
   /**
-   * The entity (staking provider) associated with the validators, unknown if not mapped
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -1985,6 +2183,14 @@ export type FctAttestationLivenessByEntity = {
    * Number of missed attestations for this entity
    */
   missed_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * The slot number
    */
@@ -2000,7 +2206,7 @@ export type FctAttestationLivenessByEntity = {
 };
 
 /**
- * Attestation liveness aggregated by entity for the head chain. One row per (slot, entity) with counts for both attested and missed attestations.
+ * Attestation liveness aggregated by organisation and operator organisation for the head chain. One row per (slot, organisation, operator_organisation) with counts for both attested and missed attestations. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctAttestationLivenessByEntityHead = {
   /**
@@ -2008,7 +2214,7 @@ export type FctAttestationLivenessByEntityHead = {
    */
   attestation_count?: number;
   /**
-   * The entity (staking provider) associated with the validators, unknown if not mapped
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -2023,6 +2229,14 @@ export type FctAttestationLivenessByEntityHead = {
    * Number of missed attestations for this entity
    */
   missed_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * The slot number
    */
@@ -2816,7 +3030,7 @@ export type FctAttestationVoteCorrectnessByClientPairDaily = {
 };
 
 /**
- * Daily attestation liveness, vote correctness and inclusion per staking entity on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of a day sum to the whole network
+ * Daily attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctAttestationVoteCorrectnessByEntityDaily = {
   /**
@@ -2832,7 +3046,7 @@ export type FctAttestationVoteCorrectnessByEntityDaily = {
    */
   day_start_date?: string;
   /**
-   * Staking entity of the validators in dim_node, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -2843,6 +3057,14 @@ export type FctAttestationVoteCorrectnessByEntityDaily = {
    * Attestations missed: duties with no attestation included on the finalized chain
    */
   missed_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Source votes that were correct, from attestations seen on gossip
    */
@@ -2916,7 +3138,7 @@ export type FctAttestationVoteCorrectnessByEntityGroupDaily = {
 };
 
 /**
- * Hourly attestation liveness, vote correctness and inclusion per staking entity on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of an hour sum to the whole network
+ * Hourly attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of an hour sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctAttestationVoteCorrectnessByEntityHourly = {
   /**
@@ -2928,7 +3150,7 @@ export type FctAttestationVoteCorrectnessByEntityHourly = {
    */
   avg_inclusion_distance?: number | null;
   /**
-   * Staking entity of the validators in dim_node, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -2943,6 +3165,14 @@ export type FctAttestationVoteCorrectnessByEntityHourly = {
    * Attestations missed: duties with no attestation included on the finalized chain
    */
   missed_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Source votes that were correct, from attestations seen on gossip
    */
@@ -4976,9 +5206,13 @@ export type FctBlockFirstSeenByNodeWeekly = {
 };
 
 /**
- * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti
+ * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffiti = {
+  /**
+   * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  allocator?: string;
   /**
    * The root of the canonical beacon block
    */
@@ -4996,7 +5230,7 @@ export type FctBlockGraffiti = {
    */
   consensus_client_version?: string;
   /**
-   * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -5024,6 +5258,18 @@ export type FctBlockGraffiti = {
    */
   graffiti_text?: string;
   /**
+   * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  operator?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  organisation?: string;
+  /**
    * The validator index of the block proposer
    */
   proposer_index?: number;
@@ -5042,7 +5288,7 @@ export type FctBlockGraffiti = {
 };
 
 /**
- * Daily canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
+ * Daily canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffitiClientByEntityDaily = {
   /**
@@ -5058,13 +5304,21 @@ export type FctBlockGraffitiClientByEntityDaily = {
    */
   day_start_date?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
    * Execution client named by the block graffiti, or unknown
    */
   execution_client?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Timestamp when the record was last updated
    */
@@ -5106,7 +5360,7 @@ export type FctBlockGraffitiClientByEntityGroupDaily = {
 };
 
 /**
- * Hourly canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
+ * Hourly canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffitiClientByEntityHourly = {
   /**
@@ -5118,7 +5372,7 @@ export type FctBlockGraffitiClientByEntityHourly = {
    */
   consensus_client?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -5129,6 +5383,14 @@ export type FctBlockGraffitiClientByEntityHourly = {
    * The wall clock time at the start of the hour
    */
   hour_start_date_time?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Timestamp when the record was last updated
    */
@@ -5218,7 +5480,7 @@ export type FctBlockGraffitiClientHourly = {
 };
 
 /**
- * Daily canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Daily canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffitiClientVersionByEntityDaily = {
   /**
@@ -5238,13 +5500,21 @@ export type FctBlockGraffitiClientVersionByEntityDaily = {
    */
   day_start_date?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
    * Client layer: consensus or execution
    */
   layer?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * How the version was resolved, see the table comment for values
    */
@@ -5306,7 +5576,7 @@ export type FctBlockGraffitiClientVersionByEntityGroupDaily = {
 };
 
 /**
- * Hourly canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Hourly canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffitiClientVersionByEntityHourly = {
   /**
@@ -5322,7 +5592,7 @@ export type FctBlockGraffitiClientVersionByEntityHourly = {
    */
   commit_prefix?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -5333,6 +5603,14 @@ export type FctBlockGraffitiClientVersionByEntityHourly = {
    * Client layer: consensus or execution
    */
   layer?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * How the version was resolved, see the table comment for values
    */
@@ -5348,7 +5626,7 @@ export type FctBlockGraffitiClientVersionByEntityHourly = {
 };
 
 /**
- * Weekly (Monday to Sunday, UTC) canonical block counts per staking entity, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Weekly (Monday to Sunday, UTC) canonical block counts per staking organisation and operator organisation, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffitiClientVersionByEntityWeekly = {
   /**
@@ -5364,13 +5642,21 @@ export type FctBlockGraffitiClientVersionByEntityWeekly = {
    */
   commit_prefix?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
    * Client layer: consensus or execution
    */
   layer?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * How the version was resolved, see the table comment for values
    */
@@ -6698,7 +6984,7 @@ export type FctBlockProposalByClientPairDaily = {
 };
 
 /**
- * Daily block proposals per staking entity on the finalized chain: canonical blocks, MEV share and value, orphaned blocks and missed slots. Proposals due are block_count + orphaned_block_count + missed_slot_count. Validators map to their current entity in dim_node, and validators it does not name are unknown, so the rows of a day sum to the whole network
+ * Daily block proposals per staking organisation and operator organisation on the finalized chain: canonical blocks, MEV share and value, orphaned blocks and missed slots. Proposals due are block_count + orphaned_block_count + missed_slot_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockProposalByEntityDaily = {
   /**
@@ -6714,7 +7000,7 @@ export type FctBlockProposalByEntityDaily = {
    */
   day_start_date?: string;
   /**
-   * Staking entity of the scheduled proposer in dim_node, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -6725,6 +7011,14 @@ export type FctBlockProposalByEntityDaily = {
    * Slots the entity was scheduled to propose where no block was seen
    */
   missed_slot_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Blocks proposed that did not make the finalized chain
    */
@@ -6864,15 +7158,19 @@ export type FctBlockProposer = {
 };
 
 /**
- * Every slot of the finalized chain with the staking entity of its scheduled proposer and how the proposal ended: canonical, orphaned or missed. Validators map to their current entity in dim_node, and validators it does not name are unknown
+ * Every slot of the finalized chain with the organisation and operator of its scheduled proposer and how the proposal ended: canonical, orphaned or missed. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockProposerByEntity = {
+  /**
+   * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  allocator?: string;
   /**
    * The beacon block root, NULL when the slot was missed
    */
   block_root?: string | null;
   /**
-   * Staking entity of the scheduled proposer in dim_node, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -6883,6 +7181,18 @@ export type FctBlockProposerByEntity = {
    * The wall clock time when the epoch started
    */
   epoch_start_date_time?: number;
+  /**
+   * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * The validator index of the scheduled proposer
    */
@@ -6948,11 +7258,15 @@ export type FctBlockProposerByValidator = {
 };
 
 /**
- * Block proposer entity for the unfinalized chain
+ * Block proposer organisation, allocator, operator organisation and operator for the unfinalized chain. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockProposerEntity = {
   /**
-   * The entity that proposed the block
+   * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  allocator?: string | null;
+  /**
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string | null;
   /**
@@ -6963,6 +7277,18 @@ export type FctBlockProposerEntity = {
    * The wall clock time when the epoch started
    */
   epoch_start_date_time?: number;
+  /**
+   * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  operator?: string | null;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  operator_organisation?: string | null;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  organisation?: string | null;
   /**
    * The slot number
    */
@@ -7404,7 +7730,7 @@ export type FctBridgeWithdrawalDaily = {
    */
   proven_count?: number | null;
   /**
-   * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type
+   * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted
    */
   reproving_count?: number | null;
   /**
@@ -11426,6 +11752,118 @@ export type FctEthTransferDaily = {
 };
 
 /**
+ * Execution blocks from the first head block on, with their status: every finalized block as canonical, and every block seen at head that lost its height to another as orphaned
+ */
+export type FctExecutionBlock = {
+  /**
+   * The block author
+   */
+  author?: string | null;
+  /**
+   * The block base fee per gas
+   */
+  base_fee_per_gas?: number | null;
+  /**
+   * The block timestamp
+   */
+  block_date_time?: number;
+  /**
+   * The block hash
+   */
+  block_hash?: string;
+  /**
+   * The block number
+   */
+  block_number?: number;
+  /**
+   * How many head collectors saw the block, 0 for a canonical block none of them saw
+   */
+  collector_count?: number;
+  /**
+   * The block gas limit
+   */
+  gas_limit?: number;
+  /**
+   * The block gas used
+   */
+  gas_used?: number | null;
+  /**
+   * The parent block hash
+   */
+  parent_hash?: string;
+  /**
+   * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another
+   */
+  status?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Execution blocks seen at chain head, one row per block hash, including blocks later orphaned. A contested height has one row per competing block. fct_execution_block says which one became canonical
+ */
+export type FctExecutionBlockHead = {
+  /**
+   * The block author
+   */
+  author?: string | null;
+  /**
+   * The block base fee per gas
+   */
+  base_fee_per_gas?: number | null;
+  /**
+   * The blob gas used by the block (EIP-4844). Null before Cancun
+   */
+  blob_gas_used?: number | null;
+  /**
+   * The block timestamp
+   */
+  block_date_time?: number;
+  /**
+   * The block hash
+   */
+  block_hash?: string;
+  /**
+   * The block number
+   */
+  block_number?: number;
+  /**
+   * How many head collectors saw the block
+   */
+  collector_count?: number;
+  /**
+   * The excess blob gas of the block (EIP-4844). Null before Cancun
+   */
+  excess_blob_gas?: number | null;
+  /**
+   * The block gas limit
+   */
+  gas_limit?: number;
+  /**
+   * The block gas used
+   */
+  gas_used?: number | null;
+  /**
+   * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted
+   */
+  log_count?: number | null;
+  /**
+   * The parent block hash
+   */
+  parent_hash?: string;
+  /**
+   * The number of transactions in the block
+   */
+  transaction_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Daily RLP size of execution blocks against the EIP-7934 cap
  */
 export type FctExecutionBlockSizeDaily = {
@@ -12094,6 +12532,50 @@ export type FctExecutionReceiptSizeHourly = {
 };
 
 /**
+ * Daily execution reorg counts by depth, from the orphaned blocks in fct_execution_block. A reorg is a block seen at head that lost its height, with the blocks built on it. That includes a payload replaced without a beacon reorg, such as a canonical beacon block whose payload the next slot rebuilt at the same height (hoodi block 4,230,583), so it can exceed fct_reorg_daily for the same period
+ */
+export type FctExecutionReorgDaily = {
+  /**
+   * Day of the reorg's first orphaned block
+   */
+  day_start_date?: string;
+  /**
+   * Heights the orphaned branch spans, following parent hashes
+   */
+  depth?: number;
+  /**
+   * Number of execution reorgs of this depth
+   */
+  reorg_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Hourly execution reorg counts by depth, from the orphaned blocks in fct_execution_block. A reorg is a block seen at head that lost its height, with the blocks built on it. That includes a payload replaced without a beacon reorg, such as a canonical beacon block whose payload the next slot rebuilt at the same height (hoodi block 4,230,583), so it can exceed fct_reorg_hourly for the same period
+ */
+export type FctExecutionReorgHourly = {
+  /**
+   * Heights the orphaned branch spans, following parent hashes
+   */
+  depth?: number;
+  /**
+   * Start of the hour of the reorg's first orphaned block
+   */
+  hour_start_date_time?: number;
+  /**
+   * Number of execution reorgs of this depth
+   */
+  reorg_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * What the beacon chain did with every EIP-6110 deposit, EIP-7002 withdrawal and exit, and EIP-7251 consolidation request: applied, rejected with the reason, pending, or unknown
  */
 export type FctExecutionRequestOutcome = {
@@ -12479,6 +12961,88 @@ export type FctExecutionTpsHourly = {
    * Upper Bollinger band (avg + 2*stddev)
    */
   upper_band_tps?: number;
+};
+
+/**
+ * Transactions of the execution blocks seen at chain head, one row per transaction and block hash, including blocks later orphaned. A transaction in two competing blocks has a row for each, with that block's outcome
+ */
+export type FctExecutionTransactionHead = {
+  /**
+   * The number of blobs the transaction carries (EIP-4844)
+   */
+  blob_count?: number;
+  /**
+   * The block timestamp
+   */
+  block_date_time?: number;
+  /**
+   * The hash of the block that holds the transaction
+   */
+  block_hash?: string;
+  /**
+   * The block number
+   */
+  block_number?: number;
+  /**
+   * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts
+   */
+  contract_address?: string | null;
+  /**
+   * The gas price the transaction paid in this block. Null when no collector's node served it
+   */
+  effective_gas_price?: number | null;
+  /**
+   * The transaction from address
+   */
+  from_address?: string;
+  /**
+   * The transaction gas limit
+   */
+  gas_limit?: number;
+  /**
+   * The transaction gas price
+   */
+  gas_price?: string;
+  /**
+   * The gas the transaction used in this block. Null when no collector's node served the block's receipts
+   */
+  gas_used?: number | null;
+  /**
+   * The size of the transaction input in bytes
+   */
+  n_input_bytes?: number;
+  /**
+   * The transaction nonce
+   */
+  nonce?: number;
+  /**
+   * Whether the transaction succeeded in this block. Null when no collector's node served the block's receipts
+   */
+  success?: boolean | null;
+  /**
+   * The transaction to address. Null for a contract creation
+   */
+  to_address?: string | null;
+  /**
+   * The transaction hash
+   */
+  transaction_hash?: string;
+  /**
+   * The position of the transaction in the block
+   */
+  transaction_index?: number;
+  /**
+   * The transaction type
+   */
+  transaction_type?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * The transaction value in wei
+   */
+  value?: string;
 };
 
 /**
@@ -14316,7 +14880,7 @@ export type FctOpWithdrawal = {
    */
   latest_proof_dispute_game_status?: string | null;
   /**
-   * Not finalized, and its latest proof can no longer finalize it: the chain stopped using its factory or L2OutputOracle, or its game was retired, blacklisted or not of the respected type
+   * Not finalized, and its latest proof can no longer finalize it: the chain stopped using its factory or L2OutputOracle, or its game was retired or blacklisted
    */
   needs_reproof?: boolean;
   /**
@@ -17132,7 +17696,7 @@ export type FctSlotSummary = {
 };
 
 /**
- * Staking protocol flows per day, from each protocol's first flow to today: ETH deposited, withdrawal requests, finalizations and ETH paid out
+ * Staking protocol flows per day, from each protocol's first flow to its latest: ETH deposited, withdrawal requests, finalizations and ETH paid out
  */
 export type FctStakingProtocolFlowDaily = {
   /**
@@ -17190,7 +17754,7 @@ export type FctStakingProtocolFlowDaily = {
 };
 
 /**
- * Staking protocol exchange rates per day, from each protocol's first rate update to today, with 7 and 30 day APR
+ * Staking protocol exchange rates per day, from each protocol's first rate update to the latest rate update of any protocol, with 7 and 30 day APR
  */
 export type FctStakingProtocolRateDaily = {
   /**
@@ -17286,7 +17850,7 @@ export type FctStakingProtocolRateUpdate = {
 };
 
 /**
- * Staking protocol withdrawal queues per day, from each queue's first request to today: requests, finalizations and claims, and what was waiting for finalization at the end of the day
+ * Staking protocol withdrawal queues per day, from each queue's first request to the day of its protocol's latest event: requests, finalizations and claims, and what was waiting for finalization at the end of the day
  */
 export type FctStakingProtocolWithdrawalQueueDaily = {
   /**
@@ -19174,7 +19738,7 @@ export type FctValidatorBalanceWeekly = {
 };
 
 /**
- * Stake each entity moved onto 0x02 credentials each day, by the entity of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches
+ * Stake each organisation moved onto 0x02 credentials each day, by the organisation and operator organisation of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctValidatorConsolidationByEntityDaily = {
   /**
@@ -19190,7 +19754,7 @@ export type FctValidatorConsolidationByEntityDaily = {
    */
   day_start_date?: string;
   /**
-   * Entity of the validator the stake left, from dim_node as it is today, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -19201,6 +19765,14 @@ export type FctValidatorConsolidationByEntityDaily = {
    * Effective balance those sources merged into other 0x02 validators, in Gwei, excluding slashed sources
    */
   merged_effective_balance?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Validators that switched to 0x02 credentials in a block of the day
    */
@@ -19366,7 +19938,7 @@ export type FctValidatorCountByCredentialTypeWeekly = {
 };
 
 /**
- * Daily validator count by entity and status, derived from canonical_beacon_validators joined with dim_node
+ * Daily validator count by organisation and status, from canonical_beacon_validators and dim_validator_attribution. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctValidatorCountByEntityByStatusDaily = {
   /**
@@ -19374,7 +19946,7 @@ export type FctValidatorCountByEntityByStatusDaily = {
    */
   day_start_date?: string;
   /**
-   * Entity name from dim_node mapping
+   * Organisation from dim_validator_attribution as of the day, unknown when not attributed
    */
   entity?: string;
   /**
@@ -19544,7 +20116,7 @@ export type FctValidatorOperationWeekly = {
 };
 
 /**
- * Attestation and block proposal performance per staking entity over rolling periods, refreshed every 30 minutes: one row per period and entity with duties or proposals in it. 24h sums fct_attestation_vote_correctness_by_entity_hourly and fct_block_proposer_by_entity over the last 24 complete hours. The day periods sum fct_attestation_vote_correctness_by_entity_daily and fct_block_proposal_by_entity_daily over the last complete UTC days. The rows of a period sum to the whole network
+ * Attestation and block proposal performance per staking organisation and operator organisation over rolling periods, refreshed every 30 minutes: one row per period, organisation and operator organisation with duties or proposals in it. 24h sums fct_attestation_vote_correctness_by_entity_hourly and fct_block_proposer_by_entity over the last 24 complete hours. The day periods sum fct_attestation_vote_correctness_by_entity_daily and fct_block_proposal_by_entity_daily over the last complete UTC days. The rows of a period sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctValidatorPerformanceByEntityRolling = {
   /**
@@ -19564,7 +20136,7 @@ export type FctValidatorPerformanceByEntityRolling = {
    */
   block_count?: number;
   /**
-   * Staking entity of the validators in dim_node, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -19583,6 +20155,14 @@ export type FctValidatorPerformanceByEntityRolling = {
    * Slots the entity was scheduled to propose where no block was seen
    */
   missed_slot_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Blocks proposed that did not make the finalized chain
    */
@@ -19906,7 +20486,7 @@ export type FctValidatorRewardTotalWeekly = {
 };
 
 /**
- * Active validators and stake by entity and withdrawal credential type, one snapshot per day
+ * Active validators and stake by organisation and operator organisation and withdrawal credential type, one snapshot per day. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctValidatorStakeByEntityDaily = {
   /**
@@ -19930,7 +20510,7 @@ export type FctValidatorStakeByEntityDaily = {
    */
   day_start_date?: string;
   /**
-   * Entity label from dim_node as it is today, or unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -19941,6 +20521,14 @@ export type FctValidatorStakeByEntityDaily = {
    * Wall clock time when the snapshot epoch started
    */
   epoch_start_date_time?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
   /**
    * Timestamp when the record was last updated
    */
@@ -19979,6 +20567,40 @@ export type FctValidatorStakeByEntityGroupDaily = {
    * Group of staking entities run under one protocol: lido is every entity whose name contains lido (lido itself, the curated *_lido operators, the csm_operator*_lido Community Staking operators and the lidox* Simple DVT clusters)
    */
   entity_group?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Active validators and stake per day for each label of each attribution role. Each role's rows of a day sum to the day in fct_validator_stake_by_entity_daily. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export type FctValidatorStakeByLabelDaily = {
+  /**
+   * Their effective balance in Gwei
+   */
+  active_effective_balance?: number;
+  /**
+   * Active validators (active_ongoing, active_exiting, active_slashed) with this label
+   */
+  active_validator_count?: number;
+  /**
+   * Start of the UTC day
+   */
+  day_start_date?: string;
+  /**
+   * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily
+   */
+  epoch?: number;
+  /**
+   * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none
+   */
+  label?: string;
+  /**
+   * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it)
+   */
+  role?: string;
   /**
    * Timestamp when the record was last updated
    */
@@ -20102,6 +20724,20 @@ export type GetDimEigenlayerOperatorResponse = {
 };
 
 /**
+ * Response for getting a single dim_entity_address_seed record
+ */
+export type GetDimEntityAddressSeedResponse = {
+  item?: DimEntityAddressSeed;
+};
+
+/**
+ * Response for getting a single dim_entity_alias record
+ */
+export type GetDimEntityAliasResponse = {
+  item?: DimEntityAlias;
+};
+
+/**
  * Response for getting a single dim_function_signature record
  */
 export type GetDimFunctionSignatureResponse = {
@@ -20137,6 +20773,13 @@ export type GetDimRocketpoolNodeResponse = {
 };
 
 /**
+ * Response for getting a single dim_stakalytics_entity record
+ */
+export type GetDimStakalyticsEntityResponse = {
+  item?: DimStakalyticsEntity;
+};
+
+/**
  * Response for getting a single dim_staking_protocol_address record
  */
 export type GetDimStakingProtocolAddressResponse = {
@@ -20148,6 +20791,20 @@ export type GetDimStakingProtocolAddressResponse = {
  */
 export type GetDimTokenContractResponse = {
   item?: DimTokenContract;
+};
+
+/**
+ * Response for getting a single dim_validator_attribution record
+ */
+export type GetDimValidatorAttributionResponse = {
+  item?: DimValidatorAttribution;
+};
+
+/**
+ * Response for getting a single dim_validator_label record
+ */
+export type GetDimValidatorLabelResponse = {
+  item?: DimValidatorLabel;
 };
 
 /**
@@ -21453,6 +22110,20 @@ export type GetFctEthTransferDailyResponse = {
 };
 
 /**
+ * Response for getting a single fct_execution_block_head record
+ */
+export type GetFctExecutionBlockHeadResponse = {
+  item?: FctExecutionBlockHead;
+};
+
+/**
+ * Response for getting a single fct_execution_block record
+ */
+export type GetFctExecutionBlockResponse = {
+  item?: FctExecutionBlock;
+};
+
+/**
  * Response for getting a single fct_execution_block_size_daily record
  */
 export type GetFctExecutionBlockSizeDailyResponse = {
@@ -21530,6 +22201,20 @@ export type GetFctExecutionReceiptSizeHourlyResponse = {
 };
 
 /**
+ * Response for getting a single fct_execution_reorg_daily record
+ */
+export type GetFctExecutionReorgDailyResponse = {
+  item?: FctExecutionReorgDaily;
+};
+
+/**
+ * Response for getting a single fct_execution_reorg_hourly record
+ */
+export type GetFctExecutionReorgHourlyResponse = {
+  item?: FctExecutionReorgHourly;
+};
+
+/**
  * Response for getting a single fct_execution_request_outcome_daily record
  */
 export type GetFctExecutionRequestOutcomeDailyResponse = {
@@ -21569,6 +22254,13 @@ export type GetFctExecutionTpsDailyResponse = {
  */
 export type GetFctExecutionTpsHourlyResponse = {
   item?: FctExecutionTpsHourly;
+};
+
+/**
+ * Response for getting a single fct_execution_transaction_head record
+ */
+export type GetFctExecutionTransactionHeadResponse = {
+  item?: FctExecutionTransactionHead;
 };
 
 /**
@@ -22556,6 +23248,13 @@ export type GetFctValidatorStakeByEntityDailyResponse = {
  */
 export type GetFctValidatorStakeByEntityGroupDailyResponse = {
   item?: FctValidatorStakeByEntityGroupDaily;
+};
+
+/**
+ * Response for getting a single fct_validator_stake_by_label_daily record
+ */
+export type GetFctValidatorStakeByLabelDailyResponse = {
+  item?: FctValidatorStakeByLabelDaily;
 };
 
 /**
@@ -23634,6 +24333,13 @@ export type GetIntTransactionReceiptSizeResponse = {
  */
 export type GetIntTransactionResourceGasResponse = {
   item?: IntTransactionResourceGas;
+};
+
+/**
+ * Response for getting a single int_validator_attribution_stakalytics record
+ */
+export type GetIntValidatorAttributionStakalyticsResponse = {
+  item?: IntValidatorAttributionStakalytics;
 };
 
 /**
@@ -25196,9 +25902,13 @@ export type IntBlockGasDimension = {
 };
 
 /**
- * Canonical blocks with the client releases their graffiti resolves to, resolved like the Lab slot page. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version
+ * Canonical blocks with the client releases their graffiti resolves to, resolved like the Lab slot page. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type IntBlockGraffitiRelease = {
+  /**
+   * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  allocator?: string;
   /**
    * The root of the canonical beacon block
    */
@@ -25220,7 +25930,7 @@ export type IntBlockGraffitiRelease = {
    */
   consensus_client_version?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -25251,6 +25961,18 @@ export type IntBlockGraffitiRelease = {
    * Graffiti format from fct_block_graffiti that identified the clients
    */
   graffiti_format?: string;
+  /**
+   * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  operator?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  organisation?: string;
   /**
    * The validator index of the block proposer
    */
@@ -31724,6 +32446,80 @@ export type IntTransactionResourceGas = {
 };
 
 /**
+ * Validator attributions from Stakalytics (pintail.xyz/staking, CC BY 4.0): one row per validator per interval it kept one attribution, per load. Loads stay separate until the loader removes earlier ones. Mainnet only
+ */
+export type IntValidatorAttributionStakalytics = {
+  /**
+   * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed
+   */
+  allocator?: string;
+  /**
+   * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic)
+   */
+  allocator_basis?: string;
+  /**
+   * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute
+   */
+  allocator_method?: string;
+  /**
+   * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only
+   */
+  custodian?: string;
+  /**
+   * First epoch of the interval the validator kept this attribution
+   */
+  from_epoch?: number;
+  /**
+   * Rows in the load this row came from, so a reader can tell a load every shard has fully received
+   */
+  load_rows?: number;
+  /**
+   * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise
+   */
+  operator?: string;
+  /**
+   * How the operator is known: derived, asserted or inferred
+   */
+  operator_basis?: string;
+  /**
+   * Stakalytics method behind the operator
+   */
+  operator_method?: string;
+  /**
+   * Organisation running the operator, set as operator is
+   */
+  operator_organisation?: string;
+  /**
+   * Ultimate owner of the operator organisation, where a Stakalytics decision records one
+   */
+  operator_owner?: string;
+  /**
+   * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed
+   */
+  organisation?: string;
+  /**
+   * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only
+   */
+  principal?: string;
+  /**
+   * Last epoch the loaded Stakalytics dataset covers
+   */
+  snapshot_epoch?: number;
+  /**
+   * Epoch the interval ended, NULL while it is open
+   */
+  to_epoch?: number | null;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * The index of the validator
+   */
+  validator_index?: number;
+};
+
+/**
  * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
  */
 export type IntVerifierPrecompileCall = {
@@ -31964,6 +32760,34 @@ export type ListDimEigenlayerOperatorResponse = {
 };
 
 /**
+ * Response for listing dim_entity_address_seed records
+ */
+export type ListDimEntityAddressSeedResponse = {
+  /**
+   * The list of dim_entity_address_seed.
+   */
+  dim_entity_address_seed?: Array<DimEntityAddressSeed>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing dim_entity_alias records
+ */
+export type ListDimEntityAliasResponse = {
+  /**
+   * The list of dim_entity_alias.
+   */
+  dim_entity_alias?: Array<DimEntityAlias>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing dim_function_signature records
  */
 export type ListDimFunctionSignatureResponse = {
@@ -32034,6 +32858,20 @@ export type ListDimRocketpoolNodeResponse = {
 };
 
 /**
+ * Response for listing dim_stakalytics_entity records
+ */
+export type ListDimStakalyticsEntityResponse = {
+  /**
+   * The list of dim_stakalytics_entity.
+   */
+  dim_stakalytics_entity?: Array<DimStakalyticsEntity>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing dim_staking_protocol_address records
  */
 export type ListDimStakingProtocolAddressResponse = {
@@ -32055,6 +32893,34 @@ export type ListDimTokenContractResponse = {
    * The list of dim_token_contract.
    */
   dim_token_contract?: Array<DimTokenContract>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing dim_validator_attribution records
+ */
+export type ListDimValidatorAttributionResponse = {
+  /**
+   * The list of dim_validator_attribution.
+   */
+  dim_validator_attribution?: Array<DimValidatorAttribution>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing dim_validator_label records
+ */
+export type ListDimValidatorLabelResponse = {
+  /**
+   * The list of dim_validator_label.
+   */
+  dim_validator_label?: Array<DimValidatorLabel>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -34666,6 +35532,34 @@ export type ListFctEthTransferDailyResponse = {
 };
 
 /**
+ * Response for listing fct_execution_block_head records
+ */
+export type ListFctExecutionBlockHeadResponse = {
+  /**
+   * The list of fct_execution_block_head.
+   */
+  fct_execution_block_head?: Array<FctExecutionBlockHead>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_block records
+ */
+export type ListFctExecutionBlockResponse = {
+  /**
+   * The list of fct_execution_block.
+   */
+  fct_execution_block?: Array<FctExecutionBlock>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_execution_block_size_daily records
  */
 export type ListFctExecutionBlockSizeDailyResponse = {
@@ -34820,6 +35714,34 @@ export type ListFctExecutionReceiptSizeHourlyResponse = {
 };
 
 /**
+ * Response for listing fct_execution_reorg_daily records
+ */
+export type ListFctExecutionReorgDailyResponse = {
+  /**
+   * The list of fct_execution_reorg_daily.
+   */
+  fct_execution_reorg_daily?: Array<FctExecutionReorgDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_reorg_hourly records
+ */
+export type ListFctExecutionReorgHourlyResponse = {
+  /**
+   * The list of fct_execution_reorg_hourly.
+   */
+  fct_execution_reorg_hourly?: Array<FctExecutionReorgHourly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_execution_request_outcome_daily records
  */
 export type ListFctExecutionRequestOutcomeDailyResponse = {
@@ -34897,6 +35819,20 @@ export type ListFctExecutionTpsHourlyResponse = {
    * The list of fct_execution_tps_hourly.
    */
   fct_execution_tps_hourly?: Array<FctExecutionTpsHourly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_transaction_head records
+ */
+export type ListFctExecutionTransactionHeadResponse = {
+  /**
+   * The list of fct_execution_transaction_head.
+   */
+  fct_execution_transaction_head?: Array<FctExecutionTransactionHead>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -36871,6 +37807,20 @@ export type ListFctValidatorStakeByEntityGroupDailyResponse = {
    * The list of fct_validator_stake_by_entity_group_daily.
    */
   fct_validator_stake_by_entity_group_daily?: Array<FctValidatorStakeByEntityGroupDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_validator_stake_by_label_daily records
+ */
+export type ListFctValidatorStakeByLabelDailyResponse = {
+  /**
+   * The list of fct_validator_stake_by_label_daily.
+   */
+  fct_validator_stake_by_label_daily?: Array<FctValidatorStakeByLabelDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -39027,6 +39977,20 @@ export type ListIntTransactionResourceGasResponse = {
    * The list of int_transaction_resource_gas.
    */
   int_transaction_resource_gas?: Array<IntTransactionResourceGas>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_validator_attribution_stakalytics records
+ */
+export type ListIntValidatorAttributionStakalyticsResponse = {
+  /**
+   * The list of int_validator_attribution_stakalytics.
+   */
+  int_validator_attribution_stakalytics?: Array<IntValidatorAttributionStakalytics>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -42743,6 +43707,516 @@ export type DimEigenlayerOperatorServiceGetResponses = {
 export type DimEigenlayerOperatorServiceGetResponse =
   DimEigenlayerOperatorServiceGetResponses[keyof DimEigenlayerOperatorServiceGetResponses];
 
+export type DimEntityAddressSeedServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: eq)
+     */
+    withdrawal_address_eq?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: ne)
+     */
+    withdrawal_address_ne?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: contains)
+     */
+    withdrawal_address_contains?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: starts_with)
+     */
+    withdrawal_address_starts_with?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: ends_with)
+     */
+    withdrawal_address_ends_with?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: like)
+     */
+    withdrawal_address_like?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: not_like)
+     */
+    withdrawal_address_not_like?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    withdrawal_address_in_values?: string;
+    /**
+     * Withdrawal address, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Organisation the address maps to (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation the address maps to (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation the address maps to (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation the address maps to (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation the address maps to (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation the address maps to (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation the address maps to (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation the address maps to (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation the address maps to (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Operator organisation the address maps to, empty when the labels did not say (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: eq)
+     */
+    migalabs_name_eq?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: ne)
+     */
+    migalabs_name_ne?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: contains)
+     */
+    migalabs_name_contains?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: starts_with)
+     */
+    migalabs_name_starts_with?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: ends_with)
+     */
+    migalabs_name_ends_with?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: like)
+     */
+    migalabs_name_like?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: not_like)
+     */
+    migalabs_name_not_like?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: in_values) (comma-separated list)
+     */
+    migalabs_name_in_values?: string;
+    /**
+     * The retired MigaLabs label the address was seeded from (filter: not_in_values) (comma-separated list)
+     */
+    migalabs_name_not_in_values?: string;
+    /**
+     * The maximum number of dim_entity_address_seed to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListDimEntityAddressSeed` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/dim_entity_address_seed';
+};
+
+export type DimEntityAddressSeedServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimEntityAddressSeedServiceListError =
+  DimEntityAddressSeedServiceListErrors[keyof DimEntityAddressSeedServiceListErrors];
+
+export type DimEntityAddressSeedServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListDimEntityAddressSeedResponse;
+};
+
+export type DimEntityAddressSeedServiceListResponse =
+  DimEntityAddressSeedServiceListResponses[keyof DimEntityAddressSeedServiceListResponses];
+
+export type DimEntityAddressSeedServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Withdrawal address, lowercase 0x-prefixed
+     */
+    withdrawal_address: string;
+  };
+  query?: never;
+  url: '/api/v1/dim_entity_address_seed/{withdrawal_address}';
+};
+
+export type DimEntityAddressSeedServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimEntityAddressSeedServiceGetError =
+  DimEntityAddressSeedServiceGetErrors[keyof DimEntityAddressSeedServiceGetErrors];
+
+export type DimEntityAddressSeedServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetDimEntityAddressSeedResponse;
+};
+
+export type DimEntityAddressSeedServiceGetResponse =
+  DimEntityAddressSeedServiceGetResponses[keyof DimEntityAddressSeedServiceGetResponses];
+
+export type DimEntityAliasServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * A retired MigaLabs entity label (filter: eq)
+     */
+    name_eq?: string;
+    /**
+     * A retired MigaLabs entity label (filter: ne)
+     */
+    name_ne?: string;
+    /**
+     * A retired MigaLabs entity label (filter: contains)
+     */
+    name_contains?: string;
+    /**
+     * A retired MigaLabs entity label (filter: starts_with)
+     */
+    name_starts_with?: string;
+    /**
+     * A retired MigaLabs entity label (filter: ends_with)
+     */
+    name_ends_with?: string;
+    /**
+     * A retired MigaLabs entity label (filter: like)
+     */
+    name_like?: string;
+    /**
+     * A retired MigaLabs entity label (filter: not_like)
+     */
+    name_not_like?: string;
+    /**
+     * A retired MigaLabs entity label (filter: in_values) (comma-separated list)
+     */
+    name_in_values?: string;
+    /**
+     * A retired MigaLabs entity label (filter: not_in_values) (comma-separated list)
+     */
+    name_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation the label maps to: a Stakalytics entity id, or our own id where Stakalytics names none (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Operator organisation the label maps to, empty when it does not name one (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: eq)
+     */
+    method_eq?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: ne)
+     */
+    method_ne?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: contains)
+     */
+    method_contains?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: starts_with)
+     */
+    method_starts_with?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: ends_with)
+     */
+    method_ends_with?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: like)
+     */
+    method_like?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: not_like)
+     */
+    method_not_like?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: in_values) (comma-separated list)
+     */
+    method_in_values?: string;
+    /**
+     * How the label was mapped: stakalytics_majority (at least 90% of its stake), stakalytics_name (same name), lido_operator (a Lido node operator label), hand, own, whale_majority (an old whale_<prefix> name whose stake Stakalytics mostly attributes to one organisation) or whale_address (the whale cluster of its largest unattributed withdrawal address) (filter: not_in_values) (comma-separated list)
+     */
+    method_not_in_values?: string;
+    /**
+     * The maximum number of dim_entity_alias to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListDimEntityAlias` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/dim_entity_alias';
+};
+
+export type DimEntityAliasServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimEntityAliasServiceListError = DimEntityAliasServiceListErrors[keyof DimEntityAliasServiceListErrors];
+
+export type DimEntityAliasServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListDimEntityAliasResponse;
+};
+
+export type DimEntityAliasServiceListResponse =
+  DimEntityAliasServiceListResponses[keyof DimEntityAliasServiceListResponses];
+
+export type DimEntityAliasServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * A retired MigaLabs entity label
+     */
+    name: string;
+  };
+  query?: never;
+  url: '/api/v1/dim_entity_alias/{name}';
+};
+
+export type DimEntityAliasServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimEntityAliasServiceGetError = DimEntityAliasServiceGetErrors[keyof DimEntityAliasServiceGetErrors];
+
+export type DimEntityAliasServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetDimEntityAliasResponse;
+};
+
+export type DimEntityAliasServiceGetResponse =
+  DimEntityAliasServiceGetResponses[keyof DimEntityAliasServiceGetResponses];
+
 export type DimFunctionSignatureServiceListData = {
   body?: never;
   path?: never;
@@ -44303,6 +45777,370 @@ export type DimRocketpoolNodeServiceGetResponses = {
 export type DimRocketpoolNodeServiceGetResponse =
   DimRocketpoolNodeServiceGetResponses[keyof DimRocketpoolNodeServiceGetResponses];
 
+export type DimStakalyticsEntityServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Display name (filter: eq)
+     */
+    name_eq?: string;
+    /**
+     * Display name (filter: ne)
+     */
+    name_ne?: string;
+    /**
+     * Display name (filter: contains)
+     */
+    name_contains?: string;
+    /**
+     * Display name (filter: starts_with)
+     */
+    name_starts_with?: string;
+    /**
+     * Display name (filter: ends_with)
+     */
+    name_ends_with?: string;
+    /**
+     * Display name (filter: like)
+     */
+    name_like?: string;
+    /**
+     * Display name (filter: not_like)
+     */
+    name_not_like?: string;
+    /**
+     * Display name (filter: in_values) (comma-separated list)
+     */
+    name_in_values?: string;
+    /**
+     * Display name (filter: not_in_values) (comma-separated list)
+     */
+    name_not_in_values?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: eq)
+     */
+    kind_eq?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: ne)
+     */
+    kind_ne?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: contains)
+     */
+    kind_contains?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: starts_with)
+     */
+    kind_starts_with?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: ends_with)
+     */
+    kind_ends_with?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: like)
+     */
+    kind_like?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: not_like)
+     */
+    kind_not_like?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: in_values) (comma-separated list)
+     */
+    kind_in_values?: string;
+    /**
+     * Kind of entity, such as exchange, node_operator or liquid_staking_protocol (filter: not_in_values) (comma-separated list)
+     */
+    kind_not_in_values?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: eq)
+     */
+    parent_eq?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: ne)
+     */
+    parent_ne?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: contains)
+     */
+    parent_contains?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: starts_with)
+     */
+    parent_starts_with?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: ends_with)
+     */
+    parent_ends_with?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: like)
+     */
+    parent_like?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: not_like)
+     */
+    parent_not_like?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: in_values) (comma-separated list)
+     */
+    parent_in_values?: string;
+    /**
+     * Parent entity id, empty for an organisation (filter: not_in_values) (comma-separated list)
+     */
+    parent_not_in_values?: string;
+    /**
+     * Top of the entity chain of parents (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Top of the entity chain of parents (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Top of the entity chain of parents (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Top of the entity chain of parents (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Top of the entity chain of parents (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Top of the entity chain of parents (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Top of the entity chain of parents (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Top of the entity chain of parents (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Top of the entity chain of parents (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: eq)
+     */
+    owner_eq?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: ne)
+     */
+    owner_ne?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: contains)
+     */
+    owner_contains?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: starts_with)
+     */
+    owner_starts_with?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: ends_with)
+     */
+    owner_ends_with?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: like)
+     */
+    owner_like?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: not_like)
+     */
+    owner_not_like?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: in_values) (comma-separated list)
+     */
+    owner_in_values?: string;
+    /**
+     * Ultimate owner of an operator organisation, where a Stakalytics decision records one (filter: not_in_values) (comma-separated list)
+     */
+    owner_not_in_values?: string;
+    /**
+     * Website (filter: eq)
+     */
+    url_eq?: string;
+    /**
+     * Website (filter: ne)
+     */
+    url_ne?: string;
+    /**
+     * Website (filter: contains)
+     */
+    url_contains?: string;
+    /**
+     * Website (filter: starts_with)
+     */
+    url_starts_with?: string;
+    /**
+     * Website (filter: ends_with)
+     */
+    url_ends_with?: string;
+    /**
+     * Website (filter: like)
+     */
+    url_like?: string;
+    /**
+     * Website (filter: not_like)
+     */
+    url_not_like?: string;
+    /**
+     * Website (filter: in_values) (comma-separated list)
+     */
+    url_in_values?: string;
+    /**
+     * Website (filter: not_in_values) (comma-separated list)
+     */
+    url_not_in_values?: string;
+    /**
+     * The maximum number of dim_stakalytics_entity to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListDimStakalyticsEntity` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/dim_stakalytics_entity';
+};
+
+export type DimStakalyticsEntityServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimStakalyticsEntityServiceListError =
+  DimStakalyticsEntityServiceListErrors[keyof DimStakalyticsEntityServiceListErrors];
+
+export type DimStakalyticsEntityServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListDimStakalyticsEntityResponse;
+};
+
+export type DimStakalyticsEntityServiceListResponse =
+  DimStakalyticsEntityServiceListResponses[keyof DimStakalyticsEntityServiceListResponses];
+
+export type DimStakalyticsEntityServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Stakalytics entity id, such as coinbase/prime, stable across releases
+     */
+    entity: string;
+  };
+  query?: never;
+  url: '/api/v1/dim_stakalytics_entity/{entity}';
+};
+
+export type DimStakalyticsEntityServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimStakalyticsEntityServiceGetError =
+  DimStakalyticsEntityServiceGetErrors[keyof DimStakalyticsEntityServiceGetErrors];
+
+export type DimStakalyticsEntityServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetDimStakalyticsEntityResponse;
+};
+
+export type DimStakalyticsEntityServiceGetResponse =
+  DimStakalyticsEntityServiceGetResponses[keyof DimStakalyticsEntityServiceGetResponses];
+
 export type DimStakingProtocolAddressServiceListData = {
   body?: never;
   path?: never;
@@ -45485,6 +47323,1038 @@ export type DimValidatorServiceGetResponses = {
 };
 
 export type DimValidatorServiceGetResponse = DimValidatorServiceGetResponses[keyof DimValidatorServiceGetResponses];
+
+export type DimValidatorAttributionServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The index of the validator (filter: eq)
+     */
+    validator_index_eq?: number;
+    /**
+     * The index of the validator (filter: ne)
+     */
+    validator_index_ne?: number;
+    /**
+     * The index of the validator (filter: lt)
+     */
+    validator_index_lt?: number;
+    /**
+     * The index of the validator (filter: lte)
+     */
+    validator_index_lte?: number;
+    /**
+     * The index of the validator (filter: gt)
+     */
+    validator_index_gt?: number;
+    /**
+     * The index of the validator (filter: gte)
+     */
+    validator_index_gte?: number;
+    /**
+     * The index of the validator (filter: between_min)
+     */
+    validator_index_between_min?: number;
+    /**
+     * The index of the validator (filter: between_max_value)
+     */
+    validator_index_between_max_value?: number;
+    /**
+     * The index of the validator (filter: in_values) (comma-separated list)
+     */
+    validator_index_in_values?: string;
+    /**
+     * The index of the validator (filter: not_in_values) (comma-separated list)
+     */
+    validator_index_not_in_values?: string;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: eq)
+     */
+    from_epoch_eq?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: ne)
+     */
+    from_epoch_ne?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: lt)
+     */
+    from_epoch_lt?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: lte)
+     */
+    from_epoch_lte?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: gt)
+     */
+    from_epoch_gt?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: gte)
+     */
+    from_epoch_gte?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: between_min)
+     */
+    from_epoch_between_min?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: between_max_value)
+     */
+    from_epoch_between_max_value?: number;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: in_values) (comma-separated list)
+     */
+    from_epoch_in_values?: string;
+    /**
+     * First epoch this attribution applies to. A validator's first row starts at 0, so it also covers the validator before activation (filter: not_in_values) (comma-separated list)
+     */
+    from_epoch_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: eq)
+     */
+    to_epoch_eq?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: ne)
+     */
+    to_epoch_ne?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: lt)
+     */
+    to_epoch_lt?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: lte)
+     */
+    to_epoch_lte?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: gt)
+     */
+    to_epoch_gt?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: gte)
+     */
+    to_epoch_gte?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: between_min)
+     */
+    to_epoch_between_min?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: between_max_value)
+     */
+    to_epoch_between_max_value?: number;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: in_values) (comma-separated list)
+     */
+    to_epoch_in_values?: string;
+    /**
+     * from_epoch of the validator's next row, NULL on its current row (filter: not_in_values) (comma-separated list)
+     */
+    to_epoch_not_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, such as lido, coinbase or whale_<withdrawal address>, empty when unattributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime, lido/1 or rocket-pool/reth, empty when unknown (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The single operator running the keys, such as the Lido node operator lido/1/10 or rocket-pool/node/<address>, empty when unknown (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation behind the operator, such as figment for lido/1/10, empty when unknown. Lido CSM operators and Rocket Pool nodes usually have none (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: eq)
+     */
+    principal_eq?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: ne)
+     */
+    principal_ne?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: contains)
+     */
+    principal_contains?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: starts_with)
+     */
+    principal_starts_with?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: ends_with)
+     */
+    principal_ends_with?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: like)
+     */
+    principal_like?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: not_like)
+     */
+    principal_not_like?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: in_values) (comma-separated list)
+     */
+    principal_in_values?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, empty otherwise. Current rows only (filter: not_in_values) (comma-separated list)
+     */
+    principal_not_in_values?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: eq)
+     */
+    custodian_eq?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: ne)
+     */
+    custodian_ne?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: contains)
+     */
+    custodian_contains?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: starts_with)
+     */
+    custodian_starts_with?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: ends_with)
+     */
+    custodian_ends_with?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: like)
+     */
+    custodian_like?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: not_like)
+     */
+    custodian_not_like?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: in_values) (comma-separated list)
+     */
+    custodian_in_values?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, empty otherwise. Current rows only (filter: not_in_values) (comma-separated list)
+     */
+    custodian_not_in_values?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: eq)
+     */
+    organisation_source_eq?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: ne)
+     */
+    organisation_source_ne?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: contains)
+     */
+    organisation_source_contains?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: starts_with)
+     */
+    organisation_source_starts_with?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: ends_with)
+     */
+    organisation_source_ends_with?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: like)
+     */
+    organisation_source_like?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: not_like)
+     */
+    organisation_source_not_like?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: in_values) (comma-separated list)
+     */
+    organisation_source_in_values?: string;
+    /**
+     * Source of the organisation: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: not_in_values) (comma-separated list)
+     */
+    organisation_source_not_in_values?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: eq)
+     */
+    organisation_basis_eq?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: ne)
+     */
+    organisation_basis_ne?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: contains)
+     */
+    organisation_basis_contains?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: starts_with)
+     */
+    organisation_basis_starts_with?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: ends_with)
+     */
+    organisation_basis_ends_with?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: like)
+     */
+    organisation_basis_like?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: not_like)
+     */
+    organisation_basis_not_like?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: in_values) (comma-separated list)
+     */
+    organisation_basis_in_values?: string;
+    /**
+     * How the organisation is known: derived, asserted or inferred (Stakalytics and our own matching), or legacy (the address seed) (filter: not_in_values) (comma-separated list)
+     */
+    organisation_basis_not_in_values?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: eq)
+     */
+    operator_source_eq?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: ne)
+     */
+    operator_source_ne?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: contains)
+     */
+    operator_source_contains?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: starts_with)
+     */
+    operator_source_starts_with?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: ends_with)
+     */
+    operator_source_ends_with?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: like)
+     */
+    operator_source_like?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: not_like)
+     */
+    operator_source_not_like?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: in_values) (comma-separated list)
+     */
+    operator_source_in_values?: string;
+    /**
+     * Source of the operator, or of the operator organisation where there is no operator, as organisation_source. Where the Rocket Pool registry names the node, the operator organisation can still come from Stakalytics (filter: not_in_values) (comma-separated list)
+     */
+    operator_source_not_in_values?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: eq)
+     */
+    operator_basis_eq?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: ne)
+     */
+    operator_basis_ne?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: contains)
+     */
+    operator_basis_contains?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: starts_with)
+     */
+    operator_basis_starts_with?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: ends_with)
+     */
+    operator_basis_ends_with?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: like)
+     */
+    operator_basis_like?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: not_like)
+     */
+    operator_basis_not_like?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: in_values) (comma-separated list)
+     */
+    operator_basis_in_values?: string;
+    /**
+     * How the operator is known, as organisation_basis (filter: not_in_values) (comma-separated list)
+     */
+    operator_basis_not_in_values?: string;
+    /**
+     * The maximum number of dim_validator_attribution to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListDimValidatorAttribution` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/dim_validator_attribution';
+};
+
+export type DimValidatorAttributionServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimValidatorAttributionServiceListError =
+  DimValidatorAttributionServiceListErrors[keyof DimValidatorAttributionServiceListErrors];
+
+export type DimValidatorAttributionServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListDimValidatorAttributionResponse;
+};
+
+export type DimValidatorAttributionServiceListResponse =
+  DimValidatorAttributionServiceListResponses[keyof DimValidatorAttributionServiceListResponses];
+
+export type DimValidatorAttributionServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The index of the validator
+     */
+    validator_index: number;
+  };
+  query?: never;
+  url: '/api/v1/dim_validator_attribution/{validator_index}';
+};
+
+export type DimValidatorAttributionServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimValidatorAttributionServiceGetError =
+  DimValidatorAttributionServiceGetErrors[keyof DimValidatorAttributionServiceGetErrors];
+
+export type DimValidatorAttributionServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetDimValidatorAttributionResponse;
+};
+
+export type DimValidatorAttributionServiceGetResponse =
+  DimValidatorAttributionServiceGetResponses[keyof DimValidatorAttributionServiceGetResponses];
+
+export type DimValidatorLabelServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: eq)
+     */
+    role_eq?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: ne)
+     */
+    role_ne?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: contains)
+     */
+    role_contains?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: starts_with)
+     */
+    role_starts_with?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: ends_with)
+     */
+    role_ends_with?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: like)
+     */
+    role_like?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: not_like)
+     */
+    role_not_like?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: in_values) (comma-separated list)
+     */
+    role_in_values?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: not_in_values) (comma-separated list)
+     */
+    role_not_in_values?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: eq)
+     */
+    label_eq?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: ne)
+     */
+    label_ne?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: contains)
+     */
+    label_contains?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: starts_with)
+     */
+    label_starts_with?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: ends_with)
+     */
+    label_ends_with?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: like)
+     */
+    label_like?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: not_like)
+     */
+    label_not_like?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: in_values) (comma-separated list)
+     */
+    label_in_values?: string;
+    /**
+     * The label, as dim_validator_attribution writes it (filter: not_in_values) (comma-separated list)
+     */
+    label_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: eq)
+     */
+    display_name_eq?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: ne)
+     */
+    display_name_ne?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: contains)
+     */
+    display_name_contains?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: starts_with)
+     */
+    display_name_starts_with?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: ends_with)
+     */
+    display_name_ends_with?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: like)
+     */
+    display_name_like?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: not_like)
+     */
+    display_name_not_like?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: in_values) (comma-separated list)
+     */
+    display_name_in_values?: string;
+    /**
+     * Name to show: the Stakalytics entity name, else for an operator organisation the Stakalytics name of its validators' most common operator, else for an organisation its retired MigaLabs name, else the label (filter: not_in_values) (comma-separated list)
+     */
+    display_name_not_in_values?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: eq)
+     */
+    kind_eq?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: ne)
+     */
+    kind_ne?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: contains)
+     */
+    kind_contains?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: starts_with)
+     */
+    kind_starts_with?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: ends_with)
+     */
+    kind_ends_with?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: like)
+     */
+    kind_like?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: not_like)
+     */
+    kind_not_like?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: in_values) (comma-separated list)
+     */
+    kind_in_values?: string;
+    /**
+     * Stakalytics entity kind, such as exchange or node_operator, empty when Stakalytics has no entity for the label (filter: not_in_values) (comma-separated list)
+     */
+    kind_not_in_values?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: eq)
+     */
+    url_eq?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: ne)
+     */
+    url_ne?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: contains)
+     */
+    url_contains?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: starts_with)
+     */
+    url_starts_with?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: ends_with)
+     */
+    url_ends_with?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: like)
+     */
+    url_like?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: not_like)
+     */
+    url_not_like?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: in_values) (comma-separated list)
+     */
+    url_in_values?: string;
+    /**
+     * The entity's website, from Stakalytics (filter: not_in_values) (comma-separated list)
+     */
+    url_not_in_values?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: eq)
+     */
+    source_eq?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: ne)
+     */
+    source_ne?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: contains)
+     */
+    source_contains?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: starts_with)
+     */
+    source_starts_with?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: ends_with)
+     */
+    source_ends_with?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: like)
+     */
+    source_like?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: not_like)
+     */
+    source_not_like?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: in_values) (comma-separated list)
+     */
+    source_in_values?: string;
+    /**
+     * Source most of its validators take this label from: stakalytics, rocketpool, cartographoor, dora, address_seed, address_match or whale_cluster (filter: not_in_values) (comma-separated list)
+     */
+    source_not_in_values?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: eq)
+     */
+    basis_eq?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: ne)
+     */
+    basis_ne?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: contains)
+     */
+    basis_contains?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: starts_with)
+     */
+    basis_starts_with?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: ends_with)
+     */
+    basis_ends_with?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: like)
+     */
+    basis_like?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: not_like)
+     */
+    basis_not_like?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: in_values) (comma-separated list)
+     */
+    basis_in_values?: string;
+    /**
+     * How most of them are known: derived, asserted, inferred or legacy, empty for principal and custodian (filter: not_in_values) (comma-separated list)
+     */
+    basis_not_in_values?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: eq)
+     */
+    method_eq?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: ne)
+     */
+    method_ne?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: contains)
+     */
+    method_contains?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: starts_with)
+     */
+    method_starts_with?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: ends_with)
+     */
+    method_ends_with?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: like)
+     */
+    method_like?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: not_like)
+     */
+    method_not_like?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: in_values) (comma-separated list)
+     */
+    method_in_values?: string;
+    /**
+     * Stakalytics method behind most of them, such as lido.signing_key or decision.attribute, empty for other sources (filter: not_in_values) (comma-separated list)
+     */
+    method_not_in_values?: string;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: eq)
+     */
+    validator_count_eq?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: ne)
+     */
+    validator_count_ne?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: lt)
+     */
+    validator_count_lt?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: lte)
+     */
+    validator_count_lte?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: gt)
+     */
+    validator_count_gt?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: gte)
+     */
+    validator_count_gte?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: between_min)
+     */
+    validator_count_between_min?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: between_max_value)
+     */
+    validator_count_between_max_value?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: in_values) (comma-separated list)
+     */
+    validator_count_in_values?: string;
+    /**
+     * Active validators (active_ongoing, active_exiting or active_slashed in dim_validator) currently carrying the label. Labels whose validators have all exited stay with 0 (filter: not_in_values) (comma-separated list)
+     */
+    validator_count_not_in_values?: string;
+    /**
+     * The maximum number of dim_validator_label to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListDimValidatorLabel` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/dim_validator_label';
+};
+
+export type DimValidatorLabelServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimValidatorLabelServiceListError =
+  DimValidatorLabelServiceListErrors[keyof DimValidatorLabelServiceListErrors];
+
+export type DimValidatorLabelServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListDimValidatorLabelResponse;
+};
+
+export type DimValidatorLabelServiceListResponse =
+  DimValidatorLabelServiceListResponses[keyof DimValidatorLabelServiceListResponses];
+
+export type DimValidatorLabelServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it)
+     */
+    role: string;
+  };
+  query?: never;
+  url: '/api/v1/dim_validator_label/{role}';
+};
+
+export type DimValidatorLabelServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type DimValidatorLabelServiceGetError =
+  DimValidatorLabelServiceGetErrors[keyof DimValidatorLabelServiceGetErrors];
+
+export type DimValidatorLabelServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetDimValidatorLabelResponse;
+};
+
+export type DimValidatorLabelServiceGetResponse =
+  DimValidatorLabelServiceGetResponses[keyof DimValidatorLabelServiceGetResponses];
 
 export type DimValidatorPubkeyServiceListData = {
   body?: never;
@@ -57059,41 +59929,77 @@ export type FctAttestationLivenessByEntityServiceListData = {
      */
     slot_start_date_time_not_in_values?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -57254,6 +60160,42 @@ export type FctAttestationLivenessByEntityServiceListData = {
      * The wall clock time when the epoch started (filter: not_in_values) (comma-separated list)
      */
     epoch_start_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of attestations for this entity (filter: eq)
      */
@@ -57447,41 +60389,77 @@ export type FctAttestationLivenessByEntityHeadServiceListData = {
      */
     slot_start_date_time_not_in_values?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * The entity (staking provider) associated with the validators, unknown if not mapped (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -57642,6 +60620,42 @@ export type FctAttestationLivenessByEntityHeadServiceListData = {
      * The wall clock time when the epoch started (filter: not_in_values) (comma-separated list)
      */
     epoch_start_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of attestations for this entity (filter: eq)
      */
@@ -64699,41 +67713,77 @@ export type FctAttestationVoteCorrectnessByEntityDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -64774,6 +67824,42 @@ export type FctAttestationVoteCorrectnessByEntityDailyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Most validators of the entity with attestation duties in one hour of the day (filter: eq)
      */
@@ -65639,41 +68725,77 @@ export type FctAttestationVoteCorrectnessByEntityHourlyServiceListData = {
      */
     hour_start_date_time_not_in_values?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -65714,6 +68836,42 @@ export type FctAttestationVoteCorrectnessByEntityHourlyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Validators of the entity with attestation duties in the hour (filter: eq)
      */
@@ -84264,39 +87422,183 @@ export type FctBlockGraffitiServiceListData = {
      */
     execution_client_commit_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
      */
     entity_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: ne)
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
      */
     entity_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: contains)
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
      */
     entity_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: starts_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: ends_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: like)
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
      */
     entity_like?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: not_like)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node (ethseer on public networks), empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -84407,41 +87709,77 @@ export type FctBlockGraffitiClientByEntityDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Consensus client named by the block graffiti, or unknown (filter: eq)
      */
@@ -84554,6 +87892,42 @@ export type FctBlockGraffitiClientByEntityDailyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of canonical blocks in the day from this entity with this consensus and execution client pair (filter: eq)
      */
@@ -85043,41 +88417,77 @@ export type FctBlockGraffitiClientByEntityHourlyServiceListData = {
      */
     hour_start_date_time_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Consensus client named by the block graffiti, or unknown (filter: eq)
      */
@@ -85190,6 +88600,42 @@ export type FctBlockGraffitiClientByEntityHourlyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of canonical blocks in the hour from this entity with this consensus and execution client pair (filter: eq)
      */
@@ -86159,41 +89605,77 @@ export type FctBlockGraffitiClientVersionByEntityDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Client layer: consensus or execution (filter: eq)
      */
@@ -86414,6 +89896,42 @@ export type FctBlockGraffitiClientVersionByEntityDailyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of canonical blocks with this client, version and release status (filter: eq)
      */
@@ -87011,41 +90529,77 @@ export type FctBlockGraffitiClientVersionByEntityHourlyServiceListData = {
      */
     hour_start_date_time_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Client layer: consensus or execution (filter: eq)
      */
@@ -87266,6 +90820,42 @@ export type FctBlockGraffitiClientVersionByEntityHourlyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of canonical blocks with this client, version and release status (filter: eq)
      */
@@ -87415,41 +91005,77 @@ export type FctBlockGraffitiClientVersionByEntityWeeklyServiceListData = {
      */
     week_start_date_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Client layer: consensus or execution (filter: eq)
      */
@@ -87670,6 +91296,42 @@ export type FctBlockGraffitiClientVersionByEntityWeeklyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Number of canonical blocks with this client, version and release status (filter: eq)
      */
@@ -99979,41 +103641,77 @@ export type FctBlockProposalByEntityDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -100054,6 +103752,42 @@ export type FctBlockProposalByEntityDailyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Canonical blocks proposed (filter: eq)
      */
@@ -101750,39 +105484,183 @@ export type FctBlockProposerByEntityServiceListData = {
      */
     epoch_start_date_time_not_in_values?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
      */
     entity_eq?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: ne)
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
      */
     entity_ne?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: contains)
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
      */
     entity_contains?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: starts_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: ends_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: like)
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
      */
     entity_like?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: not_like)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * Staking entity of the scheduled proposer in dim_node, or unknown (filter: not_in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -102590,39 +106468,183 @@ export type FctBlockProposerEntityServiceListData = {
      */
     epoch_start_date_time_not_in_values?: string;
     /**
-     * The entity that proposed the block (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
      */
     entity_eq?: string;
     /**
-     * The entity that proposed the block (filter: ne)
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
      */
     entity_ne?: string;
     /**
-     * The entity that proposed the block (filter: contains)
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
      */
     entity_contains?: string;
     /**
-     * The entity that proposed the block (filter: starts_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * The entity that proposed the block (filter: ends_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * The entity that proposed the block (filter: like)
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
      */
     entity_like?: string;
     /**
-     * The entity that proposed the block (filter: not_like)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * The entity that proposed the block (filter: in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * The entity that proposed the block (filter: not_in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -106622,43 +110644,43 @@ export type FctBridgeWithdrawalDailyServiceListData = {
      */
     open_past_window_count_not_in_values?: string;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: eq)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: eq)
      */
     reproving_count_eq?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: ne)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: ne)
      */
     reproving_count_ne?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: lt)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: lt)
      */
     reproving_count_lt?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: lte)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: lte)
      */
     reproving_count_lte?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: gt)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: gt)
      */
     reproving_count_gt?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: gte)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: gte)
      */
     reproving_count_gte?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: between_min)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: between_min)
      */
     reproving_count_between_min?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: between_max_value)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: between_max_value)
      */
     reproving_count_between_max_value?: number;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: in_values) (comma-separated list)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: in_values) (comma-separated list)
      */
     reproving_count_in_values?: string;
     /**
-     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired, blacklisted or not of the respected type (filter: not_in_values) (comma-separated list)
+     * Open withdrawals at the end of the day whose latest proof could no longer finalize them: its factory or L2OutputOracle retired or never listed, or its game retired or blacklisted (filter: not_in_values) (comma-separated list)
      */
     reproving_count_not_in_values?: string;
     /**
@@ -144225,6 +148247,1122 @@ export type FctEthTransferDailyServiceGetResponses = {
 export type FctEthTransferDailyServiceGetResponse =
   FctEthTransferDailyServiceGetResponses[keyof FctEthTransferDailyServiceGetResponses];
 
+export type FctExecutionBlockServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The block number (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The block number (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The block number (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The block number (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The block number (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The block number (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The block number (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The block number (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The block number (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The block number (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * The block hash (filter: eq)
+     */
+    block_hash_eq?: string;
+    /**
+     * The block hash (filter: ne)
+     */
+    block_hash_ne?: string;
+    /**
+     * The block hash (filter: contains)
+     */
+    block_hash_contains?: string;
+    /**
+     * The block hash (filter: starts_with)
+     */
+    block_hash_starts_with?: string;
+    /**
+     * The block hash (filter: ends_with)
+     */
+    block_hash_ends_with?: string;
+    /**
+     * The block hash (filter: like)
+     */
+    block_hash_like?: string;
+    /**
+     * The block hash (filter: not_like)
+     */
+    block_hash_not_like?: string;
+    /**
+     * The block hash (filter: in_values) (comma-separated list)
+     */
+    block_hash_in_values?: string;
+    /**
+     * The block hash (filter: not_in_values) (comma-separated list)
+     */
+    block_hash_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The block timestamp (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * The block timestamp (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * The block timestamp (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * The block timestamp (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * The block timestamp (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * The block timestamp (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * The block timestamp (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * The block timestamp (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * The block timestamp (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * The block timestamp (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * The parent block hash (filter: eq)
+     */
+    parent_hash_eq?: string;
+    /**
+     * The parent block hash (filter: ne)
+     */
+    parent_hash_ne?: string;
+    /**
+     * The parent block hash (filter: contains)
+     */
+    parent_hash_contains?: string;
+    /**
+     * The parent block hash (filter: starts_with)
+     */
+    parent_hash_starts_with?: string;
+    /**
+     * The parent block hash (filter: ends_with)
+     */
+    parent_hash_ends_with?: string;
+    /**
+     * The parent block hash (filter: like)
+     */
+    parent_hash_like?: string;
+    /**
+     * The parent block hash (filter: not_like)
+     */
+    parent_hash_not_like?: string;
+    /**
+     * The parent block hash (filter: in_values) (comma-separated list)
+     */
+    parent_hash_in_values?: string;
+    /**
+     * The parent block hash (filter: not_in_values) (comma-separated list)
+     */
+    parent_hash_not_in_values?: string;
+    /**
+     * The block author (filter: eq)
+     */
+    author_eq?: string;
+    /**
+     * The block author (filter: ne)
+     */
+    author_ne?: string;
+    /**
+     * The block author (filter: contains)
+     */
+    author_contains?: string;
+    /**
+     * The block author (filter: starts_with)
+     */
+    author_starts_with?: string;
+    /**
+     * The block author (filter: ends_with)
+     */
+    author_ends_with?: string;
+    /**
+     * The block author (filter: like)
+     */
+    author_like?: string;
+    /**
+     * The block author (filter: not_like)
+     */
+    author_not_like?: string;
+    /**
+     * The block author (filter: in_values) (comma-separated list)
+     */
+    author_in_values?: string;
+    /**
+     * The block author (filter: not_in_values) (comma-separated list)
+     */
+    author_not_in_values?: string;
+    /**
+     * The block gas used (filter: eq)
+     */
+    gas_used_eq?: number;
+    /**
+     * The block gas used (filter: ne)
+     */
+    gas_used_ne?: number;
+    /**
+     * The block gas used (filter: lt)
+     */
+    gas_used_lt?: number;
+    /**
+     * The block gas used (filter: lte)
+     */
+    gas_used_lte?: number;
+    /**
+     * The block gas used (filter: gt)
+     */
+    gas_used_gt?: number;
+    /**
+     * The block gas used (filter: gte)
+     */
+    gas_used_gte?: number;
+    /**
+     * The block gas used (filter: between_min)
+     */
+    gas_used_between_min?: number;
+    /**
+     * The block gas used (filter: between_max_value)
+     */
+    gas_used_between_max_value?: number;
+    /**
+     * The block gas used (filter: in_values) (comma-separated list)
+     */
+    gas_used_in_values?: string;
+    /**
+     * The block gas used (filter: not_in_values) (comma-separated list)
+     */
+    gas_used_not_in_values?: string;
+    /**
+     * The block gas limit (filter: eq)
+     */
+    gas_limit_eq?: number;
+    /**
+     * The block gas limit (filter: ne)
+     */
+    gas_limit_ne?: number;
+    /**
+     * The block gas limit (filter: lt)
+     */
+    gas_limit_lt?: number;
+    /**
+     * The block gas limit (filter: lte)
+     */
+    gas_limit_lte?: number;
+    /**
+     * The block gas limit (filter: gt)
+     */
+    gas_limit_gt?: number;
+    /**
+     * The block gas limit (filter: gte)
+     */
+    gas_limit_gte?: number;
+    /**
+     * The block gas limit (filter: between_min)
+     */
+    gas_limit_between_min?: number;
+    /**
+     * The block gas limit (filter: between_max_value)
+     */
+    gas_limit_between_max_value?: number;
+    /**
+     * The block gas limit (filter: in_values) (comma-separated list)
+     */
+    gas_limit_in_values?: string;
+    /**
+     * The block gas limit (filter: not_in_values) (comma-separated list)
+     */
+    gas_limit_not_in_values?: string;
+    /**
+     * The block base fee per gas (filter: eq)
+     */
+    base_fee_per_gas_eq?: number;
+    /**
+     * The block base fee per gas (filter: ne)
+     */
+    base_fee_per_gas_ne?: number;
+    /**
+     * The block base fee per gas (filter: lt)
+     */
+    base_fee_per_gas_lt?: number;
+    /**
+     * The block base fee per gas (filter: lte)
+     */
+    base_fee_per_gas_lte?: number;
+    /**
+     * The block base fee per gas (filter: gt)
+     */
+    base_fee_per_gas_gt?: number;
+    /**
+     * The block base fee per gas (filter: gte)
+     */
+    base_fee_per_gas_gte?: number;
+    /**
+     * The block base fee per gas (filter: between_min)
+     */
+    base_fee_per_gas_between_min?: number;
+    /**
+     * The block base fee per gas (filter: between_max_value)
+     */
+    base_fee_per_gas_between_max_value?: number;
+    /**
+     * The block base fee per gas (filter: in_values) (comma-separated list)
+     */
+    base_fee_per_gas_in_values?: string;
+    /**
+     * The block base fee per gas (filter: not_in_values) (comma-separated list)
+     */
+    base_fee_per_gas_not_in_values?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: like)
+     */
+    status_like?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * canonical for the finalized block at its height, orphaned for a block seen at head that lost its height to another (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: eq)
+     */
+    collector_count_eq?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: ne)
+     */
+    collector_count_ne?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: lt)
+     */
+    collector_count_lt?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: lte)
+     */
+    collector_count_lte?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: gt)
+     */
+    collector_count_gt?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: gte)
+     */
+    collector_count_gte?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: between_min)
+     */
+    collector_count_between_min?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: between_max_value)
+     */
+    collector_count_between_max_value?: number;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: in_values) (comma-separated list)
+     */
+    collector_count_in_values?: string;
+    /**
+     * How many head collectors saw the block, 0 for a canonical block none of them saw (filter: not_in_values) (comma-separated list)
+     */
+    collector_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_block to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionBlock` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_block';
+};
+
+export type FctExecutionBlockServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionBlockServiceListError =
+  FctExecutionBlockServiceListErrors[keyof FctExecutionBlockServiceListErrors];
+
+export type FctExecutionBlockServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionBlockResponse;
+};
+
+export type FctExecutionBlockServiceListResponse =
+  FctExecutionBlockServiceListResponses[keyof FctExecutionBlockServiceListResponses];
+
+export type FctExecutionBlockServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The block number
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_block/{block_number}';
+};
+
+export type FctExecutionBlockServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionBlockServiceGetError =
+  FctExecutionBlockServiceGetErrors[keyof FctExecutionBlockServiceGetErrors];
+
+export type FctExecutionBlockServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionBlockResponse;
+};
+
+export type FctExecutionBlockServiceGetResponse =
+  FctExecutionBlockServiceGetResponses[keyof FctExecutionBlockServiceGetResponses];
+
+export type FctExecutionBlockHeadServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The block number (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The block number (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The block number (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The block number (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The block number (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The block number (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The block number (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The block number (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The block number (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The block number (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * The block hash (filter: eq)
+     */
+    block_hash_eq?: string;
+    /**
+     * The block hash (filter: ne)
+     */
+    block_hash_ne?: string;
+    /**
+     * The block hash (filter: contains)
+     */
+    block_hash_contains?: string;
+    /**
+     * The block hash (filter: starts_with)
+     */
+    block_hash_starts_with?: string;
+    /**
+     * The block hash (filter: ends_with)
+     */
+    block_hash_ends_with?: string;
+    /**
+     * The block hash (filter: like)
+     */
+    block_hash_like?: string;
+    /**
+     * The block hash (filter: not_like)
+     */
+    block_hash_not_like?: string;
+    /**
+     * The block hash (filter: in_values) (comma-separated list)
+     */
+    block_hash_in_values?: string;
+    /**
+     * The block hash (filter: not_in_values) (comma-separated list)
+     */
+    block_hash_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The block timestamp (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * The block timestamp (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * The block timestamp (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * The block timestamp (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * The block timestamp (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * The block timestamp (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * The block timestamp (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * The block timestamp (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * The block timestamp (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * The block timestamp (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * The parent block hash (filter: eq)
+     */
+    parent_hash_eq?: string;
+    /**
+     * The parent block hash (filter: ne)
+     */
+    parent_hash_ne?: string;
+    /**
+     * The parent block hash (filter: contains)
+     */
+    parent_hash_contains?: string;
+    /**
+     * The parent block hash (filter: starts_with)
+     */
+    parent_hash_starts_with?: string;
+    /**
+     * The parent block hash (filter: ends_with)
+     */
+    parent_hash_ends_with?: string;
+    /**
+     * The parent block hash (filter: like)
+     */
+    parent_hash_like?: string;
+    /**
+     * The parent block hash (filter: not_like)
+     */
+    parent_hash_not_like?: string;
+    /**
+     * The parent block hash (filter: in_values) (comma-separated list)
+     */
+    parent_hash_in_values?: string;
+    /**
+     * The parent block hash (filter: not_in_values) (comma-separated list)
+     */
+    parent_hash_not_in_values?: string;
+    /**
+     * The block author (filter: eq)
+     */
+    author_eq?: string;
+    /**
+     * The block author (filter: ne)
+     */
+    author_ne?: string;
+    /**
+     * The block author (filter: contains)
+     */
+    author_contains?: string;
+    /**
+     * The block author (filter: starts_with)
+     */
+    author_starts_with?: string;
+    /**
+     * The block author (filter: ends_with)
+     */
+    author_ends_with?: string;
+    /**
+     * The block author (filter: like)
+     */
+    author_like?: string;
+    /**
+     * The block author (filter: not_like)
+     */
+    author_not_like?: string;
+    /**
+     * The block author (filter: in_values) (comma-separated list)
+     */
+    author_in_values?: string;
+    /**
+     * The block author (filter: not_in_values) (comma-separated list)
+     */
+    author_not_in_values?: string;
+    /**
+     * The block gas used (filter: eq)
+     */
+    gas_used_eq?: number;
+    /**
+     * The block gas used (filter: ne)
+     */
+    gas_used_ne?: number;
+    /**
+     * The block gas used (filter: lt)
+     */
+    gas_used_lt?: number;
+    /**
+     * The block gas used (filter: lte)
+     */
+    gas_used_lte?: number;
+    /**
+     * The block gas used (filter: gt)
+     */
+    gas_used_gt?: number;
+    /**
+     * The block gas used (filter: gte)
+     */
+    gas_used_gte?: number;
+    /**
+     * The block gas used (filter: between_min)
+     */
+    gas_used_between_min?: number;
+    /**
+     * The block gas used (filter: between_max_value)
+     */
+    gas_used_between_max_value?: number;
+    /**
+     * The block gas used (filter: in_values) (comma-separated list)
+     */
+    gas_used_in_values?: string;
+    /**
+     * The block gas used (filter: not_in_values) (comma-separated list)
+     */
+    gas_used_not_in_values?: string;
+    /**
+     * The block gas limit (filter: eq)
+     */
+    gas_limit_eq?: number;
+    /**
+     * The block gas limit (filter: ne)
+     */
+    gas_limit_ne?: number;
+    /**
+     * The block gas limit (filter: lt)
+     */
+    gas_limit_lt?: number;
+    /**
+     * The block gas limit (filter: lte)
+     */
+    gas_limit_lte?: number;
+    /**
+     * The block gas limit (filter: gt)
+     */
+    gas_limit_gt?: number;
+    /**
+     * The block gas limit (filter: gte)
+     */
+    gas_limit_gte?: number;
+    /**
+     * The block gas limit (filter: between_min)
+     */
+    gas_limit_between_min?: number;
+    /**
+     * The block gas limit (filter: between_max_value)
+     */
+    gas_limit_between_max_value?: number;
+    /**
+     * The block gas limit (filter: in_values) (comma-separated list)
+     */
+    gas_limit_in_values?: string;
+    /**
+     * The block gas limit (filter: not_in_values) (comma-separated list)
+     */
+    gas_limit_not_in_values?: string;
+    /**
+     * The block base fee per gas (filter: eq)
+     */
+    base_fee_per_gas_eq?: number;
+    /**
+     * The block base fee per gas (filter: ne)
+     */
+    base_fee_per_gas_ne?: number;
+    /**
+     * The block base fee per gas (filter: lt)
+     */
+    base_fee_per_gas_lt?: number;
+    /**
+     * The block base fee per gas (filter: lte)
+     */
+    base_fee_per_gas_lte?: number;
+    /**
+     * The block base fee per gas (filter: gt)
+     */
+    base_fee_per_gas_gt?: number;
+    /**
+     * The block base fee per gas (filter: gte)
+     */
+    base_fee_per_gas_gte?: number;
+    /**
+     * The block base fee per gas (filter: between_min)
+     */
+    base_fee_per_gas_between_min?: number;
+    /**
+     * The block base fee per gas (filter: between_max_value)
+     */
+    base_fee_per_gas_between_max_value?: number;
+    /**
+     * The block base fee per gas (filter: in_values) (comma-separated list)
+     */
+    base_fee_per_gas_in_values?: string;
+    /**
+     * The block base fee per gas (filter: not_in_values) (comma-separated list)
+     */
+    base_fee_per_gas_not_in_values?: string;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: eq)
+     */
+    blob_gas_used_eq?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: ne)
+     */
+    blob_gas_used_ne?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: lt)
+     */
+    blob_gas_used_lt?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: lte)
+     */
+    blob_gas_used_lte?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: gt)
+     */
+    blob_gas_used_gt?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: gte)
+     */
+    blob_gas_used_gte?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: between_min)
+     */
+    blob_gas_used_between_min?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: between_max_value)
+     */
+    blob_gas_used_between_max_value?: number;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: in_values) (comma-separated list)
+     */
+    blob_gas_used_in_values?: string;
+    /**
+     * The blob gas used by the block (EIP-4844). Null before Cancun (filter: not_in_values) (comma-separated list)
+     */
+    blob_gas_used_not_in_values?: string;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: eq)
+     */
+    excess_blob_gas_eq?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: ne)
+     */
+    excess_blob_gas_ne?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: lt)
+     */
+    excess_blob_gas_lt?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: lte)
+     */
+    excess_blob_gas_lte?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: gt)
+     */
+    excess_blob_gas_gt?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: gte)
+     */
+    excess_blob_gas_gte?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: between_min)
+     */
+    excess_blob_gas_between_min?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: between_max_value)
+     */
+    excess_blob_gas_between_max_value?: number;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: in_values) (comma-separated list)
+     */
+    excess_blob_gas_in_values?: string;
+    /**
+     * The excess blob gas of the block (EIP-4844). Null before Cancun (filter: not_in_values) (comma-separated list)
+     */
+    excess_blob_gas_not_in_values?: string;
+    /**
+     * The number of transactions in the block (filter: eq)
+     */
+    transaction_count_eq?: number;
+    /**
+     * The number of transactions in the block (filter: ne)
+     */
+    transaction_count_ne?: number;
+    /**
+     * The number of transactions in the block (filter: lt)
+     */
+    transaction_count_lt?: number;
+    /**
+     * The number of transactions in the block (filter: lte)
+     */
+    transaction_count_lte?: number;
+    /**
+     * The number of transactions in the block (filter: gt)
+     */
+    transaction_count_gt?: number;
+    /**
+     * The number of transactions in the block (filter: gte)
+     */
+    transaction_count_gte?: number;
+    /**
+     * The number of transactions in the block (filter: between_min)
+     */
+    transaction_count_between_min?: number;
+    /**
+     * The number of transactions in the block (filter: between_max_value)
+     */
+    transaction_count_between_max_value?: number;
+    /**
+     * The number of transactions in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_count_in_values?: string;
+    /**
+     * The number of transactions in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_count_not_in_values?: string;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: eq)
+     */
+    log_count_eq?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: ne)
+     */
+    log_count_ne?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: lt)
+     */
+    log_count_lt?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: lte)
+     */
+    log_count_lte?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: gt)
+     */
+    log_count_gt?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: gte)
+     */
+    log_count_gte?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: between_min)
+     */
+    log_count_between_min?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: between_max_value)
+     */
+    log_count_between_max_value?: number;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: in_values) (comma-separated list)
+     */
+    log_count_in_values?: string;
+    /**
+     * The number of logs in the block. Null when no collector's node served the block's receipts, which happens for a block none of them adopted (filter: not_in_values) (comma-separated list)
+     */
+    log_count_not_in_values?: string;
+    /**
+     * How many head collectors saw the block (filter: eq)
+     */
+    collector_count_eq?: number;
+    /**
+     * How many head collectors saw the block (filter: ne)
+     */
+    collector_count_ne?: number;
+    /**
+     * How many head collectors saw the block (filter: lt)
+     */
+    collector_count_lt?: number;
+    /**
+     * How many head collectors saw the block (filter: lte)
+     */
+    collector_count_lte?: number;
+    /**
+     * How many head collectors saw the block (filter: gt)
+     */
+    collector_count_gt?: number;
+    /**
+     * How many head collectors saw the block (filter: gte)
+     */
+    collector_count_gte?: number;
+    /**
+     * How many head collectors saw the block (filter: between_min)
+     */
+    collector_count_between_min?: number;
+    /**
+     * How many head collectors saw the block (filter: between_max_value)
+     */
+    collector_count_between_max_value?: number;
+    /**
+     * How many head collectors saw the block (filter: in_values) (comma-separated list)
+     */
+    collector_count_in_values?: string;
+    /**
+     * How many head collectors saw the block (filter: not_in_values) (comma-separated list)
+     */
+    collector_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_block_head to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionBlockHead` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_block_head';
+};
+
+export type FctExecutionBlockHeadServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionBlockHeadServiceListError =
+  FctExecutionBlockHeadServiceListErrors[keyof FctExecutionBlockHeadServiceListErrors];
+
+export type FctExecutionBlockHeadServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionBlockHeadResponse;
+};
+
+export type FctExecutionBlockHeadServiceListResponse =
+  FctExecutionBlockHeadServiceListResponses[keyof FctExecutionBlockHeadServiceListResponses];
+
+export type FctExecutionBlockHeadServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The block number
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_block_head/{block_number}';
+};
+
+export type FctExecutionBlockHeadServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionBlockHeadServiceGetError =
+  FctExecutionBlockHeadServiceGetErrors[keyof FctExecutionBlockHeadServiceGetErrors];
+
+export type FctExecutionBlockHeadServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionBlockHeadResponse;
+};
+
+export type FctExecutionBlockHeadServiceGetResponse =
+  FctExecutionBlockHeadServiceGetResponses[keyof FctExecutionBlockHeadServiceGetResponses];
+
 export type FctExecutionBlockSizeDailyServiceListData = {
   body?: never;
   path?: never;
@@ -150179,6 +155317,466 @@ export type FctExecutionReceiptSizeHourlyServiceGetResponses = {
 export type FctExecutionReceiptSizeHourlyServiceGetResponse =
   FctExecutionReceiptSizeHourlyServiceGetResponses[keyof FctExecutionReceiptSizeHourlyServiceGetResponses];
 
+export type FctExecutionReorgDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Day of the reorg's first orphaned block (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * Day of the reorg's first orphaned block (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: eq)
+     */
+    depth_eq?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: ne)
+     */
+    depth_ne?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: lt)
+     */
+    depth_lt?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: lte)
+     */
+    depth_lte?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: gt)
+     */
+    depth_gt?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: gte)
+     */
+    depth_gte?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: between_min)
+     */
+    depth_between_min?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: between_max_value)
+     */
+    depth_between_max_value?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: in_values) (comma-separated list)
+     */
+    depth_in_values?: string;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: not_in_values) (comma-separated list)
+     */
+    depth_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Number of execution reorgs of this depth (filter: eq)
+     */
+    reorg_count_eq?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: ne)
+     */
+    reorg_count_ne?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: lt)
+     */
+    reorg_count_lt?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: lte)
+     */
+    reorg_count_lte?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: gt)
+     */
+    reorg_count_gt?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: gte)
+     */
+    reorg_count_gte?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: between_min)
+     */
+    reorg_count_between_min?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: between_max_value)
+     */
+    reorg_count_between_max_value?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: in_values) (comma-separated list)
+     */
+    reorg_count_in_values?: string;
+    /**
+     * Number of execution reorgs of this depth (filter: not_in_values) (comma-separated list)
+     */
+    reorg_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_reorg_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionReorgDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_reorg_daily';
+};
+
+export type FctExecutionReorgDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionReorgDailyServiceListError =
+  FctExecutionReorgDailyServiceListErrors[keyof FctExecutionReorgDailyServiceListErrors];
+
+export type FctExecutionReorgDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionReorgDailyResponse;
+};
+
+export type FctExecutionReorgDailyServiceListResponse =
+  FctExecutionReorgDailyServiceListResponses[keyof FctExecutionReorgDailyServiceListResponses];
+
+export type FctExecutionReorgDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Day of the reorg's first orphaned block
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_reorg_daily/{day_start_date}';
+};
+
+export type FctExecutionReorgDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionReorgDailyServiceGetError =
+  FctExecutionReorgDailyServiceGetErrors[keyof FctExecutionReorgDailyServiceGetErrors];
+
+export type FctExecutionReorgDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionReorgDailyResponse;
+};
+
+export type FctExecutionReorgDailyServiceGetResponse =
+  FctExecutionReorgDailyServiceGetResponses[keyof FctExecutionReorgDailyServiceGetResponses];
+
+export type FctExecutionReorgHourlyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: eq)
+     */
+    hour_start_date_time_eq?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: ne)
+     */
+    hour_start_date_time_ne?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: lt)
+     */
+    hour_start_date_time_lt?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: lte)
+     */
+    hour_start_date_time_lte?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: gt)
+     */
+    hour_start_date_time_gt?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: gte)
+     */
+    hour_start_date_time_gte?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: between_min)
+     */
+    hour_start_date_time_between_min?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: between_max_value)
+     */
+    hour_start_date_time_between_max_value?: number;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: in_values) (comma-separated list)
+     */
+    hour_start_date_time_in_values?: string;
+    /**
+     * Start of the hour of the reorg's first orphaned block (filter: not_in_values) (comma-separated list)
+     */
+    hour_start_date_time_not_in_values?: string;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: eq)
+     */
+    depth_eq?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: ne)
+     */
+    depth_ne?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: lt)
+     */
+    depth_lt?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: lte)
+     */
+    depth_lte?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: gt)
+     */
+    depth_gt?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: gte)
+     */
+    depth_gte?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: between_min)
+     */
+    depth_between_min?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: between_max_value)
+     */
+    depth_between_max_value?: number;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: in_values) (comma-separated list)
+     */
+    depth_in_values?: string;
+    /**
+     * Heights the orphaned branch spans, following parent hashes (filter: not_in_values) (comma-separated list)
+     */
+    depth_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Number of execution reorgs of this depth (filter: eq)
+     */
+    reorg_count_eq?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: ne)
+     */
+    reorg_count_ne?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: lt)
+     */
+    reorg_count_lt?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: lte)
+     */
+    reorg_count_lte?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: gt)
+     */
+    reorg_count_gt?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: gte)
+     */
+    reorg_count_gte?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: between_min)
+     */
+    reorg_count_between_min?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: between_max_value)
+     */
+    reorg_count_between_max_value?: number;
+    /**
+     * Number of execution reorgs of this depth (filter: in_values) (comma-separated list)
+     */
+    reorg_count_in_values?: string;
+    /**
+     * Number of execution reorgs of this depth (filter: not_in_values) (comma-separated list)
+     */
+    reorg_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_reorg_hourly to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionReorgHourly` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_reorg_hourly';
+};
+
+export type FctExecutionReorgHourlyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionReorgHourlyServiceListError =
+  FctExecutionReorgHourlyServiceListErrors[keyof FctExecutionReorgHourlyServiceListErrors];
+
+export type FctExecutionReorgHourlyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionReorgHourlyResponse;
+};
+
+export type FctExecutionReorgHourlyServiceListResponse =
+  FctExecutionReorgHourlyServiceListResponses[keyof FctExecutionReorgHourlyServiceListResponses];
+
+export type FctExecutionReorgHourlyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the hour of the reorg's first orphaned block
+     */
+    hour_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_reorg_hourly/{hour_start_date_time}';
+};
+
+export type FctExecutionReorgHourlyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionReorgHourlyServiceGetError =
+  FctExecutionReorgHourlyServiceGetErrors[keyof FctExecutionReorgHourlyServiceGetErrors];
+
+export type FctExecutionReorgHourlyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionReorgHourlyResponse;
+};
+
+export type FctExecutionReorgHourlyServiceGetResponse =
+  FctExecutionReorgHourlyServiceGetResponses[keyof FctExecutionReorgHourlyServiceGetResponses];
+
 export type FctExecutionRequestOutcomeServiceListData = {
   body?: never;
   path?: never;
@@ -153354,6 +158952,778 @@ export type FctExecutionTpsHourlyServiceGetResponses = {
 
 export type FctExecutionTpsHourlyServiceGetResponse =
   FctExecutionTpsHourlyServiceGetResponses[keyof FctExecutionTpsHourlyServiceGetResponses];
+
+export type FctExecutionTransactionHeadServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The block number (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The block number (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The block number (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The block number (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The block number (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The block number (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The block number (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The block number (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The block number (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The block number (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: eq)
+     */
+    block_hash_eq?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: ne)
+     */
+    block_hash_ne?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: contains)
+     */
+    block_hash_contains?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: starts_with)
+     */
+    block_hash_starts_with?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: ends_with)
+     */
+    block_hash_ends_with?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: like)
+     */
+    block_hash_like?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: not_like)
+     */
+    block_hash_not_like?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: in_values) (comma-separated list)
+     */
+    block_hash_in_values?: string;
+    /**
+     * The hash of the block that holds the transaction (filter: not_in_values) (comma-separated list)
+     */
+    block_hash_not_in_values?: string;
+    /**
+     * The transaction hash (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * The transaction hash (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * The transaction hash (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * The transaction hash (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * The transaction hash (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * The transaction hash (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * The transaction hash (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * The transaction hash (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * The transaction hash (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The block timestamp (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * The block timestamp (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * The block timestamp (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * The block timestamp (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * The block timestamp (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * The block timestamp (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * The block timestamp (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * The block timestamp (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * The block timestamp (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * The block timestamp (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * The position of the transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * The position of the transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * The position of the transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * The position of the transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * The position of the transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * The position of the transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * The position of the transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * The position of the transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * The position of the transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * The position of the transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * The transaction nonce (filter: eq)
+     */
+    nonce_eq?: number;
+    /**
+     * The transaction nonce (filter: ne)
+     */
+    nonce_ne?: number;
+    /**
+     * The transaction nonce (filter: lt)
+     */
+    nonce_lt?: number;
+    /**
+     * The transaction nonce (filter: lte)
+     */
+    nonce_lte?: number;
+    /**
+     * The transaction nonce (filter: gt)
+     */
+    nonce_gt?: number;
+    /**
+     * The transaction nonce (filter: gte)
+     */
+    nonce_gte?: number;
+    /**
+     * The transaction nonce (filter: between_min)
+     */
+    nonce_between_min?: number;
+    /**
+     * The transaction nonce (filter: between_max_value)
+     */
+    nonce_between_max_value?: number;
+    /**
+     * The transaction nonce (filter: in_values) (comma-separated list)
+     */
+    nonce_in_values?: string;
+    /**
+     * The transaction nonce (filter: not_in_values) (comma-separated list)
+     */
+    nonce_not_in_values?: string;
+    /**
+     * The transaction from address (filter: eq)
+     */
+    from_address_eq?: string;
+    /**
+     * The transaction from address (filter: ne)
+     */
+    from_address_ne?: string;
+    /**
+     * The transaction from address (filter: contains)
+     */
+    from_address_contains?: string;
+    /**
+     * The transaction from address (filter: starts_with)
+     */
+    from_address_starts_with?: string;
+    /**
+     * The transaction from address (filter: ends_with)
+     */
+    from_address_ends_with?: string;
+    /**
+     * The transaction from address (filter: like)
+     */
+    from_address_like?: string;
+    /**
+     * The transaction from address (filter: not_like)
+     */
+    from_address_not_like?: string;
+    /**
+     * The transaction from address (filter: in_values) (comma-separated list)
+     */
+    from_address_in_values?: string;
+    /**
+     * The transaction from address (filter: not_in_values) (comma-separated list)
+     */
+    from_address_not_in_values?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: eq)
+     */
+    to_address_eq?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: ne)
+     */
+    to_address_ne?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: contains)
+     */
+    to_address_contains?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: starts_with)
+     */
+    to_address_starts_with?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: ends_with)
+     */
+    to_address_ends_with?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: like)
+     */
+    to_address_like?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: not_like)
+     */
+    to_address_not_like?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: in_values) (comma-separated list)
+     */
+    to_address_in_values?: string;
+    /**
+     * The transaction to address. Null for a contract creation (filter: not_in_values) (comma-separated list)
+     */
+    to_address_not_in_values?: string;
+    /**
+     * The transaction value in wei (filter: eq)
+     */
+    value_eq?: string;
+    /**
+     * The transaction value in wei (filter: ne)
+     */
+    value_ne?: string;
+    /**
+     * The transaction value in wei (filter: contains)
+     */
+    value_contains?: string;
+    /**
+     * The transaction value in wei (filter: starts_with)
+     */
+    value_starts_with?: string;
+    /**
+     * The transaction value in wei (filter: ends_with)
+     */
+    value_ends_with?: string;
+    /**
+     * The transaction value in wei (filter: like)
+     */
+    value_like?: string;
+    /**
+     * The transaction value in wei (filter: not_like)
+     */
+    value_not_like?: string;
+    /**
+     * The transaction value in wei (filter: in_values) (comma-separated list)
+     */
+    value_in_values?: string;
+    /**
+     * The transaction value in wei (filter: not_in_values) (comma-separated list)
+     */
+    value_not_in_values?: string;
+    /**
+     * The transaction gas limit (filter: eq)
+     */
+    gas_limit_eq?: number;
+    /**
+     * The transaction gas limit (filter: ne)
+     */
+    gas_limit_ne?: number;
+    /**
+     * The transaction gas limit (filter: lt)
+     */
+    gas_limit_lt?: number;
+    /**
+     * The transaction gas limit (filter: lte)
+     */
+    gas_limit_lte?: number;
+    /**
+     * The transaction gas limit (filter: gt)
+     */
+    gas_limit_gt?: number;
+    /**
+     * The transaction gas limit (filter: gte)
+     */
+    gas_limit_gte?: number;
+    /**
+     * The transaction gas limit (filter: between_min)
+     */
+    gas_limit_between_min?: number;
+    /**
+     * The transaction gas limit (filter: between_max_value)
+     */
+    gas_limit_between_max_value?: number;
+    /**
+     * The transaction gas limit (filter: in_values) (comma-separated list)
+     */
+    gas_limit_in_values?: string;
+    /**
+     * The transaction gas limit (filter: not_in_values) (comma-separated list)
+     */
+    gas_limit_not_in_values?: string;
+    /**
+     * The transaction gas price (filter: eq)
+     */
+    gas_price_eq?: string;
+    /**
+     * The transaction gas price (filter: ne)
+     */
+    gas_price_ne?: string;
+    /**
+     * The transaction gas price (filter: contains)
+     */
+    gas_price_contains?: string;
+    /**
+     * The transaction gas price (filter: starts_with)
+     */
+    gas_price_starts_with?: string;
+    /**
+     * The transaction gas price (filter: ends_with)
+     */
+    gas_price_ends_with?: string;
+    /**
+     * The transaction gas price (filter: like)
+     */
+    gas_price_like?: string;
+    /**
+     * The transaction gas price (filter: not_like)
+     */
+    gas_price_not_like?: string;
+    /**
+     * The transaction gas price (filter: in_values) (comma-separated list)
+     */
+    gas_price_in_values?: string;
+    /**
+     * The transaction gas price (filter: not_in_values) (comma-separated list)
+     */
+    gas_price_not_in_values?: string;
+    /**
+     * The transaction type (filter: eq)
+     */
+    transaction_type_eq?: number;
+    /**
+     * The transaction type (filter: ne)
+     */
+    transaction_type_ne?: number;
+    /**
+     * The transaction type (filter: lt)
+     */
+    transaction_type_lt?: number;
+    /**
+     * The transaction type (filter: lte)
+     */
+    transaction_type_lte?: number;
+    /**
+     * The transaction type (filter: gt)
+     */
+    transaction_type_gt?: number;
+    /**
+     * The transaction type (filter: gte)
+     */
+    transaction_type_gte?: number;
+    /**
+     * The transaction type (filter: between_min)
+     */
+    transaction_type_between_min?: number;
+    /**
+     * The transaction type (filter: between_max_value)
+     */
+    transaction_type_between_max_value?: number;
+    /**
+     * The transaction type (filter: in_values) (comma-separated list)
+     */
+    transaction_type_in_values?: string;
+    /**
+     * The transaction type (filter: not_in_values) (comma-separated list)
+     */
+    transaction_type_not_in_values?: string;
+    /**
+     * The size of the transaction input in bytes (filter: eq)
+     */
+    n_input_bytes_eq?: number;
+    /**
+     * The size of the transaction input in bytes (filter: ne)
+     */
+    n_input_bytes_ne?: number;
+    /**
+     * The size of the transaction input in bytes (filter: lt)
+     */
+    n_input_bytes_lt?: number;
+    /**
+     * The size of the transaction input in bytes (filter: lte)
+     */
+    n_input_bytes_lte?: number;
+    /**
+     * The size of the transaction input in bytes (filter: gt)
+     */
+    n_input_bytes_gt?: number;
+    /**
+     * The size of the transaction input in bytes (filter: gte)
+     */
+    n_input_bytes_gte?: number;
+    /**
+     * The size of the transaction input in bytes (filter: between_min)
+     */
+    n_input_bytes_between_min?: number;
+    /**
+     * The size of the transaction input in bytes (filter: between_max_value)
+     */
+    n_input_bytes_between_max_value?: number;
+    /**
+     * The size of the transaction input in bytes (filter: in_values) (comma-separated list)
+     */
+    n_input_bytes_in_values?: string;
+    /**
+     * The size of the transaction input in bytes (filter: not_in_values) (comma-separated list)
+     */
+    n_input_bytes_not_in_values?: string;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: eq)
+     */
+    blob_count_eq?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: ne)
+     */
+    blob_count_ne?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: lt)
+     */
+    blob_count_lt?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: lte)
+     */
+    blob_count_lte?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: gt)
+     */
+    blob_count_gt?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: gte)
+     */
+    blob_count_gte?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: between_min)
+     */
+    blob_count_between_min?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: between_max_value)
+     */
+    blob_count_between_max_value?: number;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: in_values) (comma-separated list)
+     */
+    blob_count_in_values?: string;
+    /**
+     * The number of blobs the transaction carries (EIP-4844) (filter: not_in_values) (comma-separated list)
+     */
+    blob_count_not_in_values?: string;
+    /**
+     * Whether the transaction succeeded in this block. Null when no collector's node served the block's receipts (filter: eq)
+     */
+    success_eq?: boolean;
+    /**
+     * Whether the transaction succeeded in this block. Null when no collector's node served the block's receipts (filter: ne)
+     */
+    success_ne?: boolean;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: eq)
+     */
+    gas_used_eq?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: ne)
+     */
+    gas_used_ne?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: lt)
+     */
+    gas_used_lt?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: lte)
+     */
+    gas_used_lte?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: gt)
+     */
+    gas_used_gt?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: gte)
+     */
+    gas_used_gte?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: between_min)
+     */
+    gas_used_between_min?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: between_max_value)
+     */
+    gas_used_between_max_value?: number;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: in_values) (comma-separated list)
+     */
+    gas_used_in_values?: string;
+    /**
+     * The gas the transaction used in this block. Null when no collector's node served the block's receipts (filter: not_in_values) (comma-separated list)
+     */
+    gas_used_not_in_values?: string;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: eq)
+     */
+    effective_gas_price_eq?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: ne)
+     */
+    effective_gas_price_ne?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: lt)
+     */
+    effective_gas_price_lt?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: lte)
+     */
+    effective_gas_price_lte?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: gt)
+     */
+    effective_gas_price_gt?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: gte)
+     */
+    effective_gas_price_gte?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: between_min)
+     */
+    effective_gas_price_between_min?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: between_max_value)
+     */
+    effective_gas_price_between_max_value?: number;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: in_values) (comma-separated list)
+     */
+    effective_gas_price_in_values?: string;
+    /**
+     * The gas price the transaction paid in this block. Null when no collector's node served it (filter: not_in_values) (comma-separated list)
+     */
+    effective_gas_price_not_in_values?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: eq)
+     */
+    contract_address_eq?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: ne)
+     */
+    contract_address_ne?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: contains)
+     */
+    contract_address_contains?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: starts_with)
+     */
+    contract_address_starts_with?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: ends_with)
+     */
+    contract_address_ends_with?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: like)
+     */
+    contract_address_like?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: not_like)
+     */
+    contract_address_not_like?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: in_values) (comma-separated list)
+     */
+    contract_address_in_values?: string;
+    /**
+     * The address the transaction created. Null on a transaction that created none, or when no collector's node served the block's receipts (filter: not_in_values) (comma-separated list)
+     */
+    contract_address_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_transaction_head to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionTransactionHead` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_transaction_head';
+};
+
+export type FctExecutionTransactionHeadServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionTransactionHeadServiceListError =
+  FctExecutionTransactionHeadServiceListErrors[keyof FctExecutionTransactionHeadServiceListErrors];
+
+export type FctExecutionTransactionHeadServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionTransactionHeadResponse;
+};
+
+export type FctExecutionTransactionHeadServiceListResponse =
+  FctExecutionTransactionHeadServiceListResponses[keyof FctExecutionTransactionHeadServiceListResponses];
+
+export type FctExecutionTransactionHeadServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The block number
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_transaction_head/{block_number}';
+};
+
+export type FctExecutionTransactionHeadServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionTransactionHeadServiceGetError =
+  FctExecutionTransactionHeadServiceGetErrors[keyof FctExecutionTransactionHeadServiceGetErrors];
+
+export type FctExecutionTransactionHeadServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionTransactionHeadResponse;
+};
+
+export type FctExecutionTransactionHeadServiceGetResponse =
+  FctExecutionTransactionHeadServiceGetResponses[keyof FctExecutionTransactionHeadServiceGetResponses];
 
 export type FctExecutionTransactionsDailyServiceListData = {
   body?: never;
@@ -169833,11 +176203,11 @@ export type FctOpWithdrawalServiceListData = {
      */
     l2_sent_confirmed_false_ne?: boolean;
     /**
-     * Not finalized, and its latest proof can no longer finalize it: the chain stopped using its factory or L2OutputOracle, or its game was retired, blacklisted or not of the respected type (filter: eq)
+     * Not finalized, and its latest proof can no longer finalize it: the chain stopped using its factory or L2OutputOracle, or its game was retired or blacklisted (filter: eq)
      */
     needs_reproof_eq?: boolean;
     /**
-     * Not finalized, and its latest proof can no longer finalize it: the chain stopped using its factory or L2OutputOracle, or its game was retired, blacklisted or not of the respected type (filter: ne)
+     * Not finalized, and its latest proof can no longer finalize it: the chain stopped using its factory or L2OutputOracle, or its game was retired or blacklisted (filter: ne)
      */
     needs_reproof_ne?: boolean;
     /**
@@ -213159,41 +219529,77 @@ export type FctValidatorConsolidationByEntityDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Entity of the validator the stake left, from dim_node as it is today, or unknown (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -213234,6 +219640,42 @@ export type FctValidatorConsolidationByEntityDailyServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Consolidations the queue processed during the day whose source had 0x01 credentials (filter: eq)
      */
@@ -215099,39 +221541,39 @@ export type FctValidatorCountByEntityByStatusDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Entity name from dim_node mapping (filter: eq)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: eq)
      */
     entity_eq?: string;
     /**
-     * Entity name from dim_node mapping (filter: ne)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: ne)
      */
     entity_ne?: string;
     /**
-     * Entity name from dim_node mapping (filter: contains)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: contains)
      */
     entity_contains?: string;
     /**
-     * Entity name from dim_node mapping (filter: starts_with)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * Entity name from dim_node mapping (filter: ends_with)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * Entity name from dim_node mapping (filter: like)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: like)
      */
     entity_like?: string;
     /**
-     * Entity name from dim_node mapping (filter: not_like)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * Entity name from dim_node mapping (filter: in_values) (comma-separated list)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * Entity name from dim_node mapping (filter: not_in_values) (comma-separated list)
+     * Organisation from dim_validator_attribution as of the day, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -216891,41 +223333,77 @@ export type FctValidatorPerformanceByEntityRollingServiceListData = {
      */
     period_not_in_values?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Staking entity of the validators in dim_node, or unknown (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Timestamp when the record was last updated (filter: eq)
      */
@@ -216966,6 +223444,42 @@ export type FctValidatorPerformanceByEntityRollingServiceListData = {
      * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
      */
     updated_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Start of the period, or of the data when it starts later (filter: eq)
      */
@@ -220475,41 +226989,77 @@ export type FctValidatorStakeByEntityDailyServiceListData = {
      */
     day_start_date_not_in_values?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
      */
-    entity_eq?: string;
+    organisation_eq?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: ne)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
      */
-    entity_ne?: string;
+    organisation_ne?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: contains)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
      */
-    entity_contains?: string;
+    organisation_contains?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: starts_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
      */
-    entity_starts_with?: string;
+    organisation_starts_with?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: ends_with)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
      */
-    entity_ends_with?: string;
+    organisation_ends_with?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
      */
-    entity_like?: string;
+    organisation_like?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: not_like)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
      */
-    entity_not_like?: string;
+    organisation_not_like?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
      */
-    entity_in_values?: string;
+    organisation_in_values?: string;
     /**
-     * Entity label from dim_node as it is today, or unknown (filter: not_in_values) (comma-separated list)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
      */
-    entity_not_in_values?: string;
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
     /**
      * Withdrawal credential prefix at the snapshot: 0x00, 0x01 or 0x02 (filter: eq)
      */
@@ -220666,6 +227216,42 @@ export type FctValidatorStakeByEntityDailyServiceListData = {
      * Wall clock time when the snapshot epoch started (filter: not_in_values) (comma-separated list)
      */
     epoch_start_date_time_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
+     */
+    entity_eq?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
+     */
+    entity_ne?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
+     */
+    entity_contains?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
+     */
+    entity_starts_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
+     */
+    entity_ends_with?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
+     */
+    entity_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
+     */
+    entity_not_like?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
+     */
+    entity_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
+     */
+    entity_not_in_values?: string;
     /**
      * Active validators (active_ongoing, active_exiting, active_slashed) (filter: eq)
      */
@@ -221233,6 +227819,346 @@ export type FctValidatorStakeByEntityGroupDailyServiceGetResponses = {
 
 export type FctValidatorStakeByEntityGroupDailyServiceGetResponse =
   FctValidatorStakeByEntityGroupDailyServiceGetResponses[keyof FctValidatorStakeByEntityGroupDailyServiceGetResponses];
+
+export type FctValidatorStakeByLabelDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the UTC day (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * Start of the UTC day (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * Start of the UTC day (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * Start of the UTC day (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * Start of the UTC day (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * Start of the UTC day (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * Start of the UTC day (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * Start of the UTC day (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * Start of the UTC day (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: eq)
+     */
+    role_eq?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: ne)
+     */
+    role_ne?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: contains)
+     */
+    role_contains?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: starts_with)
+     */
+    role_starts_with?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: ends_with)
+     */
+    role_ends_with?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: like)
+     */
+    role_like?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: not_like)
+     */
+    role_not_like?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: in_values) (comma-separated list)
+     */
+    role_in_values?: string;
+    /**
+     * Attribution role: organisation (whose staking product holds the stake), allocator (the product or module that chose the operator), operator_organisation (the company running the keys), operator (the single operator, such as a Lido node operator), principal (whose ETH it is, where Stakalytics names it) or custodian (who holds the withdrawal address, where Stakalytics names it) (filter: not_in_values) (comma-separated list)
+     */
+    role_not_in_values?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: eq)
+     */
+    label_eq?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: ne)
+     */
+    label_ne?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: contains)
+     */
+    label_contains?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: starts_with)
+     */
+    label_starts_with?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: ends_with)
+     */
+    label_ends_with?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: like)
+     */
+    label_like?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: not_like)
+     */
+    label_not_like?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: in_values) (comma-separated list)
+     */
+    label_in_values?: string;
+    /**
+     * The role's label from dim_validator_attribution as of the snapshot epoch, unknown when the validator has none (filter: not_in_values) (comma-separated list)
+     */
+    label_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Epoch of the day's snapshot, the same as fct_validator_stake_by_entity_daily (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: eq)
+     */
+    active_validator_count_eq?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: ne)
+     */
+    active_validator_count_ne?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: lt)
+     */
+    active_validator_count_lt?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: lte)
+     */
+    active_validator_count_lte?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: gt)
+     */
+    active_validator_count_gt?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: gte)
+     */
+    active_validator_count_gte?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: between_min)
+     */
+    active_validator_count_between_min?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: between_max_value)
+     */
+    active_validator_count_between_max_value?: number;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: in_values) (comma-separated list)
+     */
+    active_validator_count_in_values?: string;
+    /**
+     * Active validators (active_ongoing, active_exiting, active_slashed) with this label (filter: not_in_values) (comma-separated list)
+     */
+    active_validator_count_not_in_values?: string;
+    /**
+     * Their effective balance in Gwei (filter: eq)
+     */
+    active_effective_balance_eq?: number;
+    /**
+     * Their effective balance in Gwei (filter: ne)
+     */
+    active_effective_balance_ne?: number;
+    /**
+     * Their effective balance in Gwei (filter: lt)
+     */
+    active_effective_balance_lt?: number;
+    /**
+     * Their effective balance in Gwei (filter: lte)
+     */
+    active_effective_balance_lte?: number;
+    /**
+     * Their effective balance in Gwei (filter: gt)
+     */
+    active_effective_balance_gt?: number;
+    /**
+     * Their effective balance in Gwei (filter: gte)
+     */
+    active_effective_balance_gte?: number;
+    /**
+     * Their effective balance in Gwei (filter: between_min)
+     */
+    active_effective_balance_between_min?: number;
+    /**
+     * Their effective balance in Gwei (filter: between_max_value)
+     */
+    active_effective_balance_between_max_value?: number;
+    /**
+     * Their effective balance in Gwei (filter: in_values) (comma-separated list)
+     */
+    active_effective_balance_in_values?: string;
+    /**
+     * Their effective balance in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    active_effective_balance_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_stake_by_label_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorStakeByLabelDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_stake_by_label_daily';
+};
+
+export type FctValidatorStakeByLabelDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorStakeByLabelDailyServiceListError =
+  FctValidatorStakeByLabelDailyServiceListErrors[keyof FctValidatorStakeByLabelDailyServiceListErrors];
+
+export type FctValidatorStakeByLabelDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorStakeByLabelDailyResponse;
+};
+
+export type FctValidatorStakeByLabelDailyServiceListResponse =
+  FctValidatorStakeByLabelDailyServiceListResponses[keyof FctValidatorStakeByLabelDailyServiceListResponses];
+
+export type FctValidatorStakeByLabelDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the UTC day
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_stake_by_label_daily/{day_start_date}';
+};
+
+export type FctValidatorStakeByLabelDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorStakeByLabelDailyServiceGetError =
+  FctValidatorStakeByLabelDailyServiceGetErrors[keyof FctValidatorStakeByLabelDailyServiceGetErrors];
+
+export type FctValidatorStakeByLabelDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorStakeByLabelDailyResponse;
+};
+
+export type FctValidatorStakeByLabelDailyServiceGetResponse =
+  FctValidatorStakeByLabelDailyServiceGetResponses[keyof FctValidatorStakeByLabelDailyServiceGetResponses];
 
 export type FctVerifierCallDailyServiceListData = {
   body?: never;
@@ -236579,39 +243505,183 @@ export type IntBlockGraffitiReleaseServiceListData = {
      */
     proposer_index_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
      */
     entity_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
      */
     entity_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
      */
     entity_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
      */
     entity_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -298886,6 +305956,714 @@ export type IntTransactionResourceGasServiceGetResponses = {
 
 export type IntTransactionResourceGasServiceGetResponse =
   IntTransactionResourceGasServiceGetResponses[keyof IntTransactionResourceGasServiceGetResponses];
+
+export type IntValidatorAttributionStakalyticsServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The index of the validator (filter: eq)
+     */
+    validator_index_eq?: number;
+    /**
+     * The index of the validator (filter: ne)
+     */
+    validator_index_ne?: number;
+    /**
+     * The index of the validator (filter: lt)
+     */
+    validator_index_lt?: number;
+    /**
+     * The index of the validator (filter: lte)
+     */
+    validator_index_lte?: number;
+    /**
+     * The index of the validator (filter: gt)
+     */
+    validator_index_gt?: number;
+    /**
+     * The index of the validator (filter: gte)
+     */
+    validator_index_gte?: number;
+    /**
+     * The index of the validator (filter: between_min)
+     */
+    validator_index_between_min?: number;
+    /**
+     * The index of the validator (filter: between_max_value)
+     */
+    validator_index_between_max_value?: number;
+    /**
+     * The index of the validator (filter: in_values) (comma-separated list)
+     */
+    validator_index_in_values?: string;
+    /**
+     * The index of the validator (filter: not_in_values) (comma-separated list)
+     */
+    validator_index_not_in_values?: string;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: eq)
+     */
+    from_epoch_eq?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: ne)
+     */
+    from_epoch_ne?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: lt)
+     */
+    from_epoch_lt?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: lte)
+     */
+    from_epoch_lte?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: gt)
+     */
+    from_epoch_gt?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: gte)
+     */
+    from_epoch_gte?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: between_min)
+     */
+    from_epoch_between_min?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: between_max_value)
+     */
+    from_epoch_between_max_value?: number;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: in_values) (comma-separated list)
+     */
+    from_epoch_in_values?: string;
+    /**
+     * First epoch of the interval the validator kept this attribution (filter: not_in_values) (comma-separated list)
+     */
+    from_epoch_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: eq)
+     */
+    to_epoch_eq?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: ne)
+     */
+    to_epoch_ne?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: lt)
+     */
+    to_epoch_lt?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: lte)
+     */
+    to_epoch_lte?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: gt)
+     */
+    to_epoch_gt?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: gte)
+     */
+    to_epoch_gte?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: between_min)
+     */
+    to_epoch_between_min?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: between_max_value)
+     */
+    to_epoch_between_max_value?: number;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: in_values) (comma-separated list)
+     */
+    to_epoch_in_values?: string;
+    /**
+     * Epoch the interval ended, NULL while it is open (filter: not_in_values) (comma-separated list)
+     */
+    to_epoch_not_in_values?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation behind the allocator, a Stakalytics entity id such as coinbase or lido, empty when unattributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, empty when unattributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: eq)
+     */
+    allocator_basis_eq?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: ne)
+     */
+    allocator_basis_ne?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: contains)
+     */
+    allocator_basis_contains?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: starts_with)
+     */
+    allocator_basis_starts_with?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: ends_with)
+     */
+    allocator_basis_ends_with?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: like)
+     */
+    allocator_basis_like?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: not_like)
+     */
+    allocator_basis_not_like?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: in_values) (comma-separated list)
+     */
+    allocator_basis_in_values?: string;
+    /**
+     * How the allocator is known: derived (read from protocol contracts), asserted (a recorded decision) or inferred (a heuristic) (filter: not_in_values) (comma-separated list)
+     */
+    allocator_basis_not_in_values?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: eq)
+     */
+    allocator_method_eq?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: ne)
+     */
+    allocator_method_ne?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: contains)
+     */
+    allocator_method_contains?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: starts_with)
+     */
+    allocator_method_starts_with?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: ends_with)
+     */
+    allocator_method_ends_with?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: like)
+     */
+    allocator_method_like?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: not_like)
+     */
+    allocator_method_not_like?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: in_values) (comma-separated list)
+     */
+    allocator_method_in_values?: string;
+    /**
+     * Stakalytics method behind the allocator, such as lido.signing_key or decision.attribute (filter: not_in_values) (comma-separated list)
+     */
+    allocator_method_not_in_values?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * Who runs the keys, such as a Lido node operator lido/1/10. Set on the interval holding snapshot_epoch, and on earlier intervals when every current validator of the box shares it or the validator kept its allocator, empty otherwise (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation running the operator, set as operator is (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: eq)
+     */
+    operator_basis_eq?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: ne)
+     */
+    operator_basis_ne?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: contains)
+     */
+    operator_basis_contains?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: starts_with)
+     */
+    operator_basis_starts_with?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: ends_with)
+     */
+    operator_basis_ends_with?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: like)
+     */
+    operator_basis_like?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: not_like)
+     */
+    operator_basis_not_like?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: in_values) (comma-separated list)
+     */
+    operator_basis_in_values?: string;
+    /**
+     * How the operator is known: derived, asserted or inferred (filter: not_in_values) (comma-separated list)
+     */
+    operator_basis_not_in_values?: string;
+    /**
+     * Stakalytics method behind the operator (filter: eq)
+     */
+    operator_method_eq?: string;
+    /**
+     * Stakalytics method behind the operator (filter: ne)
+     */
+    operator_method_ne?: string;
+    /**
+     * Stakalytics method behind the operator (filter: contains)
+     */
+    operator_method_contains?: string;
+    /**
+     * Stakalytics method behind the operator (filter: starts_with)
+     */
+    operator_method_starts_with?: string;
+    /**
+     * Stakalytics method behind the operator (filter: ends_with)
+     */
+    operator_method_ends_with?: string;
+    /**
+     * Stakalytics method behind the operator (filter: like)
+     */
+    operator_method_like?: string;
+    /**
+     * Stakalytics method behind the operator (filter: not_like)
+     */
+    operator_method_not_like?: string;
+    /**
+     * Stakalytics method behind the operator (filter: in_values) (comma-separated list)
+     */
+    operator_method_in_values?: string;
+    /**
+     * Stakalytics method behind the operator (filter: not_in_values) (comma-separated list)
+     */
+    operator_method_not_in_values?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: eq)
+     */
+    operator_owner_eq?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: ne)
+     */
+    operator_owner_ne?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: contains)
+     */
+    operator_owner_contains?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: starts_with)
+     */
+    operator_owner_starts_with?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: ends_with)
+     */
+    operator_owner_ends_with?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: like)
+     */
+    operator_owner_like?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: not_like)
+     */
+    operator_owner_not_like?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: in_values) (comma-separated list)
+     */
+    operator_owner_in_values?: string;
+    /**
+     * Ultimate owner of the operator organisation, where a Stakalytics decision records one (filter: not_in_values) (comma-separated list)
+     */
+    operator_owner_not_in_values?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: eq)
+     */
+    principal_eq?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: ne)
+     */
+    principal_ne?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: contains)
+     */
+    principal_contains?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: starts_with)
+     */
+    principal_starts_with?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: ends_with)
+     */
+    principal_ends_with?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: like)
+     */
+    principal_like?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: not_like)
+     */
+    principal_not_like?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: in_values) (comma-separated list)
+     */
+    principal_in_values?: string;
+    /**
+     * Whose ETH it is, where that differs from the allocator and a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: not_in_values) (comma-separated list)
+     */
+    principal_not_in_values?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: eq)
+     */
+    custodian_eq?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: ne)
+     */
+    custodian_ne?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: contains)
+     */
+    custodian_contains?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: starts_with)
+     */
+    custodian_starts_with?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: ends_with)
+     */
+    custodian_ends_with?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: like)
+     */
+    custodian_like?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: not_like)
+     */
+    custodian_not_like?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: in_values) (comma-separated list)
+     */
+    custodian_in_values?: string;
+    /**
+     * Who holds the withdrawal address for another, where a Stakalytics decision establishes it, on the interval holding snapshot_epoch only (filter: not_in_values) (comma-separated list)
+     */
+    custodian_not_in_values?: string;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: eq)
+     */
+    snapshot_epoch_eq?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: ne)
+     */
+    snapshot_epoch_ne?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: lt)
+     */
+    snapshot_epoch_lt?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: lte)
+     */
+    snapshot_epoch_lte?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: gt)
+     */
+    snapshot_epoch_gt?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: gte)
+     */
+    snapshot_epoch_gte?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: between_min)
+     */
+    snapshot_epoch_between_min?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: between_max_value)
+     */
+    snapshot_epoch_between_max_value?: number;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: in_values) (comma-separated list)
+     */
+    snapshot_epoch_in_values?: string;
+    /**
+     * Last epoch the loaded Stakalytics dataset covers (filter: not_in_values) (comma-separated list)
+     */
+    snapshot_epoch_not_in_values?: string;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: eq)
+     */
+    load_rows_eq?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: ne)
+     */
+    load_rows_ne?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: lt)
+     */
+    load_rows_lt?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: lte)
+     */
+    load_rows_lte?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: gt)
+     */
+    load_rows_gt?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: gte)
+     */
+    load_rows_gte?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: between_min)
+     */
+    load_rows_between_min?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: between_max_value)
+     */
+    load_rows_between_max_value?: number;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: in_values) (comma-separated list)
+     */
+    load_rows_in_values?: string;
+    /**
+     * Rows in the load this row came from, so a reader can tell a load every shard has fully received (filter: not_in_values) (comma-separated list)
+     */
+    load_rows_not_in_values?: string;
+    /**
+     * The maximum number of int_validator_attribution_stakalytics to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntValidatorAttributionStakalytics` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_validator_attribution_stakalytics';
+};
+
+export type IntValidatorAttributionStakalyticsServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntValidatorAttributionStakalyticsServiceListError =
+  IntValidatorAttributionStakalyticsServiceListErrors[keyof IntValidatorAttributionStakalyticsServiceListErrors];
+
+export type IntValidatorAttributionStakalyticsServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntValidatorAttributionStakalyticsResponse;
+};
+
+export type IntValidatorAttributionStakalyticsServiceListResponse =
+  IntValidatorAttributionStakalyticsServiceListResponses[keyof IntValidatorAttributionStakalyticsServiceListResponses];
+
+export type IntValidatorAttributionStakalyticsServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The index of the validator
+     */
+    validator_index: number;
+  };
+  query?: never;
+  url: '/api/v1/int_validator_attribution_stakalytics/{validator_index}';
+};
+
+export type IntValidatorAttributionStakalyticsServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntValidatorAttributionStakalyticsServiceGetError =
+  IntValidatorAttributionStakalyticsServiceGetErrors[keyof IntValidatorAttributionStakalyticsServiceGetErrors];
+
+export type IntValidatorAttributionStakalyticsServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntValidatorAttributionStakalyticsResponse;
+};
+
+export type IntValidatorAttributionStakalyticsServiceGetResponse =
+  IntValidatorAttributionStakalyticsServiceGetResponses[keyof IntValidatorAttributionStakalyticsServiceGetResponses];
 
 export type IntVerifierPrecompileCallServiceListData = {
   body?: never;
