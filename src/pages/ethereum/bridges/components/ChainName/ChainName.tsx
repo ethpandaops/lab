@@ -12,7 +12,6 @@ export function ChainName({ chain, size = 16, custody = false, className }: Chai
   const name = custody && chain ? custodyName(chain) : chainName(chain);
   return (
     <span className={clsx('inline-flex items-center gap-1.5', className)}>
-      {!logo && <span className="shrink-0" style={{ width: size, height: size }} aria-hidden />}
       {logo && (
         <>
           <img

@@ -13,7 +13,7 @@ import type { ChangeEvent } from '@/pages/ethereum/bridges/changes/utils/changes
 
 import type { ChangeTimelineProps } from './ChangeTimeline.types';
 
-const AFFECTS_FUNDS = 'can move funds or stop withdrawals';
+const AFFECTS_FUNDS = 'can move funds, change which withdrawals pay out, or stop or restart them';
 
 /** Each group's badge colour */
 const GROUP_COLORS: Record<ChangeGroup, BadgeColor> = {

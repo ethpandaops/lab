@@ -12,7 +12,7 @@ import type { EthHeldChartProps } from './EthHeldChart.types';
 
 /**
  * ETH each bridge held at the end of each day, one line per chain, with a dashed line on each day a shown chain had a
- * change that can move funds or stop withdrawals, labelled with the chains it changed
+ * change that can move funds, change which withdrawals pay out, or stop or restart them, labelled with the chains it changed
  */
 export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProps): JSX.Element {
   const themeColors = useThemeColors();
@@ -34,7 +34,7 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
     <PopoutCard
       title="ETH held by bridge"
       subtitle={markLines.length ? 'Daily, UTC. Dashed lines mark changes that affect funds' : 'Daily, UTC'}
-      modalDescription="ETH each bridge held at the end of each UTC day. A dashed line marks a day with a change that can move funds or stop withdrawals: a pause, a custody or verifier change, retired or blacklisted dispute games, an upgrade of a contract that holds funds or decides withdrawals, or a new owner, admin or role on one of those or on a contract that can upgrade them."
+      modalDescription="ETH each bridge held at the end of each UTC day. A dashed line marks a day with a change that can move funds, change which withdrawals pay out, or stop or restart them: a pause or unpause, a custody move, any proof system change, an upgrade of a contract that holds funds or decides withdrawals, or a new owner, admin, role or guardian on one of those or on a contract that can upgrade them."
       anchorId="eth-held"
       modalSize="full"
     >

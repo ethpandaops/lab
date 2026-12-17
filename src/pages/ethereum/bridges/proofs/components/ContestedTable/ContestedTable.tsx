@@ -45,13 +45,12 @@ const columns: DataTableColumn<Claim>[] = [
     cell: ({ row }) => (
       <>
         <ClaimLink claim={row.original} />
-        <ChainNames
-          chains={[row.original.chain, ...row.original.sharedWith]}
-          size={14}
-          className="mt-0.5 text-xs text-muted sm:hidden"
-        />
+        <div className="mt-0.5 text-xs text-muted sm:hidden">
+          <ChainNames chains={[row.original.chain, ...row.original.sharedWith]} size={14} />
+        </div>
       </>
     ),
+    meta: { cellClassName: 'whitespace-normal' },
   },
   {
     id: 'created',

@@ -39,7 +39,7 @@ export const CHANGE_GROUPS = {
   upgrades: 'Upgrades',
   control: 'Control',
   proof: 'Proof system',
-  setup: 'Setup and config',
+  setup: 'Config',
   apps: 'LayerZero app settings',
 } as const;
 

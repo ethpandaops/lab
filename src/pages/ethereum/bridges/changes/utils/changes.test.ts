@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { FctBridgeContractChange } from '@/api/types.gen';
 import type { ChangeGroup } from '@/pages/ethereum/bridges/constants';
 
-import { affectsFunds, changeEvents, eventsOfKinds, parseKinds, protocolEvents } from './changes';
+import { affectsFunds, changeEvents, eventsOfKinds, parseKinds, protocolEvents, type ChangeEvent } from './changes';
 
 const change = (over: Partial<FctBridgeContractChange>): FctBridgeContractChange => ({
   transaction_hash: '0xtx',
@@ -202,6 +202,79 @@ describe('changeEvents', () => {
     expect(affectsFunds(change({ change_type: 'config' }))).toBe(false);
   });
 
+  it('marks proof system changes, unpauses, guardians and upgrades made through other contracts', () => {
+    const governance = { chain: 'lighter', role: 'governance', label: 'Governance' };
+    const gatekeeper = { chain: 'lighter', role: 'upgrade_gatekeeper', label: 'UpgradeGatekeeper' };
+    const factory = { role: 'dispute_game_factory', label: 'DisputeGameFactory', previous_value: '', new_value: '' };
+    const addressManager = { role: 'address_manager', label: 'AddressManager', event_name: 'address_set' };
+    const messenger = '0x3b4a6791a6879d27c0ceeea3f78f8ebe66a01905f4a1290a8c6aff3e85f4665a';
+    const superchain = { role: 'superchain_config', label: 'SuperchainConfig', change_type: 'config' };
+    const rows = [
+      change({ ...governance, transaction_hash: '0x1' }),
+      change({ ...governance, transaction_hash: '0x2', change_type: 'admin', event_name: 'pause_guardian' }),
+      change({ ...governance, transaction_hash: '0x3', change_type: 'unpause', event_name: 'pause_ended' }),
+      change({
+        ...gatekeeper,
+        transaction_hash: '0x4',
+        change_type: 'config',
+        event_name: 'notice_period',
+        new_value: '0',
+      }),
+      change({ ...factory, transaction_hash: '0x5', event_name: 'implementation_set', subject: '621' }),
+      change({
+        ...factory,
+        transaction_hash: '0x6',
+        change_type: 'config',
+        event_name: 'implementation_args_set',
+        subject: '4',
+      }),
+      change({ ...addressManager, transaction_hash: '0x7', subject: messenger }),
+      change({ ...addressManager, transaction_hash: '0x8', subject: '0xother' }),
+      change({ ...superchain, transaction_hash: '0x9', event_name: 'config_update', subject: '0' }),
+      change({
+        chain: 'layerzero',
+        role: 'send_library',
+        transaction_hash: '0xa',
+        change_type: 'dvn_config',
+        subject: '@30101',
+      }),
+    ];
+    const read = (hash: string): Pick<ChangeEvent, 'groups' | 'affectsFunds' | 'sentence'> | undefined => {
+      const event = changeEvents(rows, undefined).find(e => e.transactionHash === hash);
+      return event && { groups: event.groups, affectsFunds: event.affectsFunds, sentence: event.sentence };
+    };
+    expect(read('0x1')).toEqual({ groups: ['upgrades'], affectsFunds: true, sentence: 'Governance upgraded.' });
+    expect(read('0x2')).toEqual({ groups: ['control'], affectsFunds: true, sentence: 'Admin changed on Governance.' });
+    expect(read('0x3')).toEqual({ groups: ['pauses'], affectsFunds: true, sentence: 'Governance unpaused.' });
+    expect(read('0x4')).toEqual({
+      groups: ['upgrades'],
+      affectsFunds: false,
+      sentence: 'Upgrade notice set to 0 days on UpgradeGatekeeper.',
+    });
+    expect(read('0x5')).toEqual({
+      groups: ['proof'],
+      affectsFunds: true,
+      sentence: 'New dispute game implementation for game type 621 on DisputeGameFactory.',
+    });
+    expect(read('0x6')).toEqual({
+      groups: ['proof'],
+      affectsFunds: true,
+      sentence: 'Dispute game settings changed for game type 4 on DisputeGameFactory.',
+    });
+    expect(read('0x7')).toEqual({
+      groups: ['upgrades'],
+      affectsFunds: true,
+      sentence: 'New L1CrossDomainMessenger implementation set on AddressManager.',
+    });
+    expect(read('0x8')).toMatchObject({ groups: ['upgrades'], affectsFunds: false });
+    expect(read('0x9')).toEqual({
+      groups: ['control'],
+      affectsFunds: true,
+      sentence: 'Guardian set on SuperchainConfig.',
+    });
+    expect(read('0xa')).toMatchObject({ groups: ['proof'], affectsFunds: true });
+  });
+
   it('filters events by any of their groups, and leaves app settings out unless picked', () => {
     const events = changeEvents(
       [
@@ -248,6 +321,12 @@ describe('changeEvents', () => {
 
   it('calls a summary an upgrade only when a contract was upgraded, and counts each group’s contracts', () => {
     const rows = [
+      change({
+        address: '0xu',
+        label: 'UpgradeGatekeeper',
+        role: 'upgrade_gatekeeper',
+        event_name: 'upgrade_announced',
+      }),
       change({ address: '0xf', label: 'DisputeGameFactory', event_name: 'implementation_set', subject: '0' }),
       change({ address: '0xf', label: 'DisputeGameFactory', event_name: 'implementation_set', subject: '1' }),
       change({ address: '0xl', label: 'ETHLockbox', change_type: 'custody', event_name: 'portal_authorized' }),
@@ -255,14 +334,14 @@ describe('changeEvents', () => {
       change({ address: '0xc', label: 'L1CrossDomainMessenger', change_type: 'config' }),
     ];
     expect(changeEvents(rows, undefined)[0]?.sentence).toBe(
-      'OP Mainnet changes: upgrades on 1 contract, control changes on 2 and config changes on 1.'
+      'OP Mainnet changes: upgrades on 1 contract, control changes on 2, proof system changes on 1 and config changes on 1.'
     );
     const [withUpgrade] = changeEvents(
       [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
       undefined
     );
     expect(withUpgrade?.sentence).toBe(
-      'OP Mainnet upgrade: upgrades on 3 contracts, control changes on 2 and config changes on 1.'
+      'OP Mainnet upgrade: upgrades on 3 contracts, control changes on 2, proof system changes on 1 and config changes on 1.'
     );
     const [blacklist] = changeEvents(
       [

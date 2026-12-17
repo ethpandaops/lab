@@ -3,6 +3,7 @@ import {
   BRIDGE_CHAIN_IDS,
   CHANGE_GROUP_ORDER,
   CHANGE_GROUPS,
+  DAY_SECONDS,
   type BridgeChain,
   type ChangeGroup,
 } from '@/pages/ethereum/bridges/constants';
@@ -31,7 +32,7 @@ export interface ChangeEvent {
   chains: string[];
   /** The groups the transaction's changes fall in, most consequential first; the first is its main group */
   groups: ChangeGroup[];
-  /** Whether any change can move funds or stop withdrawals */
+  /** Whether any change can move funds, change which withdrawals pay out, or stop or restart them */
   affectsFunds: boolean;
   /** Plain sentences; for a transaction that takes more than three, a summary of them */
   sentence: string;
@@ -136,6 +137,29 @@ function gameTypes(values: (string | undefined)[]): string {
   return `${types.length === 1 ? 'game type' : 'game types'} ${list(types)}`;
 }
 
+/** "0 days" or "21 days", from seconds */
+const notice = (seconds: string): string => {
+  const days = Math.round(Number(seconds) / DAY_SECONDS);
+  return `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`;
+};
+
+/**
+ * The AddressManager entry that legacy OP Stack chains resolve their L1CrossDomainMessenger implementation through,
+ * keccak256("OVM_L1CrossDomainMessenger"), so setting it upgrades the messenger
+ */
+const OVM_MESSENGER = '0x3b4a6791a6879d27c0ceeea3f78f8ebe66a01905f4a1290a8c6aff3e85f4665a';
+
+const isMessengerSet = (row: FctBridgeContractChange): boolean =>
+  row.event_name === 'address_set' && row.subject === OVM_MESSENGER;
+
+/** SuperchainConfig's update type 0 sets the guardian, who can pause withdrawals on every chain it serves */
+const isGuardianSet = (row: FctBridgeContractChange): boolean =>
+  row.role === 'superchain_config' && row.event_name === 'config_update' && row.subject === '0';
+
+/** The key of the sentence a row reads in apart from its change type: its event, or what the event does here */
+const phraseOf = (row: FctBridgeContractChange): string =>
+  isMessengerSet(row) ? 'messenger_set' : isGuardianSet(row) ? 'guardian_set' : (row.event_name ?? '');
+
 /** Events that read differently from the rest of their change type, with the sentence each makes */
 const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractChange[]) => string> = {
   upgrade_announced: subject => `Upgrade announced on ${subject}`,
@@ -143,6 +167,12 @@ const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractCha
   upgrade_executed: subject => `Governance action executed through ${subject}`,
   implementation_set: (subject, rows) =>
     `New dispute game implementation for ${gameTypes(rows.map(row => row.subject))} on ${subject}`,
+  implementation_args_set: (subject, rows) =>
+    `Dispute game settings changed for ${gameTypes(rows.map(row => row.subject))} on ${subject}`,
+  notice_period: (subject, rows) =>
+    `Upgrade notice set to ${list(numeric(rows.map(row => row.new_value)).map(notice))} on ${subject}`,
+  messenger_set: subject => `New L1CrossDomainMessenger implementation set on ${subject}`,
+  guardian_set: subject => `Guardian set on ${subject}`,
   retirement_timestamp_set: subject => `Earlier dispute games retired on ${subject}`,
   dispute_game_blacklisted: (subject, rows) =>
     `${rows.length === 1 ? 'Dispute game' : `${rows.length} dispute games`} blacklisted on ${subject}`,
@@ -160,7 +190,9 @@ const EVENT_GROUPS: Record<string, ChangeGroup> = {
   upgrade_announced: 'upgrades',
   upgrade_cancelled: 'upgrades',
   upgrade_executed: 'upgrades',
-  implementation_set: 'upgrades',
+  implementation_set: 'proof',
+  implementation_args_set: 'proof',
+  notice_period: 'upgrades',
   portal_authorized: 'control',
   lockbox_authorized: 'control',
   owner_function_called: 'control',
@@ -168,7 +200,8 @@ const EVENT_GROUPS: Record<string, ChangeGroup> = {
   desert_mode: 'pauses',
 };
 
-const TYPE_GROUPS: Record<ChangeType, ChangeGroup> = {
+/** The group of each `change_type` */
+export const TYPE_GROUPS: Record<ChangeType, ChangeGroup> = {
   upgrade: 'upgrades',
   custody: 'control',
   owner: 'control',
@@ -188,6 +221,7 @@ const TYPE_GROUPS: Record<ChangeType, ChangeGroup> = {
 function groupOf(row: FctBridgeContractChange): ChangeGroup {
   if (isAppSetting(row)) return 'apps';
   if (row.change_type === 'upgrade' && isDeploy(row)) return 'setup';
+  if (isGuardianSet(row)) return 'control';
   return EVENT_GROUPS[row.event_name ?? ''] ?? TYPE_GROUPS[row.change_type as ChangeType] ?? 'setup';
 }
 
@@ -200,6 +234,7 @@ const FUND_ROLES = new Set([
   'bridge',
   'outbox',
   'rollup',
+  'governance',
   'verifier',
   'dispute_game_factory',
   'anchor_state_registry',
@@ -209,24 +244,20 @@ const FUND_ROLES = new Set([
 /** Contracts whose owner, admin or roles can upgrade the ones above */
 const UPGRADE_ROLES = new Set(['upgrade_executor', 'proxy_admin']);
 
-/** Proof system events that stop withdrawals proven against earlier games */
-const STOPS_WITHDRAWALS = new Set(['retirement_timestamp_set', 'dispute_game_blacklisted']);
-
 const GRANTS_POWER = new Set(['owner', 'admin', 'permission']);
 
 /**
- * Whether a change can move funds or stop withdrawals: a pause, a custody or verifier change, retiring or blacklisting
- * dispute games, an upgrade of a contract that holds funds or decides withdrawals, or a new owner, admin or role on one
- * of those or on a contract that can upgrade them
+ * Whether a change can move funds, change which withdrawals pay out, or stop or restart them: a pause or unpause, a
+ * custody move, any proof system change, an upgrade of a contract that holds funds or decides withdrawals, or a new
+ * owner, admin, role or guardian on one of those or on a contract that can upgrade them
  */
 export function affectsFunds(row: FctBridgeContractChange): boolean {
   const group = groupOf(row);
   const role = row.role ?? '';
   if (group === 'apps') return false;
-  if (group === 'pauses') return true;
-  if (row.change_type === 'custody' || row.change_type === 'verifier') return true;
-  if (STOPS_WITHDRAWALS.has(row.event_name ?? '')) return true;
+  if (group === 'pauses' || group === 'proof' || row.change_type === 'custody' || isGuardianSet(row)) return true;
   if (GRANTS_POWER.has(row.change_type ?? '')) return FUND_ROLES.has(role) || UPGRADE_ROLES.has(role);
+  if (isMessengerSet(row)) return true;
   return group === 'upgrades' && !EVENT_GROUPS[row.event_name ?? ''] && FUND_ROLES.has(role);
 }
 
@@ -282,8 +313,9 @@ function sentences(type: ChangeType, rows: FctBridgeContractChange[]): string[] 
   const byEvent = new Map<string, FctBridgeContractChange[]>();
   const rest: FctBridgeContractChange[] = [];
   for (const row of rows) {
-    if (type !== 'app_settings' && EVENT_PHRASES[row.event_name ?? '']) {
-      byEvent.set(row.event_name ?? '', [...(byEvent.get(row.event_name ?? '') ?? []), row]);
+    const phrase = phraseOf(row);
+    if (type !== 'app_settings' && EVENT_PHRASES[phrase]) {
+      byEvent.set(phrase, [...(byEvent.get(phrase) ?? []), row]);
     } else {
       rest.push(row);
     }
@@ -307,7 +339,7 @@ const GROUP_PHRASES: Record<ChangeGroup, string> = {
 };
 
 /**
- * "OP Mainnet + Unichain upgrade: upgrades on 12 contracts, control changes on 4 and setup and config changes on 9",
+ * "OP Mainnet + Unichain upgrade: upgrades on 12 contracts, control changes on 4 and config changes on 9",
  * one clause per group with the contracts it touched. The entry is called an upgrade only when an existing contract
  * was upgraded, not when it only deployed new ones.
  */
