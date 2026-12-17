@@ -1,5 +1,8 @@
 import { type JSX } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+
+import { fctExecutionRequestOutcomeDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
 
 import { MultiLineChart, type MarkLineConfig, type SeriesData } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
@@ -7,6 +10,7 @@ import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
+import { useTableBounds } from '@/hooks/useBounds';
 import { useForks } from '@/hooks/useForks';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -14,6 +18,7 @@ import { InspectSection } from '@/pages/ethereum/validators/components';
 import { useConsolidationHistory } from '@/pages/ethereum/validators/hooks/useConsolidationHistory';
 import { useCredentialHistory } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 import { useEntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
+import { coveredDays } from '@/pages/ethereum/validators/utils/execution-requests';
 import {
   CREDENTIAL_LABELS,
   CREDENTIAL_TYPES,
@@ -21,6 +26,7 @@ import {
   type CredentialType,
 } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
+import { currentUtcDate } from '@/utils/time';
 
 import { ConsolidationsSkeleton } from './components/ConsolidationsSkeleton';
 import { EntityCredentialsTable } from './components/EntityCredentialsTable';
@@ -63,6 +69,33 @@ export function IndexPage(): JSX.Element {
   const first = credentials.days[0];
   const last = credentials.days.at(-1);
   const entities = useEntityCredentials(first?.day, last?.day);
+
+  // Consolidation requests the beacon chain ignored, switches to compounding included, once the network has outcome data
+  const outcomeBounds = useTableBounds('fct_execution_request_outcome_daily');
+  const rejected = useQuery({
+    ...fctExecutionRequestOutcomeDailyServiceListOptions({
+      query: {
+        day_start_date_ne: currentUtcDate(),
+        request_type_in_values: 'consolidation,switch_to_compounding',
+        status_eq: 'rejected',
+        order_by: 'day_start_date',
+        page_size: 10_000,
+      },
+    }),
+    enabled: !!outcomeBounds.data,
+  });
+  // Counted over the range's days the outcome table covers in full; the note names a later start
+  const outcomeDays = outcomeBounds.data && first && last ? coveredDays(null, outcomeBounds.data) : [];
+  const countDays = outcomeDays.filter(day => day >= (first?.day ?? '') && day <= (last?.day ?? ''));
+  const countFrom = countDays[0];
+  const countTo = countDays.at(-1);
+  const rejectedCount =
+    outcomeBounds.data && countFrom && countTo && rejected.data
+      ? (rejected.data.fct_execution_request_outcome_daily ?? [])
+          .filter(r => (r.day_start_date ?? '') >= countFrom && (r.day_start_date ?? '') <= countTo)
+          .reduce((sum, r) => sum + (r.request_count ?? 0), 0)
+      : null;
+  const countSince = countFrom && first && countFrom > first.day ? ` since ${formatDayLabel(countFrom)}` : '';
 
   const error = credentials.error ?? consolidations.error ?? entities.error;
   const isLoading = !currentNetwork || credentials.isLoading || consolidations.isLoading || entities.isLoading;
@@ -147,7 +180,24 @@ export function IndexPage(): JSX.Element {
 
       {!error && !isLoading && first && last && (
         <div className="flex flex-col gap-10">
-          <InspectSection title="Overview" meta={windowLabel}>
+          <InspectSection
+            title="Overview"
+            meta={windowLabel}
+            note={
+              rejectedCount ? (
+                <>
+                  {`${rejectedCount.toLocaleString()} consolidation ${rejectedCount === 1 ? 'request' : 'requests'} didn't take effect${countSince}. `}
+                  <Link
+                    to="/ethereum/validators/execution-requests"
+                    search={{ type: 'consolidation', t: window }}
+                    className="text-primary hover:underline"
+                  >
+                    See why
+                  </Link>
+                </>
+              ) : undefined
+            }
+          >
             <PopoutCard title="Stake by credential type" anchorId="credential-share" modalSize="full">
               {({ inModal }) => (
                 <MultiLineChart

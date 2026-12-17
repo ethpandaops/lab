@@ -32,7 +32,7 @@ import { outcomeAt, usePayloadOutcomes, type PayloadOutcomes } from '@/hooks/use
 import { useTabState } from '@/hooks/useTabState';
 import { Route } from '@/routes/ethereum/epochs/$epoch';
 
-import { EpochHeader, EpochSlotsTable, EpochDetailSkeleton } from './components';
+import { EpochHeader, EpochSlotsTable, EpochDetailSkeleton, EpochFinality } from './components';
 import { useEpochDetailData } from './hooks';
 
 /**
@@ -247,6 +247,10 @@ export function DetailPage(): React.JSX.Element {
         timestamp={data.stats.epochStartDateTime}
         extraStats={showPayloads ? payloadStats(payloads, startSlot, Math.min(currentSlot + 1, endSlot + 1)) : []}
       />
+
+      <div className="mt-6">
+        <EpochFinality epochStartDateTime={data.stats.epochStartDateTime} />
+      </div>
 
       {/* Tabbed Content */}
       <div className="mt-8">
