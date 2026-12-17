@@ -1,0 +1,1 @@
+export { ProofsTable } from './ProofsTable';
