@@ -1,7 +1,10 @@
 import type { JSX, ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 
 import type { DimValidatorLabel } from '@/api/types.gen';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { useNetwork } from '@/hooks/useNetwork';
+import { STAKING_NETWORK, stakingProtocolOf } from '@/pages/ethereum/staking/constants';
 
 import { useEntityPrincipals, useValidatorLabels } from '@/pages/ethereum/entities/hooks';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
@@ -54,15 +57,17 @@ function Names({ ids, labels }: { ids: string[]; labels: ReadonlyMap<string, Dim
 }
 
 /**
- * Where an organisation's label comes from and how it is known, its website, and whose ETH it stakes or holds where
- * Stakalytics names someone.
+ * Where an organisation's label comes from and how it is known, its website and liquid staking protocol page, and whose
+ * ETH it stakes or holds where Stakalytics names someone.
  */
 export function EntityProfile({ entity, label }: EntityProfileProps): JSX.Element | null {
   const { principals, custodians, isLoading, error } = useEntityPrincipals(entity);
   const principalNames = useValidatorLabels('principal', principals);
   const custodianNames = useValidatorLabels('custodian', custodians);
+  const { currentNetwork } = useNetwork();
+  const protocol = currentNetwork?.name === STAKING_NETWORK ? stakingProtocolOf(entity) : undefined;
   const hasFacts =
-    !!(label?.source || label?.basis || label?.method || label?.url) ||
+    !!(label?.source || label?.basis || label?.url || protocol) ||
     isLoading ||
     !!error ||
     principals.length > 0 ||
@@ -73,12 +78,22 @@ export function EntityProfile({ entity, label }: EntityProfileProps): JSX.Elemen
     <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-4 md:grid-cols-4">
       {label?.source && <Fact term="Source">{SOURCE_NAMES[label.source] ?? label.source}</Fact>}
       {label?.basis && <Fact term="Basis">{BASIS_NAMES[label.basis] ?? label.basis}</Fact>}
-      {label?.method && <Fact term="Method">{label.method}</Fact>}
       {label?.url && (
         <Fact term="Website">
           <a href={label.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             {label.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
           </a>
+        </Fact>
+      )}
+      {protocol && (
+        <Fact term="Staking protocol">
+          <Link
+            to="/ethereum/staking/$protocol"
+            params={{ protocol: protocol.id }}
+            className="text-primary hover:underline"
+          >
+            {protocol.name}
+          </Link>
         </Fact>
       )}
       {isLoading && (
