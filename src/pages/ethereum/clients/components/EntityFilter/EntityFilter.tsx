@@ -19,7 +19,7 @@ export interface EntityFilterProps {
 const MAX_VISIBLE = 100;
 
 /**
- * Searchable entity selector for the filter bar, with each entity's active validator count.
+ * Searchable entity selector for the filter bar, by display name, with each entity's active validator count.
  */
 export function EntityFilter({
   value,
@@ -33,7 +33,9 @@ export function EntityFilter({
   const matches = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return options;
-    return options.filter(option => option.entity.toLowerCase().includes(term));
+    return options.filter(
+      option => option.label.toLowerCase().includes(term) || option.entity.toLowerCase().includes(term)
+    );
   }, [options, search]);
 
   return (
@@ -48,7 +50,9 @@ export function EntityFilter({
         <ComboboxInput
           aria-label="Entity"
           placeholder="All entities"
-          displayValue={(entity: string | null) => entity ?? ''}
+          displayValue={(entity: string | null) =>
+            entity === null ? '' : (options.find(option => option.entity === entity)?.label ?? entity)
+          }
           onChange={event => setSearch(event.target.value)}
           className="h-8 w-full rounded-sm border border-border bg-surface pr-14 pl-2.5 text-sm text-foreground transition-colors placeholder:text-foreground hover:border-primary-40 focus:border-primary-50 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
         />
@@ -82,7 +86,7 @@ export function EntityFilter({
             className="flex cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 text-sm text-foreground select-none data-focus:bg-primary-10 data-focus:text-primary data-selected:text-primary"
           >
             <span className="truncate" title={option.entity}>
-              {option.entity}
+              {option.label}
             </span>
             <span className="shrink-0 text-xs text-muted tabular-nums">
               {option.validators.toLocaleString()} validators

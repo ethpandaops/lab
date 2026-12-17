@@ -82,6 +82,7 @@ export function IndexPage(): JSX.Element {
 
   const { records, keys, isDaily, isLoading, error } = useClientCounts(timePeriod, entity);
   const entityOptions = useEntityOptions();
+  const entityLabel = entityOptions.options.find(option => option.entity === entity)?.label ?? entity;
   const { latest: latestReleases } = useLatestReleases();
   const { adoption } = useLatestAdoption(latestReleases, entity);
   const days = TIME_RANGE_CONFIG[timePeriod].days;
@@ -225,7 +226,7 @@ export function IndexPage(): JSX.Element {
                 layer="consensus"
                 blockSummaries={consensusSummary}
                 blockTotal={coverage.total}
-                blockScope={describeBlocks(entity, timePeriod)}
+                blockScope={describeBlocks(entityLabel, timePeriod)}
                 blockChart={consensusChart}
                 blockChartDaily={chartDaily}
                 blockTooltip={makeTooltip('consensus')}
@@ -236,13 +237,13 @@ export function IndexPage(): JSX.Element {
                 latestReleases={latestReleases}
                 latestAdoption={adoption}
                 unfilteredNote={unfilteredNote('consensus', entity)}
-                adoptionScope={entity ? `from ${entity}` : undefined}
+                adoptionScope={entityLabel ? `from ${entityLabel}` : undefined}
               />
               <LayerClients
                 layer="execution"
                 blockSummaries={executionSummary}
                 blockTotal={coverage.total}
-                blockScope={describeBlocks(entity, timePeriod)}
+                blockScope={describeBlocks(entityLabel, timePeriod)}
                 blockChart={executionChart}
                 blockChartDaily={chartDaily}
                 blockTooltip={makeTooltip('execution')}
@@ -252,9 +253,9 @@ export function IndexPage(): JSX.Element {
                 latestReleases={latestReleases}
                 latestAdoption={adoption}
                 unfilteredNote={unfilteredNote('execution', entity)}
-                adoptionScope={entity ? `from ${entity}` : undefined}
+                adoptionScope={entityLabel ? `from ${entityLabel}` : undefined}
               />
-              <ClientPairs pairs={pairs} scope={describeBlocks(entity, timePeriod)} />
+              <ClientPairs pairs={pairs} scope={describeBlocks(entityLabel, timePeriod)} />
             </>
           )}
 

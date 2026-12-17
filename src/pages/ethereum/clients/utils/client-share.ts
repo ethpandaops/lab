@@ -246,12 +246,16 @@ export function bucketShares(
   };
 }
 
-/** Entity name the validator counts give validators without a mapping */
+/** Organisation label of validators nobody is attributed to */
 const UNKNOWN_ENTITY = 'unknown';
 
-/** An entity to filter by, with its active validator count */
+/** Source of the organisations that cluster one withdrawal address's validators rather than name who holds them */
+const WHALE_SOURCE = 'whale_cluster';
+
+/** An entity to filter by, with its display name and active validator count */
 export interface EntityOption {
   entity: string;
+  label: string;
   validators: number;
 }
 
@@ -261,28 +265,23 @@ export function entityQuery(entity: string): { organisation_eq: string } {
 }
 
 /**
- * Entities from daily per-entity validator counts, using each entity's latest day, largest first. The counts label
- * unmapped validators "unknown", which the graffiti tables leave empty, so that bucket is not offered.
+ * Entities from the organisation labels, largest first: every named organisation with active validators, leaving out
+ * whale clusters and unknown.
  */
 export function toEntityOptions(
-  rows: Array<{ day_start_date?: string; entity?: string; validator_count?: number }>
+  labels: Iterable<{ label?: string; display_name?: string; source?: string; validator_count?: number }>
 ): EntityOption[] {
-  const latest = new Map<string, { day: string; validators: number }>();
-  for (const row of rows) {
-    const entity = row.entity?.trim();
-    const day = row.day_start_date ?? '';
-    if (!entity || entity === UNKNOWN_ENTITY) continue;
-    const current = latest.get(entity);
-    if (!current || day > current.day) {
-      latest.set(entity, { day, validators: row.validator_count ?? 0 });
-    } else if (day === current.day) {
-      current.validators += row.validator_count ?? 0;
-    }
-  }
-
-  return [...latest.entries()]
-    .map(([entity, { validators }]) => ({ entity, validators }))
-    .sort((a, b) => b.validators - a.validators || a.entity.localeCompare(b.entity));
+  return [...labels]
+    .filter(
+      row =>
+        !!row.label && row.label !== UNKNOWN_ENTITY && row.source !== WHALE_SOURCE && (row.validator_count ?? 0) > 0
+    )
+    .map(row => ({
+      entity: row.label ?? '',
+      label: row.display_name || (row.label ?? ''),
+      validators: row.validator_count ?? 0,
+    }))
+    .sort((a, b) => b.validators - a.validators || a.label.localeCompare(b.label));
 }
 
 /** A client of the other layer that runs with this one, by proposed blocks and by IP pairing */

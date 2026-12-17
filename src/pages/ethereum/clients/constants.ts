@@ -41,9 +41,6 @@ export const DEFAULT_TIME_PERIOD: TimePeriod = 'all';
 /** Page size for the aggregate queries */
 export const PAGE_SIZE = 10_000;
 
-/** Validator status whose per-entity counts list the entities to filter by */
-export const ENTITY_OPTIONS_STATUS = 'active_ongoing';
-
 /** Table that holds one row per block, used for bounds and the blocks table */
 export const BLOCK_GRAFFITI_TABLE = 'fct_block_graffiti';
 
