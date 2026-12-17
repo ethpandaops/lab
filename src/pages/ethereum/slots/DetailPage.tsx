@@ -502,7 +502,7 @@ export function DetailPage(): JSX.Element {
               is from the orphaned block.
               <ForkChoiceAtReorg
                 slotStartDateTime={slotTimestamp}
-                blockRoot={data.block.find(b => b.status === 'orphaned')?.block_root ?? ''}
+                blockRoot={rawEffectiveBlockData?.block_root ?? ''}
               />
             </>
           }

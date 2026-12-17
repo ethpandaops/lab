@@ -20,16 +20,18 @@ export interface ForkChoiceContest {
   weightNodes: number;
   /** Whether the medians come from clients that count proposer boost */
   withBoost: boolean;
-  /** Nodes whose head a reorg took off the losing branch onto the winner, per consensus client, most first */
-  movedByClient: [string, number][];
   nodes: number;
+  /** Wall clock slot of the dumps the weights come from */
+  forkChoiceSlot: number;
   /** Fork choice dump time of the nodes the medians cover, for Forky (unix milliseconds) */
   forkChoiceMs: number;
+  /** Every client in the contest, with its nodes and those a reorg moved onto the winner, most nodes first */
+  clients: { client: string; nodes: number; moved: number }[];
 }
 
 /**
- * The fork choice contest an orphaned block lost, from each node's row for it. A block that lost at two parent blocks
- * has rows for each; the contest most nodes saw is the one shown.
+ * The fork choice contest an orphaned block lost, from each node's row for it. A block that lost at two fork blocks
+ * has rows for each; the earliest fork is shown, since the chain that finally won left there.
  */
 export function forkChoiceContest(
   rows: FctBlockOrphanedForkChoiceByNode[],
@@ -41,19 +43,25 @@ export function forkChoiceContest(
     const key = row.fork_block_root ?? '';
     byFork.set(key, [...(byFork.get(key) ?? []), row]);
   }
-  const contest = [...byFork.values()].sort((a, b) => b.length - a.length)[0];
+  const contest = [...byFork.values()].sort(
+    (a, b) => (a[0]?.fork_slot ?? 0) - (b[0]?.fork_slot ?? 0) || b.length - a.length
+  )[0];
   const first = contest?.[0];
   if (!contest || !first) return null;
 
   const boosted = contest.filter(r => r.proposer_boost_included);
   const weighted = boosted.length ? boosted : contest;
-  const moved = new Map<string, number>();
+  const clients = new Map<string, { client: string; nodes: number; moved: number }>();
   for (const row of contest) {
-    if (!row.moved) continue;
     const client = row.meta_consensus_implementation || 'unknown';
-    moved.set(client, (moved.get(client) ?? 0) + 1);
+    const entry = clients.get(client) ?? { client, nodes: 0, moved: 0 };
+    entry.nodes += 1;
+    if (row.moved) entry.moved += 1;
+    clients.set(client, entry);
   }
-  const dumps = weighted.map(r => r.fork_choice_date_time ?? 0);
+  // The lower middle dump, so the link opens a moment a node actually dumped
+  const dumps = weighted.map(r => r.fork_choice_date_time ?? 0).sort((a, b) => a - b);
+  const dump = dumps[Math.floor((dumps.length - 1) / 2)] ?? 0;
 
   return {
     orphanedBranchSlot: first.orphaned_branch_slot ?? 0,
@@ -64,9 +72,10 @@ export function forkChoiceContest(
     winningEth: median(weighted.map(r => r.winning_weight ?? 0)) / GWEI,
     weightNodes: weighted.length,
     withBoost: boosted.length > 0,
-    movedByClient: [...moved].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+    clients: [...clients.values()].sort((a, b) => b.nodes - a.nodes || a.client.localeCompare(b.client)),
     nodes: contest.length,
+    forkChoiceSlot: weighted[0]?.fork_choice_slot ?? 0,
     // DateTime64 columns arrive in microseconds
-    forkChoiceMs: Math.round(median(dumps) / 1000),
+    forkChoiceMs: Math.round(dump / 1000),
   };
 }

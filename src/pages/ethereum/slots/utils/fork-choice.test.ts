@@ -52,25 +52,38 @@ describe('forkChoiceContest', () => {
       weightNodes: 3,
       withBoost: true,
       nodes: 5,
-      movedByClient: [
-        ['lighthouse', 2],
-        ['nimbus', 1],
-        ['prysm', 1],
+      clients: [
+        { client: 'lighthouse', nodes: 2, moved: 2 },
+        { client: 'nimbus', nodes: 1, moved: 1 },
+        { client: 'prysm', nodes: 1, moved: 1 },
+        { client: 'teku', nodes: 1, moved: 0 },
       ],
       forkChoiceMs: 1797000000_000,
     });
   });
 
-  it('falls back to every node when no client counts the boost, and keeps the contest most nodes saw', () => {
+  it('falls back to every node when no client counts the boost', () => {
     const contest = forkChoiceContest(
-      [
-        row('a', 'lighthouse', false, 10, 30, false),
-        row('b', 'grandine', false, 20, 50, false),
-        row('c', 'lighthouse', false, 1, 1, false, '0xolderfork'),
-      ],
+      [row('a', 'lighthouse', false, 10, 30, false), row('b', 'grandine', false, 20, 50, false)],
       ORPHAN
     );
     expect(contest).toMatchObject({ orphanedEth: 15, winningEth: 40, weightNodes: 2, withBoost: false, nodes: 2 });
+  });
+
+  it('shows the earliest fork when the block lost at two, whatever the row order', () => {
+    const later = (name: string): FctBlockOrphanedForkChoiceByNode => ({
+      ...row(name, 'prysm', true, 5, 6, false, '0xlater'),
+      fork_slot: 15885809,
+      winning_block_root: '0xorphanedwinner',
+    });
+    const earlier = (name: string): FctBlockOrphanedForkChoiceByNode => ({
+      ...row(name, 'prysm', true, 5, 6, false, '0xearlier'),
+      fork_slot: 15885808,
+      winning_block_root: '0xcanonical',
+    });
+    const rows = [later('a'), later('b'), earlier('a'), earlier('b')];
+    expect(forkChoiceContest(rows, ORPHAN)?.winningRoot).toBe('0xcanonical');
+    expect(forkChoiceContest([...rows].reverse(), ORPHAN)?.winningRoot).toBe('0xcanonical');
   });
 
   it('is null for a block no node row covers', () => {
