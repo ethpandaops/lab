@@ -44,7 +44,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
   },
   {
     id: 'created',
-    header: 'Created',
+    header: 'Posted',
     accessorKey: 'created',
     sortDescFirst: true,
     cell: ({ row }) => count(row.original.created),
@@ -101,7 +101,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
  */
 export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
   return (
-    <Card title="Proofs posted" subtitle="Last 30 days" allowContentOverflow>
+    <Card title="Proofs posted" subtitle="Last 30 days. Resolved for: the proof stood" allowContentOverflow>
       <DataTable
         data={rows}
         columns={columns}

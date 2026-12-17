@@ -62,7 +62,7 @@ const columns: DataTableColumn<ChainSummary>[] = [
   },
   {
     id: 'proofs',
-    header: 'Proposals',
+    header: 'Proofs posted',
     enableSorting: false,
     cell: ({ row }) =>
       row.original.cadence.length ? (
@@ -83,7 +83,7 @@ const columns: DataTableColumn<ChainSummary>[] = [
   },
   {
     id: 'finalize',
-    header: 'Proof to finalized',
+    header: 'Proof to payout',
     accessorFn: row => row.medianToFinalize,
     sortUndefined: 'last',
     cell: ({ row }) =>
@@ -131,7 +131,11 @@ export function ChainSummaryTable({ rows, day, showHeld, showLastChange }: Chain
   return (
     <Card
       title="By chain"
-      subtitle={showHeld && day ? `Last 30 days. ETH held on ${formatDayLabel(day)}` : 'Last 30 days'}
+      subtitle={[
+        'Last 30 days',
+        ...(showHeld && day ? [`ETH held on ${formatDayLabel(day)}`] : []),
+        ...(showLastChange ? ['Last change over 90 days'] : []),
+      ].join('. ')}
       allowContentOverflow
     >
       <DataTable

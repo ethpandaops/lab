@@ -5,8 +5,8 @@ import { FilterToggle } from '@/components/Forms/FilterBar';
 
 import type { FilterChip, FilterChipsProps } from './FilterChips.types';
 
-/** 44px tall on touch screens, the shared 32px control height from sm up */
-const CHIP = 'h-11 max-sm:px-2.5 sm:h-8';
+/** 44px tall on narrow screens, the shared 32px control height from sm up */
+const CHIP = 'h-11 max-sm:px-2.5 sm:h-8 disabled:cursor-not-allowed disabled:opacity-50';
 
 /**
  * A Bridges filter as a row of chips: one that clears the selection, then one per option. A picked chip shows a check
@@ -41,8 +41,12 @@ export function FilterChips<T extends string>({
           {allLabel}
         </FilterToggle>
         {options.map(chip)}
-        {extraOptions.length > 0 && <span className="h-5 w-px shrink-0 bg-border" aria-hidden />}
-        {extraOptions.map(chip)}
+        {extraOptions.length > 0 && (
+          <span className="inline-flex items-center gap-2">
+            <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
+            {extraOptions.map(chip)}
+          </span>
+        )}
       </div>
     </fieldset>
   );

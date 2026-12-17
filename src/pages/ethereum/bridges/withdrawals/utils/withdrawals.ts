@@ -8,7 +8,7 @@ export const hasProofStep = (rows: FctBridgeWithdrawalDaily[], chain: string): b
 /** Why an open withdrawal waits on its owner, with how the list shows it */
 export const WAITING_STATES = {
   needs_reproof: { label: 'Needs a new proof', color: 'blue' },
-  open_past_window: { label: 'Matured, not claimed', color: 'gray' },
+  open_past_window: { label: 'Matured, not paid out', color: 'gray' },
 } as const satisfies Record<string, { label: string; color: BadgeColor }>;
 
 export type WaitingState = keyof typeof WAITING_STATES;

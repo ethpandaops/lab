@@ -5,8 +5,8 @@ import type { MarkLineConfig } from '@/components/Charts/MultiLine/MultiLine.typ
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
-import { affectsFunds } from '@/pages/ethereum/bridges/changes/utils/changes';
-import { chainColor, coversChain, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
+import { changeEvents } from '@/pages/ethereum/bridges/changes/utils/changes';
+import { chainColor, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
 
 import type { EthHeldChartProps } from './EthHeldChart.types';
 
@@ -19,11 +19,11 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
   const held = ethHeldByDay(escrow);
   const labels = days.map(formatDayLabel);
   const changed = new Map<string, Set<string>>();
-  for (const change of changes) {
-    if (!change.block_date_time || !affectsFunds(change)) continue;
-    const label = formatDayLabel(toUtcDate(change.block_date_time));
+  for (const event of changeEvents(changes, undefined)) {
+    if (!event.affectsFunds) continue;
+    const label = formatDayLabel(toUtcDate(event.time));
     const names = changed.get(label) ?? new Set<string>();
-    chains.filter(chain => coversChain(change, chain)).forEach(chain => names.add(custodyName(chain)));
+    chains.filter(chain => event.chains.includes(chain)).forEach(chain => names.add(custodyName(chain)));
     if (names.size) changed.set(label, names);
   }
   const markLines: MarkLineConfig[] = [...changed]
@@ -34,7 +34,7 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
     <PopoutCard
       title="ETH held by bridge"
       subtitle={markLines.length ? 'Daily, UTC. Dashed lines mark changes that affect funds' : 'Daily, UTC'}
-      modalDescription="ETH each bridge held at the end of each UTC day. A dashed line marks a day with a change that can move funds or stop withdrawals: a pause, a custody, owner or verifier change, retired or blacklisted dispute games, or an upgrade of a contract that holds funds."
+      modalDescription="ETH each bridge held at the end of each UTC day. A dashed line marks a day with a change that can move funds or stop withdrawals: a pause, a custody or verifier change, retired or blacklisted dispute games, an upgrade of a contract that holds funds or decides withdrawals, or a new owner, admin or role on one of those or on a contract that can upgrade them."
       anchorId="eth-held"
       modalSize="full"
     >

@@ -124,7 +124,7 @@ export function WithdrawalsTab(): JSX.Element {
             <ExceptionsTable
               rows={ofChain(notSent.rows)}
               title="Needs a look"
-              subtitle="Proven withdrawals with no matching message on the rollup"
+              subtitle="Proven withdrawals with no matching message on the rollup. Challenger won: the proof was rejected"
               emptyMessage="No proven withdrawals without a matching message"
             />
           )}
@@ -132,7 +132,7 @@ export function WithdrawalsTab(): JSX.Element {
             <ExceptionsTable
               rows={ofChain(waiting)}
               title="Waiting on their owner"
-              subtitle="Proven in the last 30 days and not yet claimed"
+              subtitle="Proven in the last 30 days and not yet paid out"
               emptyMessage="No withdrawals waiting on their owner"
               state={row => {
                 const state = waitingState(row);

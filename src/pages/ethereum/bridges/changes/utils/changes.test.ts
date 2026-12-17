@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FctBridgeContractChange } from '@/api/types.gen';
+import type { ChangeGroup } from '@/pages/ethereum/bridges/constants';
 
 import { affectsFunds, changeEvents, eventsOfKinds, parseKinds, protocolEvents } from './changes';
 
@@ -35,7 +36,7 @@ describe('changeEvents', () => {
       transactionHash: '0xtx',
       time: 100,
       chains: ['op_mainnet', 'unichain'],
-      groups: ['control', 'upgrades', 'setup'],
+      groups: ['upgrades', 'control', 'setup'],
       affectsFunds: true,
       sentence:
         'OptimismPortal and SystemConfig upgraded. Owner changed on SystemConfig. L1StandardBridge initialized.',
@@ -170,8 +171,8 @@ describe('changeEvents', () => {
       ],
       undefined
     );
-    const byHash = (hash: string, kind?: string): string | undefined =>
-      events.find(e => e.transactionHash === hash && (!kind || e.groups.includes(kind as never)))?.sentence;
+    const byHash = (hash: string, kind?: ChangeGroup): string | undefined =>
+      events.find(e => e.transactionHash === hash && (!kind || e.groups.includes(kind)))?.sentence;
     expect(byHash('0xsafe')).toBe('Admin changed on OptimismPortal.');
     expect(byHash('0xlighter')).toBe('Upgrade announced on UpgradeGatekeeper.');
     expect(byHash('0xgame')).toBe('New dispute game implementation for game types 0, 9 and 10 on DisputeGameFactory.');
@@ -180,7 +181,7 @@ describe('changeEvents', () => {
     expect(protocolEvents(events).some(e => e.groups.includes('apps'))).toBe(false);
   });
 
-  it('marks as affecting funds pauses, custody, owner and verifier changes, and upgrades of contracts that hold funds', () => {
+  it('marks as affecting funds pauses, custody and verifier changes, and upgrades and new owners of contracts that hold funds', () => {
     expect(affectsFunds(change({}))).toBe(true);
     expect(affectsFunds(change({ role: 'system_config', label: 'SystemConfig' }))).toBe(false);
     expect(affectsFunds(change({ event_name: 'upgrade_announced' }))).toBe(false);
@@ -188,6 +189,15 @@ describe('changeEvents', () => {
     expect(affectsFunds(change({ change_type: 'game_type', event_name: 'retirement_timestamp_set' }))).toBe(true);
     expect(affectsFunds(change({ change_type: 'custody', event_name: 'portal_authorized' }))).toBe(true);
     expect(affectsFunds(change({ change_type: 'owner' }))).toBe(true);
+    expect(affectsFunds(change({ change_type: 'owner', role: 'system_config', label: 'SystemConfig' }))).toBe(false);
+    expect(affectsFunds(change({ change_type: 'permission', role: 'upgrade_executor' }))).toBe(true);
+    expect(affectsFunds(change({ change_type: 'verifier', role: 'rollup', event_name: 'state_root_verifier' }))).toBe(
+      true
+    );
+    expect(affectsFunds(change({ change_type: 'pause', event_name: 'desert_mode', chain: 'lighter' }))).toBe(true);
+    expect(affectsFunds(change({ chain: 'layerzero', role: '', change_type: 'owner', subject: '0xapp@1' }))).toBe(
+      false
+    );
     expect(affectsFunds(change({ change_type: 'pause', event_name: 'pause_started' }))).toBe(true);
     expect(affectsFunds(change({ change_type: 'config' }))).toBe(false);
   });
@@ -204,7 +214,7 @@ describe('changeEvents', () => {
     );
     const hashes = (kinds: string | undefined): string[] =>
       eventsOfKinds(events, parseKinds(kinds)).map(event => event.transactionHash);
-    expect(parseKinds('upgrades,bogus,apps')).toEqual(['upgrades', 'apps']);
+    expect(parseKinds('upgrades,bogus,constructor,upgrades,apps')).toEqual(['upgrades', 'apps']);
     expect(hashes(undefined)).toEqual(['0x1', '0x2']);
     expect(hashes('control')).toEqual(['0x1']);
     expect(hashes('setup,apps')).toEqual(['0x2', '0x3']);
@@ -220,7 +230,7 @@ describe('changeEvents', () => {
     ];
     const [big] = changeEvents(rows, undefined);
     expect(big?.sentence).toBe(
-      'OP Mainnet upgrade: upgrades on 1 contract, control changes on 2 and setup and config changes on 2.'
+      'OP Mainnet upgrade: upgrades on 1 contract, control changes on 2 and config changes on 2.'
     );
     expect(big?.details).toEqual([
       'OptimismPortal upgraded.',
@@ -228,7 +238,7 @@ describe('changeEvents', () => {
       'Owner changed on SystemConfig.',
       'Config changed on DisputeGameFactory and L1StandardBridge.',
     ]);
-    expect(big?.groups).toEqual(['control', 'upgrades', 'setup']);
+    expect(big?.groups).toEqual(['upgrades', 'control', 'setup']);
     const [small] = changeEvents(rows.slice(0, 3), undefined);
     expect(small?.sentence).toBe(
       'OptimismPortal upgraded. Custody moved on ETHLockbox. Owner changed on SystemConfig.'
@@ -245,14 +255,14 @@ describe('changeEvents', () => {
       change({ address: '0xc', label: 'L1CrossDomainMessenger', change_type: 'config' }),
     ];
     expect(changeEvents(rows, undefined)[0]?.sentence).toBe(
-      'OP Mainnet changes: upgrades on 1 contract, control changes on 2 and setup and config changes on 1.'
+      'OP Mainnet changes: upgrades on 1 contract, control changes on 2 and config changes on 1.'
     );
     const [withUpgrade] = changeEvents(
       [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
       undefined
     );
     expect(withUpgrade?.sentence).toBe(
-      'OP Mainnet upgrade: upgrades on 3 contracts, control changes on 2 and setup and config changes on 1.'
+      'OP Mainnet upgrade: upgrades on 3 contracts, control changes on 2 and config changes on 1.'
     );
     const [blacklist] = changeEvents(
       [
@@ -274,7 +284,7 @@ describe('changeEvents', () => {
       ],
       undefined
     );
-    expect(blacklist).toMatchObject({ groups: ['control', 'upgrades', 'proof', 'setup'], affectsFunds: true });
+    expect(blacklist).toMatchObject({ groups: ['upgrades', 'control', 'proof', 'setup'], affectsFunds: true });
     expect(blacklist?.details).toContain('2 dispute games blacklisted on AnchorStateRegistry.');
   });
 

@@ -13,7 +13,9 @@ import type { ChangeEvent } from '@/pages/ethereum/bridges/changes/utils/changes
 
 import type { ChangeTimelineProps } from './ChangeTimeline.types';
 
-/** Each group's badge colour, the same wherever a group shows */
+const AFFECTS_FUNDS = 'can move funds or stop withdrawals';
+
+/** Each group's badge colour */
 const GROUP_COLORS: Record<ChangeGroup, BadgeColor> = {
   pauses: 'orange',
   control: 'purple',
@@ -23,7 +25,8 @@ const GROUP_COLORS: Record<ChangeGroup, BadgeColor> = {
   apps: 'gray',
 };
 
-const columns: DataTableColumn<ChangeEvent>[] = [
+/** The table's columns; the group badge shows a picked group when the reader filtered by group */
+const columnsFor = (picked: ChangeGroup[]): DataTableColumn<ChangeEvent>[] => [
   {
     id: 'date',
     header: 'Date',
@@ -37,7 +40,8 @@ const columns: DataTableColumn<ChangeEvent>[] = [
     header: 'Change',
     enableSorting: false,
     cell: ({ row }) => {
-      const [main, ...rest] = row.original.groups;
+      const main = row.original.groups.find(group => picked.includes(group)) ?? row.original.groups[0];
+      const rest = row.original.groups.filter(group => group !== main);
       return (
         <div className="flex min-w-0 flex-col gap-1.5 whitespace-normal">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -50,26 +54,20 @@ const columns: DataTableColumn<ChangeEvent>[] = [
                   {CHANGE_GROUPS[main]}
                 </Badge>
                 {rest.length > 0 && (
-                  <span className="text-xs text-muted" title={rest.map(group => CHANGE_GROUPS[group]).join(', ')}>
-                    +{rest.length}
-                  </span>
+                  <span className="text-xs text-muted">also {rest.map(group => CHANGE_GROUPS[group]).join(', ')}</span>
                 )}
               </span>
             )}
             {row.original.affectsFunds && (
-              <span className="inline-flex items-center gap-1 text-xs text-muted">
+              <span className="inline-flex items-center gap-1 text-xs text-muted" title={AFFECTS_FUNDS}>
                 <ShieldExclamationIcon className="size-3.5 text-warning" aria-hidden />
-                Affects funds
+                Can affect funds
               </span>
             )}
           </div>
           <p className="text-sm text-foreground">{row.original.sentence}</p>
           {row.original.details && (
-            <Disclosure
-              title="Details"
-              rightContent={<span className="text-xs text-muted">{row.original.details.length} changes</span>}
-              panelClassName="mb-1 border border-border bg-surface px-3 py-2"
-            >
+            <Disclosure title="Details" panelClassName="mb-1 border border-border bg-surface px-3 py-2">
               <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-foreground">
                 {row.original.details.map(detail => (
                   <li key={detail}>{detail}</li>
@@ -92,12 +90,12 @@ const columns: DataTableColumn<ChangeEvent>[] = [
 ];
 
 /** Contract changes, one row per transaction: the day, the chains and kinds of change, a plain sentence and its link */
-export function ChangeTimeline({ events, emptyMessage }: ChangeTimelineProps): JSX.Element {
+export function ChangeTimeline({ events, emptyMessage, picked }: ChangeTimelineProps): JSX.Element {
   return (
-    <Card title="Contract changes" subtitle="Last 90 days" allowContentOverflow>
+    <Card title="Contract changes" subtitle={`Last 90 days. Can affect funds: ${AFFECTS_FUNDS}`} allowContentOverflow>
       <DataTable
         data={events}
-        columns={columns}
+        columns={columnsFor(picked)}
         pageSize={25}
         hideGlobalFilter
         hideColumnVisibility

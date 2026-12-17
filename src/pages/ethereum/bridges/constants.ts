@@ -36,14 +36,17 @@ export const CHAIN_LOGOS: Partial<Record<BridgeChain, { light: string; dark?: st
  */
 export const CHANGE_GROUPS = {
   pauses: 'Pauses',
-  control: 'Control',
   upgrades: 'Upgrades',
+  control: 'Control',
   proof: 'Proof system',
   setup: 'Setup and config',
   apps: 'LayerZero app settings',
 } as const;
 
 export type ChangeGroup = keyof typeof CHANGE_GROUPS;
+
+/** The groups in the order a reader looks for them, as the chips and summaries list them */
+export const CHANGE_GROUP_ORDER: ChangeGroup[] = ['upgrades', 'control', 'pauses', 'proof', 'setup', 'apps'];
 
 /** The tabs of the Bridges page, in the order they show; the first opens by default */
 export const BRIDGE_TABS = ['overview', 'withdrawals', 'proofs', 'changes'] as const;

@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Alert } from '@/components/Feedback/Alert';
 import { useNow } from '@/hooks/useNow';
 import { completeBucketEnd } from '@/utils/time';
-import { BRIDGE_GATES, CHANGE_GROUPS, type ChangeGroup } from '@/pages/ethereum/bridges/constants';
+import { BRIDGE_GATES, CHANGE_GROUP_ORDER, CHANGE_GROUPS, type ChangeGroup } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { FilterChips } from '@/pages/ethereum/bridges/components/FilterChips';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
@@ -16,9 +16,6 @@ import { ChangesSkeleton } from './components/ChangesSkeleton';
 import { changeEvents, eventsOfKinds, parseKinds } from './utils/changes';
 
 const TABLES = [BRIDGE_GATES.changes];
-
-/** The group chips in the order a reader looks for them; LayerZero app settings sit apart */
-const CHIP_ORDER: ChangeGroup[] = ['upgrades', 'control', 'pauses', 'proof', 'setup'];
 
 /** Bridge contract changes over the last 90 days, one plain sentence per transaction */
 export function ChangesTab(): JSX.Element {
@@ -43,7 +40,10 @@ export function ChangesTab(): JSX.Element {
           <FilterChips<ChangeGroup>
             label="Kind of change"
             allLabel="All"
-            options={CHIP_ORDER.map(group => ({ value: group, label: CHANGE_GROUPS[group] }))}
+            options={CHANGE_GROUP_ORDER.filter(group => group !== 'apps').map(group => ({
+              value: group,
+              label: CHANGE_GROUPS[group],
+            }))}
             extraOptions={[{ value: 'apps', label: CHANGE_GROUPS.apps }]}
             selected={kinds}
             multiple
@@ -66,6 +66,7 @@ export function ChangesTab(): JSX.Element {
       {!changes.error && ready && !isLoading && (
         <ChangeTimeline
           events={shown}
+          picked={kinds}
           emptyMessage={
             kinds.length ? 'No changes of these kinds in the last 90 days' : 'No contract changes in the last 90 days'
           }
