@@ -34,6 +34,8 @@ import {
   Squares2X2Icon,
   EyeSlashIcon,
   InboxArrowDownIcon,
+  ArrowDownTrayIcon,
+  DocumentCheckIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
@@ -270,6 +272,12 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
 ];
 
+const ethereumBridgesPages: NavItem[] = [
+  { name: 'Overview', to: '/ethereum/bridges/overview', icon: PresentationChartLineIcon },
+  { name: 'Withdrawals', to: '/ethereum/bridges/withdrawals', icon: ArrowDownTrayIcon },
+  { name: 'Proofs', to: '/ethereum/bridges/proofs', icon: DocumentCheckIcon },
+];
+
 const xatuPages: NavItem[] = [{ name: 'Xatu nodes', to: '/xatu/nodes', icon: ServerIcon }];
 
 /**
@@ -494,6 +502,11 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
     [config?.features, currentNetwork?.name]
   );
 
+  const filteredEthereumBridgesPages = useMemo(
+    () => ethereumBridgesPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
+    [config?.features, currentNetwork?.name]
+  );
+
   const filteredXatuPages = useMemo(
     () => xatuPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
@@ -568,6 +581,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                           <SubsectionHeader title="Execution" collapsed={false} />
                           <div className="space-y-0.5">
                             {filteredEthereumExecutionPages.map(page => (
+                              <NavLink key={page.to} page={page} collapsed={false} inDrawer />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {filteredEthereumBridgesPages.length > 0 && (
+                        <div>
+                          <SubsectionHeader title="Bridges" collapsed={false} />
+                          <div className="space-y-0.5">
+                            {filteredEthereumBridgesPages.map(page => (
                               <NavLink key={page.to} page={page} collapsed={false} inDrawer />
                             ))}
                           </div>
@@ -709,6 +732,16 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                     <SubsectionHeader title="Execution" collapsed={collapsed} />
                     <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
                       {filteredEthereumExecutionPages.map(page => (
+                        <NavLink key={page.to} page={page} collapsed={collapsed} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {filteredEthereumBridgesPages.length > 0 && (
+                  <div>
+                    <SubsectionHeader title="Bridges" collapsed={collapsed} />
+                    <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
+                      {filteredEthereumBridgesPages.map(page => (
                         <NavLink key={page.to} page={page} collapsed={collapsed} />
                       ))}
                     </div>
