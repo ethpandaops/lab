@@ -48,6 +48,28 @@ describe('useEntityLookup', () => {
     expect(result.current.redirectTo).toBe('whale_0x00000000219ab540356cbb839cbe05303d7705fa');
   });
 
+  it('lists every whale a retired short whale name matches, without picking one', async () => {
+    const whales = ['whale_0x9212aa', 'whale_0x9212bb'].map(label => ({
+      role: 'organisation',
+      label,
+      display_name: label,
+    }));
+    server.use(
+      entitiesHandlers.aliases,
+      http.get('*/dim_validator_label', ({ request }) =>
+        HttpResponse.json({
+          dim_validator_label: new URL(request.url).searchParams.has('label_like') ? whales : [],
+        })
+      )
+    );
+
+    const { result } = renderHook(() => useEntityLookup('whale_0x9212'), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.redirectTo).toBeUndefined();
+    expect(result.current.whaleMatches.map(match => match.label)).toEqual(['whale_0x9212aa', 'whale_0x9212bb']);
+  });
+
   it('keeps a current organisation without asking for an alias', async () => {
     const aliasRequests = vi.fn();
     server.use(

@@ -6,6 +6,9 @@ import { useNetwork } from '@/hooks/useNetwork';
 
 import { useValidatorLabels } from './useValidatorLabels';
 
+/** Most whale labels listed for an ambiguous retired whale name */
+const MAX_WHALE_MATCHES = 20;
+
 /** A retired whale name: `whale_` and the start of a withdrawal address, which the current whale label spells out */
 const SHORT_WHALE = /^whale_0x[0-9a-f]{1,39}$/i;
 
@@ -14,13 +17,15 @@ export interface UseEntityLookupResult {
   label?: DimValidatorLabel;
   /** The organisation a retired entity name now maps to */
   redirectTo?: string;
+  /** Whale labels a retired short whale name could mean, when it matches more than one */
+  whaleMatches: DimValidatorLabel[];
   isLoading: boolean;
 }
 
 /**
  * Resolves an entity page's name: a current organisation by its label, or a retired MigaLabs name by the organisation
- * dim_entity_alias maps it to, or for a retired whale name the one whale label that starts with it. Otherwise the name
- * stays as it is.
+ * dim_entity_alias maps it to, or for a retired whale name the one whale label that starts with it, or every one when
+ * several do. Otherwise the name stays as it is.
  */
 export function useEntityLookup(name: string): UseEntityLookupResult {
   const { currentNetwork } = useNetwork();
@@ -35,7 +40,7 @@ export function useEntityLookup(name: string): UseEntityLookupResult {
   });
   const whale = useQuery({
     ...dimValidatorLabelServiceListOptions({
-      query: { role_eq: 'organisation', label_like: `${name.toLowerCase()}%`, page_size: 2 },
+      query: { role_eq: 'organisation', label_like: `${name.toLowerCase()}%`, page_size: MAX_WHALE_MATCHES },
     }),
     enabled: settled && SHORT_WHALE.test(name),
     staleTime: Infinity,
@@ -47,6 +52,7 @@ export function useEntityLookup(name: string): UseEntityLookupResult {
   return {
     label,
     redirectTo: target && target !== name ? target : undefined,
+    whaleMatches: target ? [] : whales.length > 1 ? whales : [],
     isLoading:
       organisation.isLoading || (alias.isLoading && !alias.failureReason) || (whale.isLoading && !whale.failureReason),
   };

@@ -5,6 +5,7 @@ import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
 import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
+import { Entity } from '@/components/Ethereum/Entity';
 import { Card } from '@/components/Layout/Card';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
@@ -130,6 +131,27 @@ export function DetailPage(): JSX.Element {
         search={prev => prev}
         replace
       />
+    );
+  }
+
+  if (lookup.whaleMatches.length > 0) {
+    return (
+      <Container>
+        <Header title={entity} />
+        <Alert
+          variant="info"
+          title={`This old name matches ${lookup.whaleMatches.length} whales`}
+          description={
+            <ul className="mt-1 flex flex-col gap-1">
+              {lookup.whaleMatches.map(match => (
+                <li key={match.label} className="break-all">
+                  <Entity entity={match.label} label={match.display_name || match.label} className="text-primary" />
+                </li>
+              ))}
+            </ul>
+          }
+        />
+      </Container>
     );
   }
 
