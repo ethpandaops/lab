@@ -6,7 +6,7 @@ export type ExceptionKind = 'not_sent' | 'hash_mismatch';
  * How Needs a look shows withdrawals proven with no matching L2 message: every one, only those whose dispute game has
  * resolved, or none, giving only how many there are
  */
-export const NOT_SENT_LISTING: NotSentListing = 'count';
+export const NOT_SENT_LISTING: NotSentListing = 'all';
 
 export type NotSentListing = 'all' | 'resolved' | 'count';
 
