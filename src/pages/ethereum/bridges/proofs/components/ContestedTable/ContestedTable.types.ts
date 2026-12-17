@@ -1,5 +1,9 @@
-import type { ContestedClaim } from '@/pages/ethereum/bridges/proofs/utils/proofs';
+import type { Claim } from '@/pages/ethereum/bridges/utils/bridges';
 
 export interface ContestedTableProps {
-  rows: ContestedClaim[];
+  rows: Claim[];
+}
+
+export interface ClaimLinkProps {
+  claim: Claim;
 }

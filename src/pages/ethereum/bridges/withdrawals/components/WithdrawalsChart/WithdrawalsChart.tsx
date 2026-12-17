@@ -4,7 +4,7 @@ import { MultiLineChart } from '@/components/Charts/MultiLine';
 import type { SeriesData } from '@/components/Charts/MultiLine/MultiLine.types';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { formatDayLabel } from '@/utils/time';
-import { chainColor, chainName, hasProofStep } from '@/pages/ethereum/bridges/utils/bridges';
+import { chainColor, chainName, hasProofStep, provenColor } from '@/pages/ethereum/bridges/utils/bridges';
 
 import type { WithdrawalsChartProps } from './WithdrawalsChart.types';
 
@@ -24,7 +24,9 @@ export function WithdrawalsChart({ rows, days, chain, chains }: WithdrawalsChart
     const proofStep = hasProofStep(rows, chain);
     title = proofStep ? 'Proven and finalized per day' : 'Finalized per day';
     series = [
-      ...(proofStep ? [{ name: 'First proven', data: perDay(chain, 'proven_count'), ...countSeries }] : []),
+      ...(proofStep
+        ? [{ name: 'First proven', data: perDay(chain, 'proven_count'), color: provenColor(), ...countSeries }]
+        : []),
       { name: 'Finalized', data: perDay(chain, 'finalized_count'), color: chainColor(chain), ...countSeries },
     ];
   } else {

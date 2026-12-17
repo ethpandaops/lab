@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import type { JSX, ReactNode } from 'react';
 
-import { fctBridgeProofDailyServiceList } from '@/api/sdk.gen';
-import type { FctBridgeProofDaily } from '@/api/types.gen';
+import { fctLayerzeroPacketDailyServiceList } from '@/api/sdk.gen';
+import type { FctLayerzeroPacketDaily } from '@/api/types.gen';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
 import { renderHook, server, waitFor } from '@/test-utils';
@@ -35,16 +35,23 @@ describe('useDailyRows', () => {
   it('reads 91 days in requests of at most 50 days and returns every row oldest first', async () => {
     const requested: string[][] = [];
     server.use(
-      http.get('*/fct_bridge_proof_daily', ({ request }) => {
+      http.get('*/fct_layerzero_packet_daily', ({ request }) => {
         const chunk = new URL(request.url).searchParams.get('day_start_date_in_values')?.split(',') ?? [];
         requested.push(chunk);
         return HttpResponse.json({
-          fct_bridge_proof_daily: [...chunk].reverse().map(day => ({ day_start_date: day })),
+          fct_layerzero_packet_daily: [...chunk].reverse().map(day => ({ day_start_date: day })),
         });
       })
     );
     const { result } = renderHook(
-      () => useDailyRows<FctBridgeProofDaily>(fctBridgeProofDailyServiceList, 'fct_bridge_proof_daily', days, {}, true),
+      () =>
+        useDailyRows<FctLayerzeroPacketDaily>(
+          fctLayerzeroPacketDailyServiceList,
+          'fct_layerzero_packet_daily',
+          days,
+          {},
+          true
+        ),
       { wrapper }
     );
     await waitFor(() => expect(result.current.rows).toHaveLength(91));
@@ -56,7 +63,13 @@ describe('useDailyRows', () => {
   it('reads nothing while disabled', () => {
     const { result } = renderHook(
       () =>
-        useDailyRows<FctBridgeProofDaily>(fctBridgeProofDailyServiceList, 'fct_bridge_proof_daily', days, {}, false),
+        useDailyRows<FctLayerzeroPacketDaily>(
+          fctLayerzeroPacketDailyServiceList,
+          'fct_layerzero_packet_daily',
+          days,
+          {},
+          false
+        ),
       { wrapper }
     );
     expect(result.current).toEqual({ rows: [], isLoading: false, error: null });

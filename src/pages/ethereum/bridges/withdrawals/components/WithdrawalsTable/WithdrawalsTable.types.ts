@@ -1,5 +1,5 @@
-import type { ChainWithdrawals } from '@/pages/ethereum/bridges/withdrawals/utils/withdrawals';
+import type { FinalizationTimes } from '@/pages/ethereum/bridges/utils/bridges';
 
 export interface WithdrawalsTableProps {
-  rows: ChainWithdrawals[];
+  rows: FinalizationTimes[];
 }

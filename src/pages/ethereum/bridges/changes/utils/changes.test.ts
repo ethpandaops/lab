@@ -13,6 +13,7 @@ const change = (over: Partial<FctBridgeContractChange>): FctBridgeContractChange
   label: 'OptimismPortal',
   role: 'portal',
   change_type: 'upgrade',
+  event_name: 'implementation_slot_set',
   previous_value: '0xold',
   new_value: '0xnew',
   ...over,
@@ -91,6 +92,14 @@ describe('changeEvents', () => {
     );
     expect(event?.sentence).toBe('ETHLockbox deployed.');
     expect(event?.types).toEqual(['upgrade']);
+  });
+
+  it('names an upgrade event that carries no previous implementation as upgraded', () => {
+    const [event] = changeEvents(
+      [change({ event_name: 'implementation_set', previous_value: '', label: 'DisputeGameFactory' })],
+      undefined
+    );
+    expect(event?.sentence).toBe('DisputeGameFactory upgraded.');
   });
 
   it('counts contracts when chains share a label', () => {

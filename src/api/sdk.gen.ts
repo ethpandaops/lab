@@ -21296,7 +21296,7 @@ export const fctBridgeEscrowBalanceDailyServiceGet = <ThrowOnError extends boole
 /**
  * List records
  *
- * Proofs securing rollup bridges per day, chain and kind
+ * State claims per day, chain and kind: OP Stack dispute games, Arbitrum assertions and Lighter batches, with how many were contested, resolved each way and still open
  */
 export const fctBridgeProofDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBridgeProofDailyServiceListData, ThrowOnError>
@@ -21334,7 +21334,7 @@ export const fctBridgeProofDailyServiceGet = <ThrowOnError extends boolean = fal
 /**
  * List records
  *
- * Rollup withdrawals to Ethereum per day and chain
+ * Withdrawals per day and chain across the OP Stack, Arbitrum and Lighter bridges: proofs, finalizations, open withdrawals at the end of the day and time to finalize
  */
 export const fctBridgeWithdrawalDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBridgeWithdrawalDailyServiceListData, ThrowOnError>
@@ -21474,7 +21474,7 @@ export const fctOpWithdrawalServiceGet = <ThrowOnError extends boolean = false>(
 /**
  * List records
  *
- * Proof verifier calls per day and verifier
+ * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
  */
 export const fctVerifierCallDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctVerifierCallDailyServiceListData, ThrowOnError>

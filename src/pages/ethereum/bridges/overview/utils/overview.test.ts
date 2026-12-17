@@ -26,18 +26,47 @@ describe('chainSummaries', () => {
         escrow('2026-12-16', 'op_mainnet', 190n, ['unichain']),
         escrow('2026-12-15', 'base', 900n),
       ],
-      proofs: [],
-      proofDays: [],
-      withdrawals: [
-        { day_start_date: '2026-12-15', chain: 'op_mainnet', p50_proof_to_finalization_seconds_30d: 1 },
-        { day_start_date: '2026-12-16', chain: 'op_mainnet', p50_proof_to_finalization_seconds_30d: 604_800 },
-      ],
-      changes: [{ block_date_time: 1797259451, chain: 'op_mainnet', shared_with: ['unichain'] }],
       days: 30,
-      nowSeconds: 1797400000,
+      claims: [],
+      batches: [],
+      finalization: [{ chain: 'op_mainnet', finalized: 3, median: 604_800, p90: 700_000 }],
+      changes: [],
     });
-    expect(op).toMatchObject({ ethHeld: 190, ethHeldBefore: 190, medianToFinalize: 604_800, lastChange: 1797259451 });
-    expect(uni).toMatchObject({ ethHeld: undefined, heldWith: 'op_mainnet', lastChange: 1797259451 });
+    expect(op).toMatchObject({ ethHeld: 190, ethHeldBefore: 190, holdsFor: ['unichain'], medianToFinalize: 604_800 });
+    expect(uni).toMatchObject({ ethHeld: undefined, heldWith: 'op_mainnet', medianToFinalize: undefined });
     expect(base?.ethHeld).toBeUndefined();
+  });
+
+  it('gives Lighter the cadence of its batches, and each chain its latest change, counting a shared contract’s', () => {
+    const [unichain, lighter] = chainSummaries({
+      chains: ['unichain', 'lighter'],
+      escrow: [],
+      days: 30,
+      claims: [],
+      batches: [
+        {
+          chain: 'lighter',
+          sharedWith: [],
+          kind: 'lighter_batch',
+          created: 10,
+          contested: 0,
+          resolvedFor: 0,
+          resolvedAgainst: 0,
+          averageGap: 600,
+          longestGap: 900,
+        },
+      ],
+      finalization: [],
+      changes: [
+        { chain: 'op_mainnet', shared_with: ['unichain'], block_date_time: 300 },
+        { chain: 'unichain', shared_with: [], block_date_time: 200 },
+        { chain: 'base', shared_with: [], block_date_time: 400 },
+      ],
+    });
+    expect(unichain).toMatchObject({ cadence: [], lastChange: 300 });
+    expect(lighter).toMatchObject({
+      cadence: [{ kind: 'lighter_batch', averageGap: 600, longestGap: 900 }],
+      lastChange: undefined,
+    });
   });
 });

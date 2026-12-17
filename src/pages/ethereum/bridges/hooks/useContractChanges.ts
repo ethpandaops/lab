@@ -4,6 +4,7 @@ import { fctBridgeContractChangeServiceList } from '@/api/sdk.gen';
 import type { FctBridgeContractChange } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
+import { BRIDGE_TABLES } from '@/pages/ethereum/bridges/constants';
 import { samePlaceholder } from '@/pages/ethereum/bridges/utils/queries';
 
 /** Every bridge contract change in [since, until) (unix seconds), oldest first. Disabled while `enabled` is false. */
@@ -14,7 +15,7 @@ export function useContractChanges(
 ): { rows: FctBridgeContractChange[]; isLoading: boolean; error: Error | null } {
   const { currentNetwork } = useNetwork();
   const query = useQuery({
-    queryKey: ['bridges', 'fct_bridge_contract_change', currentNetwork?.name, since, until],
+    queryKey: ['bridges', BRIDGE_TABLES.changes, currentNetwork?.name, since, until],
     queryFn: ({ signal }) =>
       fetchAllPages<FctBridgeContractChange>(
         fctBridgeContractChangeServiceList,
@@ -26,7 +27,7 @@ export function useContractChanges(
             page_size: 10_000,
           },
         },
-        'fct_bridge_contract_change',
+        BRIDGE_TABLES.changes,
         signal
       ),
     enabled: enabled && !!currentNetwork,

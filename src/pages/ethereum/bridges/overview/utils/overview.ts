@@ -1,19 +1,16 @@
-import type {
-  FctBridgeContractChange,
-  FctBridgeEscrowBalanceDaily,
-  FctBridgeProofDaily,
-  FctBridgeWithdrawalDaily,
-} from '@/api/types.gen';
+import type { FctBridgeContractChange, FctBridgeEscrowBalanceDaily } from '@/api/types.gen';
 import type { BridgeChain } from '@/pages/ethereum/bridges/constants';
 import { shiftDay } from '@/utils/glamsterdam';
 import {
   ethHeldByDay,
   lastChange,
-  latestByChain,
   latestDay,
   proofCadence,
   sharedChains,
   sharedCustodian,
+  type ChainProofs,
+  type Claim,
+  type FinalizationTimes,
   type ProofCadence,
 } from '@/pages/ethereum/bridges/utils/bridges';
 
@@ -25,54 +22,59 @@ export interface ChainSummary {
   ethHeldBefore?: number;
   /** The chain whose contracts hold this chain's ETH */
   heldWith?: string;
+  /** Other chains whose ETH this chain's contracts hold */
+  holdsFor: string[];
   cadence: ProofCadence[];
-  /** Median seconds from proof to finalization over the 30 days to the latest day */
+  /** Median seconds from latest proof to finalization over the window */
   medianToFinalize?: number;
   /** Unix seconds of the latest contract change */
   lastChange?: number;
 }
 
 /**
- * One summary per chain over the last `days`: ETH its bridge holds on the latest day and its change, its proof
- * cadence, its median time from proof to finalization and its latest contract change. When chains moved into a shared
- * contract during the window, the earlier balance sums every chain it now holds, so the move isn't read as a change.
+ * One summary per chain: ETH its bridge holds on the latest day and its change over `days`, how often it proposed
+ * state or posted batches, its median time from proof to finalized, and its latest contract change. When chains moved into a shared contract during the
+ * window, the earlier balance sums every chain it now holds, so the move isn't read as a change.
  */
 export function chainSummaries({
   chains,
   escrow,
-  proofs,
-  proofDays,
-  withdrawals,
-  changes,
   days,
-  nowSeconds,
+  claims,
+  batches,
+  finalization,
+  changes,
 }: {
   chains: readonly BridgeChain[];
   escrow: FctBridgeEscrowBalanceDaily[];
-  proofs: FctBridgeProofDaily[];
-  /** Days the proof table has written in the window */
-  proofDays: string[];
-  withdrawals: FctBridgeWithdrawalDaily[];
-  changes: FctBridgeContractChange[];
   days: number;
-  nowSeconds: number;
+  claims: Claim[];
+  batches: ChainProofs[];
+  finalization: FinalizationTimes[];
+  changes: FctBridgeContractChange[];
 }): ChainSummary[] {
   const held = ethHeldByDay(escrow);
   const day = latestDay(escrow);
   const before = day ? shiftDay(day, -days) : undefined;
-  const latestWithdrawals = latestByChain(withdrawals);
   return chains.map(chain => {
     const ethHeld = day ? held.get(day)?.get(chain) : undefined;
     const heldThen = before ? held.get(before) : undefined;
-    const covered = day ? [chain, ...sharedChains(escrow, chain, day)] : [chain];
+    const holdsFor = day ? sharedChains(escrow, chain, day) : [];
+    const covered = [chain, ...holdsFor];
     const earlier = covered.map(id => heldThen?.get(id)).filter((eth): eth is number => eth !== undefined);
     return {
       chain,
       ethHeld,
       ethHeldBefore: earlier.length ? earlier.reduce((sum, eth) => sum + eth, 0) : undefined,
       heldWith: ethHeld === undefined && day ? sharedCustodian(escrow, chain, day) : undefined,
-      cadence: proofCadence(proofs, chain, proofDays, nowSeconds),
-      medianToFinalize: latestWithdrawals.get(chain)?.p50_proof_to_finalization_seconds_30d ?? undefined,
+      holdsFor,
+      cadence: [
+        ...proofCadence(claims, chain),
+        ...batches
+          .filter(batch => batch.chain === chain)
+          .map(({ kind, averageGap, longestGap }) => ({ kind, averageGap, longestGap })),
+      ],
+      medianToFinalize: finalization.find(times => times.chain === chain)?.median,
       lastChange: lastChange(changes, chain),
     };
   });

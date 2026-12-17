@@ -62,8 +62,12 @@ function contracts(rows: FctBridgeContractChange[], phrase: (subject: string) =>
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
-/** Whether a proxy got its first implementation, rather than replacing one */
-const isDeploy = (row: FctBridgeContractChange): boolean => !row.previous_value || row.previous_value === ZERO_ADDRESS;
+/**
+ * Whether a proxy got its first implementation, rather than replacing one. Only the proxy slot reads carry the
+ * previous implementation; upgrade events such as a factory setting a game implementation leave it empty.
+ */
+const isDeploy = (row: FctBridgeContractChange): boolean =>
+  !!row.event_name?.endsWith('_slot_set') && (!row.previous_value || row.previous_value === ZERO_ADDRESS);
 
 /**
  * Owner and admin changes that end where they started within the transaction, such as a re-initialization that sets

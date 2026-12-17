@@ -3,3 +3,7 @@ import type { WithdrawalException } from '@/pages/ethereum/bridges/withdrawals/u
 export interface ExceptionsTableProps {
   rows: WithdrawalException[];
 }
+
+export interface ProvenCellProps {
+  row: WithdrawalException;
+}

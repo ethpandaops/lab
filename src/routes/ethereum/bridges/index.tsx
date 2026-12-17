@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { createRedirect } from '@/utils/redirect';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-/**
- * /ethereum/bridges/ is a section with no page of its own; it opens /ethereum/bridges/overview.
- */
-export const Route = createFileRoute('/ethereum/bridges/')(createRedirect('/ethereum/bridges/overview'));
+export const Route = createFileRoute('/ethereum/bridges/')({
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/ethereum/bridges/overview', search });
+  },
+});

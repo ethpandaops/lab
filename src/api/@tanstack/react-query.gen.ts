@@ -29444,7 +29444,7 @@ export const fctBridgeProofDailyServiceListQueryKey = (options?: Options<FctBrid
 /**
  * List records
  *
- * Proofs securing rollup bridges per day, chain and kind
+ * State claims per day, chain and kind: OP Stack dispute games, Arbitrum assertions and Lighter batches, with how many were contested, resolved each way and still open
  */
 export const fctBridgeProofDailyServiceListOptions = (options?: Options<FctBridgeProofDailyServiceListData>) =>
   queryOptions<
@@ -29499,7 +29499,7 @@ export const fctBridgeWithdrawalDailyServiceListQueryKey = (
 /**
  * List records
  *
- * Rollup withdrawals to Ethereum per day and chain
+ * Withdrawals per day and chain across the OP Stack, Arbitrum and Lighter bridges: proofs, finalizations, open withdrawals at the end of the day and time to finalize
  */
 export const fctBridgeWithdrawalDailyServiceListOptions = (
   options?: Options<FctBridgeWithdrawalDailyServiceListData>
@@ -29717,7 +29717,7 @@ export const fctVerifierCallDailyServiceListQueryKey = (options?: Options<FctVer
 /**
  * List records
  *
- * Proof verifier calls per day and verifier
+ * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
  */
 export const fctVerifierCallDailyServiceListOptions = (options?: Options<FctVerifierCallDailyServiceListData>) =>
   queryOptions<

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
+import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel } from '@/utils/time';
 import { chainColor, chainName } from '@/pages/ethereum/bridges/utils/bridges';
 
@@ -13,6 +14,7 @@ const OTHER = '';
 
 /** Calls into proof verifiers per day, one line per system that calls them, busiest first */
 export function VerifierCallsChart({ rows, days }: VerifierCallsChartProps): JSX.Element {
+  const themeColors = useThemeColors();
   const totals = new Map<string, number>();
   for (const row of rows) totals.set(row.chain ?? OTHER, (totals.get(row.chain ?? OTHER) ?? 0) + (row.call_count ?? 0));
   const ranked = [...totals.keys()]
@@ -40,7 +42,7 @@ export function VerifierCallsChart({ rows, days }: VerifierCallsChartProps): JSX
           series={lines.map(line => ({
             name: line === OTHER ? 'Other callers' : chainName(line),
             data: days.map(day => perDay.get(day)?.get(line) ?? 0),
-            color: chainColor(line),
+            color: line === OTHER ? themeColors.muted : chainColor(line),
             step: 'middle' as const,
           }))}
           xAxis={{ type: 'category', labels: days.map(formatDayLabel) }}

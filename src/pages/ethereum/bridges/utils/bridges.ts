@@ -1,9 +1,13 @@
 import type {
+  FctArbitrumAssertion,
   FctBridgeContractChange,
   FctBridgeEscrowBalanceDaily,
   FctBridgeProofDaily,
   FctBridgeWithdrawalDaily,
+  FctOpDisputeGame,
+  FctOpWithdrawal,
 } from '@/api/types.gen';
+import type { BadgeColor } from '@/components/Elements/Badge';
 import { getDataVizColors } from '@/utils';
 import { weiToEth } from '@/utils/ethereum';
 import { BRIDGE_CHAIN_IDS, BRIDGE_CHAINS, DAY_SECONDS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
@@ -35,14 +39,46 @@ export function chainName(chain: string | undefined): string {
   );
 }
 
+/** Palette slot of each chain, picked so no two chains on one chart look alike */
+const COLOR_SLOTS: Record<BridgeChain, number> = {
+  base: 0,
+  arbitrum_one: 1,
+  op_mainnet: 2,
+  unichain: 3,
+  robinhood_chain: 4,
+  lighter: 5,
+  layerzero: 7,
+};
+const PROVEN_SLOT = 6;
+const FIRST_OTHER_SLOT = 8;
+
 /** The chart colour of a chain, the same on every Bridges chart; other systems take the slots after the bridges */
 export function chainColor(chain: string | undefined): string {
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
-  const bridge = BRIDGE_CHAIN_IDS.indexOf(chain as BridgeChain);
   const other = OTHER_IDS.indexOf(chain ?? '');
-  const slot = bridge >= 0 ? bridge : other >= 0 ? BRIDGE_CHAIN_IDS.length + other : palette.length - 1;
+  const slot = COLOR_SLOTS[chain as BridgeChain] ?? (other >= 0 ? FIRST_OTHER_SLOT + other : palette.length - 1);
   return palette[slot % palette.length] as string;
 }
+
+/** The chart colour of a chain's proven withdrawals, apart from every chain's own colour */
+export function provenColor(): string {
+  return getDataVizColors().CHART_CATEGORICAL_COLORS[PROVEN_SLOT] as string;
+}
+
+/** The name of what holds a chain's ETH: LayerZero's is Stargate's native ETH pool */
+export const custodyName = (chain: string): string =>
+  chain === 'layerzero' ? 'Stargate (LayerZero)' : chainName(chain);
+
+/** How the Bridges tables show a dispute game's or an assertion's status */
+export const CLAIM_STATUS: Record<string, { label: string; color: BadgeColor }> = {
+  in_progress: { label: 'In progress', color: 'blue' },
+  challenger_wins: { label: 'Challenger won', color: 'red' },
+  defender_wins: { label: 'Defender won', color: 'green' },
+  pending: { label: 'Pending', color: 'blue' },
+  confirmed: { label: 'Confirmed', color: 'green' },
+  rejected: { label: 'Rejected', color: 'red' },
+  superseded: { label: 'Superseded', color: 'gray' },
+};
 
 /** Whether a row with `chain` and `shared_with` covers `selected`; every row does when nothing is selected */
 export function coversChain(
@@ -121,68 +157,99 @@ export function sharedCustodian(rows: FctBridgeEscrowBalanceDaily[], chain: stri
   )?.chain;
 }
 
+/** A dispute game or an assertion, the claim each rollup posts so withdrawals can be proven against it */
+export interface Claim {
+  chain: string;
+  /** Other chains a shared factory's game secures */
+  sharedWith: string[];
+  kind: 'dispute_game' | 'assertion';
+  /** Game address, or assertion hash */
+  id: string;
+  /** Transaction that made an assertion; a game links to its own address */
+  transactionHash?: string;
+  /** Unix seconds */
+  created: number;
+  /** Moves posted against a game, or rival assertions with the same parent */
+  challenges: number;
+  status: string;
+  outcome: 'for' | 'against' | 'open';
+}
+
+const OUTCOMES: Record<string, Claim['outcome']> = {
+  defender_wins: 'for',
+  confirmed: 'for',
+  challenger_wins: 'against',
+  rejected: 'against',
+};
+
+/** Dispute games and assertions as claims, oldest first */
+export function toClaims(games: FctOpDisputeGame[], assertions: FctArbitrumAssertion[]): Claim[] {
+  return [
+    ...games.map(game => ({
+      chain: game.chain ?? '',
+      sharedWith: game.shared_with ?? [],
+      kind: 'dispute_game' as const,
+      id: game.game_address ?? '',
+      created: game.created_date_time ?? 0,
+      challenges: game.move_count ?? 0,
+      status: game.status ?? '',
+      outcome: OUTCOMES[game.status ?? ''] ?? 'open',
+    })),
+    ...assertions.map(assertion => ({
+      chain: assertion.chain ?? '',
+      sharedWith: [],
+      kind: 'assertion' as const,
+      id: assertion.assertion_hash ?? '',
+      transactionHash: assertion.transaction_hash,
+      created: assertion.block_date_time ?? 0,
+      challenges: assertion.sibling_count ?? 0,
+      status: assertion.status ?? '',
+      outcome: OUTCOMES[assertion.status ?? ''] ?? 'open',
+    })),
+  ].sort((a, b) => a.created - b.created);
+}
+
+/** Whether a claim drew a challenge: a game with a move, or an assertion with a rival or a rejection */
+export const isContested = (claim: Claim): boolean => claim.challenges > 0 || claim.status === 'rejected';
+
+/** What a chain posts on Ethereum to prove its state: a claim, or a Lighter batch */
+export type ProofKind = Claim['kind'] | 'lighter_batch';
+
 export interface ChainProofs {
   chain: string;
   /** Other chains the same proofs secure */
   sharedWith: string[];
-  kind: string;
+  kind: ProofKind;
   created: number;
   contested: number;
+  /** Of those created, resolved for and against the claim so far */
   resolvedFor: number;
   resolvedAgainst: number;
-  /** Mean seconds between creations over the window */
+  /** Mean seconds between consecutive creations */
   averageGap: number | null;
-  /** Longest seconds between two creations, or since the latest one when that is longer */
+  /** Unix seconds of the latest creation, set when a later factory took over from this one */
+  replacedAfter?: number;
+  /**
+   * Longest seconds between two creations, counting the time from its latest to the newest claim of any chain, so a
+   * chain that stopped posting shows it while Lab's own lag doesn't; a replaced factory doesn't count that time
+   */
   longestGap: number | null;
 }
 
 /**
- * Each chain, shared set and kind of proof over the written `days`: created, contested and resolved counts, the mean
- * gap between creations from its first day in the window on, so a factory that started mid-window isn't averaged
- * over days before it existed, and the longest gap, counting the time from the latest creation to `nowSeconds` so a
- * chain that stopped proving shows it. Proofs of a factory shared with `chain` are kept when filtering to it.
+ * Each chain, shared set and kind of claim: created, contested and resolved counts, and the mean and longest gap
+ * between creations. A shared factory's games get their own entry; filtering to `chain` keeps them along with its own.
  */
-export function chainProofs(
-  rows: FctBridgeProofDaily[],
-  chain: BridgeChain | undefined,
-  days: string[],
-  nowSeconds: number
-): ChainProofs[] {
-  const byKey = new Map<string, ChainProofs & { latest: number; first: string }>();
-  for (const row of rows) {
-    if (!row.chain || !row.kind || !coversChain(row, chain)) continue;
-    const sharedWith = [...(row.shared_with ?? [])].sort();
-    const key = `${row.chain}|${sharedWith.join(',')}|${row.kind}`;
-    const entry = byKey.get(key) ?? {
-      chain: row.chain,
-      sharedWith,
-      kind: row.kind,
-      created: 0,
-      contested: 0,
-      resolvedFor: 0,
-      resolvedAgainst: 0,
-      averageGap: null,
-      longestGap: null,
-      latest: 0,
-      first: row.day_start_date ?? '',
-    };
-    entry.created += row.created_count ?? 0;
-    entry.contested += row.contested_count ?? 0;
-    entry.resolvedFor += row.resolved_for_count ?? 0;
-    entry.resolvedAgainst += row.resolved_against_count ?? 0;
-    if (row.max_gap_seconds !== null && row.max_gap_seconds !== undefined) {
-      entry.longestGap = Math.max(entry.longestGap ?? 0, row.max_gap_seconds);
-    }
-    entry.latest = Math.max(entry.latest, row.latest_created_date_time ?? 0);
-    if (row.day_start_date && row.day_start_date < entry.first) entry.first = row.day_start_date;
-    byKey.set(key, entry);
+export function chainProofs(claims: Claim[], chain: BridgeChain | undefined): ChainProofs[] {
+  const newest = Math.max(0, ...claims.map(claim => claim.created));
+  const byKey = new Map<string, Claim[]>();
+  for (const claim of claims) {
+    if (!coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain)) continue;
+    const key = `${claim.chain}|${[...claim.sharedWith].sort().join(',')}|${claim.kind}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), claim]);
   }
   return [...byKey.values()]
-    .map(({ latest, first, ...entry }) => ({
-      ...entry,
-      averageGap: entry.created > 0 ? (days.filter(day => day >= first).length * DAY_SECONDS) / entry.created : null,
-      longestGap: latest ? Math.max(entry.longestGap ?? 0, nowSeconds - latest) : entry.longestGap,
-    }))
+    .map(group => summarize(group, newest, retired(group, claims)))
     .sort(
       (a, b) =>
         BRIDGE_CHAIN_IDS.indexOf(a.chain as BridgeChain) - BRIDGE_CHAIN_IDS.indexOf(b.chain as BridgeChain) ||
@@ -191,62 +258,99 @@ export function chainProofs(
     );
 }
 
+/**
+ * Whether a later claim of the same kind secures the group's chain, as when a chain moved to a shared dispute game
+ * factory and its own stopped creating games
+ */
+function retired(group: Claim[], claims: Claim[]): boolean {
+  const { chain, kind } = group[0] as Claim;
+  const last = Math.max(...group.map(claim => claim.created));
+  return claims.some(
+    claim => claim.kind === kind && claim.created > last && (claim.chain === chain || claim.sharedWith.includes(chain))
+  );
+}
+
+function summarize(group: Claim[], newest: number, isRetired: boolean): ChainProofs {
+  const times = group.map(claim => claim.created).sort((a, b) => a - b);
+  const gaps = times.slice(1).map((time, i) => time - (times[i] as number));
+  const first = times[0] as number;
+  const last = times[times.length - 1] as number;
+  return {
+    chain: group[0]?.chain ?? '',
+    sharedWith: [...(group[0]?.sharedWith ?? [])].sort(),
+    kind: group[0]?.kind ?? 'dispute_game',
+    created: group.length,
+    contested: group.filter(isContested).length,
+    resolvedFor: group.filter(claim => claim.outcome === 'for').length,
+    resolvedAgainst: group.filter(claim => claim.outcome === 'against').length,
+    averageGap: gaps.length ? (last - first) / gaps.length : null,
+    ...(isRetired ? { replacedAfter: last } : {}),
+    longestGap: isRetired && !gaps.length ? null : Math.max(isRetired ? 0 : newest - last, ...gaps),
+  };
+}
+
 /** "OP Mainnet + Unichain" for proofs of a shared factory, else the chain's name */
-export const proofsChainName = (row: Pick<ChainProofs, 'chain' | 'sharedWith'>): string =>
+export const proofsChainName = (row: { chain: string; sharedWith: string[] }): string =>
   [row.chain, ...row.sharedWith].map(chainName).join(' + ');
 
 export interface ProofCadence {
-  kind: string;
-  /** Mean seconds between creations over the window */
+  kind: ProofKind;
   averageGap: number | null;
-  /** Longest seconds between two creations, or since the latest one */
   longestGap: number | null;
 }
 
 /**
- * How often proofs were made for `chain`: its kinds of proof with their mean and longest gap. Its own proofs and
- * those of a factory it shares count together, since both secure its withdrawals.
+ * How often `chain` proposed state: its kinds of claim with their mean and longest gap, measured up to the newest claim
+ * of any chain. Its own claims and those of a factory it shares count together, since both secure its withdrawals.
  */
-export function proofCadence(
-  rows: FctBridgeProofDaily[],
-  chain: BridgeChain,
-  days: string[],
-  nowSeconds: number
-): ProofCadence[] {
-  const byKind = new Map<string, FctBridgeProofDaily[]>();
-  for (const row of rows) {
-    if (!row.kind || !coversChain(row, chain)) continue;
-    byKind.set(row.kind, [...(byKind.get(row.kind) ?? []), { ...row, chain, shared_with: [] }]);
-  }
-  return [...byKind].map(([kind, kindRows]) => {
-    const [merged] = chainProofs(kindRows, chain, days, nowSeconds);
-    return { kind, averageGap: merged?.averageGap ?? null, longestGap: merged?.longestGap ?? null };
+export function proofCadence(claims: Claim[], chain: BridgeChain): ProofCadence[] {
+  const newest = Math.max(0, ...claims.map(claim => claim.created));
+  const merged = claims
+    .filter(claim => coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain))
+    .map(claim => ({ ...claim, chain, sharedWith: [] }));
+  return [...new Set(merged.map(claim => claim.kind))].map(kind => {
+    const { averageGap, longestGap } = summarize(
+      merged.filter(claim => claim.kind === kind),
+      newest,
+      false
+    );
+    return { kind, averageGap, longestGap };
   });
 }
 
-/** The plain name of a proof kind, such as "Dispute game" */
-export function proofKindName(kind: string | undefined): string {
-  switch (kind) {
-    case 'dispute_game':
-      return 'Dispute game';
-    case 'assertion':
-      return 'Assertion';
-    case 'lighter_batch':
-      return 'Batch';
-    default:
-      return kind ?? '';
-  }
-}
+/** The plain name of a kind of claim */
+export const proofKindName = (kind: ProofKind): string =>
+  ({ dispute_game: 'Dispute game', assertion: 'Assertion', lighter_batch: 'Batch' })[kind];
 
-/** The latest row for each chain, by day */
-export function latestByChain(rows: FctBridgeWithdrawalDaily[]): Map<string, FctBridgeWithdrawalDaily> {
-  const latest = new Map<string, FctBridgeWithdrawalDaily>();
-  for (const row of rows) {
-    if (!row.chain) continue;
-    const current = latest.get(row.chain);
-    if (!current || (row.day_start_date ?? '') > (current.day_start_date ?? '')) latest.set(row.chain, row);
-  }
-  return latest;
+/**
+ * Lighter's batches over the written `days`, one row like chainProofs gives for claims: how many, the mean gap from its
+ * first day in the window on, and the longest gap, counting the time from its latest batch to `newest`
+ */
+export function batchProofs(rows: FctBridgeProofDaily[], days: string[], newest: number): ChainProofs[] {
+  const batches = rows.filter(row => row.kind === 'lighter_batch' && row.chain);
+  if (!batches.length) return [];
+  const first = batches.reduce(
+    (min, row) => ((row.day_start_date ?? '') < min ? (row.day_start_date ?? '') : min),
+    '~'
+  );
+  const sum = (field: 'created_count' | 'contested_count' | 'resolved_for_count' | 'resolved_against_count'): number =>
+    batches.reduce((total, row) => total + (row[field] ?? 0), 0);
+  const created = sum('created_count');
+  const latest = Math.max(0, ...batches.map(row => row.latest_created_date_time ?? 0));
+  const gaps = batches.map(row => row.max_gap_seconds ?? 0);
+  return [
+    {
+      chain: batches[0]?.chain ?? '',
+      sharedWith: [],
+      kind: 'lighter_batch',
+      created,
+      contested: sum('contested_count'),
+      resolvedFor: sum('resolved_for_count'),
+      resolvedAgainst: sum('resolved_against_count'),
+      averageGap: created > 0 ? (days.filter(day => day >= first).length * DAY_SECONDS) / created : null,
+      longestGap: Math.max(latest ? Math.max(0, newest - latest) : 0, ...gaps),
+    },
+  ];
 }
 
 /** Whether a chain proves withdrawals on Ethereum before finalizing them: its daily rows count proofs */
@@ -255,11 +359,40 @@ export const hasProofStep = (rows: FctBridgeWithdrawalDaily[], chain: string): b
 
 /** The time of the latest contract change covering `chain`, in unix seconds */
 export function lastChange(rows: FctBridgeContractChange[], chain: BridgeChain): number | undefined {
-  let latest: number | undefined;
-  for (const row of rows) {
-    if (coversChain(row, chain) && row.block_date_time && (latest === undefined || row.block_date_time > latest)) {
-      latest = row.block_date_time;
+  const times = rows.filter(row => coversChain(row, chain) && row.block_date_time).map(row => row.block_date_time ?? 0);
+  return times.length ? Math.max(...times) : undefined;
+}
+
+export interface FinalizationTimes {
+  chain: string;
+  finalized: number;
+  /** Seconds from proof to finalization */
+  median: number;
+  p90: number;
+}
+
+/** The nearest-rank quantile of sorted values */
+const quantile = (sorted: number[], q: number): number =>
+  sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))] as number;
+
+/**
+ * Each chain's withdrawals finalized in [start, end): how many, and the median and p90 time from their proof to
+ * finalization. Only withdrawals one account proved count, since the portal keeps a proof per account and the timing
+ * would otherwise start from whichever proof came last, not the one the finalization used.
+ */
+export function finalizationTimes(withdrawals: FctOpWithdrawal[], start: number, end: number): FinalizationTimes[] {
+  const byChain = new Map<string, number[]>();
+  for (const withdrawal of withdrawals) {
+    const finalized = withdrawal.finalized_date_time;
+    const proven = withdrawal.last_proven_date_time;
+    if (!withdrawal.finalized || !finalized || !proven || finalized < start || finalized >= end || !withdrawal.chain) {
+      continue;
     }
+    if ((withdrawal.proof_submitters?.length ?? 0) > 1) continue;
+    byChain.set(withdrawal.chain, [...(byChain.get(withdrawal.chain) ?? []), finalized - proven]);
   }
-  return latest;
+  return [...byChain].map(([chain, durations]) => {
+    const sorted = durations.sort((a, b) => a - b);
+    return { chain, finalized: sorted.length, median: quantile(sorted, 0.5), p90: quantile(sorted, 0.9) };
+  });
 }

@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FctBridgeEscrowBalanceDaily, FctBridgeProofDaily } from '@/api/types.gen';
+import type {
+  FctBridgeEscrowBalanceDaily,
+  FctBridgeProofDaily,
+  FctOpDisputeGame,
+  FctOpWithdrawal,
+} from '@/api/types.gen';
 
 import {
+  batchProofs,
   chainProofs,
   ethHeldByDay,
+  finalizationTimes,
   formatChange,
   formatDuration,
   proofCadence,
   proofsChainName,
   sharedCustodian,
+  toClaims,
   writtenDays,
 } from './bridges';
 
@@ -25,6 +33,13 @@ describe('formatDuration', () => {
   });
 });
 
+describe('formatChange', () => {
+  it('signs the change with a true minus', () => {
+    expect(formatChange(1000, 909)).toBe('−9.1%');
+    expect(formatChange(200, 233)).toBe('+16.5%');
+  });
+});
+
 describe('writtenDays', () => {
   it('stops at the latest day a table has written, so an unprocessed day isn’t read as empty', () => {
     expect(
@@ -34,13 +49,6 @@ describe('writtenDays', () => {
       )
     ).toEqual(['2026-12-14', '2026-12-15']);
     expect(writtenDays(['2026-12-16'], [])).toEqual([]);
-  });
-});
-
-describe('formatChange', () => {
-  it('signs the change with a true minus', () => {
-    expect(formatChange(1000, 909)).toBe('−9.1%');
-    expect(formatChange(200, 233)).toBe('+16.5%');
   });
 });
 
@@ -81,97 +89,139 @@ describe('ethHeldByDay', () => {
 });
 
 describe('chainProofs', () => {
-  const rows: FctBridgeProofDaily[] = [
-    {
-      day_start_date: '2026-12-14',
-      chain: 'unichain',
-      kind: 'dispute_game',
-      created_count: 10,
-      contested_count: 1,
-      resolved_for_count: 9,
-      resolved_against_count: 1,
-      max_gap_seconds: 7200,
-      latest_created_date_time: 1_000,
-      shared_with: [],
-    },
-    {
-      day_start_date: '2026-12-15',
-      chain: 'op_mainnet',
-      kind: 'dispute_game',
-      created_count: 20,
-      contested_count: 0,
-      resolved_for_count: 20,
-      resolved_against_count: 0,
-      max_gap_seconds: 3600,
-      latest_created_date_time: 90_000,
-      shared_with: ['unichain'],
-    },
-    {
-      day_start_date: '2026-12-14',
-      chain: 'op_mainnet',
-      kind: 'dispute_game',
-      created_count: 5,
-      contested_count: 0,
-      resolved_for_count: 5,
-      resolved_against_count: 0,
-      max_gap_seconds: 9000,
-      latest_created_date_time: 50_000,
-      shared_with: [],
-    },
-    {
-      day_start_date: '2026-12-14',
-      chain: 'base',
-      kind: 'dispute_game',
-      created_count: 60,
-      contested_count: 0,
-      resolved_for_count: 60,
-      resolved_against_count: 0,
-      max_gap_seconds: 1800,
-      latest_created_date_time: 100_000,
-      shared_with: [],
-    },
-  ];
+  const game = (over: Partial<FctOpDisputeGame>): FctOpDisputeGame => ({
+    chain: 'unichain',
+    shared_with: [],
+    game_address: '0xg',
+    move_count: 0,
+    status: 'defender_wins',
+    ...over,
+  });
+  const claims = toClaims(
+    [
+      game({ game_address: '0x1', created_date_time: 1_000 }),
+      game({ game_address: '0x2', created_date_time: 4_000, move_count: 2, status: 'challenger_wins' }),
+      game({
+        game_address: '0x3',
+        chain: 'op_mainnet',
+        shared_with: ['unichain'],
+        created_date_time: 6_000,
+        status: 'in_progress',
+      }),
+      game({ game_address: '0x4', chain: 'op_mainnet', shared_with: ['unichain'], created_date_time: 7_000 }),
+      game({ game_address: '0x5', chain: 'base', created_date_time: 500 }),
+      game({ game_address: '0x0', created_date_time: 100 }),
+    ],
+    [{ chain: 'arbitrum_one', assertion_hash: '0xa', block_date_time: 2_000, sibling_count: 0, status: 'rejected' }]
+  );
 
-  const days = ['2026-12-14', '2026-12-15', '2026-12-16'];
-
-  it('keeps a shared factory apart from each chain’s own, averages from its first day, and counts the time since the latest creation as a gap', () => {
-    const now = 100_000;
-    expect(chainProofs(rows, 'unichain', days, now)).toEqual([
+  it('keeps a shared factory apart from each chain’s own, and stops a replaced factory’s gaps at its last game', () => {
+    expect(chainProofs(claims, 'unichain')).toEqual([
       {
         chain: 'op_mainnet',
         sharedWith: ['unichain'],
         kind: 'dispute_game',
-        created: 20,
+        created: 2,
         contested: 0,
-        resolvedFor: 20,
+        resolvedFor: 1,
         resolvedAgainst: 0,
-        averageGap: 8640,
-        longestGap: 10_000,
+        averageGap: 1_000,
+        longestGap: 1_000,
       },
       {
         chain: 'unichain',
         sharedWith: [],
         kind: 'dispute_game',
-        created: 10,
+        created: 3,
         contested: 1,
-        resolvedFor: 9,
+        resolvedFor: 2,
         resolvedAgainst: 1,
-        averageGap: 25_920,
-        longestGap: 99_000,
+        averageGap: 1_950,
+        replacedAfter: 4_000,
+        longestGap: 3_000,
       },
-    ]);
-    expect(chainProofs(rows, undefined, days, now).map(proofsChainName)).toEqual([
-      'Base',
-      'OP Mainnet',
-      'OP Mainnet + Unichain',
-      'Unichain',
     ]);
   });
 
-  it('gives a chain its own and its shared factory’s proofs together for the overview', () => {
-    expect(proofCadence(rows, 'unichain', days, 100_000)).toEqual([
-      { kind: 'dispute_game', averageGap: 8640, longestGap: 10_000 },
+  it('counts the time from a chain’s latest claim to the newest claim of any chain', () => {
+    const rows = chainProofs(claims, undefined);
+    expect(rows.map(proofsChainName)).toEqual(['Base', 'Arbitrum One', 'OP Mainnet + Unichain', 'Unichain']);
+    expect(rows[0]).toMatchObject({ averageGap: null, longestGap: 6_500 });
+    expect(rows[1]).toMatchObject({ kind: 'assertion', contested: 1, resolvedAgainst: 1, longestGap: 5_000 });
+  });
+
+  it('has no longest gap for a replaced factory with one claim', () => {
+    const rows = chainProofs(
+      toClaims(
+        [
+          game({ game_address: '0x1', created_date_time: 100 }),
+          game({ game_address: '0x2', chain: 'op_mainnet', shared_with: ['unichain'], created_date_time: 900 }),
+        ],
+        []
+      ),
+      'unichain'
+    );
+    expect(rows[1]).toMatchObject({ chain: 'unichain', replacedAfter: 100, averageGap: null, longestGap: null });
+  });
+
+  it('gives a chain its own and its shared factory’s games together for the overview', () => {
+    expect(proofCadence(claims, 'unichain')).toEqual([{ kind: 'dispute_game', averageGap: 1_725, longestGap: 3_000 }]);
+    expect(proofCadence(claims, 'lighter')).toEqual([]);
+  });
+});
+
+describe('batchProofs', () => {
+  const day = (day_start_date: string, over: Partial<FctBridgeProofDaily>): FctBridgeProofDaily => ({
+    chain: 'lighter',
+    kind: 'lighter_batch',
+    day_start_date,
+    ...over,
+  });
+
+  it('averages from the first day with batches, and counts the time from the latest batch to the newest claim', () => {
+    const days = ['2026-12-14', '2026-12-15', '2026-12-16'];
+    const [row] = batchProofs(
+      [
+        day('2026-12-15', { created_count: 100, max_gap_seconds: 2_000, latest_created_date_time: 1_000 }),
+        day('2026-12-16', { created_count: 60, max_gap_seconds: 1_500, latest_created_date_time: 5_000 }),
+        day('2026-12-16', { kind: 'dispute_game', chain: 'base', created_count: 1_000 }),
+      ],
+      days,
+      9_000
+    );
+    expect(row).toMatchObject({ kind: 'lighter_batch', created: 160, averageGap: 1_080, longestGap: 4_000 });
+    expect(batchProofs([], days, 9_000)).toEqual([]);
+  });
+});
+
+describe('finalizationTimes', () => {
+  const withdrawal = (over: Partial<FctOpWithdrawal>): FctOpWithdrawal => ({
+    chain: 'op_mainnet',
+    finalized: true,
+    last_proven_date_time: 0,
+    finalized_date_time: 1_000,
+    ...over,
+  });
+
+  it('times each chain’s finalizations in the window from the proof, with nearest-rank median and p90, skipping withdrawals more than one account proved', () => {
+    const rows = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1_000].map(seconds =>
+      withdrawal({ last_proven_date_time: 2_000 - seconds, finalized_date_time: 2_000 })
+    );
+    expect(
+      finalizationTimes(
+        [
+          ...rows,
+          withdrawal({ last_proven_date_time: 0, finalized_date_time: 999 }),
+          withdrawal({ finalized: false, finalized_date_time: undefined }),
+          withdrawal({ chain: 'base', last_proven_date_time: 1_500, finalized_date_time: 2_500 }),
+          withdrawal({ chain: 'base', last_proven_date_time: 100, proof_submitters: ['0xa', '0xb'] }),
+        ],
+        1_000,
+        3_000
+      )
+    ).toEqual([
+      { chain: 'op_mainnet', finalized: 10, median: 500, p90: 900 },
+      { chain: 'base', finalized: 1, median: 1_000, p90: 1_000 },
     ]);
-    expect(proofCadence(rows, 'lighter', days, 100_000)).toEqual([]);
   });
 });

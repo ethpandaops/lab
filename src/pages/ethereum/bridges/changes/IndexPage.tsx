@@ -67,9 +67,8 @@ export function IndexPage(): JSX.Element {
         </div>
       )}
       {status === 'missing' && <NoBridgeData reason="network" />}
-      {status === 'error' && <Alert variant="error" title="Could not load contract changes" />}
-      {changes.error && (
-        <Alert variant="error" title="Could not load contract changes" description={changes.error.message} />
+      {(status === 'error' || changes.error) && (
+        <Alert variant="error" title="Could not load contract changes" description={changes.error?.message} />
       )}
       {!changes.error && isLoading && <ChangesSkeleton />}
       {!changes.error && ready && !isLoading && changes.rows.length === 0 && <NoBridgeData reason="rows" />}

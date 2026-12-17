@@ -39926,7 +39926,7 @@ export const zFctBridgeEscrowBalanceDaily = z.object({
 });
 
 /**
- * Proofs securing rollup bridges per day, chain and kind
+ * State claims per day, chain and kind: OP Stack dispute games, Arbitrum assertions and Lighter batches, with how many were contested, resolved each way and still open
  */
 export const zFctBridgeProofDaily = z.object({
   chain: z.optional(z.string()),
@@ -40017,7 +40017,7 @@ export const zFctBridgeProofDaily = z.object({
 });
 
 /**
- * Rollup withdrawals to Ethereum per day and chain
+ * Withdrawals per day and chain across the OP Stack, Arbitrum and Lighter bridges: proofs, finalizations, open withdrawals at the end of the day and time to finalize
  */
 export const zFctBridgeWithdrawalDaily = z.object({
   chain: z.optional(z.string()),
@@ -40451,7 +40451,7 @@ export const zFctOpWithdrawal = z.object({
 });
 
 /**
- * Proof verifier calls per day and verifier
+ * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
  */
 export const zFctVerifierCallDaily = z.object({
   call_count: z.optional(
