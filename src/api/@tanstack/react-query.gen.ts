@@ -56,6 +56,8 @@ import {
   fctAddressKeyExposureTransitionDailyServiceList,
   fctAddressSigningAfterDormancyDailyServiceGet,
   fctAddressSigningAfterDormancyDailyServiceList,
+  fctArbitrumAssertionServiceGet,
+  fctArbitrumAssertionServiceList,
   fctAttestationCorrectnessByValidatorCanonicalServiceGet,
   fctAttestationCorrectnessByValidatorCanonicalServiceList,
   fctAttestationCorrectnessByValidatorHeadServiceGet,
@@ -254,6 +256,8 @@ import {
   fctBlockProposerServiceList,
   fctBlockServiceGet,
   fctBlockServiceList,
+  fctBridgeEscrowBalanceDailyServiceGet,
+  fctBridgeEscrowBalanceDailyServiceList,
   fctBuilderPerformanceDailyServiceGet,
   fctBuilderPerformanceDailyServiceList,
   fctBuilderPerformanceHourlyServiceGet,
@@ -430,6 +434,8 @@ import {
   fctHeadVoteCorrectnessRateDailyServiceList,
   fctHeadVoteCorrectnessRateHourlyServiceGet,
   fctHeadVoteCorrectnessRateHourlyServiceList,
+  fctLayerzeroPacketDailyServiceGet,
+  fctLayerzeroPacketDailyServiceList,
   fctMevBidCountByBuilderServiceGet,
   fctMevBidCountByBuilderServiceList,
   fctMevBidCountByRelayServiceGet,
@@ -472,6 +478,10 @@ import {
   fctOpcodeOpsDailyServiceList,
   fctOpcodeOpsHourlyServiceGet,
   fctOpcodeOpsHourlyServiceList,
+  fctOpDisputeGameServiceGet,
+  fctOpDisputeGameServiceList,
+  fctOpWithdrawalServiceGet,
+  fctOpWithdrawalServiceList,
   fctPayloadAttestationFirstSeenChunked50MsServiceGet,
   fctPayloadAttestationFirstSeenChunked50MsServiceList,
   fctPayloadBidHighestValueByBuilderChunked50MsServiceGet,
@@ -1043,6 +1053,12 @@ import type {
   FctAddressSigningAfterDormancyDailyServiceListData,
   FctAddressSigningAfterDormancyDailyServiceListError,
   FctAddressSigningAfterDormancyDailyServiceListResponse,
+  FctArbitrumAssertionServiceGetData,
+  FctArbitrumAssertionServiceGetError,
+  FctArbitrumAssertionServiceGetResponse,
+  FctArbitrumAssertionServiceListData,
+  FctArbitrumAssertionServiceListError,
+  FctArbitrumAssertionServiceListResponse,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetError,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
@@ -1637,6 +1653,12 @@ import type {
   FctBlockServiceListData,
   FctBlockServiceListError,
   FctBlockServiceListResponse,
+  FctBridgeEscrowBalanceDailyServiceGetData,
+  FctBridgeEscrowBalanceDailyServiceGetError,
+  FctBridgeEscrowBalanceDailyServiceGetResponse,
+  FctBridgeEscrowBalanceDailyServiceListData,
+  FctBridgeEscrowBalanceDailyServiceListError,
+  FctBridgeEscrowBalanceDailyServiceListResponse,
   FctBuilderPerformanceDailyServiceGetData,
   FctBuilderPerformanceDailyServiceGetError,
   FctBuilderPerformanceDailyServiceGetResponse,
@@ -2165,6 +2187,12 @@ import type {
   FctHeadVoteCorrectnessRateHourlyServiceListData,
   FctHeadVoteCorrectnessRateHourlyServiceListError,
   FctHeadVoteCorrectnessRateHourlyServiceListResponse,
+  FctLayerzeroPacketDailyServiceGetData,
+  FctLayerzeroPacketDailyServiceGetError,
+  FctLayerzeroPacketDailyServiceGetResponse,
+  FctLayerzeroPacketDailyServiceListData,
+  FctLayerzeroPacketDailyServiceListError,
+  FctLayerzeroPacketDailyServiceListResponse,
   FctMevBidCountByBuilderServiceGetData,
   FctMevBidCountByBuilderServiceGetError,
   FctMevBidCountByBuilderServiceGetResponse,
@@ -2291,6 +2319,18 @@ import type {
   FctOpcodeOpsHourlyServiceListData,
   FctOpcodeOpsHourlyServiceListError,
   FctOpcodeOpsHourlyServiceListResponse,
+  FctOpDisputeGameServiceGetData,
+  FctOpDisputeGameServiceGetError,
+  FctOpDisputeGameServiceGetResponse,
+  FctOpDisputeGameServiceListData,
+  FctOpDisputeGameServiceListError,
+  FctOpDisputeGameServiceListResponse,
+  FctOpWithdrawalServiceGetData,
+  FctOpWithdrawalServiceGetError,
+  FctOpWithdrawalServiceGetResponse,
+  FctOpWithdrawalServiceListData,
+  FctOpWithdrawalServiceListError,
+  FctOpWithdrawalServiceListResponse,
   FctPayloadAttestationFirstSeenChunked50MsServiceGetData,
   FctPayloadAttestationFirstSeenChunked50MsServiceGetError,
   FctPayloadAttestationFirstSeenChunked50MsServiceGetResponse,
@@ -29196,4 +29236,280 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
+  });
+
+export const fctArbitrumAssertionServiceListQueryKey = (options?: Options<FctArbitrumAssertionServiceListData>) =>
+  createQueryKey('fctArbitrumAssertionServiceList', options);
+
+/**
+ * List records
+ *
+ * The current state of every Arbitrum rollup assertion, before and after BoLD
+ */
+export const fctArbitrumAssertionServiceListOptions = (options?: Options<FctArbitrumAssertionServiceListData>) =>
+  queryOptions<
+    FctArbitrumAssertionServiceListResponse,
+    FctArbitrumAssertionServiceListError,
+    FctArbitrumAssertionServiceListResponse,
+    ReturnType<typeof fctArbitrumAssertionServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumAssertionServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumAssertionServiceListQueryKey(options),
+  });
+
+export const fctArbitrumAssertionServiceGetQueryKey = (options: Options<FctArbitrumAssertionServiceGetData>) =>
+  createQueryKey('fctArbitrumAssertionServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumAssertionServiceGetOptions = (options: Options<FctArbitrumAssertionServiceGetData>) =>
+  queryOptions<
+    FctArbitrumAssertionServiceGetResponse,
+    FctArbitrumAssertionServiceGetError,
+    FctArbitrumAssertionServiceGetResponse,
+    ReturnType<typeof fctArbitrumAssertionServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctArbitrumAssertionServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctArbitrumAssertionServiceGetQueryKey(options),
+  });
+
+export const fctBridgeEscrowBalanceDailyServiceListQueryKey = (
+  options?: Options<FctBridgeEscrowBalanceDailyServiceListData>
+) => createQueryKey('fctBridgeEscrowBalanceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
+ */
+export const fctBridgeEscrowBalanceDailyServiceListOptions = (
+  options?: Options<FctBridgeEscrowBalanceDailyServiceListData>
+) =>
+  queryOptions<
+    FctBridgeEscrowBalanceDailyServiceListResponse,
+    FctBridgeEscrowBalanceDailyServiceListError,
+    FctBridgeEscrowBalanceDailyServiceListResponse,
+    ReturnType<typeof fctBridgeEscrowBalanceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBridgeEscrowBalanceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBridgeEscrowBalanceDailyServiceListQueryKey(options),
+  });
+
+export const fctBridgeEscrowBalanceDailyServiceGetQueryKey = (
+  options: Options<FctBridgeEscrowBalanceDailyServiceGetData>
+) => createQueryKey('fctBridgeEscrowBalanceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBridgeEscrowBalanceDailyServiceGetOptions = (
+  options: Options<FctBridgeEscrowBalanceDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBridgeEscrowBalanceDailyServiceGetResponse,
+    FctBridgeEscrowBalanceDailyServiceGetError,
+    FctBridgeEscrowBalanceDailyServiceGetResponse,
+    ReturnType<typeof fctBridgeEscrowBalanceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBridgeEscrowBalanceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBridgeEscrowBalanceDailyServiceGetQueryKey(options),
+  });
+
+export const fctLayerzeroPacketDailyServiceListQueryKey = (options?: Options<FctLayerzeroPacketDailyServiceListData>) =>
+  createQueryKey('fctLayerzeroPacketDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
+ */
+export const fctLayerzeroPacketDailyServiceListOptions = (options?: Options<FctLayerzeroPacketDailyServiceListData>) =>
+  queryOptions<
+    FctLayerzeroPacketDailyServiceListResponse,
+    FctLayerzeroPacketDailyServiceListError,
+    FctLayerzeroPacketDailyServiceListResponse,
+    ReturnType<typeof fctLayerzeroPacketDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLayerzeroPacketDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLayerzeroPacketDailyServiceListQueryKey(options),
+  });
+
+export const fctLayerzeroPacketDailyServiceGetQueryKey = (options: Options<FctLayerzeroPacketDailyServiceGetData>) =>
+  createQueryKey('fctLayerzeroPacketDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctLayerzeroPacketDailyServiceGetOptions = (options: Options<FctLayerzeroPacketDailyServiceGetData>) =>
+  queryOptions<
+    FctLayerzeroPacketDailyServiceGetResponse,
+    FctLayerzeroPacketDailyServiceGetError,
+    FctLayerzeroPacketDailyServiceGetResponse,
+    ReturnType<typeof fctLayerzeroPacketDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctLayerzeroPacketDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctLayerzeroPacketDailyServiceGetQueryKey(options),
+  });
+
+export const fctOpDisputeGameServiceListQueryKey = (options?: Options<FctOpDisputeGameServiceListData>) =>
+  createQueryKey('fctOpDisputeGameServiceList', options);
+
+/**
+ * List records
+ *
+ * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
+ */
+export const fctOpDisputeGameServiceListOptions = (options?: Options<FctOpDisputeGameServiceListData>) =>
+  queryOptions<
+    FctOpDisputeGameServiceListResponse,
+    FctOpDisputeGameServiceListError,
+    FctOpDisputeGameServiceListResponse,
+    ReturnType<typeof fctOpDisputeGameServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpDisputeGameServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpDisputeGameServiceListQueryKey(options),
+  });
+
+export const fctOpDisputeGameServiceGetQueryKey = (options: Options<FctOpDisputeGameServiceGetData>) =>
+  createQueryKey('fctOpDisputeGameServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by factory
+ */
+export const fctOpDisputeGameServiceGetOptions = (options: Options<FctOpDisputeGameServiceGetData>) =>
+  queryOptions<
+    FctOpDisputeGameServiceGetResponse,
+    FctOpDisputeGameServiceGetError,
+    FctOpDisputeGameServiceGetResponse,
+    ReturnType<typeof fctOpDisputeGameServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpDisputeGameServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpDisputeGameServiceGetQueryKey(options),
+  });
+
+export const fctOpWithdrawalServiceListQueryKey = (options?: Options<FctOpWithdrawalServiceListData>) =>
+  createQueryKey('fctOpWithdrawalServiceList', options);
+
+/**
+ * List records
+ *
+ * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
+ */
+export const fctOpWithdrawalServiceListOptions = (options?: Options<FctOpWithdrawalServiceListData>) =>
+  queryOptions<
+    FctOpWithdrawalServiceListResponse,
+    FctOpWithdrawalServiceListError,
+    FctOpWithdrawalServiceListResponse,
+    ReturnType<typeof fctOpWithdrawalServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpWithdrawalServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpWithdrawalServiceListQueryKey(options),
+  });
+
+export const fctOpWithdrawalServiceGetQueryKey = (options: Options<FctOpWithdrawalServiceGetData>) =>
+  createQueryKey('fctOpWithdrawalServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctOpWithdrawalServiceGetOptions = (options: Options<FctOpWithdrawalServiceGetData>) =>
+  queryOptions<
+    FctOpWithdrawalServiceGetResponse,
+    FctOpWithdrawalServiceGetError,
+    FctOpWithdrawalServiceGetResponse,
+    ReturnType<typeof fctOpWithdrawalServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctOpWithdrawalServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctOpWithdrawalServiceGetQueryKey(options),
   });

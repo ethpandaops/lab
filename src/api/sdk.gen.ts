@@ -159,6 +159,12 @@ import type {
   FctAddressSigningAfterDormancyDailyServiceListData,
   FctAddressSigningAfterDormancyDailyServiceListErrors,
   FctAddressSigningAfterDormancyDailyServiceListResponses,
+  FctArbitrumAssertionServiceGetData,
+  FctArbitrumAssertionServiceGetErrors,
+  FctArbitrumAssertionServiceGetResponses,
+  FctArbitrumAssertionServiceListData,
+  FctArbitrumAssertionServiceListErrors,
+  FctArbitrumAssertionServiceListResponses,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetErrors,
   FctAttestationCorrectnessByValidatorCanonicalServiceGetResponses,
@@ -753,6 +759,12 @@ import type {
   FctBlockServiceListData,
   FctBlockServiceListErrors,
   FctBlockServiceListResponses,
+  FctBridgeEscrowBalanceDailyServiceGetData,
+  FctBridgeEscrowBalanceDailyServiceGetErrors,
+  FctBridgeEscrowBalanceDailyServiceGetResponses,
+  FctBridgeEscrowBalanceDailyServiceListData,
+  FctBridgeEscrowBalanceDailyServiceListErrors,
+  FctBridgeEscrowBalanceDailyServiceListResponses,
   FctBuilderPerformanceDailyServiceGetData,
   FctBuilderPerformanceDailyServiceGetErrors,
   FctBuilderPerformanceDailyServiceGetResponses,
@@ -1281,6 +1293,12 @@ import type {
   FctHeadVoteCorrectnessRateHourlyServiceListData,
   FctHeadVoteCorrectnessRateHourlyServiceListErrors,
   FctHeadVoteCorrectnessRateHourlyServiceListResponses,
+  FctLayerzeroPacketDailyServiceGetData,
+  FctLayerzeroPacketDailyServiceGetErrors,
+  FctLayerzeroPacketDailyServiceGetResponses,
+  FctLayerzeroPacketDailyServiceListData,
+  FctLayerzeroPacketDailyServiceListErrors,
+  FctLayerzeroPacketDailyServiceListResponses,
   FctMevBidCountByBuilderServiceGetData,
   FctMevBidCountByBuilderServiceGetErrors,
   FctMevBidCountByBuilderServiceGetResponses,
@@ -1407,6 +1425,18 @@ import type {
   FctOpcodeOpsHourlyServiceListData,
   FctOpcodeOpsHourlyServiceListErrors,
   FctOpcodeOpsHourlyServiceListResponses,
+  FctOpDisputeGameServiceGetData,
+  FctOpDisputeGameServiceGetErrors,
+  FctOpDisputeGameServiceGetResponses,
+  FctOpDisputeGameServiceListData,
+  FctOpDisputeGameServiceListErrors,
+  FctOpDisputeGameServiceListResponses,
+  FctOpWithdrawalServiceGetData,
+  FctOpWithdrawalServiceGetErrors,
+  FctOpWithdrawalServiceGetResponses,
+  FctOpWithdrawalServiceListData,
+  FctOpWithdrawalServiceListErrors,
+  FctOpWithdrawalServiceListResponses,
   FctPayloadAttestationFirstSeenChunked50MsServiceGetData,
   FctPayloadAttestationFirstSeenChunked50MsServiceGetErrors,
   FctPayloadAttestationFirstSeenChunked50MsServiceGetResponses,
@@ -2749,6 +2779,10 @@ import {
   zFctAddressSigningAfterDormancyDailyServiceGetResponse,
   zFctAddressSigningAfterDormancyDailyServiceListData,
   zFctAddressSigningAfterDormancyDailyServiceListResponse,
+  zFctArbitrumAssertionServiceGetData,
+  zFctArbitrumAssertionServiceGetResponse,
+  zFctArbitrumAssertionServiceListData,
+  zFctArbitrumAssertionServiceListResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetData,
   zFctAttestationCorrectnessByValidatorCanonicalServiceGetResponse,
   zFctAttestationCorrectnessByValidatorCanonicalServiceListData,
@@ -3145,6 +3179,10 @@ import {
   zFctBlockServiceGetResponse,
   zFctBlockServiceListData,
   zFctBlockServiceListResponse,
+  zFctBridgeEscrowBalanceDailyServiceGetData,
+  zFctBridgeEscrowBalanceDailyServiceGetResponse,
+  zFctBridgeEscrowBalanceDailyServiceListData,
+  zFctBridgeEscrowBalanceDailyServiceListResponse,
   zFctBuilderPerformanceDailyServiceGetData,
   zFctBuilderPerformanceDailyServiceGetResponse,
   zFctBuilderPerformanceDailyServiceListData,
@@ -3497,6 +3535,10 @@ import {
   zFctHeadVoteCorrectnessRateHourlyServiceGetResponse,
   zFctHeadVoteCorrectnessRateHourlyServiceListData,
   zFctHeadVoteCorrectnessRateHourlyServiceListResponse,
+  zFctLayerzeroPacketDailyServiceGetData,
+  zFctLayerzeroPacketDailyServiceGetResponse,
+  zFctLayerzeroPacketDailyServiceListData,
+  zFctLayerzeroPacketDailyServiceListResponse,
   zFctMevBidCountByBuilderServiceGetData,
   zFctMevBidCountByBuilderServiceGetResponse,
   zFctMevBidCountByBuilderServiceListData,
@@ -3581,6 +3623,14 @@ import {
   zFctOpcodeOpsHourlyServiceGetResponse,
   zFctOpcodeOpsHourlyServiceListData,
   zFctOpcodeOpsHourlyServiceListResponse,
+  zFctOpDisputeGameServiceGetData,
+  zFctOpDisputeGameServiceGetResponse,
+  zFctOpDisputeGameServiceListData,
+  zFctOpDisputeGameServiceListResponse,
+  zFctOpWithdrawalServiceGetData,
+  zFctOpWithdrawalServiceGetResponse,
+  zFctOpWithdrawalServiceListData,
+  zFctOpWithdrawalServiceListResponse,
   zFctPayloadAttestationFirstSeenChunked50MsServiceGetData,
   zFctPayloadAttestationFirstSeenChunked50MsServiceGetResponse,
   zFctPayloadAttestationFirstSeenChunked50MsServiceListData,
@@ -21086,5 +21136,183 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The current state of every Arbitrum rollup assertion, before and after BoLD
+ */
+export const fctArbitrumAssertionServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctArbitrumAssertionServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctArbitrumAssertionServiceListResponses,
+    FctArbitrumAssertionServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumAssertionServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumAssertionServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_assertion',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctArbitrumAssertionServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctArbitrumAssertionServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctArbitrumAssertionServiceGetResponses,
+    FctArbitrumAssertionServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctArbitrumAssertionServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctArbitrumAssertionServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_arbitrum_assertion/{chain}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * ETH and ERC-20 balances of the contracts in dim_bridge_contract that hold bridged funds: one row per contract, asset and day while the balance is not zero or moved that day. Filter on is_custody for bridged totals
+ */
+export const fctBridgeEscrowBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBridgeEscrowBalanceDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBridgeEscrowBalanceDailyServiceListResponses,
+    FctBridgeEscrowBalanceDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_escrow_balance_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBridgeEscrowBalanceDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBridgeEscrowBalanceDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBridgeEscrowBalanceDailyServiceGetResponses,
+    FctBridgeEscrowBalanceDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBridgeEscrowBalanceDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_bridge_escrow_balance_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * LayerZero packets arriving on Ethereum per day and source chain: committed, delivered and failed delivery alerts
+ */
+export const fctLayerzeroPacketDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctLayerzeroPacketDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctLayerzeroPacketDailyServiceListResponses,
+    FctLayerzeroPacketDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLayerzeroPacketDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctLayerzeroPacketDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_layerzero_packet_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctLayerzeroPacketDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctLayerzeroPacketDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctLayerzeroPacketDailyServiceGetResponses,
+    FctLayerzeroPacketDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctLayerzeroPacketDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctLayerzeroPacketDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_layerzero_packet_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Current state of every dispute game of the OP Stack chains in dim_bridge_contract: one row per game
+ */
+export const fctOpDisputeGameServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctOpDisputeGameServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctOpDisputeGameServiceListResponses,
+    FctOpDisputeGameServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctOpDisputeGameServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctOpDisputeGameServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_op_dispute_game',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by factory
+ */
+export const fctOpDisputeGameServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctOpDisputeGameServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<FctOpDisputeGameServiceGetResponses, FctOpDisputeGameServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zFctOpDisputeGameServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctOpDisputeGameServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_op_dispute_game/{factory}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Current state of every withdrawal of the OP Stack chains in dim_bridge_contract seen on L1: one row per withdrawal hash
+ */
+export const fctOpWithdrawalServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctOpWithdrawalServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<FctOpWithdrawalServiceListResponses, FctOpWithdrawalServiceListErrors, ThrowOnError>({
+    requestValidator: async data => await zFctOpWithdrawalServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctOpWithdrawalServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_op_withdrawal',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by chain
+ */
+export const fctOpWithdrawalServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctOpWithdrawalServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<FctOpWithdrawalServiceGetResponses, FctOpWithdrawalServiceGetErrors, ThrowOnError>({
+    requestValidator: async data => await zFctOpWithdrawalServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctOpWithdrawalServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_op_withdrawal/{chain}',
     ...options,
   });
