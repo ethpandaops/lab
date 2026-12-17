@@ -433,7 +433,7 @@ export function IndexPage(): JSX.Element {
 
               <PopoutCard
                 title="Entry and exit queues"
-                subtitle="Entry includes pending top-ups"
+                subtitle="Entry includes pending top-ups. Partial withdrawals use the exit churn"
                 anchorId="queues"
                 modalSize="full"
               >
