@@ -1,5 +1,10 @@
 import type { FctBridgeContractChange } from '@/api/types.gen';
-import { BRIDGE_CHAIN_IDS, CHANGE_TYPES, type BridgeChain, type ChangeType } from '@/pages/ethereum/bridges/constants';
+import {
+  BRIDGE_CHAIN_IDS,
+  CHANGE_GROUPS,
+  type BridgeChain,
+  type ChangeGroup,
+} from '@/pages/ethereum/bridges/constants';
 import { chainName, coversChain } from '@/pages/ethereum/bridges/utils/bridges';
 
 /** Roles named first when a sentence lists only some of the contracts it covers */
@@ -23,50 +28,37 @@ export interface ChangeEvent {
   /** Unix seconds */
   time: number;
   chains: string[];
-  types: ChangeType[];
+  /** The groups the transaction's changes fall in, most consequential first; the first is its main group */
+  groups: ChangeGroup[];
+  /** Whether any change can move funds or stop withdrawals */
+  affectsFunds: boolean;
   /** Plain sentences; for a transaction that takes more than three, a summary of them */
   sentence: string;
   /** Each sentence, when `sentence` summarizes more than three */
   details?: string[];
 }
 
+/** Kinds of change in the order a transaction's sentences list them, the `change_type` values of the table */
+const CHANGE_TYPES = [
+  'upgrade',
+  'custody',
+  'pause',
+  'unpause',
+  'owner',
+  'admin',
+  'permission',
+  'verifier',
+  'game_type',
+  'dvn_config',
+  'config',
+  'initialize',
+  'app_settings',
+] as const;
+
+type ChangeType = (typeof CHANGE_TYPES)[number];
+
 /** Sentences a transaction may take before its entry is summarized */
 const ITEMIZED = 3;
-
-/** Singular and plural nouns of each kind of change, for a summary's counts */
-const COUNT_NOUNS: Record<ChangeType, [string, string]> = {
-  upgrade: ['upgrade', 'upgrades'],
-  custody: ['custody change', 'custody changes'],
-  pause: ['pause', 'pauses'],
-  unpause: ['unpause', 'unpauses'],
-  owner: ['owner change', 'owner changes'],
-  admin: ['admin change', 'admin changes'],
-  permission: ['permission change', 'permission changes'],
-  verifier: ['verifier change', 'verifier changes'],
-  game_type: ['dispute game change', 'dispute game changes'],
-  dvn_config: ['DVN setting change', 'DVN setting changes'],
-  config: ['config change', 'config changes'],
-  initialize: ['initialization', 'initializations'],
-  app_settings: ['app setting change', 'app setting changes'],
-};
-
-type EventCount = 'address' | 'subject' | 'event';
-
-/** Nouns of the events that read on their own, and what a summary counts for each: contracts, game types, or events */
-const EVENT_NOUNS: Record<string, [string, string, EventCount]> = {
-  upgrade_announced: ['upgrade announced', 'upgrades announced', 'address'],
-  upgrade_cancelled: ['upgrade cancelled', 'upgrades cancelled', 'address'],
-  upgrade_executed: ['governance action', 'governance actions', 'address'],
-  implementation_set: ['new game implementation', 'new game implementations', 'subject'],
-  retirement_timestamp_set: ['game retirement', 'game retirements', 'address'],
-  dispute_game_blacklisted: ['blacklisted game', 'blacklisted games', 'event'],
-  respected_game_type_set: ['respected game type change', 'respected game type changes', 'address'],
-  portal_authorized: ['portal authorization', 'portal authorizations', 'address'],
-  lockbox_authorized: ['lockbox authorization', 'lockbox authorizations', 'address'],
-  owner_function_called: ['admin action', 'admin actions', 'address'],
-  target_call_executed: ['admin action', 'admin actions', 'address'],
-  desert_mode: ['desert mode entry', 'desert mode entries', 'address'],
-};
 
 const LISTED = 3;
 
@@ -162,27 +154,61 @@ const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractCha
   desert_mode: subject => `${subject} entered desert mode: exits by proof only`,
 };
 
-/** Events of a marked change type that can't move funds or stop withdrawals on their own */
-const NOT_MARKED = new Set([
-  'upgrade_announced',
-  'upgrade_cancelled',
-  'upgrade_executed',
-  'implementation_set',
-  'portal_authorized',
-  'lockbox_authorized',
-]);
-const MARKED_TYPES = new Set<string>(['upgrade', 'custody', 'pause', 'unpause', 'verifier']);
-const MARKED_EVENTS = new Set(['retirement_timestamp_set', 'dispute_game_blacklisted', 'desert_mode']);
+/** The group of each event that belongs apart from its change type */
+const EVENT_GROUPS: Record<string, ChangeGroup> = {
+  upgrade_announced: 'upgrades',
+  upgrade_cancelled: 'upgrades',
+  upgrade_executed: 'upgrades',
+  implementation_set: 'upgrades',
+  portal_authorized: 'control',
+  lockbox_authorized: 'control',
+  owner_function_called: 'control',
+  target_call_executed: 'control',
+  desert_mode: 'pauses',
+};
+
+const TYPE_GROUPS: Record<ChangeType, ChangeGroup> = {
+  upgrade: 'upgrades',
+  custody: 'control',
+  owner: 'control',
+  admin: 'control',
+  permission: 'control',
+  pause: 'pauses',
+  unpause: 'pauses',
+  verifier: 'proof',
+  game_type: 'proof',
+  dvn_config: 'proof',
+  config: 'setup',
+  initialize: 'setup',
+  app_settings: 'apps',
+};
+
+/** The group a change falls in; a proxy that got its first implementation is setup, not an upgrade */
+function groupOf(row: FctBridgeContractChange): ChangeGroup {
+  if (isAppSetting(row)) return 'apps';
+  if (row.change_type === 'upgrade' && isDeploy(row)) return 'setup';
+  return EVENT_GROUPS[row.event_name ?? ''] ?? TYPE_GROUPS[row.change_type as ChangeType] ?? 'setup';
+}
+
+/** Contracts that hold funds or release withdrawals, whose upgrades can move funds */
+const FUND_ROLES = new Set(['portal', 'eth_lockbox', 'l1_standard_bridge', 'bridge', 'outbox', 'rollup', 'verifier']);
+
+/** Proof system events that stop withdrawals proven against earlier games */
+const STOPS_WITHDRAWALS = new Set(['retirement_timestamp_set', 'dispute_game_blacklisted']);
 
 /**
- * Whether a change can move funds or stop withdrawals, and so marks the ETH held chart: upgrades, custody moves,
- * pauses, verifier changes, and retiring or blacklisting dispute games. Owner, admin and config changes, announced or
- * cancelled upgrades, and new game implementations stay on the Changes tab.
+ * Whether a change can move funds or stop withdrawals: a pause, a custody or owner change, a verifier change, retiring
+ * or blacklisting dispute games, or an upgrade of a contract that holds funds or releases withdrawals. These also mark
+ * the ETH held chart.
  */
-export const marksChart = (row: FctBridgeContractChange): boolean =>
-  !isAppSetting(row) &&
-  !NOT_MARKED.has(row.event_name ?? '') &&
-  (MARKED_TYPES.has(row.change_type ?? '') || MARKED_EVENTS.has(row.event_name ?? ''));
+export function affectsFunds(row: FctBridgeContractChange): boolean {
+  const group = groupOf(row);
+  if (group === 'apps') return false;
+  if (group === 'pauses') return true;
+  if (row.change_type === 'custody' || row.change_type === 'owner' || row.change_type === 'verifier') return true;
+  if (STOPS_WITHDRAWALS.has(row.event_name ?? '')) return true;
+  return group === 'upgrades' && !EVENT_GROUPS[row.event_name ?? ''] && FUND_ROLES.has(row.role ?? '');
+}
 
 function clauses(type: ChangeType, rows: FctBridgeContractChange[]): string[] {
   const many = new Set(rows.map(row => row.address)).size > 1;
@@ -250,55 +276,36 @@ function sentences(type: ChangeType, rows: FctBridgeContractChange[]): string[] 
   ];
 }
 
+/** The order a summary lists groups in, the order a reader thinks of them */
+const SUMMARY_ORDER: ChangeGroup[] = ['upgrades', 'control', 'pauses', 'proof', 'setup', 'apps'];
+
+/** How a summary names each group's changes */
+const GROUP_PHRASES: Record<ChangeGroup, string> = {
+  upgrades: 'upgrades',
+  control: 'control changes',
+  pauses: 'pauses',
+  proof: 'proof system changes',
+  setup: 'setup and config changes',
+  apps: 'app setting changes',
+};
+
 /**
- * "OP Mainnet + Unichain upgrade: 9 upgrades, 5 custody changes and 6 initializations". Each count is of the contracts
- * a sentence covers, so events that read on their own, such as a new game implementation, count apart from upgrades;
- * the entry is called an upgrade only when an existing contract was upgraded, not when it only deployed new ones.
+ * "OP Mainnet + Unichain upgrade: upgrades on 12 contracts, control changes on 4 and setup and config changes on 9",
+ * one clause per group with the contracts it touched. The entry is called an upgrade only when an existing contract
+ * was upgraded, not when it only deployed new ones.
  */
-function summary(chains: string[], types: ChangeType[], rows: FctBridgeContractChange[]): string {
-  const counts: string[] = [];
-  const add = (count: number, [one, many]: [string, string, ...unknown[]]): void => {
-    if (count > 0) counts.push(`${count.toLocaleString('en-US')} ${count === 1 ? one : many}`);
-  };
-  const distinct = (of: FctBridgeContractChange[], key: (row: FctBridgeContractChange) => string | undefined): number =>
-    new Set(of.map(key)).size;
-  let upgraded = 0;
-  for (const type of types) {
-    const ofType = rows.filter(row => typeOf(row) === type);
-    const byNoun = new Map<string, FctBridgeContractChange[]>();
-    for (const row of type === 'app_settings' ? [] : ofType) {
-      const noun = EVENT_NOUNS[row.event_name ?? '']?.[0];
-      if (noun) byNoun.set(noun, [...(byNoun.get(noun) ?? []), row]);
-    }
-    for (const nounRows of byNoun.values()) {
-      const nouns = EVENT_NOUNS[nounRows[0]?.event_name ?? ''] as [string, string, EventCount];
-      add(
-        nouns[2] === 'event' ? nounRows.length : distinct(nounRows, row => row[nouns[2] as 'address' | 'subject']),
-        nouns
-      );
-    }
-    const rest = ofType.filter(row => type === 'app_settings' || !EVENT_NOUNS[row.event_name ?? '']);
-    if (type === 'upgrade') {
-      upgraded = distinct(
-        rest.filter(row => !isDeploy(row)),
-        row => row.address
-      );
-      add(upgraded, COUNT_NOUNS.upgrade);
-      add(
-        distinct(rest.filter(isDeploy), row => row.address),
-        ['deployment', 'deployments']
-      );
-    } else {
-      add(
-        distinct(rest, row =>
-          type === 'app_settings' ? appOf(row) : type === 'dvn_config' ? row.subject : row.address
-        ),
-        COUNT_NOUNS[type]
-      );
-    }
-  }
+function summary(chains: string[], groups: ChangeGroup[], rows: FctBridgeContractChange[]): string {
+  const clauses = SUMMARY_ORDER.filter(group => groups.includes(group)).map((group, i) => {
+    const ofGroup = rows.filter(row => groupOf(row) === group);
+    const count = new Set(ofGroup.map(row => (group === 'apps' ? appOf(row) : row.address))).size;
+    const noun = group === 'apps' ? (count === 1 ? 'app' : 'apps') : count === 1 ? 'contract' : 'contracts';
+    return `${GROUP_PHRASES[group]} on ${count.toLocaleString('en-US')}${i === 0 ? ` ${noun}` : ''}`;
+  });
+  const upgraded = rows.some(
+    row => groupOf(row) === 'upgrades' && row.change_type === 'upgrade' && !EVENT_GROUPS[row.event_name ?? '']
+  );
   const subject = chains.length ? `${chains.map(chainName).join(' + ')} ` : '';
-  return `${subject}${upgraded > 0 ? 'upgrade' : 'changes'}: ${list(counts)}.`;
+  return `${subject}${upgraded ? 'upgrade' : 'changes'}: ${list(clauses)}.`;
 }
 
 /**
@@ -321,7 +328,10 @@ export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain
       row => !(row.change_type === 'initialize' && upgraded.has(row.address)) && !isNoOp(row, group)
     );
     if (!shown.length) continue;
-    const types = (Object.keys(CHANGE_TYPES) as ChangeType[]).filter(type => shown.some(row => typeOf(row) === type));
+    const types = CHANGE_TYPES.filter(type => shown.some(row => typeOf(row) === type));
+    const groups = (Object.keys(CHANGE_GROUPS) as ChangeGroup[]).filter(group =>
+      shown.some(row => groupOf(row) === group)
+    );
     const chains = [...new Set(shown.flatMap(row => [row.chain ?? '', ...(row.shared_with ?? [])]).filter(Boolean))];
     chains.sort((a, b) => BRIDGE_CHAIN_IDS.indexOf(a as BridgeChain) - BRIDGE_CHAIN_IDS.indexOf(b as BridgeChain));
     const items = types.flatMap(type =>
@@ -334,10 +344,11 @@ export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain
       transactionHash: group[0]?.transaction_hash ?? '',
       time: Math.max(...group.map(row => row.block_date_time ?? 0)),
       chains,
-      types,
+      groups,
+      affectsFunds: shown.some(affectsFunds),
       ...(items.length > ITEMIZED
         ? {
-            sentence: summary(chains, types, shown),
+            sentence: summary(chains, groups, shown),
             details: items.map(item => `${item.charAt(0).toUpperCase()}${item.slice(1)}.`),
           }
         : { sentence: `${items.join('. ')}.` }),
@@ -348,4 +359,12 @@ export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain
 
 /** Protocol changes, leaving out LayerZero apps' own settings */
 export const protocolEvents = (events: ChangeEvent[]): ChangeEvent[] =>
-  events.filter(event => !event.types.includes('app_settings'));
+  events.filter(event => !event.groups.includes('apps'));
+
+/** The groups in a `kinds` search param, such as "upgrades,control"; none means protocol changes of every group */
+export const parseKinds = (kinds: string | undefined): ChangeGroup[] =>
+  (kinds ?? '').split(',').filter((kind): kind is ChangeGroup => kind in CHANGE_GROUPS);
+
+/** The events with a change in any of `kinds`, or every protocol event when `kinds` is empty */
+export const eventsOfKinds = (events: ChangeEvent[], kinds: ChangeGroup[]): ChangeEvent[] =>
+  kinds.length ? events.filter(event => event.groups.some(group => kinds.includes(group))) : protocolEvents(events);

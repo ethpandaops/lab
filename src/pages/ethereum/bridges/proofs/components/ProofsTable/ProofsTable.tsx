@@ -100,11 +100,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
  */
 export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
   return (
-    <Card
-      title="Cadence and status"
-      subtitle="Dispute games, assertions and batches created in the last 30 days. Resolved for: defender won, assertion confirmed, or batch verified"
-      allowContentOverflow
-    >
+    <Card title="Proofs posted" subtitle="Last 30 days" allowContentOverflow>
       <DataTable
         data={rows}
         columns={columns}

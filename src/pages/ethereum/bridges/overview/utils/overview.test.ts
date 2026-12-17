@@ -69,7 +69,7 @@ describe('chainSummaries', () => {
         { transaction_hash: '0x3', change_type: 'upgrade', chain: 'base', shared_with: [], block_date_time: 400 },
       ],
     });
-    expect(unichain).toMatchObject({ cadence: [], lastChange: 300 });
+    expect(unichain).toMatchObject({ cadence: [], lastChange: { time: 300, group: 'upgrades' } });
     expect(lighter).toMatchObject({
       cadence: [{ kind: 'lighter_batch', averageGap: 600, longestGap: 900 }],
       lastChange: undefined,

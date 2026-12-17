@@ -23,7 +23,7 @@ const columns: DataTableColumn<FinalizationTimes>[] = [
   },
   {
     id: 'finalized',
-    header: 'Finalized',
+    header: 'Withdrawals',
     accessorKey: 'finalized',
     sortDescFirst: true,
     cell: ({ row }) => row.original.finalized.toLocaleString('en-US'),
@@ -50,11 +50,7 @@ const columns: DataTableColumn<FinalizationTimes>[] = [
 /** Each OP Stack chain's withdrawals finalized over the last 30 days, and the median and p90 time from proof */
 export function WithdrawalsTable({ rows }: WithdrawalsTableProps): JSX.Element {
   return (
-    <Card
-      title="Proof to finalized"
-      subtitle="Withdrawals finalized in the last 30 days, timed from their latest proof"
-      allowContentOverflow
-    >
+    <Card title="Time from proof to payout" subtitle="Paid out in the last 30 days" allowContentOverflow>
       <DataTable
         data={[...rows].sort(
           (a, b) => BRIDGE_CHAIN_IDS.indexOf(a.chain as BridgeChain) - BRIDGE_CHAIN_IDS.indexOf(b.chain as BridgeChain)
@@ -64,7 +60,7 @@ export function WithdrawalsTable({ rows }: WithdrawalsTableProps): JSX.Element {
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.chain}
-        emptyMessage="No withdrawals finalized in the last 30 days"
+        emptyMessage="No withdrawals paid out in the last 30 days"
       />
     </Card>
   );

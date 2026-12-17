@@ -189,10 +189,11 @@ export interface FilterToggleProps {
   selected: boolean;
   onClick: () => void;
   children: ReactNode;
+  className?: string;
 }
 
 /** Pressable pill for one option of a multi-choice filter */
-export function FilterToggle({ selected, onClick, children }: FilterToggleProps): JSX.Element {
+export function FilterToggle({ selected, onClick, children, className }: FilterToggleProps): JSX.Element {
   return (
     <button
       type="button"
@@ -202,7 +203,8 @@ export function FilterToggle({ selected, onClick, children }: FilterToggleProps)
         'inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-xs font-medium transition-colors',
         selected
           ? 'border-primary bg-primary-10 text-primary'
-          : 'border-border bg-surface text-muted hover:border-primary-40 hover:text-foreground'
+          : 'border-border bg-surface text-muted hover:border-primary-40 hover:text-foreground',
+        className
       )}
     >
       {children}

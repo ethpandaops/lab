@@ -1,16 +1,27 @@
 import type { JSX } from 'react';
+import { ShieldExclamationIcon } from '@heroicons/react/16/solid';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
-import { Badge } from '@/components/Elements/Badge';
+import { Badge, type BadgeColor } from '@/components/Elements/Badge';
 import { Card } from '@/components/Layout/Card';
 import { Disclosure } from '@/components/Layout/Disclosure';
 import { truncateAddress } from '@/utils/ethereum';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
-import { CHANGE_TYPES } from '@/pages/ethereum/bridges/constants';
-import { chainName } from '@/pages/ethereum/bridges/utils/bridges';
+import { CHANGE_GROUPS, type ChangeGroup } from '@/pages/ethereum/bridges/constants';
+import { ChainName } from '@/pages/ethereum/bridges/components/ChainName';
 import type { ChangeEvent } from '@/pages/ethereum/bridges/changes/utils/changes';
 
 import type { ChangeTimelineProps } from './ChangeTimeline.types';
+
+/** Each group's badge colour, the same wherever a group shows */
+const GROUP_COLORS: Record<ChangeGroup, BadgeColor> = {
+  pauses: 'orange',
+  control: 'purple',
+  upgrades: 'blue',
+  proof: 'teal',
+  setup: 'gray',
+  apps: 'gray',
+};
 
 const columns: DataTableColumn<ChangeEvent>[] = [
   {
@@ -25,40 +36,58 @@ const columns: DataTableColumn<ChangeEvent>[] = [
     id: 'change',
     header: 'Change',
     enableSorting: false,
-    cell: ({ row }) => (
-      <div className="flex min-w-0 flex-col gap-1.5 whitespace-normal">
-        <div className="flex flex-wrap gap-1.5">
-          {row.original.chains.map(chain => (
-            <Badge key={chain} color="blue" variant="flat" size="small">
-              {chainName(chain)}
-            </Badge>
-          ))}
-          {row.original.types.map(type => (
-            <Badge key={type} variant="border" size="small">
-              {CHANGE_TYPES[type]}
-            </Badge>
-          ))}
+    cell: ({ row }) => {
+      const [main, ...rest] = row.original.groups;
+      return (
+        <div className="flex min-w-0 flex-col gap-1.5 whitespace-normal">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {row.original.chains.map(chain => (
+              <ChainName key={chain} chain={chain} className="text-sm font-medium text-foreground" />
+            ))}
+            {main && (
+              <span className="inline-flex items-center gap-1">
+                <Badge color={GROUP_COLORS[main]} variant="flat" size="small">
+                  {CHANGE_GROUPS[main]}
+                </Badge>
+                {rest.length > 0 && (
+                  <span className="text-xs text-muted" title={rest.map(group => CHANGE_GROUPS[group]).join(', ')}>
+                    +{rest.length}
+                  </span>
+                )}
+              </span>
+            )}
+            {row.original.affectsFunds && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted">
+                <ShieldExclamationIcon className="size-3.5 text-warning" aria-hidden />
+                Affects funds
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-foreground">{row.original.sentence}</p>
+          {row.original.details && (
+            <Disclosure
+              title="Details"
+              rightContent={<span className="text-xs text-muted">{row.original.details.length} changes</span>}
+              panelClassName="mb-1 border border-border bg-surface px-3 py-2"
+            >
+              <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-foreground">
+                {row.original.details.map(detail => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ol>
+            </Disclosure>
+          )}
+          <a
+            href={`https://etherscan.io/tx/${row.original.transactionHash}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-fit font-mono text-xs text-primary hover:underline"
+          >
+            {truncateAddress(row.original.transactionHash)}
+          </a>
         </div>
-        <p className="text-sm text-foreground">{row.original.sentence}</p>
-        {row.original.details && (
-          <Disclosure title="Details" panelClassName="mb-1 border border-border bg-surface px-3 py-2">
-            <ul className="flex list-disc flex-col gap-1 pl-4 text-sm text-foreground">
-              {row.original.details.map(detail => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          </Disclosure>
-        )}
-        <a
-          href={`https://etherscan.io/tx/${row.original.transactionHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit font-mono text-xs text-primary hover:underline"
-        >
-          {truncateAddress(row.original.transactionHash)}
-        </a>
-      </div>
-    ),
+      );
+    },
   },
 ];
 
@@ -72,7 +101,7 @@ export function ChangeTimeline({ events, emptyMessage }: ChangeTimelineProps): J
         pageSize={25}
         hideGlobalFilter
         hideColumnVisibility
-        getRowId={event => `${event.transactionHash}-${event.types.join(',')}`}
+        getRowId={event => `${event.transactionHash}-${event.groups.join(',')}`}
         emptyMessage={emptyMessage}
       />
     </Card>

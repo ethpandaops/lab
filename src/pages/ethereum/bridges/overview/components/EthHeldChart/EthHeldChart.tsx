@@ -5,7 +5,7 @@ import type { MarkLineConfig } from '@/components/Charts/MultiLine/MultiLine.typ
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDayLabel, toUtcDate } from '@/utils/time';
-import { marksChart } from '@/pages/ethereum/bridges/changes/utils/changes';
+import { affectsFunds } from '@/pages/ethereum/bridges/changes/utils/changes';
 import { chainColor, coversChain, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
 
 import type { EthHeldChartProps } from './EthHeldChart.types';
@@ -20,7 +20,7 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
   const labels = days.map(formatDayLabel);
   const changed = new Map<string, Set<string>>();
   for (const change of changes) {
-    if (!change.block_date_time || !marksChart(change)) continue;
+    if (!change.block_date_time || !affectsFunds(change)) continue;
     const label = formatDayLabel(toUtcDate(change.block_date_time));
     const names = changed.get(label) ?? new Set<string>();
     chains.filter(chain => coversChain(change, chain)).forEach(chain => names.add(custodyName(chain)));
@@ -33,11 +33,8 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
   return (
     <PopoutCard
       title="ETH held by bridge"
-      subtitle={
-        markLines.length
-          ? 'End of each day (UTC). Dashed lines mark upgrades, pauses, verifier and dispute game changes, and ETH moves'
-          : 'End of each day (UTC)'
-      }
+      subtitle={markLines.length ? 'Daily, UTC. Dashed lines mark changes that affect funds' : 'Daily, UTC'}
+      modalDescription="ETH each bridge held at the end of each UTC day. A dashed line marks a day with a change that can move funds or stop withdrawals: a pause, a custody, owner or verifier change, retired or blacklisted dispute games, or an upgrade of a contract that holds funds."
       anchorId="eth-held"
       modalSize="full"
     >

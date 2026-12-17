@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FctBridgeContractChange } from '@/api/types.gen';
 
-import { changeEvents, marksChart, protocolEvents } from './changes';
+import { affectsFunds, changeEvents, eventsOfKinds, parseKinds, protocolEvents } from './changes';
 
 const change = (over: Partial<FctBridgeContractChange>): FctBridgeContractChange => ({
   transaction_hash: '0xtx',
@@ -35,7 +35,8 @@ describe('changeEvents', () => {
       transactionHash: '0xtx',
       time: 100,
       chains: ['op_mainnet', 'unichain'],
-      types: ['upgrade', 'owner', 'initialize'],
+      groups: ['control', 'upgrades', 'setup'],
+      affectsFunds: true,
       sentence:
         'OptimismPortal and SystemConfig upgraded. Owner changed on SystemConfig. L1StandardBridge initialized.',
     });
@@ -91,7 +92,7 @@ describe('changeEvents', () => {
       undefined
     );
     expect(event?.sentence).toBe('ETHLockbox deployed.');
-    expect(event?.types).toEqual(['upgrade']);
+    expect(event).toMatchObject({ groups: ['setup'], affectsFunds: false });
   });
 
   it('names an upgrade event that carries no previous implementation as upgraded', () => {
@@ -170,21 +171,43 @@ describe('changeEvents', () => {
       undefined
     );
     const byHash = (hash: string, kind?: string): string | undefined =>
-      events.find(e => e.transactionHash === hash && (!kind || e.types.includes(kind as never)))?.sentence;
+      events.find(e => e.transactionHash === hash && (!kind || e.groups.includes(kind as never)))?.sentence;
     expect(byHash('0xsafe')).toBe('Admin changed on OptimismPortal.');
     expect(byHash('0xlighter')).toBe('Upgrade announced on UpgradeGatekeeper.');
     expect(byHash('0xgame')).toBe('New dispute game implementation for game types 0, 9 and 10 on DisputeGameFactory.');
-    expect(byHash('0xlz', 'app_settings')).toBe('Settings changed for 1 LayerZero app.');
-    expect(byHash('0xlz', 'dvn_config')).toBe('Default DVN settings changed for 1 pathway.');
-    expect(protocolEvents(events).some(e => e.types.includes('app_settings'))).toBe(false);
+    expect(byHash('0xlz', 'apps')).toBe('Settings changed for 1 LayerZero app.');
+    expect(byHash('0xlz', 'proof')).toBe('Default DVN settings changed for 1 pathway.');
+    expect(protocolEvents(events).some(e => e.groups.includes('apps'))).toBe(false);
   });
 
-  it('marks the ETH chart only for changes that can move funds or stop withdrawals', () => {
-    expect(marksChart(change({}))).toBe(true);
-    expect(marksChart(change({ event_name: 'upgrade_announced' }))).toBe(false);
-    expect(marksChart(change({ change_type: 'game_type', event_name: 'retirement_timestamp_set' }))).toBe(true);
-    expect(marksChart(change({ change_type: 'custody', event_name: 'portal_authorized' }))).toBe(false);
-    expect(marksChart(change({ change_type: 'owner' }))).toBe(false);
+  it('marks as affecting funds pauses, custody, owner and verifier changes, and upgrades of contracts that hold funds', () => {
+    expect(affectsFunds(change({}))).toBe(true);
+    expect(affectsFunds(change({ role: 'system_config', label: 'SystemConfig' }))).toBe(false);
+    expect(affectsFunds(change({ event_name: 'upgrade_announced' }))).toBe(false);
+    expect(affectsFunds(change({ previous_value: '' }))).toBe(false);
+    expect(affectsFunds(change({ change_type: 'game_type', event_name: 'retirement_timestamp_set' }))).toBe(true);
+    expect(affectsFunds(change({ change_type: 'custody', event_name: 'portal_authorized' }))).toBe(true);
+    expect(affectsFunds(change({ change_type: 'owner' }))).toBe(true);
+    expect(affectsFunds(change({ change_type: 'pause', event_name: 'pause_started' }))).toBe(true);
+    expect(affectsFunds(change({ change_type: 'config' }))).toBe(false);
+  });
+
+  it('filters events by any of their groups, and leaves app settings out unless picked', () => {
+    const events = changeEvents(
+      [
+        change({ transaction_hash: '0x1' }),
+        change({ transaction_hash: '0x1', address: '0xs', label: 'SystemConfig', change_type: 'owner' }),
+        change({ transaction_hash: '0x2', change_type: 'config', address: '0xc' }),
+        change({ transaction_hash: '0x3', chain: 'layerzero', change_type: 'config', role: '', subject: '0xapp@1' }),
+      ],
+      undefined
+    );
+    const hashes = (kinds: string | undefined): string[] =>
+      eventsOfKinds(events, parseKinds(kinds)).map(event => event.transactionHash);
+    expect(parseKinds('upgrades,bogus,apps')).toEqual(['upgrades', 'apps']);
+    expect(hashes(undefined)).toEqual(['0x1', '0x2']);
+    expect(hashes('control')).toEqual(['0x1']);
+    expect(hashes('setup,apps')).toEqual(['0x2', '0x3']);
   });
 
   it('summarizes a transaction with more than three sentences and keeps each one apart, but not one with three', () => {
@@ -196,14 +219,16 @@ describe('changeEvents', () => {
       change({ address: '0xg', label: 'L1StandardBridge', role: 'l1_standard_bridge', change_type: 'config' }),
     ];
     const [big] = changeEvents(rows, undefined);
-    expect(big?.sentence).toBe('OP Mainnet upgrade: 1 upgrade, 1 custody change, 1 owner change and 2 config changes.');
+    expect(big?.sentence).toBe(
+      'OP Mainnet upgrade: upgrades on 1 contract, control changes on 2 and setup and config changes on 2.'
+    );
     expect(big?.details).toEqual([
       'OptimismPortal upgraded.',
       'Custody moved on ETHLockbox.',
       'Owner changed on SystemConfig.',
       'Config changed on DisputeGameFactory and L1StandardBridge.',
     ]);
-    expect(big?.types).toEqual(['upgrade', 'custody', 'owner', 'config']);
+    expect(big?.groups).toEqual(['control', 'upgrades', 'setup']);
     const [small] = changeEvents(rows.slice(0, 3), undefined);
     expect(small?.sentence).toBe(
       'OptimismPortal upgraded. Custody moved on ETHLockbox. Owner changed on SystemConfig.'
@@ -211,7 +236,7 @@ describe('changeEvents', () => {
     expect(small?.details).toBeUndefined();
   });
 
-  it('counts game implementations and authorizations apart from upgrades, and calls the entry an upgrade only with one', () => {
+  it('calls a summary an upgrade only when a contract was upgraded, and counts each group’s contracts', () => {
     const rows = [
       change({ address: '0xf', label: 'DisputeGameFactory', event_name: 'implementation_set', subject: '0' }),
       change({ address: '0xf', label: 'DisputeGameFactory', event_name: 'implementation_set', subject: '1' }),
@@ -220,17 +245,15 @@ describe('changeEvents', () => {
       change({ address: '0xc', label: 'L1CrossDomainMessenger', change_type: 'config' }),
     ];
     expect(changeEvents(rows, undefined)[0]?.sentence).toBe(
-      'OP Mainnet changes: 2 new game implementations, 1 portal authorization, 1 owner change and 1 config change.'
+      'OP Mainnet changes: upgrades on 1 contract, control changes on 2 and setup and config changes on 1.'
     );
-    const [admin] = changeEvents(
-      [
-        ...rows,
-        change({ address: '0xa', label: 'Rollup', change_type: 'admin', event_name: 'owner_function_called' }),
-        change({ address: '0xb', label: 'Bridge', change_type: 'admin', event_name: 'target_call_executed' }),
-      ],
+    const [withUpgrade] = changeEvents(
+      [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
       undefined
     );
-    expect(admin?.sentence).toContain('2 admin actions');
+    expect(withUpgrade?.sentence).toBe(
+      'OP Mainnet upgrade: upgrades on 3 contracts, control changes on 2 and setup and config changes on 1.'
+    );
     const [blacklist] = changeEvents(
       [
         ...rows,
@@ -251,15 +274,8 @@ describe('changeEvents', () => {
       ],
       undefined
     );
-    expect(blacklist?.sentence).toContain('2 blacklisted games');
+    expect(blacklist).toMatchObject({ groups: ['control', 'upgrades', 'proof', 'setup'], affectsFunds: true });
     expect(blacklist?.details).toContain('2 dispute games blacklisted on AnchorStateRegistry.');
-    const [withUpgrade] = changeEvents(
-      [...rows, change({ address: '0xp' }), change({ address: '0xq', label: 'L1StandardBridge' })],
-      undefined
-    );
-    expect(withUpgrade?.sentence).toBe(
-      'OP Mainnet upgrade: 2 new game implementations, 2 upgrades, 1 portal authorization, 1 owner change and 1 config change.'
-    );
   });
 
   it('counts contracts when chains share a label', () => {

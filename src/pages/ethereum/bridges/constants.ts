@@ -15,31 +15,33 @@ export type BridgeChain = keyof typeof BRIDGE_CHAINS;
 
 export const BRIDGE_CHAIN_IDS = Object.keys(BRIDGE_CHAINS) as BridgeChain[];
 
-/** Change types in the order a sentence lists them, with their chip label */
-export const CHANGE_TYPES = {
-  upgrade: 'Upgrade',
-  custody: 'Custody',
-  pause: 'Pause',
-  unpause: 'Unpause',
-  owner: 'Owner',
-  admin: 'Admin',
-  permission: 'Permission',
-  verifier: 'Verifier',
-  game_type: 'Game type',
-  dvn_config: 'DVN config',
-  config: 'Config',
-  initialize: 'Initialize',
-  app_settings: 'LayerZero app settings',
+/**
+ * Each chain's official logo mark from its brand kit (sources in public/images/external/chains/README.md), with a
+ * variant for dark themes where the mark would vanish on them. A chain without an official SVG shows its name alone.
+ */
+export const CHAIN_LOGOS: Partial<Record<BridgeChain, { light: string; dark?: string }>> = {};
+
+/**
+ * The groups the Changes tab sorts contract changes into, most consequential first, with their chip label. LayerZero
+ * apps' own settings are a group apart, shown only when picked.
+ */
+export const CHANGE_GROUPS = {
+  pauses: 'Pauses',
+  control: 'Control',
+  upgrades: 'Upgrades',
+  proof: 'Proof system',
+  setup: 'Setup and config',
+  apps: 'LayerZero app settings',
 } as const;
 
-export type ChangeType = keyof typeof CHANGE_TYPES;
+export type ChangeGroup = keyof typeof CHANGE_GROUPS;
 
 /** The tabs of the Bridges page, in the order they show; the first opens by default */
 export const BRIDGE_TABS = ['overview', 'withdrawals', 'proofs', 'changes'] as const;
 
 /**
  * Search params of the Bridges page: the tab, the chain filter that every tab shares (unset for every chain), and the
- * kind of change the Changes tab lists (unset for every kind)
+ * comma-separated change groups the Changes tab lists, such as "upgrades,control" (unset for every protocol change)
  */
 export const bridgesSearchSchema = z.object({
   tab: z.enum(BRIDGE_TABS).default('overview').catch('overview'),
@@ -47,10 +49,7 @@ export const bridgesSearchSchema = z.object({
     .enum(BRIDGE_CHAIN_IDS as [BridgeChain, ...BridgeChain[]])
     .optional()
     .catch(undefined),
-  type: z
-    .enum(Object.keys(CHANGE_TYPES) as [ChangeType, ...ChangeType[]])
-    .optional()
-    .catch(undefined),
+  kinds: z.string().optional().catch(undefined),
 });
 
 export const DAY_SECONDS = 86_400;

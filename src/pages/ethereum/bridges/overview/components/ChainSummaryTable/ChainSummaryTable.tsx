@@ -11,6 +11,7 @@ import {
   formatDuration,
   proofKindName,
 } from '@/pages/ethereum/bridges/utils/bridges';
+import { CHANGE_GROUPS } from '@/pages/ethereum/bridges/constants';
 import type { ChainSummary } from '@/pages/ethereum/bridges/overview/utils/overview';
 
 import type { ChainSummaryTableProps } from './ChainSummaryTable.types';
@@ -90,19 +91,22 @@ const columns: DataTableColumn<ChainSummary>[] = [
   {
     id: 'lastChange',
     header: 'Last change',
-    accessorFn: row => row.lastChange,
+    accessorFn: row => row.lastChange?.time,
     sortUndefined: 'last',
     sortDescFirst: true,
     cell: ({ row }) =>
       row.original.lastChange !== undefined ? (
-        <Link
-          to="/ethereum/bridges"
-          search={{ tab: 'changes', chain: row.original.chain }}
-          title={`${chainName(row.original.chain)} contract changes`}
-          className="text-primary hover:underline"
-        >
-          {formatDayLabel(toUtcDate(row.original.lastChange))}
-        </Link>
+        <>
+          <Link
+            to="/ethereum/bridges"
+            search={{ tab: 'changes', chain: row.original.chain }}
+            title={`${chainName(row.original.chain)} contract changes`}
+            className="text-primary hover:underline"
+          >
+            {formatDayLabel(toUtcDate(row.original.lastChange.time))}
+          </Link>
+          <span className="block text-xs text-muted">{CHANGE_GROUPS[row.original.lastChange.group]}</span>
+        </>
       ) : (
         <span className="text-muted">None in 90 d</span>
       ),
@@ -122,14 +126,10 @@ const indexingColumns = columns
   .map(column => (column.id === 'finalize' ? { ...column, meta: numeric } : column));
 
 export function ChainSummaryTable({ rows, day, showHeld, showLastChange }: ChainSummaryTableProps): JSX.Element {
-  const windows = [
-    ...(showHeld && day ? [`ETH held at the end of ${formatDayLabel(day)} (UTC)`] : []),
-    ...(showLastChange ? ['Last change: 90 days'] : []),
-  ];
   return (
     <Card
       title="By chain"
-      subtitle={windows.length ? `${windows.join('. ')}. Other columns: 30 days` : 'Last 30 days'}
+      subtitle={showHeld && day ? `Last 30 days. ETH held on ${formatDayLabel(day)}` : 'Last 30 days'}
       allowContentOverflow
     >
       <DataTable

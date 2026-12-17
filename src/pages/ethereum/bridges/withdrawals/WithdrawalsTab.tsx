@@ -124,16 +124,16 @@ export function WithdrawalsTab(): JSX.Element {
             <ExceptionsTable
               rows={ofChain(notSent.rows)}
               title="Needs a look"
-              subtitle="Open proven withdrawals where two L2 endpoints found no matching message"
-              emptyMessage="No open withdrawals without a matching L2 message"
+              subtitle="Proven withdrawals with no matching message on the rollup"
+              emptyMessage="No proven withdrawals without a matching message"
             />
           )}
           {opStack && (
             <ExceptionsTable
               rows={ofChain(waiting)}
               title="Waiting on their owner"
-              subtitle="Open withdrawals proven in the last 30 days that need a new proof, or matured and aren’t finalized"
-              emptyMessage="No open withdrawals waiting on their owner"
+              subtitle="Proven in the last 30 days and not yet claimed"
+              emptyMessage="No withdrawals waiting on their owner"
               state={row => {
                 const state = waitingState(row);
                 return state && WAITING_STATES[state];

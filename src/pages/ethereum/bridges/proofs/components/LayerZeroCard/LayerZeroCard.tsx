@@ -13,10 +13,7 @@ export function LayerZeroCard({ rows }: LayerZeroCardProps): JSX.Element {
   const sum = (field: 'committed_count' | 'delivered_count' | 'lz_receive_alert_count'): string =>
     rows.reduce((total, row) => total + (row[field] ?? 0), 0).toLocaleString('en-US');
   return (
-    <Card
-      title="LayerZero messages into Ethereum"
-      subtitle="Last 30 days. A packet is committed once all its required DVNs and enough of its optional DVNs have verified it. Delivered includes packets the app cleared without running"
-    >
+    <Card title="LayerZero messages into Ethereum" subtitle="Last 30 days">
       <div className="grid grid-cols-3 items-start gap-4">
         <MiniStat label="Committed" value={sum('committed_count')} />
         <MiniStat label="Delivered" value={sum('delivered_count')} />
