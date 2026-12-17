@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+
+import type { FctBlockOrphanedForkChoiceByNode } from '@/api/types.gen';
+
+import { forkChoiceContest } from './fork-choice';
+
+const GWEI = 1e9;
+const ORPHAN = '0xorphan';
+const row = (
+  name: string,
+  client: string,
+  boost: boolean,
+  orphanedEth: number,
+  winningEth: number,
+  moved: boolean,
+  fork = '0xfork'
+): FctBlockOrphanedForkChoiceByNode => ({
+  slot: 15885810,
+  orphaned_block_root: ORPHAN,
+  orphaned_branch_block_root: ORPHAN,
+  orphaned_branch_slot: 15885810,
+  orphaned_weight: orphanedEth * GWEI,
+  winning_block_root: '0xwinner',
+  winning_slot: 15885811,
+  winning_weight: winningEth * GWEI,
+  fork_block_root: fork,
+  meta_client_name: name,
+  meta_consensus_implementation: client,
+  proposer_boost_included: boost,
+  moved,
+  fork_choice_date_time: 1797000000_000_000,
+});
+
+describe('forkChoiceContest', () => {
+  it('takes median weights from boost-including clients and counts moved nodes per client', () => {
+    const contest = forkChoiceContest(
+      [
+        row('a', 'prysm', true, 43_488, 553_279, true),
+        row('b', 'nimbus', true, 43_488, 553_279, true),
+        row('c', 'teku', true, 43_488, 553_000, false),
+        // Lighthouse leaves the boost out and reports the winner at 0
+        row('d', 'lighthouse', false, 43_488, 0, true),
+        row('e', 'lighthouse', false, 43_488, 0, true),
+        // Another orphaned block in the slot, ignored
+        { ...row('f', 'prysm', true, 1, 1, true), orphaned_block_root: '0xother' },
+      ],
+      ORPHAN
+    );
+    expect(contest).toMatchObject({
+      orphanedEth: 43_488,
+      winningEth: 553_279,
+      weightNodes: 3,
+      withBoost: true,
+      nodes: 5,
+      movedByClient: [
+        ['lighthouse', 2],
+        ['nimbus', 1],
+        ['prysm', 1],
+      ],
+      forkChoiceMs: 1797000000_000,
+    });
+  });
+
+  it('falls back to every node when no client counts the boost, and keeps the contest most nodes saw', () => {
+    const contest = forkChoiceContest(
+      [
+        row('a', 'lighthouse', false, 10, 30, false),
+        row('b', 'grandine', false, 20, 50, false),
+        row('c', 'lighthouse', false, 1, 1, false, '0xolderfork'),
+      ],
+      ORPHAN
+    );
+    expect(contest).toMatchObject({ orphanedEth: 15, winningEth: 40, weightNodes: 2, withBoost: false, nodes: 2 });
+  });
+
+  it('is null for a block no node row covers', () => {
+    expect(forkChoiceContest([], ORPHAN)).toBeNull();
+  });
+});
