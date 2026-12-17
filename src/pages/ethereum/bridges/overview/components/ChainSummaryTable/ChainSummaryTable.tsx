@@ -94,6 +94,11 @@ const columns: DataTableColumn<ChainSummary>[] = [
  */
 const HELD_COLUMNS = new Set(['held', 'change']);
 
+/** While the escrow history is indexed: no ETH held columns, which leaves room for proof to finalized on phones */
+const indexingColumns = columns
+  .filter(column => !HELD_COLUMNS.has(column.id ?? ''))
+  .map(column => (column.id === 'finalize' ? { ...column, meta: numeric } : column));
+
 export function ChainSummaryTable({ rows, day, showHeld }: ChainSummaryTableProps): JSX.Element {
   return (
     <Card
@@ -106,8 +111,8 @@ export function ChainSummaryTable({ rows, day, showHeld }: ChainSummaryTableProp
       allowContentOverflow
     >
       <DataTable
-        data={rows}
-        columns={showHeld ? columns : columns.filter(column => !HELD_COLUMNS.has(column.id ?? ''))}
+        data={showHeld ? rows : rows.filter(row => row.cadence.length > 0 || row.medianToFinalize !== undefined)}
+        columns={showHeld ? columns : indexingColumns}
         pageSize={10}
         hideGlobalFilter
         hideColumnVisibility

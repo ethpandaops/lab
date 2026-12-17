@@ -1,11 +1,9 @@
-import type { WithdrawalException } from '@/pages/ethereum/bridges/withdrawals/utils/withdrawals';
+import type { FctOpWithdrawal } from '@/api/types.gen';
 
 export interface ExceptionsTableProps {
-  rows: WithdrawalException[];
-  /** Withdrawals with no matching L2 message left out of the list; undefined when every one is listed */
-  unlisted?: number;
+  rows: FctOpWithdrawal[];
 }
 
 export interface ProvenCellProps {
-  row: WithdrawalException;
+  withdrawal: FctOpWithdrawal;
 }

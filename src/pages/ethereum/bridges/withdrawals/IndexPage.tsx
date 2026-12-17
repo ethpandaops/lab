@@ -16,14 +16,13 @@ import { finalizationTimes } from '@/pages/ethereum/bridges/utils/bridges';
 import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
-import { listedExceptions, NOT_SENT_LISTING, withdrawalExceptions } from './utils/withdrawals';
 
 const TABLES = [BRIDGE_GATES.opWithdrawals];
 
 /** The OP Stack chains, whose withdrawals are proven on Ethereum before they finalize */
 const CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
 
-/** OP Stack withdrawals: how long they take from proof to finalized, and open ones that fail a check */
+/** OP Stack withdrawals: how long they take from proof to finalized, and open ones with no matching L2 message */
 export function IndexPage(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
   const chain = selected && CHAINS.includes(selected) ? selected : undefined;
@@ -38,26 +37,23 @@ export function IndexPage(): JSX.Element {
     { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
     enabled
   );
-  const open = { finalized_eq: false, last_proven_date_time_gte: start };
-  const notSent = useWithdrawals({ ...open, l2_sent_confirmed_false_eq: true }, enabled);
-  const mismatched = useWithdrawals({ ...open, hash_matches_eq: false }, enabled);
+  const notSent = useWithdrawals(
+    { finalized_eq: false, l2_sent_confirmed_false_eq: true, last_proven_date_time_lt: today + DAY_SECONDS },
+    enabled
+  );
 
-  const reads = [finalized, notSent, mismatched];
+  const reads = [finalized, notSent];
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
     chain ? rows.filter(row => row.chain === chain) : rows;
-  const empty = finalized.rows.length === 0 && notSent.rows.length === 0 && mismatched.rows.length === 0;
-  const flagged = [
-    ...new Map([...notSent.rows, ...mismatched.rows].map(row => [`${row.chain}-${row.withdrawal_hash}`, row])).values(),
-  ];
-  const exceptions = listedExceptions(withdrawalExceptions(ofChain(flagged), start), NOT_SENT_LISTING);
+  const empty = finalized.rows.length === 0 && notSent.rows.length === 0;
 
   return (
     <Container>
       <Header
         title="Withdrawals"
-        description="Withdrawals from OP Stack rollups to Ethereum: how long they take from proof to finalized, and open ones that fail a check"
+        description="Withdrawals from OP Stack rollups to Ethereum: how long they take from proof to finalized, and open ones with no matching L2 message"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -73,10 +69,7 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
           <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />
-          <ExceptionsTable
-            rows={exceptions.rows}
-            unlisted={NOT_SENT_LISTING === 'all' ? undefined : exceptions.unlisted}
-          />
+          <ExceptionsTable rows={ofChain(notSent.rows)} />
         </div>
       )}
     </Container>
