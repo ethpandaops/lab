@@ -72,10 +72,12 @@ export function DetailPage(): JSX.Element {
   const title = formatLabel(entity, label?.display_name);
   const router = useRouter();
 
-  // The route's title and breadcrumb read the name when they are built, so rebuild them once it loads
+  // The route's title and breadcrumb read the name when they are built, so rebuild them once the lookup settles; a
+  // settled lookup without a label also replaces a name another network's page left for the same id
+  const lookupSettled = !lookup.isLoading;
   useEffect(() => {
-    if (label && setEntityPageName(entity, title)) void router.invalidate();
-  }, [entity, label, title, router]);
+    if (lookupSettled && setEntityPageName(entity, title)) void router.invalidate();
+  }, [entity, lookupSettled, title, router]);
 
   const window: DetailWindow = t ?? 'all';
   const windowDays = DETAIL_WINDOW_DAYS[window];
