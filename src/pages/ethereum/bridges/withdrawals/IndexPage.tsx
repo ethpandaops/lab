@@ -1,37 +1,64 @@
 import type { JSX } from 'react';
 import { useSearch } from '@tanstack/react-router';
 
+import { fctBridgeWithdrawalDailyServiceList } from '@/api/sdk.gen';
+import type { FctBridgeWithdrawalDaily } from '@/api/types.gen';
 import { Alert } from '@/components/Feedback/Alert';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { useNow } from '@/hooks/useNow';
-import { completeBucketEnd } from '@/utils/time';
-import { BRIDGE_GATES, DAY_SECONDS, SUMMARY_DAYS, type BridgeChain } from '@/pages/ethereum/bridges/constants';
+import { completeBucketEnd, completeUtcDays } from '@/utils/time';
+import {
+  BRIDGE_CHAIN_IDS,
+  BRIDGE_GATES,
+  BRIDGE_TABLES,
+  DAY_SECONDS,
+  ROLLUP_SOURCES,
+  SUMMARY_DAYS,
+  type BridgeChain,
+} from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
+import { useDailyRows } from '@/pages/ethereum/bridges/hooks/useDailyRows';
 import { useWithdrawals } from '@/pages/ethereum/bridges/hooks/useWithdrawals';
-import { finalizationTimes } from '@/pages/ethereum/bridges/utils/bridges';
+import { finalizationTimes, writtenDays } from '@/pages/ethereum/bridges/utils/bridges';
 
 import { ExceptionsTable } from './components/ExceptionsTable';
+import { WithdrawalsChart } from './components/WithdrawalsChart';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
+import { WAITING_STATES, waitingState } from './utils/withdrawals';
 
-const TABLES = [BRIDGE_GATES.opWithdrawals];
+const TABLES = [BRIDGE_GATES.withdrawals, BRIDGE_GATES.opWithdrawals];
+
+/** LayerZero moves tokens, not rollup withdrawals, so it isn't offered here */
+const CHAINS: readonly BridgeChain[] = BRIDGE_CHAIN_IDS.filter(id => id !== 'layerzero');
 
 /** The OP Stack chains, whose withdrawals are proven on Ethereum before they finalize */
-const CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
+const OP_CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
 
-/** OP Stack withdrawals: how long they take from proof to finalized, and open ones with no matching L2 message */
+/**
+ * Rollup withdrawals: each chain's completed withdrawals per day, how long OP Stack withdrawals take from proof to
+ * finalized, open OP Stack withdrawals with no matching L2 message, and those waiting on their owner
+ */
 export function IndexPage(): JSX.Element {
   const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
   const chain = selected && CHAINS.includes(selected) ? selected : undefined;
   const nowMs = useNow(60_000);
-  const { status, has } = useBridgeTables(TABLES);
+  const { status, has, current } = useBridgeTables(TABLES);
   const ready = status === 'ready';
 
   const today = completeBucketEnd('day', nowMs);
   const start = today - SUMMARY_DAYS * DAY_SECONDS;
+  const days = completeUtcDays(SUMMARY_DAYS, nowMs);
+  const daily = useDailyRows<FctBridgeWithdrawalDaily>(
+    fctBridgeWithdrawalDailyServiceList,
+    BRIDGE_TABLES.withdrawals,
+    days,
+    {},
+    ready && ROLLUP_SOURCES.withdrawals.every(current)
+  );
   const enabled = ready && has(BRIDGE_GATES.opWithdrawals);
   const finalized = useWithdrawals(
     { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
@@ -41,19 +68,31 @@ export function IndexPage(): JSX.Element {
     { finalized_eq: false, l2_sent_confirmed_false_eq: true, last_proven_date_time_lt: today + DAY_SECONDS },
     enabled
   );
+  const open = { finalized_eq: false, l2_sent_confirmed_false_eq: false, last_proven_date_time_gte: start };
+  const pastWindow = useWithdrawals({ ...open, open_past_window_eq: true }, enabled);
+  const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled);
 
-  const reads = [finalized, notSent];
+  const reads = [daily, finalized, notSent, pastWindow, reproving];
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
     chain ? rows.filter(row => row.chain === chain) : rows;
-  const empty = finalized.rows.length === 0 && notSent.rows.length === 0;
+  const empty = reads.every(read => read.rows.length === 0);
+  const waiting = [
+    ...new Map(
+      [...reproving.rows, ...pastWindow.rows].map(row => [`${row.chain}-${row.withdrawal_hash}`, row])
+    ).values(),
+  ]
+    .filter(row => waitingState(row))
+    .sort((a, b) => (a.last_proven_date_time ?? 0) - (b.last_proven_date_time ?? 0));
+  const opStack = !chain || OP_CHAINS.includes(chain);
+  const chartRows = chain ? daily.rows.filter(row => row.chain === chain) : daily.rows;
 
   return (
     <Container>
       <Header
         title="Withdrawals"
-        description="Withdrawals from OP Stack rollups to Ethereum: how long they take from proof to finalized, and open ones with no matching L2 message"
+        description="Rollup withdrawals to Ethereum: daily counts, time to finalize, and open ones with no matching L2 message or waiting on their owner"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -68,8 +107,33 @@ export function IndexPage(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
-          <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />
-          <ExceptionsTable rows={ofChain(notSent.rows)} />
+          {chartRows.length > 0 && (
+            <WithdrawalsChart rows={chartRows} days={writtenDays(days, daily.rows)} chain={chain} />
+          )}
+          {opStack && <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />}
+          {opStack && (
+            <ExceptionsTable
+              rows={ofChain(notSent.rows)}
+              title="Needs a look"
+              subtitle="Open proven withdrawals where two L2 endpoints found no matching message"
+              emptyMessage="No open withdrawals without a matching L2 message"
+            />
+          )}
+          {opStack && (
+            <ExceptionsTable
+              rows={ofChain(waiting)}
+              title="Waiting on their owner"
+              subtitle="Open withdrawals proven in the last 30 days that need a new proof, or matured and aren’t finalized"
+              emptyMessage="No open withdrawals waiting on their owner"
+              state={row => {
+                const state = waitingState(row);
+                return state && WAITING_STATES[state];
+              }}
+            />
+          )}
+          {!opStack && chartRows.length === 0 && (
+            <Alert variant="info" title="No withdrawals for this chain in the last 30 days" />
+          )}
         </div>
       )}
     </Container>

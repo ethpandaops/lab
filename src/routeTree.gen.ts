@@ -95,6 +95,7 @@ import { Route as EthereumClientsClientRouteImport } from './routes/ethereum/cli
 import { Route as EthereumBridgesWithdrawalsRouteImport } from './routes/ethereum/bridges/withdrawals'
 import { Route as EthereumBridgesProofsRouteImport } from './routes/ethereum/bridges/proofs'
 import { Route as EthereumBridgesOverviewRouteImport } from './routes/ethereum/bridges/overview'
+import { Route as EthereumBridgesChangesRouteImport } from './routes/ethereum/bridges/changes'
 import { Route as BeaconSlotLiveRouteImport } from './routes/beacon/slot/live'
 import { Route as BeaconBlockProductionLiveRouteImport } from './routes/beacon/block-production/live'
 import { Route as EthereumNetworkCountriesIndexRouteImport } from './routes/ethereum/network/countries/index'
@@ -578,6 +579,11 @@ const EthereumBridgesOverviewRoute = EthereumBridgesOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => EthereumBridgesRoute,
 } as any)
+const EthereumBridgesChangesRoute = EthereumBridgesChangesRouteImport.update({
+  id: '/changes',
+  path: '/changes',
+  getParentRoute: () => EthereumBridgesRoute,
+} as any)
 const BeaconSlotLiveRoute = BeaconSlotLiveRouteImport.update({
   id: '/beacon/slot/live',
   path: '/beacon/slot/live',
@@ -731,6 +737,7 @@ export interface FileRoutesByFullPath {
   '/xatu/': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/bridges/changes': typeof EthereumBridgesChangesRoute
   '/ethereum/bridges/overview': typeof EthereumBridgesOverviewRoute
   '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
   '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
@@ -821,6 +828,7 @@ export interface FileRoutesByTo {
   '/xatu': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/bridges/changes': typeof EthereumBridgesChangesRoute
   '/ethereum/bridges/overview': typeof EthereumBridgesOverviewRoute
   '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
   '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
@@ -921,6 +929,7 @@ export interface FileRoutesById {
   '/xatu/': typeof XatuIndexRoute
   '/beacon/block-production/live': typeof BeaconBlockProductionLiveRoute
   '/beacon/slot/live': typeof BeaconSlotLiveRoute
+  '/ethereum/bridges/changes': typeof EthereumBridgesChangesRoute
   '/ethereum/bridges/overview': typeof EthereumBridgesOverviewRoute
   '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
   '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
@@ -1031,6 +1040,7 @@ export interface FileRouteTypes {
     | '/xatu/'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/bridges/changes'
     | '/ethereum/bridges/overview'
     | '/ethereum/bridges/proofs'
     | '/ethereum/bridges/withdrawals'
@@ -1121,6 +1131,7 @@ export interface FileRouteTypes {
     | '/xatu'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/bridges/changes'
     | '/ethereum/bridges/overview'
     | '/ethereum/bridges/proofs'
     | '/ethereum/bridges/withdrawals'
@@ -1220,6 +1231,7 @@ export interface FileRouteTypes {
     | '/xatu/'
     | '/beacon/block-production/live'
     | '/beacon/slot/live'
+    | '/ethereum/bridges/changes'
     | '/ethereum/bridges/overview'
     | '/ethereum/bridges/proofs'
     | '/ethereum/bridges/withdrawals'
@@ -1911,6 +1923,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumBridgesOverviewRouteImport
       parentRoute: typeof EthereumBridgesRoute
     }
+    '/ethereum/bridges/changes': {
+      id: '/ethereum/bridges/changes'
+      path: '/changes'
+      fullPath: '/ethereum/bridges/changes'
+      preLoaderRoute: typeof EthereumBridgesChangesRouteImport
+      parentRoute: typeof EthereumBridgesRoute
+    }
     '/beacon/slot/live': {
       id: '/beacon/slot/live'
       path: '/beacon/slot/live'
@@ -2055,6 +2074,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface EthereumBridgesRouteChildren {
+  EthereumBridgesChangesRoute: typeof EthereumBridgesChangesRoute
   EthereumBridgesOverviewRoute: typeof EthereumBridgesOverviewRoute
   EthereumBridgesProofsRoute: typeof EthereumBridgesProofsRoute
   EthereumBridgesWithdrawalsRoute: typeof EthereumBridgesWithdrawalsRoute
@@ -2062,6 +2082,7 @@ interface EthereumBridgesRouteChildren {
 }
 
 const EthereumBridgesRouteChildren: EthereumBridgesRouteChildren = {
+  EthereumBridgesChangesRoute: EthereumBridgesChangesRoute,
   EthereumBridgesOverviewRoute: EthereumBridgesOverviewRoute,
   EthereumBridgesProofsRoute: EthereumBridgesProofsRoute,
   EthereumBridgesWithdrawalsRoute: EthereumBridgesWithdrawalsRoute,

@@ -1,6 +1,7 @@
 import type {
   FctArbitrumAssertion,
   FctBridgeEscrowBalanceDaily,
+  FctBridgeProofDaily,
   FctOpDisputeGame,
   FctOpWithdrawal,
 } from '@/api/types.gen';
@@ -33,11 +34,18 @@ const COLOR_SLOTS: Record<BridgeChain, number> = {
   lighter: 5,
   layerzero: 7,
 };
+/** The purple slot, far from every rollup's colour; LayerZero, which shares it, never charts withdrawals */
+const PROVEN_SLOT = 7;
 
 /** The chart colour of a chain, the same on every Bridges chart */
 export function chainColor(chain: string | undefined): string {
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
   return palette[(COLOR_SLOTS[chain as BridgeChain] ?? palette.length - 1) % palette.length] as string;
+}
+
+/** The chart colour of a chain's proven withdrawals, apart from every chain's own colour */
+export function provenColor(): string {
+  return getDataVizColors().CHART_CATEGORICAL_COLORS[PROVEN_SLOT] as string;
 }
 
 /** The name of what holds a chain's ETH: LayerZero's is Stargate's native ETH pool */
@@ -187,11 +195,14 @@ export function toClaims(games: FctOpDisputeGame[], assertions: FctArbitrumAsser
 /** Whether a claim drew a challenge: a game with a move, or an assertion with a rival or a rejection */
 export const isContested = (claim: Claim): boolean => claim.challenges > 0 || claim.status === 'rejected';
 
+/** What a chain posts on Ethereum to prove its state: a claim, or a Lighter batch */
+type ProofKind = Claim['kind'] | 'lighter_batch';
+
 export interface ChainProofs {
   chain: string;
   /** Other chains the same proofs secure */
   sharedWith: string[];
-  kind: Claim['kind'];
+  kind: ProofKind;
   created: number;
   contested: number;
   /** Of those created, resolved for and against the claim so far */
@@ -266,7 +277,7 @@ export const proofsChainName = (row: { chain: string; sharedWith: string[] }): s
   [row.chain, ...row.sharedWith].map(chainName).join(' + ');
 
 export interface ProofCadence {
-  kind: Claim['kind'];
+  kind: ProofKind;
   averageGap: number | null;
   longestGap: number | null;
 }
@@ -291,7 +302,36 @@ export function proofCadence(claims: Claim[], chain: BridgeChain): ProofCadence[
 }
 
 /** The plain name of a kind of claim */
-export const proofKindName = (kind: Claim['kind']): string => (kind === 'assertion' ? 'Assertion' : 'Dispute game');
+export const proofKindName = (kind: ProofKind): string =>
+  ({ dispute_game: 'Dispute game', assertion: 'Assertion', lighter_batch: 'Batch' })[kind];
+
+/**
+ * Lighter's batches over `days`, from daily rows oldest first, as one row like chainProofs gives for claims: how many,
+ * the mean gap from its first day with batches on, and the longest gap, counting the time from its latest batch to the
+ * newest batch or claim of any chain
+ */
+export function batchProofs(rows: FctBridgeProofDaily[], days: string[], claims: Claim[]): ChainProofs[] {
+  const first = rows[0]?.day_start_date;
+  if (!first) return [];
+  const sum = (field: 'created_count' | 'contested_count' | 'resolved_for_count' | 'resolved_against_count'): number =>
+    rows.reduce((total, row) => total + (row[field] ?? 0), 0);
+  const created = sum('created_count');
+  const latest = Math.max(0, ...rows.map(row => row.latest_created_date_time ?? 0));
+  const newest = Math.max(latest, ...claims.map(claim => claim.created));
+  return [
+    {
+      chain: rows[0]?.chain ?? '',
+      sharedWith: [],
+      kind: 'lighter_batch',
+      created,
+      contested: sum('contested_count'),
+      resolvedFor: sum('resolved_for_count'),
+      resolvedAgainst: sum('resolved_against_count'),
+      averageGap: created > 0 ? (days.filter(day => day >= first).length * DAY_SECONDS) / created : null,
+      longestGap: Math.max(latest ? newest - latest : 0, ...rows.map(row => row.max_gap_seconds ?? 0)),
+    },
+  ];
+}
 
 export interface FinalizationTimes {
   chain: string;

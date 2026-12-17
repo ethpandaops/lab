@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 import { useSearch } from '@tanstack/react-router';
 
-import { fctBridgeEscrowBalanceDailyServiceList } from '@/api/sdk.gen';
-import type { FctBridgeEscrowBalanceDaily } from '@/api/types.gen';
+import { fctBridgeEscrowBalanceDailyServiceList, fctBridgeProofDailyServiceList } from '@/api/sdk.gen';
+import type { FctBridgeEscrowBalanceDaily, FctBridgeProofDaily } from '@/api/types.gen';
 import { Alert } from '@/components/Feedback/Alert';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
@@ -14,27 +14,42 @@ import {
   BRIDGE_TABLES,
   DAY_SECONDS,
   HISTORY_DAYS,
+  ROLLUP_SOURCES,
   SUMMARY_DAYS,
 } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
 import { useClaims } from '@/pages/ethereum/bridges/hooks/useClaims';
+import { useContractChanges } from '@/pages/ethereum/bridges/hooks/useContractChanges';
 import { useDailyRows } from '@/pages/ethereum/bridges/hooks/useDailyRows';
 import { useWithdrawals } from '@/pages/ethereum/bridges/hooks/useWithdrawals';
-import { ethHeldByDay, finalizationTimes, latestDay, writtenDays } from '@/pages/ethereum/bridges/utils/bridges';
+import {
+  batchProofs,
+  ethHeldByDay,
+  finalizationTimes,
+  latestDay,
+  writtenDays,
+} from '@/pages/ethereum/bridges/utils/bridges';
 
 import { ChainSummaryTable } from './components/ChainSummaryTable';
 import { EthHeldChart } from './components/EthHeldChart';
 import { OverviewSkeleton } from './components/OverviewSkeleton';
 import { chainSummaries } from './utils/overview';
 
-const TABLES = [BRIDGE_GATES.escrow, BRIDGE_GATES.disputeGames, BRIDGE_GATES.assertions, BRIDGE_GATES.opWithdrawals];
+const TABLES = [
+  BRIDGE_GATES.escrow,
+  BRIDGE_GATES.disputeGames,
+  BRIDGE_GATES.assertions,
+  BRIDGE_GATES.proofs,
+  BRIDGE_GATES.opWithdrawals,
+  BRIDGE_GATES.changes,
+];
 
 /**
- * Bridges overview: one row per chain with the ETH its bridge holds on Ethereum, how often it posts the claims
- * withdrawals are proven against and how long withdrawals take from proof to finalized, and the ETH each bridge held
- * per day.
+ * Bridges overview: one row per chain with the ETH its bridge holds on Ethereum, how often it posts the claims or
+ * batches withdrawals are proven against, how long withdrawals take from proof to finalized and when its contracts last
+ * changed, and the ETH each bridge held per day with the days its contracts changed.
  */
 export function IndexPage(): JSX.Element {
   const { chain } = useSearch({ from: '/ethereum/bridges' });
@@ -58,15 +73,26 @@ export function IndexPage(): JSX.Element {
     games: ready && has(BRIDGE_GATES.disputeGames),
     assertions: ready && has(BRIDGE_GATES.assertions),
   });
+  const summaryDays = historyDays.slice(-SUMMARY_DAYS);
+  const proofs = useDailyRows<FctBridgeProofDaily>(
+    fctBridgeProofDailyServiceList,
+    BRIDGE_TABLES.proofs,
+    summaryDays,
+    { kind_eq: 'lighter_batch' },
+    ready && ROLLUP_SOURCES.proofs.every(current)
+  );
+  const changes = useContractChanges(today, ready && has(BRIDGE_GATES.changes));
   const withdrawals = useWithdrawals(
     { finalized_eq: true, finalized_date_time_gte: start, finalized_date_time_lt: today },
     ready && has(BRIDGE_GATES.opWithdrawals)
   );
 
-  const error = escrow.error ?? claims.error ?? withdrawals.error;
-  const isLoading = status === 'loading' || escrow.isLoading || claims.isLoading || withdrawals.isLoading;
+  const reads = [escrow, claims, proofs, withdrawals, changes];
+  const error = reads.find(read => read.error)?.error;
+  const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const chains = chain ? [chain] : BRIDGE_CHAIN_IDS;
-  const empty = escrow.rows.length === 0 && claims.claims.length === 0 && withdrawals.rows.length === 0;
+  const empty =
+    claims.claims.length === 0 && [escrow, proofs, withdrawals, changes].every(read => read.rows.length === 0);
   const chartDays = writtenDays(historyDays, escrow.rows);
   const held = ethHeldByDay(escrow.rows);
   const charted = chains.filter(id => chartDays.some(day => held.get(day)?.has(id)));
@@ -75,7 +101,7 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Bridges"
-        description="ETH held on Ethereum by each bridge, how often each rollup proposes state, and how long withdrawals take from proof to finalized"
+        description="ETH each bridge holds on Ethereum, how often each rollup proposes state, withdrawal times and contract changes"
       />
       {(ready || status === 'loading') && (
         <div className="mb-6">
@@ -103,12 +129,17 @@ export function IndexPage(): JSX.Element {
               escrow: escrow.rows,
               days: SUMMARY_DAYS,
               claims: claims.claims,
+              batches: batchProofs(proofs.rows, summaryDays, claims.claims),
               finalization: finalizationTimes(withdrawals.rows, start, today),
+              changes: changes.rows,
             })}
             day={latestDay(escrow.rows)}
             showHeld={!escrowIndexing}
+            showLastChange={has(BRIDGE_GATES.changes)}
           />
-          {charted.length > 0 && <EthHeldChart escrow={escrow.rows} days={chartDays} chains={charted} />}
+          {charted.length > 0 && (
+            <EthHeldChart escrow={escrow.rows} changes={changes.rows} days={chartDays} chains={charted} />
+          )}
         </div>
       )}
     </Container>

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FctBridgeEscrowBalanceDaily, FctOpDisputeGame, FctOpWithdrawal } from '@/api/types.gen';
+import type {
+  FctBridgeEscrowBalanceDaily,
+  FctBridgeProofDaily,
+  FctOpDisputeGame,
+  FctOpWithdrawal,
+} from '@/api/types.gen';
 
 import {
+  batchProofs,
   chainProofs,
   ethHeldByDay,
   finalizationTimes,
@@ -161,6 +167,29 @@ describe('chainProofs', () => {
   it('gives a chain its own and its shared factory’s games together for the overview', () => {
     expect(proofCadence(claims, 'unichain')).toEqual([{ kind: 'dispute_game', averageGap: 1_725, longestGap: 3_000 }]);
     expect(proofCadence(claims, 'lighter')).toEqual([]);
+  });
+});
+
+describe('batchProofs', () => {
+  const day = (day_start_date: string, over: Partial<FctBridgeProofDaily>): FctBridgeProofDaily => ({
+    chain: 'lighter',
+    kind: 'lighter_batch',
+    day_start_date,
+    ...over,
+  });
+  const days = ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'];
+
+  it('averages over every day from the first with batches, and counts the time from the latest batch to the newest claim', () => {
+    const [row] = batchProofs(
+      [
+        day('2026-12-14', { created_count: 100, max_gap_seconds: 2_000, latest_created_date_time: 1_000 }),
+        day('2026-12-15', { created_count: 80, max_gap_seconds: 1_500, latest_created_date_time: 5_000 }),
+      ],
+      days,
+      toClaims([{ chain: 'base', game_address: '0x1', created_date_time: 9_000 }], [])
+    );
+    expect(row).toMatchObject({ kind: 'lighter_batch', created: 180, averageGap: 1_440, longestGap: 4_000 });
+    expect(batchProofs([], days, [])).toEqual([]);
   });
 });
 

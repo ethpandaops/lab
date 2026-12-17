@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { Card } from '@/components/Layout/Card';
-import { formatDayLabel } from '@/utils/time';
+import { formatDayLabel, toUtcDate } from '@/utils/time';
 import {
   chainName,
   custodyName,
@@ -86,11 +86,25 @@ const columns: DataTableColumn<ChainSummary>[] = [
       row.original.medianToFinalize !== undefined ? formatDuration(row.original.medianToFinalize) : DASH,
     meta: { ...numeric, columnClassName: 'hidden md:table-cell' },
   },
+  {
+    id: 'lastChange',
+    header: 'Last change',
+    accessorFn: row => row.lastChange,
+    sortUndefined: 'last',
+    sortDescFirst: true,
+    cell: ({ row }) =>
+      row.original.lastChange !== undefined ? (
+        formatDayLabel(toUtcDate(row.original.lastChange))
+      ) : (
+        <span className="text-muted">None in 90 d</span>
+      ),
+    meta: { cellClassName: 'whitespace-nowrap', columnClassName: 'hidden md:table-cell' },
+  },
 ];
 
 /**
  * One row per chain: ETH its bridge holds on Ethereum and its 30-day change, how often it proposes state for
- * withdrawals to be proven against, and its median time from proof to finalized.
+ * withdrawals to be proven against, its median time from proof to finalized, and its latest contract change.
  */
 const HELD_COLUMNS = new Set(['held', 'change']);
 
@@ -99,20 +113,20 @@ const indexingColumns = columns
   .filter(column => !HELD_COLUMNS.has(column.id ?? ''))
   .map(column => (column.id === 'finalize' ? { ...column, meta: numeric } : column));
 
-export function ChainSummaryTable({ rows, day, showHeld }: ChainSummaryTableProps): JSX.Element {
+export function ChainSummaryTable({ rows, day, showHeld, showLastChange }: ChainSummaryTableProps): JSX.Element {
+  const windows = [
+    ...(showHeld && day ? [`ETH held at the end of ${formatDayLabel(day)} (UTC)`] : []),
+    ...(showLastChange ? ['Last change: 90 days'] : []),
+  ];
   return (
     <Card
       title="By chain"
-      subtitle={
-        showHeld && day
-          ? `ETH held at the end of ${formatDayLabel(day)} (UTC). Other columns: last 30 days`
-          : 'Last 30 days'
-      }
+      subtitle={windows.length ? `${windows.join('. ')}. Other columns: 30 days` : 'Last 30 days'}
       allowContentOverflow
     >
       <DataTable
         data={showHeld ? rows : rows.filter(row => row.cadence.length > 0 || row.medianToFinalize !== undefined)}
-        columns={showHeld ? columns : indexingColumns}
+        columns={(showHeld ? columns : indexingColumns).filter(column => showLastChange || column.id !== 'lastChange')}
         pageSize={10}
         hideGlobalFilter
         hideColumnVisibility

@@ -1,7 +1,13 @@
 import type { FctOpWithdrawal } from '@/api/types.gen';
+import type { BadgeColor } from '@/components/Elements/Badge';
 
 export interface ExceptionsTableProps {
   rows: FctOpWithdrawal[];
+  title: string;
+  subtitle: string;
+  emptyMessage: string;
+  /** Adds a column with each withdrawal's state, such as why it waits on its owner */
+  state?: (withdrawal: FctOpWithdrawal) => { label: string; color: BadgeColor } | undefined;
 }
 
 export interface ProvenCellProps {

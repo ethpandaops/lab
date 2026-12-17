@@ -1,17 +1,46 @@
 import type { JSX } from 'react';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
+import type { MarkLineConfig } from '@/components/Charts/MultiLine/MultiLine.types';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
-import { formatDayLabel } from '@/utils/time';
-import { chainColor, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { formatDayLabel, toUtcDate } from '@/utils/time';
+import { marksChart } from '@/pages/ethereum/bridges/changes/utils/changes';
+import { chainColor, coversChain, custodyName, ethHeldByDay } from '@/pages/ethereum/bridges/utils/bridges';
 
 import type { EthHeldChartProps } from './EthHeldChart.types';
 
-/** ETH each bridge held at the end of each day, one line per chain */
-export function EthHeldChart({ escrow, days, chains }: EthHeldChartProps): JSX.Element {
+/**
+ * ETH each bridge held at the end of each day, one line per chain, with a dashed line on each day a shown chain had a
+ * change that can move funds or stop withdrawals, labelled with the chains it changed
+ */
+export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProps): JSX.Element {
+  const themeColors = useThemeColors();
   const held = ethHeldByDay(escrow);
+  const labels = days.map(formatDayLabel);
+  const changed = new Map<string, Set<string>>();
+  for (const change of changes) {
+    if (!change.block_date_time || !marksChart(change)) continue;
+    const label = formatDayLabel(toUtcDate(change.block_date_time));
+    const names = changed.get(label) ?? new Set<string>();
+    chains.filter(chain => coversChain(change, chain)).forEach(chain => names.add(custodyName(chain)));
+    if (names.size) changed.set(label, names);
+  }
+  const markLines: MarkLineConfig[] = [...changed]
+    .filter(([label]) => labels.includes(label))
+    .map(([label, names]) => ({ xValue: label, label: [...names].join(' · '), color: themeColors.muted }));
+
   return (
-    <PopoutCard title="ETH held by bridge" subtitle="End of each day (UTC)" anchorId="eth-held" modalSize="full">
+    <PopoutCard
+      title="ETH held by bridge"
+      subtitle={
+        markLines.length
+          ? 'End of each day (UTC). Dashed lines mark upgrades, pauses, verifier and dispute game changes, and ETH moves'
+          : 'End of each day (UTC)'
+      }
+      anchorId="eth-held"
+      modalSize="full"
+    >
       {({ inModal }) => (
         <MultiLineChart
           series={chains.map(chain => ({
@@ -22,8 +51,9 @@ export function EthHeldChart({ escrow, days, chains }: EthHeldChartProps): JSX.E
             }),
             color: chainColor(chain),
           }))}
-          xAxis={{ type: 'category', labels: days.map(formatDayLabel) }}
+          xAxis={{ type: 'category', labels }}
           yAxis={{ name: 'ETH', min: 0 }}
+          markLines={markLines}
           height={inModal ? 600 : 360}
           showLegend
           legendPosition="top"

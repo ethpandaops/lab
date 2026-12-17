@@ -11,24 +11,21 @@ export const Route = createFileRoute('/ethereum/bridges/proofs')({
       { title: `Bridge Proofs | ${import.meta.env.VITE_BASE_TITLE}` },
       {
         name: 'description',
-        content:
-          'Dispute games and assertions that secure each rollup bridge, the contested ones, and LayerZero messages into Ethereum',
+        content: 'Dispute games, assertions and batches that secure each bridge, and LayerZero messages into Ethereum',
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/proofs` },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: `Bridge Proofs | ${import.meta.env.VITE_BASE_TITLE}` },
       {
         property: 'og:description',
-        content:
-          'Dispute games and assertions that secure each rollup bridge, the contested ones, and LayerZero messages into Ethereum',
+        content: 'Dispute games, assertions and batches that secure each bridge, and LayerZero messages into Ethereum',
       },
       { property: 'og:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/proofs.png` },
       { name: 'twitter:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/bridges/proofs` },
       { name: 'twitter:title', content: `Bridge Proofs | ${import.meta.env.VITE_BASE_TITLE}` },
       {
         name: 'twitter:description',
-        content:
-          'Dispute games and assertions that secure each rollup bridge, the contested ones, and LayerZero messages into Ethereum',
+        content: 'Dispute games, assertions and batches that secure each bridge, and LayerZero messages into Ethereum',
       },
       { name: 'twitter:image', content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/bridges/proofs.png` },
     ],

@@ -38,6 +38,7 @@ import {
   InboxArrowDownIcon,
   ArrowDownTrayIcon,
   DocumentCheckIcon,
+  WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
@@ -288,6 +289,7 @@ const ethereumBridgesPages: NavItem[] = [
   { name: 'Overview', to: '/ethereum/bridges/overview', icon: PresentationChartLineIcon },
   { name: 'Withdrawals', to: '/ethereum/bridges/withdrawals', icon: ArrowDownTrayIcon },
   { name: 'Proofs', to: '/ethereum/bridges/proofs', icon: DocumentCheckIcon },
+  { name: 'Changes', to: '/ethereum/bridges/changes', icon: WrenchScrewdriverIcon },
 ];
 
 const xatuPages: NavItem[] = [{ name: 'Xatu nodes', to: '/xatu/nodes', icon: ServerIcon }];

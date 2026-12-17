@@ -54,7 +54,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
     header: 'Contested',
     accessorKey: 'contested',
     sortDescFirst: true,
-    cell: ({ row }) => count(row.original.contested),
+    cell: ({ row }) => (row.original.kind === 'lighter_batch' ? DASH : count(row.original.contested)),
     meta: { cellClassName: numeric },
   },
   {
@@ -102,7 +102,7 @@ export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
   return (
     <Card
       title="Cadence and status"
-      subtitle="Created in the last 30 days. Resolved for: defender won, or assertion confirmed"
+      subtitle="Created in the last 30 days. Resolved for: defender won, assertion confirmed, or batch verified"
       allowContentOverflow
     >
       <DataTable

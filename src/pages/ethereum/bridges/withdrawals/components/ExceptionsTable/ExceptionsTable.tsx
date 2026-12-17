@@ -81,25 +81,52 @@ const columns: DataTableColumn<FctOpWithdrawal>[] = [
   },
 ];
 
-/**
- * Open OP Stack withdrawals, whenever proven, where two L2 endpoints found no matching message, oldest proof first,
- * with the status of the dispute game their latest proof points at
- */
-export function ExceptionsTable({ rows }: ExceptionsTableProps): JSX.Element {
+/** With a state column, the ETH and game status columns give way on phones */
+const phoneHidden = (column: DataTableColumn<FctOpWithdrawal>): DataTableColumn<FctOpWithdrawal> => ({
+  ...column,
+  meta: { ...column.meta, columnClassName: 'hidden sm:table-cell' },
+});
+
+/** A list of open OP Stack withdrawals, oldest proof first, with the status of the dispute game their latest proof points at */
+export function ExceptionsTable({ rows, title, subtitle, emptyMessage, state }: ExceptionsTableProps): JSX.Element {
+  const stateColumn: DataTableColumn<FctOpWithdrawal> | undefined = state && {
+    id: 'state',
+    header: 'State',
+    accessorFn: row => state(row)?.label,
+    cell: ({ row }) => {
+      const shown = state(row.original);
+      return shown ? (
+        <Badge color={shown.color} variant="flat">
+          {shown.label}
+        </Badge>
+      ) : (
+        DASH
+      );
+    },
+    meta: { cellClassName: 'whitespace-normal' },
+  };
   return (
-    <Card
-      title="Needs a look"
-      subtitle="Open proven withdrawals where two L2 endpoints found no matching message"
-      allowContentOverflow
-    >
+    <Card title={title} subtitle={subtitle} allowContentOverflow>
       <DataTable
         data={rows}
-        columns={columns}
+        columns={
+          stateColumn
+            ? [
+                columns[0] as DataTableColumn<FctOpWithdrawal>,
+                stateColumn,
+                ...columns.slice(1).filter(column => column.id === 'proven'),
+                ...columns
+                  .slice(1)
+                  .filter(column => column.id !== 'proven')
+                  .map(phoneHidden),
+              ]
+            : columns
+        }
         pageSize={10}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => `${row.chain}-${row.withdrawal_hash}`}
-        emptyMessage="No open withdrawals without a matching L2 message"
+        emptyMessage={emptyMessage}
       />
     </Card>
   );
