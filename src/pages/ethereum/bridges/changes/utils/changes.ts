@@ -86,7 +86,7 @@ function isNoOp(row: FctBridgeContractChange, group: FctBridgeContractChange[]):
  * Whether a row is one LayerZero app's own setting rather than a protocol change: its subject names the app
  * (`app@eid`), or the contract isn't in the bridge registry
  */
-export const isAppSetting = (row: FctBridgeContractChange): boolean =>
+const isAppSetting = (row: FctBridgeContractChange): boolean =>
   row.chain === 'layerzero' && (!row.role || (!!row.subject && !row.subject.startsWith('@')));
 
 /** The app of a LayerZero setting: the part of its subject before `@`, or the contract that set it */
