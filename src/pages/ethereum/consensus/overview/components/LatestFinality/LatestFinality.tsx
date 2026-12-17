@@ -3,13 +3,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { fctFinalizedCheckpointAgreementServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import { Stats } from '@/components/DataDisplay/Stats';
-import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { Epoch } from '@/components/Ethereum/Epoch';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useTableBounds } from '@/hooks/useBounds';
 
 /**
- * The newest epoch Xatu's nodes reported finalized, when they first saw it, and how many agree on its checkpoint root.
+ * The newest epoch Xatu's nodes reported finalized, how long after its start the first node did, and how many agree on
+ * its checkpoint root.
  * Point in time, so it sits outside the page's range. Renders nothing on a network without the finality table.
  */
 export function LatestFinality(): JSX.Element | null {
@@ -30,8 +30,9 @@ export function LatestFinality(): JSX.Element | null {
   if (!bounds.data) return null;
   if (isLoading) {
     return (
-      <div className="mb-6 grid grid-cols-2 gap-px">
+      <div className="mb-6 grid grid-cols-2 gap-px sm:grid-cols-3">
         <LoadingContainer className="h-28 rounded-l-sm" shimmer={false} />
+        <LoadingContainer className="h-28" shimmer={false} />
         <LoadingContainer className="h-28 rounded-r-sm" shimmer={false} />
       </div>
     );
@@ -42,24 +43,27 @@ export function LatestFinality(): JSX.Element | null {
   const nodes = row?.node_count ?? 0;
   const onRoot = row?.block_root_node_count ?? 0;
   const agree = (row?.block_root_count ?? 0) <= 1;
+  // first_event_date_time is DateTime64, which the API returns in microseconds
+  const finalizedAfter =
+    row?.first_event_date_time && row.epoch_start_date_time
+      ? row.first_event_date_time / 1_000_000 - row.epoch_start_date_time
+      : null;
   return (
     <Stats
       className="mb-6"
-      gridClassName="grid grid-cols-2"
+      gridClassName="grid grid-cols-2 *:last:col-span-2 sm:grid-cols-3 sm:*:last:col-span-1"
       stats={[
         {
           id: 'epoch',
           name: 'Latest finalized epoch in Xatu',
           value: row ? <Epoch epoch={row.epoch ?? 0} /> : '–',
-          subtitle: error ? (
-            <span className="text-danger">Could not refresh</span>
-          ) : (
-            row?.first_event_date_time && (
-              <>
-                Seen <Timestamp timestamp={Math.floor(row.first_event_date_time / 1_000_000)} format="relative" />
-              </>
-            )
-          ),
+          subtitle: error ? <span className="text-danger">Could not refresh</span> : undefined,
+        },
+        {
+          id: 'time-to-finality',
+          name: 'Time to finality',
+          value: finalizedAfter === null ? '–' : `${(finalizedAfter / 60).toFixed(1)} min`,
+          subtitle: 'From epoch start to the first node reporting it',
         },
         {
           id: 'agreement',

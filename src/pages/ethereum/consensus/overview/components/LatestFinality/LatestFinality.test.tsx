@@ -26,6 +26,7 @@ describe('LatestFinality', () => {
     expect(await screen.findByText('2 of 3')).toBeInTheDocument();
     expect(screen.getByText('496500')).toBeInTheDocument();
     expect(screen.getByText('2 roots reported')).toBeInTheDocument();
+    expect(screen.getByText('12.8 min')).toBeInTheDocument();
   });
 
   it('says it could not refresh when the read fails', async () => {
