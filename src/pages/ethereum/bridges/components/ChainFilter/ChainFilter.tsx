@@ -11,7 +11,7 @@ import type { ChainFilterProps } from './ChainFilter.types';
 /**
  * The Bridges chain filter as chips, every chain picked by default and each toggling on its own, kept in the `chain`
  * search param so it carries across tabs and shared links. Chains a tab doesn't offer keep their state for the others;
- * turning off the last chain a tab offers picks every chain again.
+ * "All chains", or turning off the last chain a tab offers, picks every chain the tab offers again.
  */
 export function ChainFilter({ chains = BRIDGE_CHAIN_IDS, disabled = false }: ChainFilterProps): JSX.Element {
   const navigate = useNavigate();
@@ -19,8 +19,8 @@ export function ChainFilter({ chains = BRIDGE_CHAIN_IDS, disabled = false }: Cha
   const picked = parseChains(chain) ?? BRIDGE_CHAIN_IDS;
   const shown = chains.filter(id => picked.includes(id));
   const pick = (next: BridgeChain[]): string | undefined => {
-    if (!next.length) return undefined;
-    const kept = BRIDGE_CHAIN_IDS.filter(id => next.includes(id) || (picked.includes(id) && !chains.includes(id)));
+    const on = next.length ? next : chains;
+    const kept = BRIDGE_CHAIN_IDS.filter(id => on.includes(id) || (picked.includes(id) && !chains.includes(id)));
     return kept.length < BRIDGE_CHAIN_IDS.length ? kept.join(',') : undefined;
   };
   return (
