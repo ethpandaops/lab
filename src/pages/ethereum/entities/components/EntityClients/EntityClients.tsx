@@ -21,9 +21,12 @@ import {
   type ClientSummary,
 } from '@/pages/ethereum/clients/utils/client-share';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 export interface EntityClientsProps {
+  /** The organisation, or the operator organisation when `group` is operator */
   entity: string;
+  group?: EntityGroup;
   /** Days the window spans; all history when null */
   days: number | null;
   /** The window as text, e.g. "last 30 days" */
@@ -112,7 +115,7 @@ function LayerCard({
  * Which clients and releases an entity proposes with over the window, from block graffiti, linked to the client and
  * version pages.
  */
-export function EntityClients({ entity, days, window }: EntityClientsProps): JSX.Element {
+export function EntityClients({ entity, group = 'entity', days, window }: EntityClientsProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   // Whole UTC days ending yesterday, so today's partial count never sits beside complete days
   const today = useMemo(() => completeBucketEnd('day'), []);
@@ -127,17 +130,17 @@ export function EntityClients({ entity, days, window }: EntityClientsProps): JSX
       ? { day_start_date_like: '20%' }
       : { day_start_date_in_values: completeUtcDays(days, today * 1000).join(',') };
   const counts = useQuery({
-    queryKey: ['entity-clients', 'counts', currentNetwork?.name, entity, days, todayDay],
+    queryKey: ['entity-clients', 'counts', currentNetwork?.name, group, entity, days, todayDay],
     queryFn: ({ signal }) =>
       fetchAllPages<FctBlockGraffitiClientByEntityDaily>(
         fctBlockGraffitiClientByEntityDailyServiceList,
-        { query: { ...entityQuery(entity), ...dayFilter, page_size: 10000 } },
+        { query: { ...entityQuery(entity, group), ...dayFilter, page_size: 10000 } },
         'fct_block_graffiti_client_by_entity_daily',
         signal
       ),
     enabled: !!currentNetwork,
   });
-  const blocks = useVersionCounts({ grain: 'entity-daily', entity, from: since, to: today });
+  const blocks = useVersionCounts({ grain: 'entity-daily', entity, group, from: since, to: today });
 
   const shares = useMemo(() => {
     const inWindow = (counts.data ?? []).filter(row => {
@@ -186,9 +189,11 @@ export function EntityClients({ entity, days, window }: EntityClientsProps): JSX
           />
         ))}
       </div>
-      <Link to="/ethereum/clients" search={{ entity }} className="self-start text-sm text-primary hover:underline">
-        Client shares over time
-      </Link>
+      {group === 'entity' && (
+        <Link to="/ethereum/clients" search={{ entity }} className="self-start text-sm text-primary hover:underline">
+          Client shares over time
+        </Link>
+      )}
     </div>
   );
 }

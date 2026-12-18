@@ -28,9 +28,15 @@ import {
   type ProposalStatus,
   type StatusBlock,
 } from '@/pages/ethereum/entities/hooks/useEntityBlocksByStatus';
+import type { DimValidatorLabel } from '@/api/types.gen';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
+import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 
 export interface EntityProposalsProps {
+  /** The organisation, or the operator organisation when `group` is operator */
   entity: string;
+  group?: EntityGroup;
 }
 
 type Status = 'canonical' | ProposalStatus;
@@ -64,11 +70,19 @@ const statusColumns = [
   }),
 ] as DataTableColumn<StatusBlock>[];
 
-const unsortedStatusColumns = statusColumns.map(column => ({ ...column, enableSorting: false }));
+/** Whose validator proposed it, on an operator page, where the slots come from several entities */
+const entityColumn = (labels: ReadonlyMap<string, DimValidatorLabel>): DataTableColumn<StatusBlock> =>
+  columnHelper.accessor('organisation', {
+    header: 'Entity',
+    enableSorting: false,
+    cell: info => <EntityName id={info.getValue()} group="entity" labels={labels} />,
+    meta: { cellClassName: 'text-foreground' },
+  }) as DataTableColumn<StatusBlock>;
 
 /** The entity's missed or orphaned slots, with the time, slot and proposer filters that apply to them */
 function StatusBlocksTable({
   entity,
+  group,
   status,
   search,
   fields,
@@ -76,6 +90,7 @@ function StatusBlocksTable({
   toolbar,
 }: {
   entity: string;
+  group: EntityGroup;
   status: ProposalStatus;
   search: BlockSearch;
   fields: readonly BlockFilterKey[];
@@ -87,10 +102,19 @@ function StatusBlocksTable({
   const { blocks, isLoading, isPlaceholderData, error, hasNextPage } = useEntityBlocksByStatus(
     entity,
     status,
-    sortable ? search : { ...search, sort: undefined }
+    sortable ? search : { ...search, sort: undefined },
+    group
   );
   const { field, desc } = parseSort(sortable ? search.sort : undefined, STATUS_SORT_FIELDS);
   const hasFilters = fields.some(key => search[key] !== undefined);
+  const { labels } = useValidatorLabels(
+    'organisation',
+    group === 'operator' ? blocks.map(block => block.organisation) : []
+  );
+  const columns = [
+    ...(sortable ? statusColumns : statusColumns.map(column => ({ ...column, enableSorting: false }))),
+    ...(group === 'operator' ? [entityColumn(labels)] : []),
+  ];
 
   return (
     <Card
@@ -110,7 +134,7 @@ function StatusBlocksTable({
         {error && <Alert variant="error" title="Failed to load blocks" description={error.message} />}
         <DataTable
           data={blocks}
-          columns={sortable ? statusColumns : unsortedStatusColumns}
+          columns={columns}
           isLoading={isLoading}
           getRowId={row => String(row.slot)}
           pageIndex={(search.page ?? 1) - 1}
@@ -133,13 +157,14 @@ function StatusBlocksTable({
 }
 
 /** Every block the entity proposed, newest first, filterable down to clients, graffiti, slots and outcome. */
-export function EntityProposals({ entity }: EntityProposalsProps): JSX.Element {
-  const search = useSearch({ from: '/ethereum/entities/$entity' });
-  const navigate = useNavigate({ from: '/ethereum/entities/$entity' });
+export function EntityProposals({ entity, group = 'entity' }: EntityProposalsProps): JSX.Element {
+  const search = useSearch({ strict: false }) as BlockSearch & { status?: ProposalStatus };
+  const navigate = useNavigate();
   const status: Status = search.status ?? 'canonical';
 
   const onSearchChange = useCallback(
-    (update: Partial<BlockSearch>) => navigate({ search: prev => ({ ...prev, ...update }), resetScroll: false }),
+    (update: Partial<BlockSearch>) =>
+      navigate({ to: '.', search: prev => ({ ...prev, ...update }), resetScroll: false }),
     [navigate]
   );
 
@@ -149,6 +174,7 @@ export function EntityProposals({ entity }: EntityProposalsProps): JSX.Element {
       value={status}
       onChange={value =>
         navigate({
+          to: '.',
           search: prev => ({
             ...prev,
             // Graffiti filters do not apply to slots without a block on chain
@@ -170,7 +196,8 @@ export function EntityProposals({ entity }: EntityProposalsProps): JSX.Element {
         search={{ ...search, entity }}
         fields={CANONICAL_FIELDS}
         onSearchChange={onSearchChange}
-        hideEntity
+        hideEntity={group === 'entity'}
+        group={group}
         toolbar={statusControl}
       />
     );
@@ -179,6 +206,7 @@ export function EntityProposals({ entity }: EntityProposalsProps): JSX.Element {
   return (
     <StatusBlocksTable
       entity={entity}
+      group={group}
       status={status}
       search={search}
       fields={STATUS_FIELDS}

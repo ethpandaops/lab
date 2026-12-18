@@ -39,6 +39,19 @@ describe('useEntityLookup', () => {
     expect(result.current.label).toBeUndefined();
   });
 
+  it('never redirects an operator page, even after an entity page cached a redirect for its name', async () => {
+    server.use(entitiesHandlers.labels, entitiesHandlers.aliases);
+
+    const entity = renderHook(() => useEntityLookup('a41_lido'), { wrapper });
+    await waitFor(() => expect(entity.result.current.redirectTo).toBe('lido'));
+
+    const { result } = renderHook(() => useEntityLookup('a41_lido', 'operator'), { wrapper, client: entity.client });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.redirectTo).toBeUndefined();
+    expect(result.current.whaleMatches).toEqual([]);
+  });
+
   it('sends a retired short whale name to the whale label that starts with it', async () => {
     server.use(entitiesHandlers.labels, entitiesHandlers.aliases);
 

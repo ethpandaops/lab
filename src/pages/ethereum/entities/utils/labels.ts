@@ -1,4 +1,5 @@
 import type { DimValidatorLabel } from '@/api/types.gen';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 /** The label validators without one for a role carry */
 export const UNATTRIBUTED = 'unknown';
@@ -31,15 +32,16 @@ export function labelName(labels: ReadonlyMap<string, DimValidatorLabel>, id: st
 
 const loadedNames = new Map<string, string>();
 
-/** An entity page's name for its title and breadcrumb: the display name once the page has loaded it */
-export function entityPageName(entity: string): string {
-  return loadedNames.get(entity) ?? formatLabel(entity);
+/** An entity or operator page's name for its title and breadcrumb: the display name once the page has loaded it */
+export function entityPageName(entity: string, group: EntityGroup = 'entity'): string {
+  return loadedNames.get(`${group}:${entity}`) ?? formatLabel(entity);
 }
 
 /** Records a loaded display name; true when it changes what `entityPageName` returns */
-export function setEntityPageName(entity: string, displayName: string): boolean {
-  if (loadedNames.get(entity) === displayName) return false;
-  loadedNames.set(entity, displayName);
+export function setEntityPageName(entity: string, displayName: string, group: EntityGroup = 'entity'): boolean {
+  const key = `${group}:${entity}`;
+  if (loadedNames.get(key) === displayName) return false;
+  loadedNames.set(key, displayName);
   return true;
 }
 

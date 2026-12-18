@@ -1,11 +1,12 @@
 import { useEffect, useMemo, type JSX } from 'react';
-import { Navigate, useNavigate, useParams, useRouter } from '@tanstack/react-router';
+import { Navigate, useNavigate, useParams, useRouteContext, useRouter, useSearch } from '@tanstack/react-router';
 import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
 
 import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Entity } from '@/components/Ethereum/Entity';
+import { Badge } from '@/components/Elements/Badge';
 import { Card } from '@/components/Layout/Card';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
@@ -18,11 +19,10 @@ import { epochToTimestamp } from '@/utils';
 import { toUtcDate } from '@/utils/time';
 import { useTabState } from '@/hooks/useTabState';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
-import { Route } from '@/routes/ethereum/entities/$entity';
 
 import { EntityClients } from './components/EntityClients';
 import { EntityCompounding } from './components/EntityCompounding';
-import { EntityOperators } from './components/EntityOperators';
+import { StakeSplit } from './components/StakeSplit';
 import { EntityLinks, EntityPrincipals } from './components/EntityHeader';
 import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
@@ -32,13 +32,20 @@ import { TableFromNote } from './components/TableFromNote';
 import { ENTITY_TABLES } from './api/entity-models';
 import { addDays, dayOf } from './utils/overview';
 import { PerformanceTrend } from './components/PerformanceTrend';
-import { DETAIL_WINDOW_DAYS, DETAIL_WINDOW_OPTIONS, type DetailWindow } from './constants';
+import {
+  DETAIL_WINDOW_DAYS,
+  DETAIL_WINDOW_OPTIONS,
+  ENTITY_GROUP_COLUMNS,
+  type DetailWindow,
+  type EntityGroup,
+} from './constants';
 import {
   MAX_WHALE_MATCHES,
   useEntityLatestStake,
   useEntityLookup,
   useEntityPerformance,
   useEntityPerformanceHistory,
+  useValidatorLabels,
 } from './hooks';
 import { formatLabel, labelSourceText, setEntityPageName } from './utils/labels';
 import { formatPeriod, formatShare } from './utils/performance';
@@ -55,25 +62,31 @@ const WINDOW_TEXT: Record<DetailWindow, string> = {
 /**
  * One organisation: its size and where its label comes from up top; then how it performs against the network, how far
  * it has moved onto compounding credentials, its stake over time, who operates it, the blocks it proposed and the
- * clients it runs.
+ * clients it runs. As an operator page, the same for the validators it runs, and whose they are.
  */
-export function DetailPage(): JSX.Element {
-  const params = useParams({ from: '/ethereum/entities/$entity' });
-  const { t } = Route.useSearch();
-  const navigate = useNavigate({ from: '/ethereum/entities/$entity' });
-  const context = Route.useRouteContext();
+export function DetailPage({ group = 'entity' }: { group?: EntityGroup }): JSX.Element {
+  const params = useParams({ strict: false });
+  const { t } = useSearch({ strict: false }) as { t?: DetailWindow };
+  const navigate = useNavigate();
+  const context = useRouteContext({ strict: false }) as { redirectOnNetworkChange?: string };
 
   useNetworkChangeRedirect(context.redirectOnNetworkChange);
 
+  const rawName = (group === 'entity' ? params.entity : params.operator) ?? '';
   const entityName = useMemo(() => {
     try {
-      return decodeURIComponent(params.entity);
+      return decodeURIComponent(rawName);
     } catch {
       return null;
     }
-  }, [params.entity]);
+  }, [rawName]);
   const entity = entityName ?? '';
-  const lookup = useEntityLookup(entity);
+  const lookup = useEntityLookup(entity, group);
+  const counterpartGroup: EntityGroup = group === 'entity' ? 'operator' : 'entity';
+  const counterpartLabel = useValidatorLabels(
+    ENTITY_GROUP_COLUMNS[counterpartGroup],
+    entity ? [entity] : []
+  ).labels.get(entity);
   const label = lookup.label;
   const title = formatLabel(entity, label?.display_name);
   const router = useRouter();
@@ -82,13 +95,13 @@ export function DetailPage(): JSX.Element {
   // settled lookup without a label also replaces a name another network's page left for the same id
   const lookupSettled = !lookup.isLoading;
   useEffect(() => {
-    if (lookupSettled && setEntityPageName(entity, title)) void router.invalidate();
-  }, [entity, lookupSettled, title, router]);
+    if (lookupSettled && setEntityPageName(entity, title, group)) void router.invalidate();
+  }, [entity, lookupSettled, title, router, group]);
 
   const window: DetailWindow = t ?? 'all';
   const windowDays = DETAIL_WINDOW_DAYS[window];
 
-  const stake = useEntityLatestStake(entity);
+  const stake = useEntityLatestStake(entity, group);
   // Each section's first day, for its note while entity history backfills; the whole history has none
   const rangeStart = windowDays === null || !stake.day ? undefined : addDays(stake.day, 1 - windowDays);
   const { currentNetwork } = useNetwork();
@@ -99,7 +112,7 @@ export function DetailPage(): JSX.Element {
       : undefined;
   // Compounding never reads before Electra
   const compoundingStart = [rangeStart, electraDay].filter(Boolean).sort().at(-1);
-  const performance = useEntityPerformance(window);
+  const performance = useEntityPerformance(window, group);
   const own = performance.entities.get(entity);
   const performanceWindow =
     performance.start !== undefined && performance.end !== undefined
@@ -113,7 +126,7 @@ export function DetailPage(): JSX.Element {
       anchors: ['entity-compounding-moves', 'entity-compounding-stake', 'entity-compounding-validators'],
     },
     { id: 'stake', anchors: ['entity-stake-chart'] },
-    { id: 'operators' },
+    { id: group === 'entity' ? 'operators' : 'runs-for' },
     { id: 'blocks', anchors: ['block-proposals'] },
     { id: 'clients' },
   ]);
@@ -122,14 +135,17 @@ export function DetailPage(): JSX.Element {
   const history = useEntityPerformanceHistory(
     entity,
     onPerformance ? performance.start : undefined,
-    onPerformance ? performance.end : undefined
+    onPerformance ? performance.end : undefined,
+    group
   );
 
   const windowControl = (
     <SegmentedControl
       options={DETAIL_WINDOW_OPTIONS}
       value={window}
-      onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+      onChange={value =>
+        navigate({ to: '.', search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })
+      }
       ariaLabel="Window"
     />
   );
@@ -137,8 +153,8 @@ export function DetailPage(): JSX.Element {
   if (entityName === null) {
     return (
       <Container>
-        <Header title="Invalid entity" />
-        <Alert variant="error" title="Invalid entity" description={`"${params.entity}" is not a valid entity name.`} />
+        <Header title={`Invalid ${group}`} />
+        <Alert variant="error" title={`Invalid ${group}`} description={`"${rawName}" is not a valid ${group} name.`} />
       </Container>
     );
   }
@@ -196,7 +212,7 @@ export function DetailPage(): JSX.Element {
     return (
       <Container>
         <Header title={title} />
-        <Alert variant="error" title="Could not load the entity" description={stake.error.message} />
+        <Alert variant="error" title={`Could not load the ${group}`} description={stake.error.message} />
       </Container>
     );
   }
@@ -205,7 +221,7 @@ export function DetailPage(): JSX.Element {
     return (
       <Container>
         <Header title={title} />
-        <Alert variant="info" title="No validators for this entity" />
+        <Alert variant="info" title={`No validators for this ${group}`} />
       </Container>
     );
   }
@@ -220,7 +236,16 @@ export function DetailPage(): JSX.Element {
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h3 className="text-sm/6 font-semibold wrap-break-word text-foreground">{title}</h3>
-              <EntityLinks entity={entity} label={label} />
+              {group === 'operator' && (
+                <Badge size="small" variant="border">
+                  Operator
+                </Badge>
+              )}
+              <EntityLinks
+                entity={group === 'entity' ? entity : undefined}
+                label={label}
+                counterpart={counterpartLabel?.validator_count ? { group: counterpartGroup, id: entity } : undefined}
+              />
             </div>
             {(stake.day || source) && (
               <p className="flex flex-wrap gap-x-4 text-xs/5 text-muted">
@@ -243,7 +268,7 @@ export function DetailPage(): JSX.Element {
             },
           ]}
         />
-        <EntityPrincipals entity={entity} />
+        {group === 'entity' && <EntityPrincipals entity={entity} />}
       </Card>
 
       <div className="mt-8">
@@ -252,7 +277,7 @@ export function DetailPage(): JSX.Element {
             <Tab>Performance</Tab>
             <Tab>Compounding</Tab>
             <Tab>Stake</Tab>
-            <Tab>Operators</Tab>
+            <Tab>{group === 'entity' ? 'Operators' : 'Runs for'}</Tab>
             <Tab>Blocks</Tab>
             <Tab>Clients</Tab>
           </ScrollableTabs>
@@ -296,19 +321,23 @@ export function DetailPage(): JSX.Element {
                 tables={['fct_validator_stake_by_entity_daily', 'fct_validator_consolidation_by_entity_daily']}
                 rangeStart={compoundingStart}
               />
-              <EntityCompounding entity={entity} windowDays={windowDays} control={windowControl} />
+              <EntityCompounding entity={entity} group={group} windowDays={windowDays} control={windowControl} />
             </TabPanel>
 
             <TabPanel className="flex flex-col gap-4">
               <div className="self-start">{windowControl}</div>
               <TableFromNote tables={['fct_validator_stake_by_label_daily']} rangeStart={rangeStart} />
-              <EntityStakeChart entity={entity} windowDays={windowDays} window={WINDOW_TEXT[window]} />
+              <EntityStakeChart entity={entity} group={group} windowDays={windowDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
 
-            <TabPanel>{stake.day && <EntityOperators operators={stake.operators} day={stake.day} />}</TabPanel>
+            <TabPanel>
+              {stake.day && (
+                <StakeSplit rows={stake.split} group={group === 'entity' ? 'operator' : 'entity'} day={stake.day} />
+              )}
+            </TabPanel>
 
             <TabPanel>
-              <EntityProposals entity={entityName} />
+              <EntityProposals entity={entityName} group={group} />
             </TabPanel>
 
             <TabPanel className="flex flex-col gap-4">
@@ -320,7 +349,7 @@ export function DetailPage(): JSX.Element {
                 ]}
                 rangeStart={rangeStart}
               />
-              <EntityClients entity={entityName} days={windowDays} window={WINDOW_TEXT[window]} />
+              <EntityClients entity={entityName} group={group} days={windowDays} window={WINDOW_TEXT[window]} />
             </TabPanel>
           </TabPanels>
         </TabGroup>
@@ -331,4 +360,9 @@ export function DetailPage(): JSX.Element {
       </footer>
     </Container>
   );
+}
+
+/** One operator organisation: the validators it runs, as {@link DetailPage} shows an entity's */
+export function OperatorPage(): JSX.Element {
+  return <DetailPage group="operator" />;
 }

@@ -27,6 +27,7 @@ import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidator
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { shortVersion } from '@/pages/ethereum/clients/utils/client-versions';
 import { BlockFilterPanel } from './BlockFilterPanel';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 export interface GraffitiBlocksTableProps {
   /** Search params, with whatever the page fixes (its client or entity) already applied */
@@ -36,6 +37,8 @@ export interface GraffitiBlocksTableProps {
   onSearchChange: (update: Partial<BlockSearch>) => void;
   /** Hide the entity column, e.g. on an entity's own page */
   hideEntity?: boolean;
+  /** Whether `search.entity` names an organisation or an operator organisation; organisation by default */
+  group?: EntityGroup;
   /** Controls shown before the filters */
   toolbar?: ReactNode;
 }
@@ -70,12 +73,14 @@ export function GraffitiBlocksTable({
   fields,
   onSearchChange,
   hideEntity = false,
+  group = 'entity',
   toolbar,
 }: GraffitiBlocksTableProps): JSX.Element {
   // Without a range start only newest first, which reads all history in widening windows, can be shown
   const sortable = hasRangeStart(search);
   const { blocks, isLoading, isPlaceholderData, error, hasNextPage } = useGraffitiBlocks(
-    sortable ? search : { ...search, sort: undefined }
+    sortable ? search : { ...search, sort: undefined },
+    group
   );
   const { field, desc } = parseSort(sortable ? search.sort : undefined);
   const hasFilters = fields.some(key => search[key] !== undefined);

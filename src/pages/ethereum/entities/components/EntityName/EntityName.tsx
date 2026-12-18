@@ -1,4 +1,6 @@
 import type { JSX } from 'react';
+import { Link } from '@tanstack/react-router';
+import clsx from 'clsx';
 
 import type { DimValidatorLabel } from '@/api/types.gen';
 import { Entity } from '@/components/Ethereum/Entity';
@@ -14,17 +16,19 @@ export interface EntityNameProps {
   className?: string;
 }
 
-/**
- * An entity or operator by its display name. Entities link to their page; operators and unattributed validators have
- * none.
- */
+/** An entity or operator by its display name, linked to its page; unattributed validators have none */
 export function EntityName({ id, group, labels, className }: EntityNameProps): JSX.Element {
-  return (
-    <Entity
-      entity={id}
-      label={labelName(labels, id)}
-      noLink={group === 'operator' || id === UNATTRIBUTED}
-      className={className}
-    />
-  );
+  if (group === 'operator' && id !== UNATTRIBUTED) {
+    return (
+      <Link
+        to="/ethereum/entities/operator/$operator"
+        params={{ operator: id }}
+        className={clsx('hover:underline', className)}
+        onClick={event => event.stopPropagation()}
+      >
+        {labelName(labels, id)}
+      </Link>
+    );
+  }
+  return <Entity entity={id} label={labelName(labels, id)} noLink={id === UNATTRIBUTED} className={className} />;
 }

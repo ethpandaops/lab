@@ -27,6 +27,7 @@ import {
 } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { toUtcDate } from '@/utils/time';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 const STATUS: Record<EntityStatus, { label: string; className: string }> = {
   stalled: { label: 'Stalled', className: 'text-warning' },
@@ -36,8 +37,9 @@ const STATUS: Record<EntityStatus, { label: string; className: string }> = {
 };
 
 export interface EntityCompoundingProps {
-  /** Entity name */
+  /** Entity name, or operator name when `group` is operator */
   entity: string;
+  group?: EntityGroup;
   /** Days the window spans; null for everything since Electra */
   windowDays: number | null;
   /** The range control */
@@ -77,7 +79,12 @@ const area = (stack: string): Partial<SeriesData> => ({
  * on 0x02, stake its validators moved and when the rest follows at that pace, by the same rules as the readiness page,
  * what it moved and merged each day, and its stake and validators by credential type each day.
  */
-export function EntityCompounding({ entity, windowDays, control }: EntityCompoundingProps): JSX.Element {
+export function EntityCompounding({
+  entity,
+  group = 'entity',
+  windowDays,
+  control,
+}: EntityCompoundingProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
@@ -93,10 +100,10 @@ export function EntityCompounding({ entity, windowDays, control }: EntityCompoun
       ? rangeStartEpoch(windowDays, electraEpoch, currentNetwork.genesis_time)
       : undefined;
   const network = useCredentialHistory(fromEpoch);
-  const moves = useConsolidationsByEntity(entity);
+  const moves = useConsolidationsByEntity(entity, group);
   const genesisTime = currentNetwork?.genesis_time ?? 0;
   const electraDay = electraEpoch !== undefined ? toUtcDate(epochToTimestamp(electraEpoch, genesisTime)) : undefined;
-  const stake = useEntityCompoundingDays(entity, windowDays, electraDay);
+  const stake = useEntityCompoundingDays(entity, windowDays, electraDay, group);
   const days = stake.days;
 
   const window = useMemo(() => {

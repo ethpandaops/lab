@@ -17,6 +17,7 @@ import {
   fctBlockProposerByEntityList,
   type FctBlockProposerByEntity,
 } from '@/pages/ethereum/entities/api/entity-models';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 /** Proposal outcomes that leave no block on chain, so have no graffiti to filter by */
 export type ProposalStatus = 'missed' | 'orphaned';
@@ -28,6 +29,8 @@ export interface StatusBlock {
   slot: number;
   slot_start_date_time: number;
   proposer_validator_index: number;
+  /** The organisation whose validator proposed it */
+  organisation: string;
 }
 
 export interface UseEntityBlocksByStatusResult {
@@ -47,7 +50,8 @@ export interface UseEntityBlocksByStatusResult {
 export function useEntityBlocksByStatus(
   entity: string,
   status: ProposalStatus,
-  search: BlockSearch
+  search: BlockSearch,
+  group: EntityGroup = 'entity'
 ): UseEntityBlocksByStatusResult {
   const { currentNetwork } = useNetwork();
   const { data: tableBounds, isLoading: boundsLoading } = useTableBounds(ENTITY_TABLES.proposers);
@@ -58,7 +62,7 @@ export function useEntityBlocksByStatus(
   const { field, desc } = parseSort(search.sort, STATUS_SORT_FIELDS);
   const tieBreak = field === 'slot_start_date_time' || field === 'slot' ? '' : ',slot_start_date_time desc';
   const query = {
-    ...entityQuery(entity),
+    ...entityQuery(entity, group),
     status_eq: status,
     slot_start_date_time_gte: search.since ?? tableStart,
     ...(search.until !== undefined && { slot_start_date_time_lte: search.until }),
@@ -110,6 +114,7 @@ export function useEntityBlocksByStatus(
     slot: row.slot ?? 0,
     slot_start_date_time: row.slot_start_date_time ?? 0,
     proposer_validator_index: row.proposer_validator_index ?? 0,
+    organisation: row.organisation ?? '',
   }));
   return {
     blocks,
