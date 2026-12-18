@@ -5,6 +5,7 @@ import type { DimValidatorLabel } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 
 import { useValidatorLabels } from './useValidatorLabels';
+import { ENTITY_GROUP_COLUMNS, type EntityGroup } from '@/pages/ethereum/entities/constants';
 
 /** Most whale labels listed for an ambiguous retired whale name */
 export const MAX_WHALE_MATCHES = 20;
@@ -25,13 +26,14 @@ export interface UseEntityLookupResult {
 /**
  * Resolves an entity page's name: a current organisation by its label, or a retired MigaLabs name by the organisation
  * dim_entity_alias maps it to, or for a retired whale name the one whale label that starts with it, or every one when
- * several do. Otherwise the name stays as it is.
+ * several do. Otherwise the name stays as it is. An operator page's name only resolves to its label.
  */
-export function useEntityLookup(name: string): UseEntityLookupResult {
+export function useEntityLookup(name: string, group: EntityGroup = 'entity'): UseEntityLookupResult {
   const { currentNetwork } = useNetwork();
-  const organisation = useValidatorLabels('organisation', name ? [name] : []);
+  const organisation = useValidatorLabels(ENTITY_GROUP_COLUMNS[group], name ? [name] : []);
   const label = organisation.labels.get(name);
-  const settled = !!currentNetwork && !!name && !organisation.isLoading && !organisation.error && !label;
+  const settled =
+    group === 'entity' && !!currentNetwork && !!name && !organisation.isLoading && !organisation.error && !label;
 
   const alias = useQuery({
     ...dimEntityAliasServiceListOptions({ query: { name_eq: name, page_size: 1 } }),

@@ -9,10 +9,12 @@ import { formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { getDataVizColors } from '@/utils';
 
 import { useEntityStakeDays } from '@/pages/ethereum/entities/hooks';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 export interface EntityStakeChartProps {
-  /** The organisation */
+  /** The organisation, or the operator organisation when `group` is operator */
   entity: string;
+  group?: EntityGroup;
   /** Days the window spans; null for its whole history */
   windowDays: number | null;
   /** The window as text, e.g. "last 30 days" */
@@ -22,9 +24,9 @@ export interface EntityStakeChartProps {
 type Measure = 'stake' | 'validators';
 
 /** The entity's active stake, or active validators, on each day of the window */
-export function EntityStakeChart({ entity, windowDays, window }: EntityStakeChartProps): JSX.Element {
+export function EntityStakeChart({ entity, group = 'entity', windowDays, window }: EntityStakeChartProps): JSX.Element {
   const { CHART_CATEGORICAL_COLORS } = getDataVizColors();
-  const { days, isLoading, error } = useEntityStakeDays(entity, windowDays);
+  const { days, isLoading, error } = useEntityStakeDays(entity, windowDays, group);
   const [measure, setMeasure] = useState<Measure>('stake');
   return (
     <PopoutCard

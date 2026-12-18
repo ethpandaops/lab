@@ -11,6 +11,8 @@ import {
   type FctBlockProposalByEntityDaily,
 } from '@/pages/ethereum/entities/api/entity-models';
 import { addCounts, EMPTY_COUNTS, toCounts, type PerformanceCounts } from '@/pages/ethereum/entities/utils/performance';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
+import { entityQuery } from '@/pages/ethereum/clients/utils/client-share';
 
 export interface UseEntityPerformanceHistoryResult {
   /** Days from the start to the end, oldest first */
@@ -44,9 +46,10 @@ function byDay<T extends { day_start_date?: string }>(
 export function useEntityPerformanceHistory(
   entity: string,
   start: number | undefined,
-  end: number | undefined
+  end: number | undefined,
+  group: EntityGroup = 'entity'
 ): UseEntityPerformanceHistoryResult {
-  const filters = start === undefined ? null : { organisation_eq: entity };
+  const filters = start === undefined ? null : entityQuery(entity, group);
   const attestations = useDailyByClient<FctAttestationVoteCorrectnessByEntityDaily & { day_start_date?: string }>(
     fctAttestationVoteCorrectnessByEntityDailyList,
     ENTITY_TABLES.attestationsDaily,

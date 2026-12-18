@@ -108,6 +108,7 @@ import { Route as EthereumNetworkPeersPeerIdRouteImport } from './routes/ethereu
 import { Route as EthereumNetworkCountriesCountryRouteImport } from './routes/ethereum/network/countries/$country'
 import { Route as EthereumNetworkAsnAsnRouteImport } from './routes/ethereum/network/asn/$asn'
 import { Route as EthereumExecutionGasProfilerSimulateRouteImport } from './routes/ethereum/execution/gas-profiler/simulate'
+import { Route as EthereumEntitiesOperatorOperatorRouteImport } from './routes/ethereum/entities/operator/$operator'
 import { Route as EthereumClientsClientVersionRouteImport } from './routes/ethereum/clients/$client/$version'
 import { Route as EthereumNetworkCountriesCountryIndexRouteImport } from './routes/ethereum/network/countries/$country/index'
 import { Route as EthereumNetworkCountriesCountryCityRouteImport } from './routes/ethereum/network/countries/$country/$city'
@@ -652,6 +653,12 @@ const EthereumExecutionGasProfilerSimulateRoute =
     path: '/simulate',
     getParentRoute: () => EthereumExecutionGasProfilerRoute,
   } as any)
+const EthereumEntitiesOperatorOperatorRoute =
+  EthereumEntitiesOperatorOperatorRouteImport.update({
+    id: '/operator/$operator',
+    path: '/operator/$operator',
+    getParentRoute: () => EthereumEntitiesRoute,
+  } as any)
 const EthereumClientsClientVersionRoute =
   EthereumClientsClientVersionRouteImport.update({
     id: '/$version',
@@ -778,6 +785,7 @@ export interface FileRoutesByFullPath {
   '/xatu/contributors/': typeof XatuContributorsIndexRoute
   '/xatu/nodes/': typeof XatuNodesIndexRoute
   '/ethereum/clients/$client/$version': typeof EthereumClientsClientVersionRoute
+  '/ethereum/entities/operator/$operator': typeof EthereumEntitiesOperatorOperatorRoute
   '/ethereum/execution/gas-profiler/simulate': typeof EthereumExecutionGasProfilerSimulateRoute
   '/ethereum/network/asn/$asn': typeof EthereumNetworkAsnAsnRoute
   '/ethereum/network/countries/$country': typeof EthereumNetworkCountriesCountryRouteWithChildren
@@ -859,6 +867,7 @@ export interface FileRoutesByTo {
   '/xatu/contributors': typeof XatuContributorsIndexRoute
   '/xatu/nodes': typeof XatuNodesIndexRoute
   '/ethereum/clients/$client/$version': typeof EthereumClientsClientVersionRoute
+  '/ethereum/entities/operator/$operator': typeof EthereumEntitiesOperatorOperatorRoute
   '/ethereum/execution/gas-profiler/simulate': typeof EthereumExecutionGasProfilerSimulateRoute
   '/ethereum/network/asn/$asn': typeof EthereumNetworkAsnAsnRoute
   '/ethereum/network/peers/$peerId': typeof EthereumNetworkPeersPeerIdRoute
@@ -966,6 +975,7 @@ export interface FileRoutesById {
   '/xatu/contributors/': typeof XatuContributorsIndexRoute
   '/xatu/nodes/': typeof XatuNodesIndexRoute
   '/ethereum/clients/$client/$version': typeof EthereumClientsClientVersionRoute
+  '/ethereum/entities/operator/$operator': typeof EthereumEntitiesOperatorOperatorRoute
   '/ethereum/execution/gas-profiler/simulate': typeof EthereumExecutionGasProfilerSimulateRoute
   '/ethereum/network/asn/$asn': typeof EthereumNetworkAsnAsnRoute
   '/ethereum/network/countries/$country': typeof EthereumNetworkCountriesCountryRouteWithChildren
@@ -1075,6 +1085,7 @@ export interface FileRouteTypes {
     | '/xatu/contributors/'
     | '/xatu/nodes/'
     | '/ethereum/clients/$client/$version'
+    | '/ethereum/entities/operator/$operator'
     | '/ethereum/execution/gas-profiler/simulate'
     | '/ethereum/network/asn/$asn'
     | '/ethereum/network/countries/$country'
@@ -1156,6 +1167,7 @@ export interface FileRouteTypes {
     | '/xatu/contributors'
     | '/xatu/nodes'
     | '/ethereum/clients/$client/$version'
+    | '/ethereum/entities/operator/$operator'
     | '/ethereum/execution/gas-profiler/simulate'
     | '/ethereum/network/asn/$asn'
     | '/ethereum/network/peers/$peerId'
@@ -1262,6 +1274,7 @@ export interface FileRouteTypes {
     | '/xatu/contributors/'
     | '/xatu/nodes/'
     | '/ethereum/clients/$client/$version'
+    | '/ethereum/entities/operator/$operator'
     | '/ethereum/execution/gas-profiler/simulate'
     | '/ethereum/network/asn/$asn'
     | '/ethereum/network/countries/$country'
@@ -1989,6 +2002,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumExecutionGasProfilerSimulateRouteImport
       parentRoute: typeof EthereumExecutionGasProfilerRoute
     }
+    '/ethereum/entities/operator/$operator': {
+      id: '/ethereum/entities/operator/$operator'
+      path: '/operator/$operator'
+      fullPath: '/ethereum/entities/operator/$operator'
+      preLoaderRoute: typeof EthereumEntitiesOperatorOperatorRouteImport
+      parentRoute: typeof EthereumEntitiesRoute
+    }
     '/ethereum/clients/$client/$version': {
       id: '/ethereum/clients/$client/$version'
       path: '/$version'
@@ -2167,11 +2187,13 @@ const EthereumDataAvailabilityRouteWithChildren =
 interface EthereumEntitiesRouteChildren {
   EthereumEntitiesEntityRoute: typeof EthereumEntitiesEntityRoute
   EthereumEntitiesIndexRoute: typeof EthereumEntitiesIndexRoute
+  EthereumEntitiesOperatorOperatorRoute: typeof EthereumEntitiesOperatorOperatorRoute
 }
 
 const EthereumEntitiesRouteChildren: EthereumEntitiesRouteChildren = {
   EthereumEntitiesEntityRoute: EthereumEntitiesEntityRoute,
   EthereumEntitiesIndexRoute: EthereumEntitiesIndexRoute,
+  EthereumEntitiesOperatorOperatorRoute: EthereumEntitiesOperatorOperatorRoute,
 }
 
 const EthereumEntitiesRouteWithChildren =

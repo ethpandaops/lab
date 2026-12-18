@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FctBlockGraffitiServiceListData } from '@/api/types.gen';
 import { entityQuery } from './client-share';
 import { offsetPageToken } from '@/utils/page-token';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 /** Rows per page the block tables offer */
 const BLOCK_PAGE_SIZES = [10, 25, 50, 100] as const;
@@ -149,7 +150,11 @@ type GraffitiQuery = NonNullable<FctBlockGraffitiServiceListData['query']>;
  * fct_block_graffiti query for one page of blocks. `tableStart` bounds the time range when no start is set, since
  * the API needs a slot_start_date_time filter.
  */
-export function graffitiBlocksQuery(search: BlockSearch, tableStart: number): GraffitiQuery {
+export function graffitiBlocksQuery(
+  search: BlockSearch,
+  tableStart: number,
+  group: EntityGroup = 'entity'
+): GraffitiQuery {
   const proposers = parseProposers(search.proposer);
   const size = search.size ?? DEFAULT_BLOCK_PAGE_SIZE;
   const { field, desc } = parseSort(search.sort);
@@ -164,7 +169,7 @@ export function graffitiBlocksQuery(search: BlockSearch, tableStart: number): Gr
     ...(search.slotMax !== undefined && { slot_lte: search.slotMax }),
     ...(proposers.length === 1 && { proposer_index_eq: proposers[0] }),
     ...(proposers.length > 1 && { proposer_index_in_values: proposers.join(',') }),
-    ...(search.entity && entityQuery(search.entity)),
+    ...(search.entity && entityQuery(search.entity, group)),
     ...(search.cl && { consensus_client_eq: search.cl }),
     ...(search.clVersion && { consensus_client_version_eq: normaliseVersionFilter(search.clVersion) }),
     ...(search.clCommit && { consensus_client_commit_starts_with: search.clCommit.toLowerCase() }),
