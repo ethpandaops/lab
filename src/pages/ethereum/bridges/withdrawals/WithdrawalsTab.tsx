@@ -21,7 +21,7 @@ import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
 import { useDailyRows } from '@/pages/ethereum/bridges/hooks/useDailyRows';
 import { useWithdrawals } from '@/pages/ethereum/bridges/hooks/useWithdrawals';
-import { finalizationTimes, writtenDays } from '@/pages/ethereum/bridges/utils/bridges';
+import { finalizationTimes, parseChains, writtenDays } from '@/pages/ethereum/bridges/utils/bridges';
 
 import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsChart } from './components/WithdrawalsChart';
@@ -42,8 +42,9 @@ const OP_CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
  * finalized, open OP Stack withdrawals with no matching L2 message, and those waiting on their owner
  */
 export function WithdrawalsTab(): JSX.Element {
-  const { chain: selected } = useSearch({ from: '/ethereum/bridges' });
-  const chain = selected && CHAINS.includes(selected) ? selected : undefined;
+  const picked = parseChains(useSearch({ from: '/ethereum/bridges' }).chain);
+  const offered = picked?.filter(id => CHAINS.includes(id));
+  const chains = offered?.length ? offered : undefined;
   const nowMs = useNow(60_000);
   const { status, has, daysWhole } = useBridgeTables(TABLES);
   const ready = status === 'ready';
@@ -76,7 +77,7 @@ export function WithdrawalsTab(): JSX.Element {
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
-    chain ? rows.filter(row => row.chain === chain) : rows;
+    chains ? rows.filter(row => chains.includes(row.chain as BridgeChain)) : rows;
   const empty = !withdrawalsIndexing && reads.every(read => read.rows.length === 0);
   const waiting = [
     ...new Map(
@@ -85,8 +86,8 @@ export function WithdrawalsTab(): JSX.Element {
   ]
     .filter(row => waitingState(row))
     .sort((a, b) => (a.last_proven_date_time ?? 0) - (b.last_proven_date_time ?? 0));
-  const opStack = !chain || OP_CHAINS.includes(chain);
-  const chartRows = chain ? daily.rows.filter(row => row.chain === chain) : daily.rows;
+  const opStack = !chains || chains.some(id => OP_CHAINS.includes(id));
+  const chartRows = ofChain(daily.rows);
 
   return (
     <>
@@ -103,10 +104,10 @@ export function WithdrawalsTab(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
-          {selected && !chain && (
+          {picked && !chains && (
             <Alert
               variant="info"
-              title={`${BRIDGE_CHAINS[selected]} has no rollup withdrawals, so this tab shows every chain`}
+              title={`${picked.map(id => BRIDGE_CHAINS[id]).join(' and ')} has no rollup withdrawals, so this tab shows every chain`}
             />
           )}
           {withdrawalsIndexing && (
@@ -117,7 +118,7 @@ export function WithdrawalsTab(): JSX.Element {
             />
           )}
           {chartRows.length > 0 && (
-            <WithdrawalsChart rows={chartRows} days={writtenDays(days, daily.rows)} chain={chain} />
+            <WithdrawalsChart rows={chartRows} days={writtenDays(days, daily.rows)} chains={chains} />
           )}
           {opStack && <WithdrawalsTable rows={finalizationTimes(ofChain(finalized.rows), start, today)} />}
           {opStack && (
@@ -141,7 +142,7 @@ export function WithdrawalsTab(): JSX.Element {
             />
           )}
           {!opStack && !withdrawalsIndexing && chartRows.length === 0 && (
-            <Alert variant="info" title="No withdrawals for this chain in the last 30 days" />
+            <Alert variant="info" title="No withdrawals for these chains in the last 30 days" />
           )}
         </div>
       )}

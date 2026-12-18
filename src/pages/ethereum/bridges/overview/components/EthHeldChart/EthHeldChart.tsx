@@ -20,7 +20,7 @@ export function EthHeldChart({ escrow, changes, days, chains }: EthHeldChartProp
   const labels = days.map(formatDayLabel);
   const changed = new Map<string, Set<string>>();
   for (const chain of chains) {
-    for (const event of changeEvents(changes, chain)) {
+    for (const event of changeEvents(changes, [chain])) {
       if (!event.affectsFunds) continue;
       const label = formatDayLabel(toUtcDate(event.time));
       changed.set(label, (changed.get(label) ?? new Set<string>()).add(custodyName(chain)));

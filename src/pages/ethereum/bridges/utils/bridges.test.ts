@@ -10,10 +10,12 @@ import type {
 import {
   batchProofs,
   chainProofs,
+  coversChain,
   ethHeldByDay,
   finalizationTimes,
   formatChange,
   formatDuration,
+  parseChains,
   proofCadence,
   proofsChainName,
   sharedCustodian,
@@ -22,6 +24,24 @@ import {
 } from './bridges';
 
 const ETH = 10n ** 18n;
+
+describe('parseChains', () => {
+  it('reads the picked chains in page order, and every chain as unset', () => {
+    expect(parseChains('unichain,base,nope,base')).toEqual(['base', 'unichain']);
+    expect(parseChains('lighter')).toEqual(['lighter']);
+    expect(parseChains('')).toBeUndefined();
+    expect(parseChains('nope')).toBeUndefined();
+    expect(parseChains('base,arbitrum_one,op_mainnet,unichain,robinhood_chain,lighter,layerzero')).toBeUndefined();
+  });
+
+  it('matches a row on any picked chain, its own or one it is shared with', () => {
+    const shared = { chain: 'op_mainnet', shared_with: ['unichain'] };
+    expect(coversChain(shared, ['base', 'unichain'])).toBe(true);
+    expect(coversChain(shared, ['base', 'lighter'])).toBe(false);
+    expect(coversChain({ chain: 'lighter' }, ['base', 'lighter'])).toBe(true);
+    expect(coversChain({ chain: 'lighter' }, undefined)).toBe(true);
+  });
+});
 
 describe('formatDuration', () => {
   it('picks minutes, hours or days by size', () => {
@@ -116,7 +136,7 @@ describe('chainProofs', () => {
   );
 
   it('keeps a shared factory apart from each chain’s own, and stops a replaced factory’s gaps at its last game', () => {
-    expect(chainProofs(claims, 'unichain')).toEqual([
+    expect(chainProofs(claims, ['unichain'])).toEqual([
       {
         chain: 'op_mainnet',
         sharedWith: ['unichain'],
@@ -159,7 +179,7 @@ describe('chainProofs', () => {
         ],
         []
       ),
-      'unichain'
+      ['unichain']
     );
     expect(rows[1]).toMatchObject({ chain: 'unichain', replacedAfter: 100, averageGap: null, longestGap: null });
   });

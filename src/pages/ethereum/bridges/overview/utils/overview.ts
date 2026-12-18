@@ -79,7 +79,7 @@ export function chainSummaries({
           .map(({ kind, averageGap, longestGap }) => ({ kind, averageGap, longestGap })),
       ],
       medianToFinalize: finalization.find(times => times.chain === chain)?.median ?? undefined,
-      lastChange: lastChangeOf(protocolEvents(changeEvents(changes, chain))[0]),
+      lastChange: lastChangeOf(protocolEvents(changeEvents(changes, [chain]))[0]),
     };
   });
 }

@@ -358,16 +358,19 @@ function summary(chains: string[], groups: ChangeGroup[], rows: FctBridgeContrac
 }
 
 /**
- * The changes covering `chain` (every chain when unset), one event per transaction, newest first. Each event is one
- * plain sentence per kind of change, or past three sentences a summary with each sentence apart. A contract initialized
- * in the transaction that upgraded it counts only as upgraded, since an upgrade usually initializes the new code, and
- * an owner or admin set back to where it started is left out. A LayerZero app's own settings make their own events, in
+ * The changes covering any of `chains` (every chain when unset), one event per transaction, newest first. Each event
+ * is one plain sentence per kind of change, or past three sentences a summary with each sentence apart. A contract
+ * initialized in the transaction that upgraded it counts only as upgraded, since an upgrade usually initializes the new
+ * code, and an owner or admin set back to where it started is left out. A LayerZero app's own settings make their own events, in
  * the `apps` group.
  */
-export function changeEvents(rows: FctBridgeContractChange[], chain: BridgeChain | undefined): ChangeEvent[] {
+export function changeEvents(
+  rows: FctBridgeContractChange[],
+  chains: readonly BridgeChain[] | undefined
+): ChangeEvent[] {
   const byTransaction = new Map<string, FctBridgeContractChange[]>();
   for (const row of rows) {
-    if (!row.transaction_hash || !coversChain(row, chain)) continue;
+    if (!row.transaction_hash || !coversChain(row, chains)) continue;
     const key = `${row.transaction_hash}${isAppSetting(row) ? '|app' : ''}`;
     byTransaction.set(key, [...(byTransaction.get(key) ?? []), row]);
   }
