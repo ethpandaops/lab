@@ -1,6 +1,6 @@
 import { type JSX, useMemo, useState } from 'react';
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react';
-import { ChevronUpDownIcon, XMarkIcon } from '@heroicons/react/16/solid';
+import { CheckIcon, ChevronUpDownIcon, XMarkIcon } from '@heroicons/react/16/solid';
 import clsx from 'clsx';
 import { type EntityOption } from '@/pages/ethereum/clients/utils/client-share';
 
@@ -83,10 +83,13 @@ export function EntityFilter({
           <ComboboxOption
             key={option.entity}
             value={option.entity}
-            className="flex cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 text-sm text-foreground select-none data-focus:bg-primary-10 data-focus:text-primary data-selected:text-primary"
+            className="group flex cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 text-sm text-foreground select-none data-focus:bg-surface-hover data-selected:text-primary"
           >
-            <span className="truncate" title={option.entity}>
-              {option.label}
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate" title={option.entity}>
+                {option.label}
+              </span>
+              <CheckIcon aria-hidden="true" className="hidden size-4 shrink-0 group-data-selected:block" />
             </span>
             <span className="shrink-0 text-xs text-muted tabular-nums">
               {option.validators.toLocaleString()} validators
