@@ -212,9 +212,6 @@ export function DetailPage(): JSX.Element {
 
   const latest = stake.latest;
   const source = labelSourceText(label);
-  const subtitle = [stake.day && `On ${formatDayLabel(stake.day)}`, source && `Label: ${source}`]
-    .filter(Boolean)
-    .join(' · ');
 
   return (
     <Container>
@@ -225,7 +222,12 @@ export function DetailPage(): JSX.Element {
               <h3 className="text-sm/6 font-semibold wrap-break-word text-foreground">{title}</h3>
               <EntityLinks entity={entity} label={label} />
             </div>
-            {subtitle && <p className="text-xs/5 text-muted">{subtitle}</p>}
+            {(stake.day || source) && (
+              <p className="flex flex-wrap gap-x-4 text-xs/5 text-muted">
+                {stake.day && <span>On {formatDayLabel(stake.day)}</span>}
+                {source && <span>Label: {source}</span>}
+              </p>
+            )}
           </>
         }
       >
