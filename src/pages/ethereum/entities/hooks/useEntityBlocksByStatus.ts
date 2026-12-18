@@ -29,6 +29,8 @@ export interface StatusBlock {
   slot: number;
   slot_start_date_time: number;
   proposer_validator_index: number;
+  /** The organisation whose validator proposed it */
+  organisation: string;
 }
 
 export interface UseEntityBlocksByStatusResult {
@@ -112,6 +114,7 @@ export function useEntityBlocksByStatus(
     slot: row.slot ?? 0,
     slot_start_date_time: row.slot_start_date_time ?? 0,
     proposer_validator_index: row.proposer_validator_index ?? 0,
+    organisation: row.organisation ?? '',
   }));
   return {
     blocks,

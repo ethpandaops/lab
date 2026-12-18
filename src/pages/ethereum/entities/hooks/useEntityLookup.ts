@@ -53,13 +53,16 @@ export function useEntityLookup(name: string, group: EntityGroup = 'entity'): Us
     staleTime: Infinity,
   });
   const whales = whale.data?.dim_validator_label ?? [];
-  const target =
-    alias.data?.dim_entity_alias?.[0]?.organisation || (whales.length === 1 ? whales[0]?.label : undefined);
+  // A disabled query still returns what an entity page cached for the same name
+  const resolves = group === 'entity';
+  const target = resolves
+    ? alias.data?.dim_entity_alias?.[0]?.organisation || (whales.length === 1 ? whales[0]?.label : undefined)
+    : undefined;
 
   return {
     label,
     redirectTo: target && target !== name ? target : undefined,
-    whaleMatches: target ? [] : whales.length > 1 ? whales : [],
+    whaleMatches: target || !resolves ? [] : whales.length > 1 ? whales : [],
     isLoading:
       organisation.isLoading || (alias.isLoading && !alias.failureReason) || (whale.isLoading && !whale.failureReason),
   };
