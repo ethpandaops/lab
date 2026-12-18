@@ -17,16 +17,16 @@ export const BRIDGE_CHAIN_IDS = Object.keys(BRIDGE_CHAINS) as BridgeChain[];
 
 /**
  * Each chain's official logo mark from its brand kit (sources in public/images/external/chains/README.md), with a
- * variant for dark themes where the mark would vanish on them
+ * variant for dark themes where the mark would vanish on them, and the smallest size its brand guidelines allow
  */
 const LOGOS = '/images/external/chains';
 
-export const CHAIN_LOGOS: Record<BridgeChain, { light: string; dark?: string }> = {
+export const CHAIN_LOGOS: Record<BridgeChain, { light: string; dark?: string; minSize?: number }> = {
   base: { light: `${LOGOS}/base.svg` },
   arbitrum_one: { light: `${LOGOS}/arbitrum_one.svg` },
   op_mainnet: { light: `${LOGOS}/op_mainnet.svg` },
   unichain: { light: `${LOGOS}/unichain.svg` },
-  robinhood_chain: { light: `${LOGOS}/robinhood_chain.jpg` },
+  robinhood_chain: { light: `${LOGOS}/robinhood_chain.jpg`, minSize: 20 },
   lighter: { light: `${LOGOS}/lighter.svg`, dark: `${LOGOS}/lighter-dark.svg` },
   layerzero: { light: `${LOGOS}/layerzero.svg`, dark: `${LOGOS}/layerzero-dark.svg` },
 };

@@ -44,7 +44,7 @@ const OP_CHAINS: readonly BridgeChain[] = ['base', 'op_mainnet', 'unichain'];
 export function WithdrawalsTab(): JSX.Element {
   const picked = parseChains(useSearch({ from: '/ethereum/bridges' }).chain);
   const offered = picked?.filter(id => CHAINS.includes(id));
-  const chains = offered?.length ? offered : undefined;
+  const chains = offered?.length && offered.length < CHAINS.length ? offered : undefined;
   const nowMs = useNow(60_000);
   const { status, has, daysWhole } = useBridgeTables(TABLES);
   const ready = status === 'ready';
@@ -104,7 +104,7 @@ export function WithdrawalsTab(): JSX.Element {
       {!error && ready && !isLoading && empty && <NoBridgeData reason="rows" />}
       {!error && ready && !isLoading && !empty && (
         <div className="flex flex-col gap-4">
-          {picked && !chains && (
+          {picked && !offered?.length && (
             <Alert
               variant="info"
               title={`${picked.map(id => BRIDGE_CHAINS[id]).join(' and ')} has no rollup withdrawals, so this tab shows every chain`}
