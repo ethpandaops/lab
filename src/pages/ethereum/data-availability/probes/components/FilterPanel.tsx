@@ -268,7 +268,7 @@ export function FilterPanel({ filters, onFiltersChange, onClearAll }: FilterPane
                         <ListboxOption
                           key={poster}
                           value={displayName}
-                          className="relative cursor-pointer py-1.5 pr-9 pl-3 text-foreground transition-colors select-none data-focus:bg-primary-10 data-focus:text-primary data-selected:bg-primary-5"
+                          className="relative cursor-pointer py-1.5 pr-9 pl-3 text-foreground transition-colors select-none data-focus:bg-surface-hover data-selected:text-primary"
                         >
                           {({ selected }) => (
                             <>
@@ -277,8 +277,8 @@ export function FilterPanel({ filters, onFiltersChange, onClearAll }: FilterPane
                                 <span className={clsx('block truncate', selected && 'font-medium')}>{displayName}</span>
                               </span>
                               {selected && (
-                                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-primary">
-                                  <CheckIcon className="size-4" />
+                                <span className="absolute inset-y-0 right-0 flex items-center pr-3">
+                                  <CheckIcon aria-hidden="true" className="size-4" />
                                 </span>
                               )}
                             </>
