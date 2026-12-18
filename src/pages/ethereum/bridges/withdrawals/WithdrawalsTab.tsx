@@ -142,7 +142,7 @@ export function WithdrawalsTab(): JSX.Element {
             />
           )}
           {!opStack && !withdrawalsIndexing && chartRows.length === 0 && (
-            <Alert variant="info" title="No withdrawals for these chains in the last 30 days" />
+            <Alert variant="info" title="No withdrawals from the picked chains in the last 30 days" />
           )}
         </div>
       )}

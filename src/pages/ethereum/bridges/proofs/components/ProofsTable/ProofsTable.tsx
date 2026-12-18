@@ -113,7 +113,7 @@ export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => `${proofsChainName(row)}-${row.kind}`}
-        emptyMessage="No proofs for these chains in the last 30 days"
+        emptyMessage="No proofs from the picked chains in the last 30 days"
       />
     </Card>
   );
