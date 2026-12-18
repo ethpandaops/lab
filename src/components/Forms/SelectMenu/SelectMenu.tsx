@@ -80,7 +80,7 @@ export function SelectMenu<T>({
         >
           {options.map(option => (
             <ListboxOption
-              key={String(option.value)}
+              key={option.label}
               value={option.value}
               className="relative cursor-pointer py-1.5 pr-9 pl-2.5 text-sm text-foreground transition-colors select-none data-focus:bg-surface-hover data-selected:text-primary"
             >
