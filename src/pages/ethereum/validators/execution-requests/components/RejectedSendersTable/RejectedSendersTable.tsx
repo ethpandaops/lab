@@ -3,17 +3,24 @@ import type { JSX } from 'react';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { useNetwork } from '@/hooks/useNetwork';
 import { TableCard } from '@/pages/ethereum/validators/components';
+import { REQUEST_TYPE_TABS } from '@/pages/ethereum/validators/execution-requests/constants';
 import {
-  REQUEST_TYPE_SINGULAR,
   rejectionReasonLabel,
   type RejectedSender,
+  type RequestType,
 } from '@/pages/ethereum/validators/utils/execution-requests';
 
 /**
- * Addresses whose withdrawal or consolidation requests didn't take effect, one row per sender, request type and
- * reason, most requests first.
+ * Addresses whose requests of one type didn't take effect, one row per sender and reason, most requests first.
  */
-export function RejectedSendersTable({ senders }: { senders: RejectedSender[] }): JSX.Element {
+export function RejectedSendersTable({
+  type,
+  senders,
+}: {
+  type: RequestType;
+  /** Senders of `type` requests */
+  senders: RejectedSender[];
+}): JSX.Element {
   const { currentNetwork } = useNetwork();
   const explorer = currentNetwork?.service_urls?.explorer;
 
@@ -44,12 +51,6 @@ export function RejectedSendersTable({ senders }: { senders: RejectedSender[] })
       meta: { cellClassName: 'text-foreground' },
     },
     {
-      id: 'request',
-      header: 'Request',
-      accessorFn: row => REQUEST_TYPE_SINGULAR[row.requestType],
-      meta: { columnClassName: 'hidden sm:table-cell' },
-    },
-    {
       id: 'reason',
       header: 'Reason',
       accessorFn: row => rejectionReasonLabel(row.rejectionReason),
@@ -74,7 +75,7 @@ export function RejectedSendersTable({ senders }: { senders: RejectedSender[] })
   ];
 
   return (
-    <TableCard title="Senders of requests that didn't take effect">
+    <TableCard title={`Senders of ${REQUEST_TYPE_TABS[type].label.toLowerCase()} that didn't take effect`}>
       <DataTable
         data={senders}
         columns={columns}

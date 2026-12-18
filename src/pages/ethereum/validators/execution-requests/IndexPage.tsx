@@ -1,11 +1,10 @@
 import { type JSX } from 'react';
+import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
-import { Stats } from '@/components/DataDisplay/Stats';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { SelectMenu } from '@/components/Forms/SelectMenu';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
@@ -16,10 +15,17 @@ import { formatDayLabel } from '@/utils/time';
 
 import { ExecutionRequestsSkeleton } from './components/ExecutionRequestsSkeleton';
 import { RejectedSendersTable } from './components/RejectedSendersTable';
-import { REQUESTS_WINDOW_DAYS, REQUESTS_WINDOW_OPTIONS, type RequestsWindow } from './constants';
+import { RequestTypeTabs } from './components/RequestTypeTabs';
+import {
+  REQUEST_TYPE_TABS,
+  REQUESTS_WINDOW_DAYS,
+  REQUESTS_WINDOW_OPTIONS,
+  requestTypeOf,
+  type RequestsWindow,
+  type RequestTypeSlug,
+} from './constants';
 import { useExecutionRequests } from './hooks/useExecutionRequests';
 import {
-  REQUEST_TYPE_LABELS,
   REQUEST_TYPES,
   coveredDays,
   groupRejectedSenders,
@@ -29,18 +35,16 @@ import {
   type RequestType,
 } from '@/pages/ethereum/validators/utils/execution-requests';
 
-const TYPE_OPTIONS = REQUEST_TYPES.map(type => ({ value: type, label: REQUEST_TYPE_LABELS[type] }));
-
 /**
- * Exit, partial withdrawal, consolidation and switch-to-compounding requests sent from the execution layer: how many
- * took effect, why the rest didn't per day, and who sent the ones that didn't.
+ * Exit, partial withdrawal, consolidation and switch-to-compounding requests sent from the execution layer: how many of
+ * each took effect, and for the type picked, why the rest didn't per day and who sent them.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const search = useSearch({ from: '/ethereum/validators/execution-requests' });
   const window: RequestsWindow = search.t ?? '30d';
-  const type: RequestType = search.type ?? 'exit_request';
-  const setSearch = (next: { t?: RequestsWindow; type?: RequestType }): void => {
+  const type: RequestType = requestTypeOf(search.type);
+  const setSearch = (next: { t?: RequestsWindow; type?: RequestTypeSlug }): void => {
     navigate({
       to: '/ethereum/validators/execution-requests',
       search: { ...search, ...next },
@@ -59,7 +63,6 @@ export function IndexPage(): JSX.Element {
 
   const summary = summarizeOutcomes(requests.daily, days);
   const senders = groupRejectedSenders(requests.rejected);
-  const selected = summary[type];
   const labels = days.map(formatDayLabel);
 
   const error = bounds.error ? new Error('Could not load data coverage') : requests.error;
@@ -70,7 +73,7 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Execution requests"
-        description="Exit, partial withdrawal and consolidation requests sent from the execution layer, and whether each took effect"
+        description="Exit, partial withdrawal, consolidation and switch to 0x02 requests sent from the execution layer, and whether each took effect"
       />
 
       <SegmentedControl
@@ -86,74 +89,70 @@ export function IndexPage(): JSX.Element {
       {!error && !noData && isLoading && <ExecutionRequestsSkeleton />}
 
       {!error && !noData && !isLoading && (
-        <div className="flex flex-col gap-6">
-          <Stats
-            gridClassName="grid grid-cols-2 xl:grid-cols-4"
-            stats={REQUEST_TYPES.map(t => ({
-              id: t,
-              name: REQUEST_TYPE_LABELS[t],
-              value: summary[t].applied.toLocaleString(),
-              subtitle: summary[t].unknown
-                ? `of ${summary[t].sent.toLocaleString()} took effect, ${summary[t].unknown.toLocaleString()} unclear`
-                : `of ${summary[t].sent.toLocaleString()} took effect`,
-            }))}
-          />
-
-          <PopoutCard
-            title="Requests per day"
-            subtitle="By the day the beacon chain decided each one"
-            anchorId="per-day"
-            modalSize="full"
-          >
-            {({ inModal }) => (
-              <div className="flex flex-col gap-3">
-                <SelectMenu
-                  value={type}
-                  onChange={value => setSearch({ type: value as RequestType })}
-                  options={TYPE_OPTIONS}
-                  expandToFit
-                />
-                <MultiLineChart
-                  series={[
-                    {
-                      name: 'Took effect',
-                      data: selected.byDay.map(d => d.applied),
-                      color: themeColors.success,
-                      seriesType: 'bar',
-                      stack: 'requests',
-                    },
-                    ...selected.reasons.map(reason => ({
-                      name: rejectionReasonLabel(reason),
-                      data: selected.byDay.map(d => d.rejected[reason] ?? 0),
-                      color: rejectionReasonColor(reason, palette),
-                      seriesType: 'bar' as const,
-                      stack: 'requests',
-                    })),
-                    ...(selected.unknown
-                      ? [
+        <TabGroup
+          selectedIndex={REQUEST_TYPES.indexOf(type)}
+          onChange={index => setSearch({ type: REQUEST_TYPE_TABS[REQUEST_TYPES[index] ?? 'exit_request'].slug })}
+        >
+          <RequestTypeTabs counts={summary} />
+          <TabPanels className="mt-6">
+            {REQUEST_TYPES.map(panelType => {
+              const selected = summary[panelType];
+              return (
+                <TabPanel key={panelType} className="flex flex-col gap-6">
+                  <PopoutCard
+                    title={`${REQUEST_TYPE_TABS[panelType].label} per day`}
+                    subtitle="By the day the beacon chain decided each one"
+                    anchorId="per-day"
+                    modalSize="full"
+                  >
+                    {({ inModal }) => (
+                      <MultiLineChart
+                        series={[
                           {
-                            name: 'Outcome unclear',
-                            data: selected.byDay.map(d => d.unknown),
-                            color: themeColors.muted,
-                            seriesType: 'bar' as const,
+                            name: 'Took effect',
+                            data: selected.byDay.map(d => d.applied),
+                            color: themeColors.success,
+                            seriesType: 'bar',
                             stack: 'requests',
                           },
-                        ]
-                      : []),
-                  ]}
-                  xAxis={{ type: 'category', labels }}
-                  yAxis={{ name: 'Requests', min: 0 }}
-                  height={inModal ? 600 : 300}
-                  showLegend
-                  legendPosition="top"
-                  enableDataZoom
-                />
-              </div>
-            )}
-          </PopoutCard>
+                          ...selected.reasons.map(reason => ({
+                            name: rejectionReasonLabel(reason),
+                            data: selected.byDay.map(d => d.rejected[reason] ?? 0),
+                            color: rejectionReasonColor(reason, palette),
+                            seriesType: 'bar' as const,
+                            stack: 'requests',
+                          })),
+                          ...(selected.unknown
+                            ? [
+                                {
+                                  name: 'Outcome unclear',
+                                  data: selected.byDay.map(d => d.unknown),
+                                  color: themeColors.muted,
+                                  seriesType: 'bar' as const,
+                                  stack: 'requests',
+                                },
+                              ]
+                            : []),
+                        ]}
+                        xAxis={{ type: 'category', labels }}
+                        yAxis={{ name: 'Requests', min: 0 }}
+                        height={inModal ? 600 : 300}
+                        showLegend
+                        legendPosition="top"
+                        enableDataZoom
+                      />
+                    )}
+                  </PopoutCard>
 
-          <RejectedSendersTable senders={senders} />
-        </div>
+                  <RejectedSendersTable
+                    type={panelType}
+                    senders={senders.filter(sender => sender.requestType === panelType)}
+                  />
+                </TabPanel>
+              );
+            })}
+          </TabPanels>
+        </TabGroup>
       )}
     </Container>
   );
