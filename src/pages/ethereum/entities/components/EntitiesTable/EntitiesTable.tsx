@@ -235,12 +235,11 @@ export function EntitiesTable({
         hideColumnVisibility
         getRowId={e => e.entity}
         getRowClassName={e => (e.entity === UNATTRIBUTED ? 'opacity-60' : undefined)}
-        onRowClick={
-          group === 'entity'
-            ? e =>
-                e.entity !== UNATTRIBUTED &&
-                navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })
-            : undefined
+        onRowClick={e =>
+          e.entity !== UNATTRIBUTED &&
+          (group === 'entity'
+            ? navigate({ to: '/ethereum/entities/$entity', params: { entity: e.entity } })
+            : navigate({ to: '/ethereum/entities/operator/$operator', params: { operator: e.entity } }))
         }
         emptyMessage={`No ${nouns.nouns} match this search`}
       />

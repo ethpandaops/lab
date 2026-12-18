@@ -3,6 +3,7 @@ import { CONSENSUS_CLIENTS, EXECUTION_CLIENTS, getClientColor } from '@/utils/et
 import { formatDailyDate, formatHourlyDate } from '@/pages/ethereum/execution/overview/overview.utils';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { formatLabel } from '@/pages/ethereum/entities/utils/labels';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 export { formatClientName };
 
@@ -260,9 +261,12 @@ export interface EntityOption {
   validators: number;
 }
 
-/** API filter for an entity filter value on the tables keyed by organisation */
-export function entityQuery(entity: string): { organisation_eq: string } {
-  return { organisation_eq: entity };
+/** API filter for an entity on the tables keyed by organisation, or for an operator by the organisation running keys */
+export function entityQuery(
+  entity: string,
+  group: EntityGroup = 'entity'
+): { organisation_eq?: string; operator_organisation_eq?: string } {
+  return group === 'entity' ? { organisation_eq: entity } : { operator_organisation_eq: entity };
 }
 
 /**

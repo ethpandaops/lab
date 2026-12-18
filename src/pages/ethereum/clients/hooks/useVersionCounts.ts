@@ -15,6 +15,7 @@ import {
 import { PAGE_SIZE } from '@/pages/ethereum/clients/constants';
 import { entityQuery, type ClientLayer } from '@/pages/ethereum/clients/utils/client-share';
 import { toVersionCounts, type VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 const DAY = 86400;
 /** Hourly windows load in chunks of this many days, in parallel */
@@ -33,6 +34,8 @@ export interface UseVersionCountsOptions {
   layer?: ClientLayer | null;
   /** An entity; per-entity grains only */
   entity?: string;
+  /** Whether `entity` names an organisation or an operator organisation; organisation by default */
+  group?: EntityGroup;
   /** Only rows that resolve to no release */
   unresolvedOnly?: boolean;
   /** Window start (unix seconds); all history when omitted */
@@ -150,6 +153,7 @@ export function useVersionCounts({
   client,
   layer,
   entity,
+  group = 'entity',
   unresolvedOnly = false,
   from,
   to,
@@ -192,7 +196,7 @@ export function useVersionCounts({
   const filters = {
     ...(client && { client_eq: client }),
     ...(layer && { layer_eq: layer }),
-    ...(entity && entityQuery(entity)),
+    ...(entity && entityQuery(entity, group)),
     ...(unresolvedOnly && { release_status_in_values: UNRESOLVED_STATUSES.join(',') }),
   };
 

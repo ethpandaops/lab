@@ -8,6 +8,7 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useNetwork } from '@/hooks/useNetwork';
 import { STAKING_NETWORK, stakingProtocolOf } from '@/pages/ethereum/staking/constants';
 
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 import { useEntityPrincipals, useValidatorLabels } from '@/pages/ethereum/entities/hooks';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 
@@ -23,14 +24,22 @@ function hostOf(url: string): string {
   }
 }
 
+export interface EntityLinksProps {
+  /** The organisation, for its liquid staking protocol; none on an operator page */
+  entity?: string;
+  label?: DimValidatorLabel;
+  /** The page of the same name under the other grouping, when there is one */
+  counterpart?: { group: EntityGroup; id: string };
+}
+
 /**
- * The organisation's website and its liquid staking protocol's tab, as small links beside its name; nothing when it has
- * neither.
+ * The organisation's website, its liquid staking protocol's tab and its page as an operator or entity, as small links
+ * beside its name; nothing when it has none of them.
  */
-export function EntityLinks({ entity, label }: { entity: string; label?: DimValidatorLabel }): JSX.Element | null {
+export function EntityLinks({ entity, label, counterpart }: EntityLinksProps): JSX.Element | null {
   const { currentNetwork } = useNetwork();
-  const protocol = currentNetwork?.name === STAKING_NETWORK ? stakingProtocolOf(entity) : undefined;
-  if (!label?.url && !protocol) return null;
+  const protocol = entity && currentNetwork?.name === STAKING_NETWORK ? stakingProtocolOf(entity) : undefined;
+  if (!label?.url && !protocol && !counterpart) return null;
   return (
     <span className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
       {label?.url && (
@@ -45,6 +54,25 @@ export function EntityLinks({ entity, label }: { entity: string; label?: DimVali
         <Link to="/ethereum/staking" search={{ tab: protocol.id }} className={linkClassName}>
           <Badge size="small" variant="flat" className={badgeClassName}>
             {protocol.token} staking
+          </Badge>
+        </Link>
+      )}
+      {counterpart?.group === 'operator' && (
+        <Link
+          to="/ethereum/entities/operator/$operator"
+          params={{ operator: counterpart.id }}
+          search={{}}
+          className={linkClassName}
+        >
+          <Badge size="small" variant="flat" className={badgeClassName}>
+            As operator
+          </Badge>
+        </Link>
+      )}
+      {counterpart?.group === 'entity' && (
+        <Link to="/ethereum/entities/$entity" params={{ entity: counterpart.id }} search={{}} className={linkClassName}>
+          <Badge size="small" variant="flat" className={badgeClassName}>
+            As entity
           </Badge>
         </Link>
       )}

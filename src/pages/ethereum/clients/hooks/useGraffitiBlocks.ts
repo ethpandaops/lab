@@ -10,6 +10,7 @@ import {
   isNewestFirst,
   type BlockSearch,
 } from '@/pages/ethereum/clients/utils/block-filters';
+import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 
 export interface UseGraffitiBlocksResult {
   blocks: FctBlockGraffiti[];
@@ -28,11 +29,11 @@ const NEWEST_FIRST_ORDER = 'slot_start_date_time desc, block_root asc';
  * reads widening windows back from the range's end, skipping the earlier pages' rows; the range starts no earlier
  * than the table.
  */
-export function useGraffitiBlocks(search: BlockSearch): UseGraffitiBlocksResult {
+export function useGraffitiBlocks(search: BlockSearch, group: EntityGroup = 'entity'): UseGraffitiBlocksResult {
   const { currentNetwork } = useNetwork();
   const { data: tableBounds, isLoading: boundsLoading } = useTableBounds('fct_block_graffiti');
   const tableStart = Math.max(currentNetwork?.genesis_time ?? 0, tableBounds?.min ?? 0);
-  const query = graffitiBlocksQuery(search, tableStart);
+  const query = graffitiBlocksQuery(search, tableStart, group);
   const newest = isNewestFirst(search.sort);
   const size = search.size ?? DEFAULT_BLOCK_PAGE_SIZE;
 

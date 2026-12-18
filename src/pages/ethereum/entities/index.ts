@@ -1,2 +1,2 @@
 export { IndexPage } from './IndexPage';
-export { DetailPage } from './DetailPage';
+export { DetailPage, OperatorPage } from './DetailPage';
