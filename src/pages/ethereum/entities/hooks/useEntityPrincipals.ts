@@ -11,26 +11,30 @@ type NamedRole = 'principal' | 'custodian';
 const MAX_LABELS = 10;
 
 /**
- * Every label of `role` among the organisation's current attributions, one request per label: each asks for one more
- * validator whose label is set and not yet found, so an organisation with tens of thousands of validators under one
- * principal costs one row, not all of them.
+ * Every label of `role` among the organisation's current attributions, one request per label: each asks for the
+ * highest label not yet found, so an organisation with tens of thousands of validators under one principal costs one
+ * row, not all of them. An unset label sorts last, so it ends the walk.
  */
 async function distinctLabels(organisation: string, role: NamedRole, signal: AbortSignal): Promise<string[]> {
   const found: string[] = [];
   while (found.length < MAX_LABELS) {
     const excluded = ['unknown', ...found].join(',');
-    const named =
-      role === 'principal'
-        ? { principal_like: '_%', principal_not_in_values: excluded }
-        : { custodian_like: '_%', custodian_not_in_values: excluded };
+    const named = role === 'principal' ? { principal_not_in_values: excluded } : { custodian_not_in_values: excluded };
     const response = await dimValidatorAttributionServiceList({
-      query: { validator_index_gte: 0, organisation_eq: organisation, ...named, page_size: 1 },
+      query: {
+        validator_index_gte: 0,
+        organisation_eq: organisation,
+        ...named,
+        order_by: `${role} desc`,
+        page_size: 1,
+      },
       signal,
       throwOnError: true,
     });
     const row: DimValidatorAttribution | undefined = response.data.dim_validator_attribution?.[0];
     const label = row?.[role];
-    if (!label) break;
+    // The API trims and splits the exclusion list on commas, so a label it cannot exclude comes back again
+    if (!label || found.includes(label)) break;
     found.push(label);
   }
   return found;

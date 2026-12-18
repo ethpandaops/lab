@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatLabel, withUnattributedLast } from './labels';
+import { formatLabel, labelSourceText, withUnattributedLast } from './labels';
 
 describe('formatLabel', () => {
   it('shortens a whale cluster without a name of its own to its address ends', () => {
@@ -31,5 +31,17 @@ describe('withUnattributedLast', () => {
   it('moves the unattributed row to the end and keeps the rest in order', () => {
     const rows = ['b', 'unknown', 'a', 'c'];
     expect(withUnattributedLast(rows, id => id)).toEqual(['b', 'a', 'c', 'unknown']);
+  });
+});
+
+describe('labelSourceText', () => {
+  it('names the source and basis in plain words, keeping values it does not know', () => {
+    expect(labelSourceText({ source: 'stakalytics', basis: 'asserted' })).toBe('Stakalytics, self-reported');
+    expect(labelSourceText({ source: 'address_seed', basis: 'legacy' })).toBe(
+      'Known withdrawal address, from an earlier label list'
+    );
+    expect(labelSourceText({ source: 'whale_cluster' })).toBe('Shared withdrawal address');
+    expect(labelSourceText({ source: 'stakalytics', basis: 'audited' })).toBe('Stakalytics, audited');
+    expect(labelSourceText({})).toBeUndefined();
   });
 });

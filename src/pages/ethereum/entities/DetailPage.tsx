@@ -23,7 +23,7 @@ import { Route } from '@/routes/ethereum/entities/$entity';
 import { EntityClients } from './components/EntityClients';
 import { EntityCompounding } from './components/EntityCompounding';
 import { EntityOperators } from './components/EntityOperators';
-import { EntityProfile } from './components/EntityProfile';
+import { EntityLinks, EntityPrincipals } from './components/EntityHeader';
 import { EntityProposals } from './components/EntityProposals';
 import { EntityStakeChart } from './components';
 import { PerformanceStats } from './components/PerformanceStats';
@@ -40,7 +40,7 @@ import {
   useEntityPerformance,
   useEntityPerformanceHistory,
 } from './hooks';
-import { formatLabel, setEntityPageName } from './utils/labels';
+import { formatLabel, labelSourceText, setEntityPageName } from './utils/labels';
 import { formatPeriod, formatShare } from './utils/performance';
 
 /** The window as text, for subtitles */
@@ -211,10 +211,26 @@ export function DetailPage(): JSX.Element {
   }
 
   const latest = stake.latest;
+  const source = labelSourceText(label);
 
   return (
     <Container>
-      <Card title={title} subtitle={stake.day && `On ${formatDayLabel(stake.day)}`} footer={<StakalyticsCredit />}>
+      <Card
+        header={
+          <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h3 className="text-sm/6 font-semibold wrap-break-word text-foreground">{title}</h3>
+              <EntityLinks entity={entity} label={label} />
+            </div>
+            {(stake.day || source) && (
+              <p className="flex flex-wrap gap-x-4 text-xs/5 text-muted">
+                {stake.day && <span>On {formatDayLabel(stake.day)}</span>}
+                {source && <span>Label: {source}</span>}
+              </p>
+            )}
+          </>
+        }
+      >
         <Stats
           gridClassName="grid grid-cols-2"
           stats={[
@@ -227,7 +243,7 @@ export function DetailPage(): JSX.Element {
             },
           ]}
         />
-        <EntityProfile entity={entity} label={label} />
+        <EntityPrincipals entity={entity} />
       </Card>
 
       <div className="mt-8">
@@ -309,6 +325,10 @@ export function DetailPage(): JSX.Element {
           </TabPanels>
         </TabGroup>
       </div>
+
+      <footer className="mt-10 border-t border-border pt-4">
+        <StakalyticsCredit />
+      </footer>
     </Container>
   );
 }
