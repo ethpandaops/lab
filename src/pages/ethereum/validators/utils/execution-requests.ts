@@ -7,13 +7,6 @@ const DAY = 86_400;
 export const REQUEST_TYPES = ['exit_request', 'withdrawal_request', 'consolidation', 'switch_to_compounding'] as const;
 export type RequestType = (typeof REQUEST_TYPES)[number];
 
-export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
-  exit_request: 'Exit requests',
-  withdrawal_request: 'Partial withdrawal requests',
-  consolidation: 'Consolidation requests',
-  switch_to_compounding: 'Switch to 0x02 requests',
-};
-
 export const REQUEST_TYPE_SINGULAR: Record<RequestType, string> = {
   exit_request: 'Exit',
   withdrawal_request: 'Partial withdrawal',
@@ -67,7 +60,7 @@ export const rejectionReasonColor = (reason: string, palette: readonly string[])
 
 export const rejectionReasonLabel = (reason: string): string => REJECTION_REASON_LABELS[reason] ?? reason;
 
-interface RequestTypeSummary {
+export interface RequestTypeSummary {
   /** Requests whose outcome was decided in the range: applied, rejected or unknown */
   sent: number;
   applied: number;

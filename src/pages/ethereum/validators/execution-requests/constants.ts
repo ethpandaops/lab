@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { REQUEST_TYPES } from '@/pages/ethereum/validators/utils/execution-requests';
+import { REQUEST_TYPES, type RequestType } from '@/pages/ethereum/validators/utils/execution-requests';
 
 /** Complete UTC days the page covers, ending yesterday; `all` starts at the table's first complete day */
 export const REQUESTS_WINDOW_DAYS = { '30d': 30, '90d': 90, '1y': 365, all: null } as const;
@@ -13,7 +13,27 @@ export const REQUESTS_WINDOW_OPTIONS = [
   { value: 'all', label: 'All' },
 ] as const;
 
+/** Each request type's name on the page and its value in the URL's `type` */
+export const REQUEST_TYPE_TABS = {
+  exit_request: { label: 'Exits', slug: 'exit' },
+  withdrawal_request: { label: 'Partial withdrawals', slug: 'partial' },
+  consolidation: { label: 'Consolidations', slug: 'consolidation' },
+  switch_to_compounding: { label: 'Switches to 0x02', slug: 'switch' },
+} as const satisfies Record<RequestType, { label: string; slug: string }>;
+
+export type RequestTypeSlug = (typeof REQUEST_TYPE_TABS)[RequestType]['slug'];
+
+const SLUGS = ['exit', 'partial', 'consolidation', 'switch'] as const satisfies readonly RequestTypeSlug[];
+
+/** The request type a URL slug names */
+export const requestTypeOf = (slug: RequestTypeSlug | undefined): RequestType =>
+  REQUEST_TYPES.find(type => REQUEST_TYPE_TABS[type].slug === slug) ?? 'exit_request';
+
 export const executionRequestsSearchSchema = z.object({
   t: z.enum(['30d', '90d', '1y', 'all']).optional().catch(undefined),
-  type: z.enum(REQUEST_TYPES).optional().catch(undefined),
+  /** A request type's slug; a table name such as exit_request maps to its slug */
+  type: z
+    .union([z.enum(SLUGS), z.enum(REQUEST_TYPES).transform(type => REQUEST_TYPE_TABS[type].slug)])
+    .optional()
+    .catch(undefined),
 });
