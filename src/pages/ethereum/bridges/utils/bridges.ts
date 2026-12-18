@@ -63,12 +63,19 @@ export const CLAIM_STATUS: Record<string, { label: string; color: BadgeColor }> 
   superseded: { label: 'Superseded', color: 'gray' },
 };
 
-/** Whether a row with `chain` and `shared_with` covers `selected`; every row does when nothing is selected */
+/** The chains a `chain` search param picks, such as "base,unichain", in page order; unset when it picks every chain */
+export function parseChains(chain: string | undefined): BridgeChain[] | undefined {
+  const picked = new Set((chain ?? '').split(','));
+  const chains = BRIDGE_CHAIN_IDS.filter(id => picked.has(id));
+  return chains.length && chains.length < BRIDGE_CHAIN_IDS.length ? chains : undefined;
+}
+
+/** Whether a row with `chain` and `shared_with` covers any of `selected`; every row does when it is unset */
 export function coversChain(
   row: { chain?: string; shared_with?: string[] },
-  selected: BridgeChain | undefined
+  selected: readonly string[] | undefined
 ): boolean {
-  return !selected || row.chain === selected || (row.shared_with ?? []).includes(selected);
+  return !selected || selected.some(id => row.chain === id || (row.shared_with ?? []).includes(id));
 }
 
 /**
@@ -221,13 +228,14 @@ export interface ChainProofs {
 
 /**
  * Each chain, shared set and kind of claim: created, contested and resolved counts, and the mean and longest gap
- * between creations. A shared factory's games get their own entry; filtering to `chain` keeps them along with its own.
+ * between creations. A shared factory's games get their own entry; filtering to `chains` keeps them along with their
+ * own.
  */
-export function chainProofs(claims: Claim[], chain: BridgeChain | undefined): ChainProofs[] {
+export function chainProofs(claims: Claim[], chains: readonly BridgeChain[] | undefined): ChainProofs[] {
   const newest = Math.max(0, ...claims.map(claim => claim.created));
   const byKey = new Map<string, Claim[]>();
   for (const claim of claims) {
-    if (!coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain)) continue;
+    if (!coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chains)) continue;
     const key = `${claim.chain}|${[...claim.sharedWith].sort().join(',')}|${claim.kind}`;
     byKey.set(key, [...(byKey.get(key) ?? []), claim]);
   }
@@ -289,7 +297,7 @@ export interface ProofCadence {
 export function proofCadence(claims: Claim[], chain: BridgeChain): ProofCadence[] {
   const newest = Math.max(0, ...claims.map(claim => claim.created));
   const merged = claims
-    .filter(claim => coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain))
+    .filter(claim => coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, [chain]))
     .map(claim => ({ ...claim, chain, sharedWith: [] }));
   return [...new Set(merged.map(claim => claim.kind))].map(kind => {
     const { averageGap, longestGap } = summarize(

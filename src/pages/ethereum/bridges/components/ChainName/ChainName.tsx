@@ -10,6 +10,7 @@ import type { ChainNameProps, ChainNamesProps } from './ChainName.types';
 export function ChainName({ chain, size = 16, custody = false, className }: ChainNameProps): JSX.Element {
   const logo = CHAIN_LOGOS[chain as BridgeChain];
   const name = custody && chain ? custodyName(chain) : chainName(chain);
+  const px = Math.max(size, logo?.minSize ?? 0);
   return (
     <span className={clsx('inline-flex items-center gap-1.5', className)}>
       {logo && (
@@ -18,15 +19,10 @@ export function ChainName({ chain, size = 16, custody = false, className }: Chai
             src={logo.light}
             alt=""
             className={clsx('shrink-0', logo.dark && 'on-dark:hidden')}
-            style={{ width: size, height: size }}
+            style={{ width: px, height: px }}
           />
           {logo.dark && (
-            <img
-              src={logo.dark}
-              alt=""
-              className="hidden shrink-0 on-dark:inline"
-              style={{ width: size, height: size }}
-            />
+            <img src={logo.dark} alt="" className="hidden shrink-0 on-dark:inline" style={{ width: px, height: px }} />
           )}
         </>
       )}

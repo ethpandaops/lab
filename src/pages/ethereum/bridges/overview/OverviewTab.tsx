@@ -27,6 +27,7 @@ import {
   ethHeldByDay,
   finalizationTimes,
   latestDay,
+  parseChains,
   writtenDays,
 } from '@/pages/ethereum/bridges/utils/bridges';
 
@@ -88,7 +89,7 @@ export function OverviewTab(): JSX.Element {
   const reads = [escrow, claims, proofs, withdrawals, changes];
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
-  const chains = chain ? [chain] : BRIDGE_CHAIN_IDS;
+  const chains = parseChains(chain) ?? BRIDGE_CHAIN_IDS;
   const empty =
     claims.claims.length === 0 && [escrow, proofs, withdrawals, changes].every(read => read.rows.length === 0);
   const chartDays = writtenDays(historyDays, escrow.rows);

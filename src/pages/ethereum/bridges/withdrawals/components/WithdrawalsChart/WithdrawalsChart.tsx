@@ -17,10 +17,12 @@ const PAID_OUT =
 const countSeries = { step: 'middle' as const, showArea: true, areaOpacity: 0.3 };
 
 /**
- * Withdrawals per day: for one chain, how many were first proven and how many paid out; for every chain, each
- * rollup's paid out withdrawals, leaving out Lighter, whose volume would flatten the rest. A day without a row had none.
+ * Withdrawals per day: for one chain, how many were first proven and how many paid out; for several, each one's paid
+ * out withdrawals. With every chain shown it leaves out Lighter, whose volume would flatten the rest. A day without a
+ * row had none.
  */
-export function WithdrawalsChart({ rows, days, chain }: WithdrawalsChartProps): JSX.Element {
+export function WithdrawalsChart({ rows, days, chains }: WithdrawalsChartProps): JSX.Element {
+  const chain = chains?.length === 1 ? chains[0] : undefined;
   const perDay = (forChain: string, field: 'proven_count' | 'finalized_count'): number[] =>
     days.map(day => rows.find(r => r.day_start_date === day && r.chain === forChain)?.[field] ?? 0);
 
@@ -32,7 +34,7 @@ export function WithdrawalsChart({ rows, days, chain }: WithdrawalsChartProps): 
           : []),
         { name: 'Paid out', data: perDay(chain, 'finalized_count'), color: chainColor(chain), ...countSeries },
       ]
-    : BRIDGE_CHAIN_IDS.filter(id => id !== 'lighter' && rows.some(row => row.chain === id)).map(id => ({
+    : BRIDGE_CHAIN_IDS.filter(id => (chains || id !== 'lighter') && rows.some(row => row.chain === id)).map(id => ({
         name: chainName(id),
         data: perDay(id, 'finalized_count'),
         color: chainColor(id),
@@ -49,7 +51,11 @@ export function WithdrawalsChart({ rows, days, chain }: WithdrawalsChartProps): 
     >
       {({ inModal }) => (
         <>
-          {!chain && <p className="mb-2 text-xs text-muted">Lighter not shown: pick it to see its withdrawals</p>}
+          {!chains && (
+            <p className="mb-2 text-xs text-muted">
+              Lighter is left out while every chain shows, as its volume would flatten the rest
+            </p>
+          )}
           <MultiLineChart
             series={series}
             xAxis={{ type: 'category', labels: days.map(formatDayLabel) }}

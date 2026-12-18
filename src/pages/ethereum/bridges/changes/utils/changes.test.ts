@@ -62,7 +62,7 @@ describe('changeEvents', () => {
         change({ transaction_hash: '0xold', block_date_time: 1, chain: 'base' }),
         change({ transaction_hash: '0xnew', block_date_time: 2, shared_with: ['unichain'] }),
       ],
-      'unichain'
+      ['unichain']
     );
     expect(events.map(e => e.transactionHash)).toEqual(['0xnew']);
   });

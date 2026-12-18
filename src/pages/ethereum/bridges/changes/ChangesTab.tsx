@@ -10,6 +10,7 @@ import { FilterChips } from '@/pages/ethereum/bridges/components/FilterChips';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
 import { useContractChanges } from '@/pages/ethereum/bridges/hooks/useContractChanges';
+import { parseChains } from '@/pages/ethereum/bridges/utils/bridges';
 
 import { ChangeTimeline } from './components/ChangeTimeline';
 import { ChangesSkeleton } from './components/ChangesSkeleton';
@@ -28,7 +29,7 @@ export function ChangesTab(): JSX.Element {
   const changes = useContractChanges(today, ready && has(BRIDGE_GATES.changes));
   const isLoading = status === 'loading' || changes.isLoading;
 
-  const events = changeEvents(changes.rows, chain);
+  const events = changeEvents(changes.rows, parseChains(chain));
   const kinds = parseKinds(kindsParam);
   const shown = eventsOfKinds(events, kinds);
 
@@ -46,7 +47,6 @@ export function ChangesTab(): JSX.Element {
             }))}
             extraOptions={[{ value: 'apps', label: CHANGE_GROUPS.apps }]}
             selected={kinds}
-            multiple
             onChange={next =>
               navigate({
                 search: prev => ({ ...prev, kinds: next.length ? next.join(',') : undefined }),

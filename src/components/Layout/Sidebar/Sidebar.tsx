@@ -223,8 +223,8 @@ const ethereumNetworkPages: NavItem[] = [
   { name: 'Forks', to: '/ethereum/forks', icon: SignalIcon },
 ];
 
-/** Liquid staking and restaking, and the rollup bridges holding ETH on Ethereum: one page each */
-const ethereumStakingBridgesPages: NavItem[] = [
+/** Protocols holding ETH on Ethereum: liquid staking and restaking, and rollup bridges, one page each */
+const ethereumProtocolPages: NavItem[] = [
   { name: 'Staking', to: '/ethereum/staking', icon: BanknotesIcon },
   { name: 'Bridges', to: '/ethereum/bridges', icon: ArrowsRightLeftIcon },
 ];
@@ -487,8 +487,8 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
     [config?.features, currentNetwork?.name]
   );
 
-  const filteredEthereumStakingBridgesPages = useMemo(
-    () => ethereumStakingBridgesPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
+  const filteredEthereumProtocolPages = useMemo(
+    () => ethereumProtocolPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
     [config?.features, currentNetwork?.name]
   );
 
@@ -556,11 +556,11 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                           </div>
                         </div>
                       )}
-                      {filteredEthereumStakingBridgesPages.length > 0 && (
+                      {filteredEthereumProtocolPages.length > 0 && (
                         <div>
-                          <SubsectionHeader title="Staking & Bridges" collapsed={false} />
+                          <SubsectionHeader title="Protocols" collapsed={false} />
                           <div className="space-y-0.5">
-                            {filteredEthereumStakingBridgesPages.map(page => (
+                            {filteredEthereumProtocolPages.map(page => (
                               <NavLink key={page.to} page={page} collapsed={false} inDrawer />
                             ))}
                           </div>
@@ -707,11 +707,11 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                     </div>
                   </div>
                 )}
-                {filteredEthereumStakingBridgesPages.length > 0 && (
+                {filteredEthereumProtocolPages.length > 0 && (
                   <div>
-                    <SubsectionHeader title="Staking & Bridges" collapsed={collapsed} />
+                    <SubsectionHeader title="Protocols" collapsed={collapsed} />
                     <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
-                      {filteredEthereumStakingBridgesPages.map(page => (
+                      {filteredEthereumProtocolPages.map(page => (
                         <NavLink key={page.to} page={page} collapsed={collapsed} />
                       ))}
                     </div>

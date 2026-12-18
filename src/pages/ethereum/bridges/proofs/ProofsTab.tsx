@@ -12,13 +12,20 @@ import {
   DAY_SECONDS,
   ROLLUP_SOURCES,
   SUMMARY_DAYS,
+  type BridgeChain,
 } from '@/pages/ethereum/bridges/constants';
 import { ChainFilter } from '@/pages/ethereum/bridges/components/ChainFilter';
 import { NoBridgeData } from '@/pages/ethereum/bridges/components/NoBridgeData';
 import { useBridgeTables } from '@/pages/ethereum/bridges/hooks/useBridgeTables';
 import { useClaims } from '@/pages/ethereum/bridges/hooks/useClaims';
 import { useDailyRows } from '@/pages/ethereum/bridges/hooks/useDailyRows';
-import { batchProofs, chainProofs, coversChain, isContested } from '@/pages/ethereum/bridges/utils/bridges';
+import {
+  batchProofs,
+  chainProofs,
+  coversChain,
+  isContested,
+  parseChains,
+} from '@/pages/ethereum/bridges/utils/bridges';
 
 import { ContestedTable } from './components/ContestedTable';
 import { LayerZeroCard } from './components/LayerZeroCard';
@@ -32,7 +39,8 @@ const TABLES = [BRIDGE_GATES.disputeGames, BRIDGE_GATES.assertions, BRIDGE_GATES
  * LayerZero messages into Ethereum.
  */
 export function ProofsTab(): JSX.Element {
-  const { chain } = useSearch({ from: '/ethereum/bridges' });
+  const chains = parseChains(useSearch({ from: '/ethereum/bridges' }).chain);
+  const shows = (id: BridgeChain): boolean => !chains || chains.includes(id);
   const nowMs = useNow(60_000);
   const { status, has, daysWhole } = useBridgeTables(TABLES);
   const ready = status === 'ready';
@@ -51,7 +59,7 @@ export function ProofsTab(): JSX.Element {
     { kind_eq: 'lighter_batch' },
     ready && daysWhole(ROLLUP_SOURCES.proofs, nowMs)
   );
-  const lighterShown = !chain || chain === 'lighter';
+  const lighterShown = shows('lighter');
   const batchesIndexing = ready && has(BRIDGE_GATES.proofs) && !daysWhole(ROLLUP_SOURCES.proofs, nowMs);
   const layerzero = useDailyRows<FctLayerzeroPacketDaily>(
     fctLayerzeroPacketDailyServiceList,
@@ -66,14 +74,15 @@ export function ProofsTab(): JSX.Element {
   const isLoading = status === 'loading' || [claims, ...dailyReads].some(read => read.isLoading);
   const empty = !batchesIndexing && claims.claims.length === 0 && dailyReads.every(read => read.rows.length === 0);
   const proofRows = [
-    ...chainProofs(claims.claims, chain),
-    ...(!chain || chain === 'lighter' ? batchProofs(batches.rows, days, claims.claims) : []),
+    ...chainProofs(claims.claims, chains),
+    ...(lighterShown ? batchProofs(batches.rows, days, claims.claims) : []),
   ];
-  const claimChain = chain !== 'layerzero' && chain !== 'lighter';
+  const proofChains = !chains || chains.some(id => id !== 'layerzero');
+  const claimChains = !chains || chains.some(id => id !== 'layerzero' && id !== 'lighter');
   const contested = claims.claims
-    .filter(claim => isContested(claim) && coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chain))
+    .filter(claim => isContested(claim) && coversChain({ chain: claim.chain, shared_with: claim.sharedWith }, chains))
     .reverse();
-  const packets = !chain || chain === 'layerzero' ? layerzero.rows : [];
+  const packets = shows('layerzero') ? layerzero.rows : [];
 
   return (
     <>
@@ -97,12 +106,12 @@ export function ProofsTab(): JSX.Element {
               description="Lighter’s row fills in once its batches are indexed up to today."
             />
           )}
-          {chain !== 'layerzero' && !(lighterShown && batchesIndexing && proofRows.length === 0) && (
+          {proofChains && !(lighterShown && batchesIndexing && proofRows.length === 0) && (
             <ProofsTable rows={proofRows} />
           )}
-          {claimChain && <ContestedTable rows={contested} />}
+          {claimChains && <ContestedTable rows={contested} />}
           {packets.length > 0 && <LayerZeroCard rows={packets} />}
-          {chain === 'layerzero' && packets.length === 0 && (
+          {chains?.includes('layerzero') && packets.length === 0 && (
             <Alert variant="info" title="No LayerZero messages into Ethereum in the last 30 days" />
           )}
         </div>
