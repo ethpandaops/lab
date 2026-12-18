@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent } from 'storybook/test';
+import { expect, fireEvent, screen, userEvent, waitFor } from 'storybook/test';
 import { useState } from 'react';
 import { SelectMenu } from './SelectMenu';
 import type { SelectMenuOption } from './SelectMenu.types';
@@ -67,9 +67,11 @@ export const OpenWithHover: Story = {
     await userEvent.click(canvas.getByRole('button'));
     const selectedOption = await screen.findByRole('option', { name: 'United States' });
     const hovered = screen.getByRole('option', { name: 'Canada' });
+    // Opening focuses the selected option once the menu has mounted; hover only after that
+    await waitFor(() => expect(selectedOption).toHaveAttribute('data-focus'));
     await userEvent.hover(hovered);
-    // Headless UI only moves focus on a pointer move whose screen position changed
-    await userEvent.pointer({ target: hovered, coords: { screenX: 5, screenY: 5 } });
+    // Headless UI moves focus only on a pointer move whose screen position changed, which user-event's hover never sends
+    fireEvent.pointerMove(hovered, { screenX: 5, screenY: 5 });
     await expect(selectedOption).toHaveAttribute('aria-selected', 'true');
     await expect(hovered).toHaveAttribute('aria-selected', 'false');
     await expect(hovered).toHaveAttribute('data-focus');
