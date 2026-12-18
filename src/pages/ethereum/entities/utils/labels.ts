@@ -56,3 +56,30 @@ export const withUnattributedLast = <T>(rows: T[], id: (row: T) => string): T[] 
   ...rows.filter(row => id(row) !== UNATTRIBUTED),
   ...rows.filter(row => id(row) === UNATTRIBUTED),
 ];
+
+/** Where a label comes from, in plain words */
+const LABEL_SOURCE_NAMES: Readonly<Record<string, string>> = {
+  stakalytics: 'Stakalytics',
+  rocketpool: 'Rocket Pool registry',
+  cartographoor: 'Testnet node name',
+  dora: 'Dora validator name',
+  address_seed: 'Known withdrawal address',
+  address_match: 'Matching withdrawal address',
+  whale_cluster: 'Shared withdrawal address',
+};
+
+/** How a label is known, in plain words */
+const LABEL_BASIS_NAMES: Readonly<Record<string, string>> = {
+  derived: 'derived from onchain data',
+  asserted: 'self-reported',
+  inferred: 'inferred',
+  legacy: 'from an earlier label list',
+};
+
+/** Where the label comes from and how it is known, such as "Stakalytics, self-reported"; undefined without a source */
+export function labelSourceText(label?: Pick<DimValidatorLabel, 'source' | 'basis'>): string | undefined {
+  if (!label?.source) return undefined;
+  const source = LABEL_SOURCE_NAMES[label.source] ?? label.source;
+  const basis = label.basis && (LABEL_BASIS_NAMES[label.basis] ?? label.basis);
+  return basis ? `${source}, ${basis}` : source;
+}

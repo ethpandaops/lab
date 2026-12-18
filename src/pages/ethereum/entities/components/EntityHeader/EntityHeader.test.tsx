@@ -7,7 +7,7 @@ import { NetworkContext } from '@/contexts/NetworkContext';
 import { render, screen, server, waitFor } from '@/test-utils';
 import { entitiesNetwork } from '@/test-utils/handlers';
 
-import { EntityProfile } from './EntityProfile';
+import { EntityLinks, EntityPrincipals } from './EntityHeader';
 
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
   return (
@@ -25,6 +25,7 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 }
 
 const attribution: DimValidatorAttribution[] = [
+  { validator_index: 0, organisation: 'coinbase', principal: '', custodian: '' },
   { validator_index: 1, organisation: 'coinbase', principal: 'ark-invest', custodian: 'coinbase-custody' },
   { validator_index: 2, organisation: 'coinbase', principal: 'ark-invest', custodian: '' },
   { validator_index: 3, organisation: 'coinbase', principal: 'blackrock', custodian: 'coinbase-custody' },
@@ -40,11 +41,21 @@ const labels: DimValidatorLabel[] = [
 const handlers = [
   http.get('*/dim_validator_attribution', ({ request }) => {
     const params = new URL(request.url).searchParams;
-    const role = params.has('principal_like') ? 'principal' : 'custodian';
-    const excluded = (params.get(`${role}_not_in_values`) ?? '').split(',');
-    const rows = attribution.filter(
-      row => row.organisation === params.get('organisation_eq') && !!row[role] && !excluded.includes(row[role] ?? '')
-    );
+    const role = [...params.keys()].some(key => key.startsWith('principal_')) ? 'principal' : 'custodian';
+    // Like the API: only the first filter on a column applies, and excluded values are trimmed
+    const filter = [...params.entries()].find(([key]) => key.startsWith(`${role}_`));
+    const matches = (value: string): boolean => {
+      if (filter?.[0] === `${role}_not_in_values`)
+        return !filter[1]
+          .split(',')
+          .map(v => v.trim())
+          .includes(value);
+      if (filter?.[0] === `${role}_like`) return value !== '';
+      return true;
+    };
+    const rows = attribution
+      .filter(row => row.organisation === params.get('organisation_eq') && matches(row[role] ?? ''))
+      .sort((x, y) => (params.get('order_by') === `${role} desc` ? (y[role] ?? '').localeCompare(x[role] ?? '') : 0));
     return HttpResponse.json({ dim_validator_attribution: rows.slice(0, 1) });
   }),
   http.get('*/dim_validator_label', ({ request }) => {
@@ -56,32 +67,36 @@ const handlers = [
   }),
 ];
 
-describe('EntityProfile', () => {
-  it('names every principal and custodian behind the organisation, with its label evidence', async () => {
+describe('EntityPrincipals', () => {
+  it('names every principal and custodian behind the organisation once, in alphabetical order', async () => {
     server.use(...handlers);
-    render(
-      <EntityProfile
-        entity="coinbase"
-        label={{ label: 'coinbase', source: 'address_seed', basis: 'legacy', url: 'https://coinbase.com/' }}
-      />,
-      { wrapper }
-    );
+    render(<EntityPrincipals entity="coinbase" />, { wrapper });
 
     expect(await screen.findByText('Principals')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('ARK Invest')).toBeInTheDocument());
-    expect(screen.getByText('BlackRock')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('ARK Invest, BlackRock')).toBeInTheDocument());
     expect(screen.getByText('Custodian')).toBeInTheDocument();
     expect(screen.getByText('Coinbase Custody')).toBeInTheDocument();
-    expect(screen.getByText('Known withdrawal addresses')).toBeInTheDocument();
-    expect(screen.getByText('Earlier label list')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'coinbase.com' })).toHaveAttribute('href', 'https://coinbase.com/');
   });
 
-  it('shows nothing for an organisation with no evidence and no one behind it', async () => {
+  it('shows nothing for an organisation with no one behind it', async () => {
     server.use(...handlers);
-    const { container } = render(<EntityProfile entity="kiln" />, { wrapper });
-
+    const { container } = render(<EntityPrincipals entity="kiln" />, { wrapper });
     expect(container).not.toBeEmptyDOMElement();
     await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+});
+
+describe('EntityLinks', () => {
+  it('links the website, and nothing when there is no website or protocol', () => {
+    const { container } = render(<EntityLinks entity="kiln" />, { wrapper });
+    expect(container).toBeEmptyDOMElement();
+
+    render(<EntityLinks entity="htx" label={{ label: 'htx', url: 'https://en.wikipedia.org/wiki/HTX_(exchange)' }} />, {
+      wrapper,
+    });
+    expect(screen.getByRole('link', { name: 'en.wikipedia.org' })).toHaveAttribute(
+      'href',
+      'https://en.wikipedia.org/wiki/HTX_(exchange)'
+    );
   });
 });

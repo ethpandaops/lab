@@ -1,1 +1,0 @@
-export { EntityProfile } from './EntityProfile';
