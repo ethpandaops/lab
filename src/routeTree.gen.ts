@@ -66,6 +66,7 @@ import { Route as EthereumValidatorsConsolidationsRouteImport } from './routes/e
 import { Route as EthereumStakingProtocolRouteImport } from './routes/ethereum/staking/$protocol'
 import { Route as EthereumSlotsSlotRouteImport } from './routes/ethereum/slots/$slot'
 import { Route as EthereumPostQuantumReadinessRouteImport } from './routes/ethereum/post-quantum/readiness'
+import { Route as EthereumPostQuantumOrbitRouteImport } from './routes/ethereum/post-quantum/orbit'
 import { Route as EthereumPostQuantumBunkerModeRouteImport } from './routes/ethereum/post-quantum/bunker-mode'
 import { Route as EthereumNetworkCountriesRouteImport } from './routes/ethereum/network/countries'
 import { Route as EthereumNetworkAsnRouteImport } from './routes/ethereum/network/asn'
@@ -410,6 +411,12 @@ const EthereumPostQuantumReadinessRoute =
   EthereumPostQuantumReadinessRouteImport.update({
     id: '/readiness',
     path: '/readiness',
+    getParentRoute: () => EthereumPostQuantumRoute,
+  } as any)
+const EthereumPostQuantumOrbitRoute =
+  EthereumPostQuantumOrbitRouteImport.update({
+    id: '/orbit',
+    path: '/orbit',
     getParentRoute: () => EthereumPostQuantumRoute,
   } as any)
 const EthereumPostQuantumBunkerModeRoute =
@@ -759,6 +766,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
   '/ethereum/post-quantum/bunker-mode': typeof EthereumPostQuantumBunkerModeRoute
+  '/ethereum/post-quantum/orbit': typeof EthereumPostQuantumOrbitRoute
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
@@ -841,6 +849,7 @@ export interface FileRoutesByTo {
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
   '/ethereum/post-quantum/bunker-mode': typeof EthereumPostQuantumBunkerModeRoute
+  '/ethereum/post-quantum/orbit': typeof EthereumPostQuantumOrbitRoute
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
@@ -949,6 +958,7 @@ export interface FileRoutesById {
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
   '/ethereum/post-quantum/bunker-mode': typeof EthereumPostQuantumBunkerModeRoute
+  '/ethereum/post-quantum/orbit': typeof EthereumPostQuantumOrbitRoute
   '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
@@ -1059,6 +1069,7 @@ export interface FileRouteTypes {
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
     | '/ethereum/post-quantum/bunker-mode'
+    | '/ethereum/post-quantum/orbit'
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
@@ -1141,6 +1152,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-growth'
     | '/ethereum/forks/$fork'
     | '/ethereum/post-quantum/bunker-mode'
+    | '/ethereum/post-quantum/orbit'
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
@@ -1248,6 +1260,7 @@ export interface FileRouteTypes {
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
     | '/ethereum/post-quantum/bunker-mode'
+    | '/ethereum/post-quantum/orbit'
     | '/ethereum/post-quantum/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
@@ -1706,6 +1719,13 @@ declare module '@tanstack/react-router' {
       path: '/readiness'
       fullPath: '/ethereum/post-quantum/readiness'
       preLoaderRoute: typeof EthereumPostQuantumReadinessRouteImport
+      parentRoute: typeof EthereumPostQuantumRoute
+    }
+    '/ethereum/post-quantum/orbit': {
+      id: '/ethereum/post-quantum/orbit'
+      path: '/orbit'
+      fullPath: '/ethereum/post-quantum/orbit'
+      preLoaderRoute: typeof EthereumPostQuantumOrbitRouteImport
       parentRoute: typeof EthereumPostQuantumRoute
     }
     '/ethereum/post-quantum/bunker-mode': {
@@ -2385,12 +2405,14 @@ const EthereumNetworkRouteWithChildren = EthereumNetworkRoute._addFileChildren(
 
 interface EthereumPostQuantumRouteChildren {
   EthereumPostQuantumBunkerModeRoute: typeof EthereumPostQuantumBunkerModeRoute
+  EthereumPostQuantumOrbitRoute: typeof EthereumPostQuantumOrbitRoute
   EthereumPostQuantumReadinessRoute: typeof EthereumPostQuantumReadinessRoute
   EthereumPostQuantumIndexRoute: typeof EthereumPostQuantumIndexRoute
 }
 
 const EthereumPostQuantumRouteChildren: EthereumPostQuantumRouteChildren = {
   EthereumPostQuantumBunkerModeRoute: EthereumPostQuantumBunkerModeRoute,
+  EthereumPostQuantumOrbitRoute: EthereumPostQuantumOrbitRoute,
   EthereumPostQuantumReadinessRoute: EthereumPostQuantumReadinessRoute,
   EthereumPostQuantumIndexRoute: EthereumPostQuantumIndexRoute,
 }

@@ -20,7 +20,7 @@ export interface CredentialDay {
 /**
  * Active validators and stake per credential type, one row per complete UTC day from `fromEpoch` on, oldest first.
  * Totals cover every credential type; `byType` holds the ones Lab charts. Keeps the previous range's days on screen
- * while the next loads.
+ * while the next loads, and reports a failed read while the query keeps retrying it.
  */
 export function useCredentialHistory(fromEpoch: number | undefined): {
   days: CredentialDay[];
@@ -66,5 +66,9 @@ export function useCredentialHistory(fromEpoch: number | undefined): {
     return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
   }, [query.data]);
 
-  return { days, isLoading: query.isLoading, error: query.error as Error | null };
+  return {
+    days,
+    isLoading: query.isLoading && !query.failureReason,
+    error: (query.error ?? query.failureReason ?? null) as Error | null,
+  };
 }

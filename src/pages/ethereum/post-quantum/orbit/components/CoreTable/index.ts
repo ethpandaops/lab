@@ -1,0 +1,1 @@
+export { CoreTable } from './CoreTable';

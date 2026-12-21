@@ -82,10 +82,16 @@ function LegendSwatch({
   ) : (
     <span
       aria-hidden
-      className={clsx('w-3 transition-opacity', active ? 'opacity-100' : 'opacity-30')}
-      style={{
-        borderTop: `2px ${series.lineStyle === 'dotted' ? 'dotted' : series.lineStyle === 'dashed' ? 'dashed' : 'solid'} ${color}`,
-      }}
+      className={clsx(
+        'w-3 transition-opacity',
+        series.lineStyle === 'dashed' && 'h-0.5',
+        active ? 'opacity-100' : 'opacity-30'
+      )}
+      style={
+        series.lineStyle === 'dashed'
+          ? { backgroundImage: `repeating-linear-gradient(to right, ${color} 0 5px, transparent 5px 7px)` }
+          : { borderTop: `2px ${series.lineStyle === 'dotted' ? 'dotted' : 'solid'} ${color}` }
+      }
     />
   );
 }
