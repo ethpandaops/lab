@@ -249,8 +249,11 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     placeholderData: sameNetwork,
   });
 
-  // Wait for the operators' own slots 2–31, so a ratio without one never uses a partial baseline
-  const clientRestReady = !clientOperatorIds?.length || (!!clientRest.data && !clientRest.isPlaceholderData);
+  // Wait for the window's slot 0 and the operators' own slots 2–31, so a ratio without one never mixes windows or
+  // uses a partial baseline
+  const clientRestReady =
+    !clientSlot0.isPlaceholderData &&
+    (!clientOperatorIds?.length || (!!clientRest.data && !clientRest.isPlaceholderData));
   const clientTopOperators = useMemo(() => {
     if (!slot0Tops || !clientRestReady) return new Map<string, ClientTopOperator>();
     const tops = new Set([...slot0Tops].map(([client, t]) => `${client}\u0000${t.operator}`));
