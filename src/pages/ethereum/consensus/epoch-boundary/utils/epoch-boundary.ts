@@ -49,9 +49,7 @@ function add(a: OutcomeCounts, b: OutcomeCounts): OutcomeCounts {
 }
 
 /** The outcome counts of one row of an outcome rollup */
-function rowCounts(
-  row: FctSlotPayloadOutcomeBySlotInEpochDaily | FctSlotPayloadOutcomeByEntityDaily
-): OutcomeCounts {
+function rowCounts(row: FctSlotPayloadOutcomeBySlotInEpochDaily | FctSlotPayloadOutcomeByEntityDaily): OutcomeCounts {
   return {
     slots: row.slot_count ?? 0,
     blocks: row.block_count ?? 0,
