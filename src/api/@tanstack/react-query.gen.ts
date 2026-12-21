@@ -36,8 +36,6 @@ import {
   dimNodeServiceList,
   dimPeerNodeServiceGet,
   dimPeerNodeServiceList,
-  dimRocketpoolNodeServiceGet,
-  dimRocketpoolNodeServiceList,
   dimStakalyticsEntityServiceGet,
   dimStakalyticsEntityServiceList,
   dimStakingProtocolAddressServiceGet,
@@ -132,8 +130,6 @@ import {
   fctAttestationVoteCorrectnessByClientPairDailyServiceList,
   fctAttestationVoteCorrectnessByEntityDailyServiceGet,
   fctAttestationVoteCorrectnessByEntityDailyServiceList,
-  fctAttestationVoteCorrectnessByEntityGroupDailyServiceGet,
-  fctAttestationVoteCorrectnessByEntityGroupDailyServiceList,
   fctAttestationVoteCorrectnessByEntityHourlyServiceGet,
   fctAttestationVoteCorrectnessByEntityHourlyServiceList,
   fctAttestationVoteCorrectnessByValidatorDailyServiceGet,
@@ -192,22 +188,18 @@ import {
   fctBlockFirstSeenByNodeServiceList,
   fctBlockFirstSeenByNodeWeeklyServiceGet,
   fctBlockFirstSeenByNodeWeeklyServiceList,
+  fctBlockFirstSeenBySlotInEpochDailyServiceGet,
+  fctBlockFirstSeenBySlotInEpochDailyServiceList,
   fctBlockGraffitiClientByEntityDailyServiceGet,
   fctBlockGraffitiClientByEntityDailyServiceList,
-  fctBlockGraffitiClientByEntityGroupDailyServiceGet,
-  fctBlockGraffitiClientByEntityGroupDailyServiceList,
   fctBlockGraffitiClientByEntityHourlyServiceGet,
   fctBlockGraffitiClientByEntityHourlyServiceList,
-  fctBlockGraffitiClientByEntityWeeklyServiceGet,
-  fctBlockGraffitiClientByEntityWeeklyServiceList,
   fctBlockGraffitiClientDailyServiceGet,
   fctBlockGraffitiClientDailyServiceList,
   fctBlockGraffitiClientHourlyServiceGet,
   fctBlockGraffitiClientHourlyServiceList,
   fctBlockGraffitiClientVersionByEntityDailyServiceGet,
   fctBlockGraffitiClientVersionByEntityDailyServiceList,
-  fctBlockGraffitiClientVersionByEntityGroupDailyServiceGet,
-  fctBlockGraffitiClientVersionByEntityGroupDailyServiceList,
   fctBlockGraffitiClientVersionByEntityHourlyServiceGet,
   fctBlockGraffitiClientVersionByEntityHourlyServiceList,
   fctBlockGraffitiClientVersionByEntityWeeklyServiceGet,
@@ -256,8 +248,6 @@ import {
   fctBlockProposalByClientPairDailyServiceList,
   fctBlockProposalByEntityDailyServiceGet,
   fctBlockProposalByEntityDailyServiceList,
-  fctBlockProposalByEntityGroupDailyServiceGet,
-  fctBlockProposalByEntityGroupDailyServiceList,
   fctBlockProposalStatusDailyServiceGet,
   fctBlockProposalStatusDailyServiceList,
   fctBlockProposalStatusHourlyServiceGet,
@@ -628,6 +618,10 @@ import {
   fctReorgHourlyServiceList,
   fctRocketpoolValidatorServiceGet,
   fctRocketpoolValidatorServiceList,
+  fctSlotPayloadOutcomeByEntityDailyServiceGet,
+  fctSlotPayloadOutcomeByEntityDailyServiceList,
+  fctSlotPayloadOutcomeBySlotInEpochDailyServiceGet,
+  fctSlotPayloadOutcomeBySlotInEpochDailyServiceList,
   fctSlotPayloadOutcomeServiceGet,
   fctSlotPayloadOutcomeServiceList,
   fctSlotSummaryServiceGet,
@@ -722,8 +716,6 @@ import {
   fctValidatorCountByCredentialTypeDailyServiceList,
   fctValidatorCountByCredentialTypeWeeklyServiceGet,
   fctValidatorCountByCredentialTypeWeeklyServiceList,
-  fctValidatorCountByEntityByStatusDailyServiceGet,
-  fctValidatorCountByEntityByStatusDailyServiceList,
   fctValidatorEffectiveBalanceByCredentialTypeDailyServiceGet,
   fctValidatorEffectiveBalanceByCredentialTypeDailyServiceList,
   fctValidatorEventServiceGet,
@@ -744,10 +736,12 @@ import {
   fctValidatorRewardTotalWeeklyServiceList,
   fctValidatorStakeByEntityDailyServiceGet,
   fctValidatorStakeByEntityDailyServiceList,
-  fctValidatorStakeByEntityGroupDailyServiceGet,
-  fctValidatorStakeByEntityGroupDailyServiceList,
   fctValidatorStakeByLabelDailyServiceGet,
   fctValidatorStakeByLabelDailyServiceList,
+  fctValidatorStakeByWithdrawalAddressDailyServiceGet,
+  fctValidatorStakeByWithdrawalAddressDailyServiceList,
+  fctValidatorTopNByAttributionDailyServiceGet,
+  fctValidatorTopNByAttributionDailyServiceList,
   fctVerifierCallDailyServiceGet,
   fctVerifierCallDailyServiceList,
   intAccountDelegationServiceGet,
@@ -978,10 +972,6 @@ import {
   intRocketpoolMinipoolServiceList,
   intRocketpoolNetworkBalanceServiceGet,
   intRocketpoolNetworkBalanceServiceList,
-  intRocketpoolNodeEventServiceGet,
-  intRocketpoolNodeEventServiceList,
-  intRocketpoolNodeTimezoneServiceGet,
-  intRocketpoolNodeTimezoneServiceList,
   intRocketpoolRethEventServiceGet,
   intRocketpoolRethEventServiceList,
   intStorageSelfdestructDiffsServiceGet,
@@ -1161,12 +1151,6 @@ import type {
   DimPeerNodeServiceListData,
   DimPeerNodeServiceListError,
   DimPeerNodeServiceListResponse,
-  DimRocketpoolNodeServiceGetData,
-  DimRocketpoolNodeServiceGetError,
-  DimRocketpoolNodeServiceGetResponse,
-  DimRocketpoolNodeServiceListData,
-  DimRocketpoolNodeServiceListError,
-  DimRocketpoolNodeServiceListResponse,
   DimStakalyticsEntityServiceGetData,
   DimStakalyticsEntityServiceGetError,
   DimStakalyticsEntityServiceGetResponse,
@@ -1449,12 +1433,6 @@ import type {
   FctAttestationVoteCorrectnessByEntityDailyServiceListData,
   FctAttestationVoteCorrectnessByEntityDailyServiceListError,
   FctAttestationVoteCorrectnessByEntityDailyServiceListResponse,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetError,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponse,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceListData,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceListError,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponse,
   FctAttestationVoteCorrectnessByEntityHourlyServiceGetData,
   FctAttestationVoteCorrectnessByEntityHourlyServiceGetError,
   FctAttestationVoteCorrectnessByEntityHourlyServiceGetResponse,
@@ -1629,30 +1607,24 @@ import type {
   FctBlockFirstSeenByNodeWeeklyServiceListData,
   FctBlockFirstSeenByNodeWeeklyServiceListError,
   FctBlockFirstSeenByNodeWeeklyServiceListResponse,
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetData,
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetError,
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetResponse,
+  FctBlockFirstSeenBySlotInEpochDailyServiceListData,
+  FctBlockFirstSeenBySlotInEpochDailyServiceListError,
+  FctBlockFirstSeenBySlotInEpochDailyServiceListResponse,
   FctBlockGraffitiClientByEntityDailyServiceGetData,
   FctBlockGraffitiClientByEntityDailyServiceGetError,
   FctBlockGraffitiClientByEntityDailyServiceGetResponse,
   FctBlockGraffitiClientByEntityDailyServiceListData,
   FctBlockGraffitiClientByEntityDailyServiceListError,
   FctBlockGraffitiClientByEntityDailyServiceListResponse,
-  FctBlockGraffitiClientByEntityGroupDailyServiceGetData,
-  FctBlockGraffitiClientByEntityGroupDailyServiceGetError,
-  FctBlockGraffitiClientByEntityGroupDailyServiceGetResponse,
-  FctBlockGraffitiClientByEntityGroupDailyServiceListData,
-  FctBlockGraffitiClientByEntityGroupDailyServiceListError,
-  FctBlockGraffitiClientByEntityGroupDailyServiceListResponse,
   FctBlockGraffitiClientByEntityHourlyServiceGetData,
   FctBlockGraffitiClientByEntityHourlyServiceGetError,
   FctBlockGraffitiClientByEntityHourlyServiceGetResponse,
   FctBlockGraffitiClientByEntityHourlyServiceListData,
   FctBlockGraffitiClientByEntityHourlyServiceListError,
   FctBlockGraffitiClientByEntityHourlyServiceListResponse,
-  FctBlockGraffitiClientByEntityWeeklyServiceGetData,
-  FctBlockGraffitiClientByEntityWeeklyServiceGetError,
-  FctBlockGraffitiClientByEntityWeeklyServiceGetResponse,
-  FctBlockGraffitiClientByEntityWeeklyServiceListData,
-  FctBlockGraffitiClientByEntityWeeklyServiceListError,
-  FctBlockGraffitiClientByEntityWeeklyServiceListResponse,
   FctBlockGraffitiClientDailyServiceGetData,
   FctBlockGraffitiClientDailyServiceGetError,
   FctBlockGraffitiClientDailyServiceGetResponse,
@@ -1671,12 +1643,6 @@ import type {
   FctBlockGraffitiClientVersionByEntityDailyServiceListData,
   FctBlockGraffitiClientVersionByEntityDailyServiceListError,
   FctBlockGraffitiClientVersionByEntityDailyServiceListResponse,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetError,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponse,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceListData,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceListError,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponse,
   FctBlockGraffitiClientVersionByEntityHourlyServiceGetData,
   FctBlockGraffitiClientVersionByEntityHourlyServiceGetError,
   FctBlockGraffitiClientVersionByEntityHourlyServiceGetResponse,
@@ -1821,12 +1787,6 @@ import type {
   FctBlockProposalByEntityDailyServiceListData,
   FctBlockProposalByEntityDailyServiceListError,
   FctBlockProposalByEntityDailyServiceListResponse,
-  FctBlockProposalByEntityGroupDailyServiceGetData,
-  FctBlockProposalByEntityGroupDailyServiceGetError,
-  FctBlockProposalByEntityGroupDailyServiceGetResponse,
-  FctBlockProposalByEntityGroupDailyServiceListData,
-  FctBlockProposalByEntityGroupDailyServiceListError,
-  FctBlockProposalByEntityGroupDailyServiceListResponse,
   FctBlockProposalStatusDailyServiceGetData,
   FctBlockProposalStatusDailyServiceGetError,
   FctBlockProposalStatusDailyServiceGetResponse,
@@ -2937,6 +2897,18 @@ import type {
   FctRocketpoolValidatorServiceListData,
   FctRocketpoolValidatorServiceListError,
   FctRocketpoolValidatorServiceListResponse,
+  FctSlotPayloadOutcomeByEntityDailyServiceGetData,
+  FctSlotPayloadOutcomeByEntityDailyServiceGetError,
+  FctSlotPayloadOutcomeByEntityDailyServiceGetResponse,
+  FctSlotPayloadOutcomeByEntityDailyServiceListData,
+  FctSlotPayloadOutcomeByEntityDailyServiceListError,
+  FctSlotPayloadOutcomeByEntityDailyServiceListResponse,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetError,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListError,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse,
   FctSlotPayloadOutcomeServiceGetData,
   FctSlotPayloadOutcomeServiceGetError,
   FctSlotPayloadOutcomeServiceGetResponse,
@@ -3219,12 +3191,6 @@ import type {
   FctValidatorCountByCredentialTypeWeeklyServiceListData,
   FctValidatorCountByCredentialTypeWeeklyServiceListError,
   FctValidatorCountByCredentialTypeWeeklyServiceListResponse,
-  FctValidatorCountByEntityByStatusDailyServiceGetData,
-  FctValidatorCountByEntityByStatusDailyServiceGetError,
-  FctValidatorCountByEntityByStatusDailyServiceGetResponse,
-  FctValidatorCountByEntityByStatusDailyServiceListData,
-  FctValidatorCountByEntityByStatusDailyServiceListError,
-  FctValidatorCountByEntityByStatusDailyServiceListResponse,
   FctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetData,
   FctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetError,
   FctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetResponse,
@@ -3285,18 +3251,24 @@ import type {
   FctValidatorStakeByEntityDailyServiceListData,
   FctValidatorStakeByEntityDailyServiceListError,
   FctValidatorStakeByEntityDailyServiceListResponse,
-  FctValidatorStakeByEntityGroupDailyServiceGetData,
-  FctValidatorStakeByEntityGroupDailyServiceGetError,
-  FctValidatorStakeByEntityGroupDailyServiceGetResponse,
-  FctValidatorStakeByEntityGroupDailyServiceListData,
-  FctValidatorStakeByEntityGroupDailyServiceListError,
-  FctValidatorStakeByEntityGroupDailyServiceListResponse,
   FctValidatorStakeByLabelDailyServiceGetData,
   FctValidatorStakeByLabelDailyServiceGetError,
   FctValidatorStakeByLabelDailyServiceGetResponse,
   FctValidatorStakeByLabelDailyServiceListData,
   FctValidatorStakeByLabelDailyServiceListError,
   FctValidatorStakeByLabelDailyServiceListResponse,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetData,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetError,
+  FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListData,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListError,
+  FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+  FctValidatorTopNByAttributionDailyServiceGetData,
+  FctValidatorTopNByAttributionDailyServiceGetError,
+  FctValidatorTopNByAttributionDailyServiceGetResponse,
+  FctValidatorTopNByAttributionDailyServiceListData,
+  FctValidatorTopNByAttributionDailyServiceListError,
+  FctValidatorTopNByAttributionDailyServiceListResponse,
   FctVerifierCallDailyServiceGetData,
   FctVerifierCallDailyServiceGetError,
   FctVerifierCallDailyServiceGetResponse,
@@ -3987,18 +3959,6 @@ import type {
   IntRocketpoolNetworkBalanceServiceListData,
   IntRocketpoolNetworkBalanceServiceListError,
   IntRocketpoolNetworkBalanceServiceListResponse,
-  IntRocketpoolNodeEventServiceGetData,
-  IntRocketpoolNodeEventServiceGetError,
-  IntRocketpoolNodeEventServiceGetResponse,
-  IntRocketpoolNodeEventServiceListData,
-  IntRocketpoolNodeEventServiceListError,
-  IntRocketpoolNodeEventServiceListResponse,
-  IntRocketpoolNodeTimezoneServiceGetData,
-  IntRocketpoolNodeTimezoneServiceGetError,
-  IntRocketpoolNodeTimezoneServiceGetResponse,
-  IntRocketpoolNodeTimezoneServiceListData,
-  IntRocketpoolNodeTimezoneServiceListError,
-  IntRocketpoolNodeTimezoneServiceListResponse,
   IntRocketpoolRethEventServiceGetData,
   IntRocketpoolRethEventServiceGetError,
   IntRocketpoolRethEventServiceGetResponse,
@@ -5148,60 +5108,6 @@ export const dimPeerNodeServiceGetOptions = (options: Options<DimPeerNodeService
       return data;
     },
     queryKey: dimPeerNodeServiceGetQueryKey(options),
-  });
-
-export const dimRocketpoolNodeServiceListQueryKey = (options?: Options<DimRocketpoolNodeServiceListData>) =>
-  createQueryKey('dimRocketpoolNodeServiceList', options);
-
-/**
- * List records
- *
- * Rocket Pool node operators with timezone, RPL stake, smoothing pool membership and minipool/validator counts
- */
-export const dimRocketpoolNodeServiceListOptions = (options?: Options<DimRocketpoolNodeServiceListData>) =>
-  queryOptions<
-    DimRocketpoolNodeServiceListResponse,
-    DimRocketpoolNodeServiceListError,
-    DimRocketpoolNodeServiceListResponse,
-    ReturnType<typeof dimRocketpoolNodeServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await dimRocketpoolNodeServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: dimRocketpoolNodeServiceListQueryKey(options),
-  });
-
-export const dimRocketpoolNodeServiceGetQueryKey = (options: Options<DimRocketpoolNodeServiceGetData>) =>
-  createQueryKey('dimRocketpoolNodeServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by node_operator
- */
-export const dimRocketpoolNodeServiceGetOptions = (options: Options<DimRocketpoolNodeServiceGetData>) =>
-  queryOptions<
-    DimRocketpoolNodeServiceGetResponse,
-    DimRocketpoolNodeServiceGetError,
-    DimRocketpoolNodeServiceGetResponse,
-    ReturnType<typeof dimRocketpoolNodeServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await dimRocketpoolNodeServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: dimRocketpoolNodeServiceGetQueryKey(options),
   });
 
 export const dimStakalyticsEntityServiceListQueryKey = (options?: Options<DimStakalyticsEntityServiceListData>) =>
@@ -7946,66 +7852,6 @@ export const fctAttestationVoteCorrectnessByEntityDailyServiceGetOptions = (
     queryKey: fctAttestationVoteCorrectnessByEntityDailyServiceGetQueryKey(options),
   });
 
-export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceListQueryKey = (
-  options?: Options<FctAttestationVoteCorrectnessByEntityGroupDailyServiceListData>
-) => createQueryKey('fctAttestationVoteCorrectnessByEntityGroupDailyServiceList', options);
-
-/**
- * List records
- *
- * Daily attestation liveness, vote correctness and inclusion per entity group on the finalized chain: the sum of the member entities in fct_attestation_vote_correctness_by_entity_daily. Only entities in a group have rows
- */
-export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceListOptions = (
-  options?: Options<FctAttestationVoteCorrectnessByEntityGroupDailyServiceListData>
-) =>
-  queryOptions<
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponse,
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceListError,
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponse,
-    ReturnType<typeof fctAttestationVoteCorrectnessByEntityGroupDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctAttestationVoteCorrectnessByEntityGroupDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctAttestationVoteCorrectnessByEntityGroupDailyServiceListQueryKey(options),
-  });
-
-export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceGetQueryKey = (
-  options: Options<FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData>
-) => createQueryKey('fctAttestationVoteCorrectnessByEntityGroupDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceGetOptions = (
-  options: Options<FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData>
-) =>
-  queryOptions<
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponse,
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetError,
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponse,
-    ReturnType<typeof fctAttestationVoteCorrectnessByEntityGroupDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctAttestationVoteCorrectnessByEntityGroupDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctAttestationVoteCorrectnessByEntityGroupDailyServiceGetQueryKey(options),
-  });
-
 export const fctAttestationVoteCorrectnessByEntityHourlyServiceListQueryKey = (
   options?: Options<FctAttestationVoteCorrectnessByEntityHourlyServiceListData>
 ) => createQueryKey('fctAttestationVoteCorrectnessByEntityHourlyServiceList', options);
@@ -9857,66 +9703,6 @@ export const fctBlockGraffitiClientByEntityDailyServiceGetOptions = (
     queryKey: fctBlockGraffitiClientByEntityDailyServiceGetQueryKey(options),
   });
 
-export const fctBlockGraffitiClientByEntityGroupDailyServiceListQueryKey = (
-  options?: Options<FctBlockGraffitiClientByEntityGroupDailyServiceListData>
-) => createQueryKey('fctBlockGraffitiClientByEntityGroupDailyServiceList', options);
-
-/**
- * List records
- *
- * Daily canonical block counts per entity group and consensus and execution client pair named by block graffiti: the sum of the member entities in fct_block_graffiti_client_by_entity_daily. Only entities in a group have rows
- */
-export const fctBlockGraffitiClientByEntityGroupDailyServiceListOptions = (
-  options?: Options<FctBlockGraffitiClientByEntityGroupDailyServiceListData>
-) =>
-  queryOptions<
-    FctBlockGraffitiClientByEntityGroupDailyServiceListResponse,
-    FctBlockGraffitiClientByEntityGroupDailyServiceListError,
-    FctBlockGraffitiClientByEntityGroupDailyServiceListResponse,
-    ReturnType<typeof fctBlockGraffitiClientByEntityGroupDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockGraffitiClientByEntityGroupDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockGraffitiClientByEntityGroupDailyServiceListQueryKey(options),
-  });
-
-export const fctBlockGraffitiClientByEntityGroupDailyServiceGetQueryKey = (
-  options: Options<FctBlockGraffitiClientByEntityGroupDailyServiceGetData>
-) => createQueryKey('fctBlockGraffitiClientByEntityGroupDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockGraffitiClientByEntityGroupDailyServiceGetOptions = (
-  options: Options<FctBlockGraffitiClientByEntityGroupDailyServiceGetData>
-) =>
-  queryOptions<
-    FctBlockGraffitiClientByEntityGroupDailyServiceGetResponse,
-    FctBlockGraffitiClientByEntityGroupDailyServiceGetError,
-    FctBlockGraffitiClientByEntityGroupDailyServiceGetResponse,
-    ReturnType<typeof fctBlockGraffitiClientByEntityGroupDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockGraffitiClientByEntityGroupDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockGraffitiClientByEntityGroupDailyServiceGetQueryKey(options),
-  });
-
 export const fctBlockGraffitiClientByEntityHourlyServiceListQueryKey = (
   options?: Options<FctBlockGraffitiClientByEntityHourlyServiceListData>
 ) => createQueryKey('fctBlockGraffitiClientByEntityHourlyServiceList', options);
@@ -9975,66 +9761,6 @@ export const fctBlockGraffitiClientByEntityHourlyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockGraffitiClientByEntityHourlyServiceGetQueryKey(options),
-  });
-
-export const fctBlockGraffitiClientByEntityWeeklyServiceListQueryKey = (
-  options?: Options<FctBlockGraffitiClientByEntityWeeklyServiceListData>
-) => createQueryKey('fctBlockGraffitiClientByEntityWeeklyServiceList', options);
-
-/**
- * List records
- *
- * Weekly (Monday to Sunday, UTC) canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
- */
-export const fctBlockGraffitiClientByEntityWeeklyServiceListOptions = (
-  options?: Options<FctBlockGraffitiClientByEntityWeeklyServiceListData>
-) =>
-  queryOptions<
-    FctBlockGraffitiClientByEntityWeeklyServiceListResponse,
-    FctBlockGraffitiClientByEntityWeeklyServiceListError,
-    FctBlockGraffitiClientByEntityWeeklyServiceListResponse,
-    ReturnType<typeof fctBlockGraffitiClientByEntityWeeklyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockGraffitiClientByEntityWeeklyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockGraffitiClientByEntityWeeklyServiceListQueryKey(options),
-  });
-
-export const fctBlockGraffitiClientByEntityWeeklyServiceGetQueryKey = (
-  options: Options<FctBlockGraffitiClientByEntityWeeklyServiceGetData>
-) => createQueryKey('fctBlockGraffitiClientByEntityWeeklyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by week_start_date
- */
-export const fctBlockGraffitiClientByEntityWeeklyServiceGetOptions = (
-  options: Options<FctBlockGraffitiClientByEntityWeeklyServiceGetData>
-) =>
-  queryOptions<
-    FctBlockGraffitiClientByEntityWeeklyServiceGetResponse,
-    FctBlockGraffitiClientByEntityWeeklyServiceGetError,
-    FctBlockGraffitiClientByEntityWeeklyServiceGetResponse,
-    ReturnType<typeof fctBlockGraffitiClientByEntityWeeklyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockGraffitiClientByEntityWeeklyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockGraffitiClientByEntityWeeklyServiceGetQueryKey(options),
   });
 
 export const fctBlockGraffitiClientDailyServiceListQueryKey = (
@@ -10215,66 +9941,6 @@ export const fctBlockGraffitiClientVersionByEntityDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockGraffitiClientVersionByEntityDailyServiceGetQueryKey(options),
-  });
-
-export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceListQueryKey = (
-  options?: Options<FctBlockGraffitiClientVersionByEntityGroupDailyServiceListData>
-) => createQueryKey('fctBlockGraffitiClientVersionByEntityGroupDailyServiceList', options);
-
-/**
- * List records
- *
- * Daily canonical block counts per entity group, the sum of the member entities in fct_block_graffiti_client_version_by_entity_daily, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Only entities in a group have rows
- */
-export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceListOptions = (
-  options?: Options<FctBlockGraffitiClientVersionByEntityGroupDailyServiceListData>
-) =>
-  queryOptions<
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponse,
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceListError,
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponse,
-    ReturnType<typeof fctBlockGraffitiClientVersionByEntityGroupDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockGraffitiClientVersionByEntityGroupDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockGraffitiClientVersionByEntityGroupDailyServiceListQueryKey(options),
-  });
-
-export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceGetQueryKey = (
-  options: Options<FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData>
-) => createQueryKey('fctBlockGraffitiClientVersionByEntityGroupDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceGetOptions = (
-  options: Options<FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData>
-) =>
-  queryOptions<
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponse,
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetError,
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponse,
-    ReturnType<typeof fctBlockGraffitiClientVersionByEntityGroupDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockGraffitiClientVersionByEntityGroupDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockGraffitiClientVersionByEntityGroupDailyServiceGetQueryKey(options),
   });
 
 export const fctBlockGraffitiClientVersionByEntityHourlyServiceListQueryKey = (
@@ -11611,66 +11277,6 @@ export const fctBlockProposalByEntityDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockProposalByEntityDailyServiceGetQueryKey(options),
-  });
-
-export const fctBlockProposalByEntityGroupDailyServiceListQueryKey = (
-  options?: Options<FctBlockProposalByEntityGroupDailyServiceListData>
-) => createQueryKey('fctBlockProposalByEntityGroupDailyServiceList', options);
-
-/**
- * List records
- *
- * Daily block proposals per entity group on the finalized chain: the sum of the member entities in fct_block_proposal_by_entity_daily. Proposals due are block_count + orphaned_block_count + missed_slot_count. Only entities in a group have rows
- */
-export const fctBlockProposalByEntityGroupDailyServiceListOptions = (
-  options?: Options<FctBlockProposalByEntityGroupDailyServiceListData>
-) =>
-  queryOptions<
-    FctBlockProposalByEntityGroupDailyServiceListResponse,
-    FctBlockProposalByEntityGroupDailyServiceListError,
-    FctBlockProposalByEntityGroupDailyServiceListResponse,
-    ReturnType<typeof fctBlockProposalByEntityGroupDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockProposalByEntityGroupDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockProposalByEntityGroupDailyServiceListQueryKey(options),
-  });
-
-export const fctBlockProposalByEntityGroupDailyServiceGetQueryKey = (
-  options: Options<FctBlockProposalByEntityGroupDailyServiceGetData>
-) => createQueryKey('fctBlockProposalByEntityGroupDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockProposalByEntityGroupDailyServiceGetOptions = (
-  options: Options<FctBlockProposalByEntityGroupDailyServiceGetData>
-) =>
-  queryOptions<
-    FctBlockProposalByEntityGroupDailyServiceGetResponse,
-    FctBlockProposalByEntityGroupDailyServiceGetError,
-    FctBlockProposalByEntityGroupDailyServiceGetResponse,
-    ReturnType<typeof fctBlockProposalByEntityGroupDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockProposalByEntityGroupDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockProposalByEntityGroupDailyServiceGetQueryKey(options),
   });
 
 export const fctBlockProposalStatusDailyServiceListQueryKey = (
@@ -25202,66 +24808,6 @@ export const fctValidatorCountByCredentialTypeWeeklyServiceGetOptions = (
     queryKey: fctValidatorCountByCredentialTypeWeeklyServiceGetQueryKey(options),
   });
 
-export const fctValidatorCountByEntityByStatusDailyServiceListQueryKey = (
-  options?: Options<FctValidatorCountByEntityByStatusDailyServiceListData>
-) => createQueryKey('fctValidatorCountByEntityByStatusDailyServiceList', options);
-
-/**
- * List records
- *
- * Daily validator count by organisation and status, from canonical_beacon_validators and dim_validator_attribution. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
- */
-export const fctValidatorCountByEntityByStatusDailyServiceListOptions = (
-  options?: Options<FctValidatorCountByEntityByStatusDailyServiceListData>
-) =>
-  queryOptions<
-    FctValidatorCountByEntityByStatusDailyServiceListResponse,
-    FctValidatorCountByEntityByStatusDailyServiceListError,
-    FctValidatorCountByEntityByStatusDailyServiceListResponse,
-    ReturnType<typeof fctValidatorCountByEntityByStatusDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorCountByEntityByStatusDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorCountByEntityByStatusDailyServiceListQueryKey(options),
-  });
-
-export const fctValidatorCountByEntityByStatusDailyServiceGetQueryKey = (
-  options: Options<FctValidatorCountByEntityByStatusDailyServiceGetData>
-) => createQueryKey('fctValidatorCountByEntityByStatusDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctValidatorCountByEntityByStatusDailyServiceGetOptions = (
-  options: Options<FctValidatorCountByEntityByStatusDailyServiceGetData>
-) =>
-  queryOptions<
-    FctValidatorCountByEntityByStatusDailyServiceGetResponse,
-    FctValidatorCountByEntityByStatusDailyServiceGetError,
-    FctValidatorCountByEntityByStatusDailyServiceGetResponse,
-    ReturnType<typeof fctValidatorCountByEntityByStatusDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorCountByEntityByStatusDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorCountByEntityByStatusDailyServiceGetQueryKey(options),
-  });
-
 export const fctValidatorEffectiveBalanceByCredentialTypeDailyServiceListQueryKey = (
   options?: Options<FctValidatorEffectiveBalanceByCredentialTypeDailyServiceListData>
 ) => createQueryKey('fctValidatorEffectiveBalanceByCredentialTypeDailyServiceList', options);
@@ -25844,66 +25390,6 @@ export const fctValidatorStakeByEntityDailyServiceGetOptions = (
     queryKey: fctValidatorStakeByEntityDailyServiceGetQueryKey(options),
   });
 
-export const fctValidatorStakeByEntityGroupDailyServiceListQueryKey = (
-  options?: Options<FctValidatorStakeByEntityGroupDailyServiceListData>
-) => createQueryKey('fctValidatorStakeByEntityGroupDailyServiceList', options);
-
-/**
- * List records
- *
- * Active validators and stake per entity group and withdrawal credential type, one snapshot per day: the sum of the member entities in fct_validator_stake_by_entity_daily. Only entities in a group have rows
- */
-export const fctValidatorStakeByEntityGroupDailyServiceListOptions = (
-  options?: Options<FctValidatorStakeByEntityGroupDailyServiceListData>
-) =>
-  queryOptions<
-    FctValidatorStakeByEntityGroupDailyServiceListResponse,
-    FctValidatorStakeByEntityGroupDailyServiceListError,
-    FctValidatorStakeByEntityGroupDailyServiceListResponse,
-    ReturnType<typeof fctValidatorStakeByEntityGroupDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorStakeByEntityGroupDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorStakeByEntityGroupDailyServiceListQueryKey(options),
-  });
-
-export const fctValidatorStakeByEntityGroupDailyServiceGetQueryKey = (
-  options: Options<FctValidatorStakeByEntityGroupDailyServiceGetData>
-) => createQueryKey('fctValidatorStakeByEntityGroupDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctValidatorStakeByEntityGroupDailyServiceGetOptions = (
-  options: Options<FctValidatorStakeByEntityGroupDailyServiceGetData>
-) =>
-  queryOptions<
-    FctValidatorStakeByEntityGroupDailyServiceGetResponse,
-    FctValidatorStakeByEntityGroupDailyServiceGetError,
-    FctValidatorStakeByEntityGroupDailyServiceGetResponse,
-    ReturnType<typeof fctValidatorStakeByEntityGroupDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorStakeByEntityGroupDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorStakeByEntityGroupDailyServiceGetQueryKey(options),
-  });
-
 export const fctValidatorStakeByLabelDailyServiceListQueryKey = (
   options?: Options<FctValidatorStakeByLabelDailyServiceListData>
 ) => createQueryKey('fctValidatorStakeByLabelDailyServiceList', options);
@@ -25962,6 +25448,126 @@ export const fctValidatorStakeByLabelDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctValidatorStakeByLabelDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorStakeByWithdrawalAddressDailyServiceListQueryKey = (
+  options?: Options<FctValidatorStakeByWithdrawalAddressDailyServiceListData>
+) => createQueryKey('fctValidatorStakeByWithdrawalAddressDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Active, unslashed 0x01 and 0x02 stake by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian), for each such group holding at least 64 ETH. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that drops below 64 ETH later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorStakeByWithdrawalAddressDailyServiceListOptions = (
+  options?: Options<FctValidatorStakeByWithdrawalAddressDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+    FctValidatorStakeByWithdrawalAddressDailyServiceListError,
+    FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+    ReturnType<typeof fctValidatorStakeByWithdrawalAddressDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeByWithdrawalAddressDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeByWithdrawalAddressDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorStakeByWithdrawalAddressDailyServiceGetQueryKey = (
+  options: Options<FctValidatorStakeByWithdrawalAddressDailyServiceGetData>
+) => createQueryKey('fctValidatorStakeByWithdrawalAddressDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeByWithdrawalAddressDailyServiceGetOptions = (
+  options: Options<FctValidatorStakeByWithdrawalAddressDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetError,
+    FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorStakeByWithdrawalAddressDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeByWithdrawalAddressDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeByWithdrawalAddressDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorTopNByAttributionDailyServiceListQueryKey = (
+  options?: Options<FctValidatorTopNByAttributionDailyServiceListData>
+) => createQueryKey('fctValidatorTopNByAttributionDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Validators and stake by attribution (organisation, allocator, operator organisation, operator, principal and custodian) among the top N active, unslashed validators by effective balance (N of 6,144, 7,168 and 8,192), one snapshot per day. Read the rows of each day's latest epoch with validator_count > 0: runs that write one day at the same time can leave rows of an earlier snapshot, and an attribution that left the top N keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorTopNByAttributionDailyServiceListOptions = (
+  options?: Options<FctValidatorTopNByAttributionDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorTopNByAttributionDailyServiceListResponse,
+    FctValidatorTopNByAttributionDailyServiceListError,
+    FctValidatorTopNByAttributionDailyServiceListResponse,
+    ReturnType<typeof fctValidatorTopNByAttributionDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorTopNByAttributionDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorTopNByAttributionDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorTopNByAttributionDailyServiceGetQueryKey = (
+  options: Options<FctValidatorTopNByAttributionDailyServiceGetData>
+) => createQueryKey('fctValidatorTopNByAttributionDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorTopNByAttributionDailyServiceGetOptions = (
+  options: Options<FctValidatorTopNByAttributionDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorTopNByAttributionDailyServiceGetResponse,
+    FctValidatorTopNByAttributionDailyServiceGetError,
+    FctValidatorTopNByAttributionDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorTopNByAttributionDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorTopNByAttributionDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorTopNByAttributionDailyServiceGetQueryKey(options),
   });
 
 export const fctVerifierCallDailyServiceListQueryKey = (options?: Options<FctVerifierCallDailyServiceListData>) =>
@@ -32505,118 +32111,6 @@ export const intRocketpoolNetworkBalanceServiceGetOptions = (
     queryKey: intRocketpoolNetworkBalanceServiceGetQueryKey(options),
   });
 
-export const intRocketpoolNodeEventServiceListQueryKey = (options?: Options<IntRocketpoolNodeEventServiceListData>) =>
-  createQueryKey('intRocketpoolNodeEventServiceList', options);
-
-/**
- * List records
- *
- * Rocket Pool node lifecycle events (registration, RPL stake/withdraw, smoothing pool) decoded from execution layer logs
- */
-export const intRocketpoolNodeEventServiceListOptions = (options?: Options<IntRocketpoolNodeEventServiceListData>) =>
-  queryOptions<
-    IntRocketpoolNodeEventServiceListResponse,
-    IntRocketpoolNodeEventServiceListError,
-    IntRocketpoolNodeEventServiceListResponse,
-    ReturnType<typeof intRocketpoolNodeEventServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intRocketpoolNodeEventServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intRocketpoolNodeEventServiceListQueryKey(options),
-  });
-
-export const intRocketpoolNodeEventServiceGetQueryKey = (options: Options<IntRocketpoolNodeEventServiceGetData>) =>
-  createQueryKey('intRocketpoolNodeEventServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by event_name
- */
-export const intRocketpoolNodeEventServiceGetOptions = (options: Options<IntRocketpoolNodeEventServiceGetData>) =>
-  queryOptions<
-    IntRocketpoolNodeEventServiceGetResponse,
-    IntRocketpoolNodeEventServiceGetError,
-    IntRocketpoolNodeEventServiceGetResponse,
-    ReturnType<typeof intRocketpoolNodeEventServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intRocketpoolNodeEventServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intRocketpoolNodeEventServiceGetQueryKey(options),
-  });
-
-export const intRocketpoolNodeTimezoneServiceListQueryKey = (
-  options?: Options<IntRocketpoolNodeTimezoneServiceListData>
-) => createQueryKey('intRocketpoolNodeTimezoneServiceList', options);
-
-/**
- * List records
- *
- * Rocket Pool node timezone locations decoded from registerNode/setTimezoneLocation calldata
- */
-export const intRocketpoolNodeTimezoneServiceListOptions = (
-  options?: Options<IntRocketpoolNodeTimezoneServiceListData>
-) =>
-  queryOptions<
-    IntRocketpoolNodeTimezoneServiceListResponse,
-    IntRocketpoolNodeTimezoneServiceListError,
-    IntRocketpoolNodeTimezoneServiceListResponse,
-    ReturnType<typeof intRocketpoolNodeTimezoneServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intRocketpoolNodeTimezoneServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intRocketpoolNodeTimezoneServiceListQueryKey(options),
-  });
-
-export const intRocketpoolNodeTimezoneServiceGetQueryKey = (
-  options: Options<IntRocketpoolNodeTimezoneServiceGetData>
-) => createQueryKey('intRocketpoolNodeTimezoneServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by node_address
- */
-export const intRocketpoolNodeTimezoneServiceGetOptions = (options: Options<IntRocketpoolNodeTimezoneServiceGetData>) =>
-  queryOptions<
-    IntRocketpoolNodeTimezoneServiceGetResponse,
-    IntRocketpoolNodeTimezoneServiceGetError,
-    IntRocketpoolNodeTimezoneServiceGetResponse,
-    ReturnType<typeof intRocketpoolNodeTimezoneServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intRocketpoolNodeTimezoneServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intRocketpoolNodeTimezoneServiceGetQueryKey(options),
-  });
-
 export const intRocketpoolRethEventServiceListQueryKey = (options?: Options<IntRocketpoolRethEventServiceListData>) =>
   createQueryKey('intRocketpoolRethEventServiceList', options);
 
@@ -34917,4 +34411,184 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
+  });
+
+export const fctBlockFirstSeenBySlotInEpochDailyServiceListQueryKey = (
+  options?: Options<FctBlockFirstSeenBySlotInEpochDailyServiceListData>
+) => createQueryKey('fctBlockFirstSeenBySlotInEpochDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily first-seen times of proposed blocks at slot 0, slot 1 and slots 2-31 of the epoch, for canonical and orphaned blocks. A block's time is the median across beacon nodes whose first event for it was block_gossip. Percentiles cannot be combined across days, but the after-deadline counts can. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export const fctBlockFirstSeenBySlotInEpochDailyServiceListOptions = (
+  options?: Options<FctBlockFirstSeenBySlotInEpochDailyServiceListData>
+) =>
+  queryOptions<
+    FctBlockFirstSeenBySlotInEpochDailyServiceListResponse,
+    FctBlockFirstSeenBySlotInEpochDailyServiceListError,
+    FctBlockFirstSeenBySlotInEpochDailyServiceListResponse,
+    ReturnType<typeof fctBlockFirstSeenBySlotInEpochDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockFirstSeenBySlotInEpochDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockFirstSeenBySlotInEpochDailyServiceListQueryKey(options),
+  });
+
+export const fctBlockFirstSeenBySlotInEpochDailyServiceGetQueryKey = (
+  options: Options<FctBlockFirstSeenBySlotInEpochDailyServiceGetData>
+) => createQueryKey('fctBlockFirstSeenBySlotInEpochDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockFirstSeenBySlotInEpochDailyServiceGetOptions = (
+  options: Options<FctBlockFirstSeenBySlotInEpochDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBlockFirstSeenBySlotInEpochDailyServiceGetResponse,
+    FctBlockFirstSeenBySlotInEpochDailyServiceGetError,
+    FctBlockFirstSeenBySlotInEpochDailyServiceGetResponse,
+    ReturnType<typeof fctBlockFirstSeenBySlotInEpochDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockFirstSeenBySlotInEpochDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockFirstSeenBySlotInEpochDailyServiceGetQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeByEntityDailyServiceListQueryKey = (
+  options?: Options<FctSlotPayloadOutcomeByEntityDailyServiceListData>
+) => createQueryKey('fctSlotPayloadOutcomeByEntityDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily outcomes of scheduled block proposals per staking organisation and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctSlotPayloadOutcomeByEntityDailyServiceListOptions = (
+  options?: Options<FctSlotPayloadOutcomeByEntityDailyServiceListData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeByEntityDailyServiceListResponse,
+    FctSlotPayloadOutcomeByEntityDailyServiceListError,
+    FctSlotPayloadOutcomeByEntityDailyServiceListResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeByEntityDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeByEntityDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeByEntityDailyServiceListQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeByEntityDailyServiceGetQueryKey = (
+  options: Options<FctSlotPayloadOutcomeByEntityDailyServiceGetData>
+) => createQueryKey('fctSlotPayloadOutcomeByEntityDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeByEntityDailyServiceGetOptions = (
+  options: Options<FctSlotPayloadOutcomeByEntityDailyServiceGetData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeByEntityDailyServiceGetResponse,
+    FctSlotPayloadOutcomeByEntityDailyServiceGetError,
+    FctSlotPayloadOutcomeByEntityDailyServiceGetResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeByEntityDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeByEntityDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeByEntityDailyServiceGetQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceListQueryKey = (
+  options?: Options<FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData>
+) => createQueryKey('fctSlotPayloadOutcomeBySlotInEpochDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily outcomes of scheduled block proposals at each of the 32 slot positions of the epoch, from fct_slot_payload_outcome: canonical, orphaned and missed proposals, and for canonical blocks whether the payload was full, empty or unknown. full_payload_count + empty_payload_count + unknown_payload_count = block_count
+ */
+export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceListOptions = (
+  options?: Options<FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse,
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceListError,
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeBySlotInEpochDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeBySlotInEpochDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeBySlotInEpochDailyServiceListQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceGetQueryKey = (
+  options: Options<FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData>
+) => createQueryKey('fctSlotPayloadOutcomeBySlotInEpochDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceGetOptions = (
+  options: Options<FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse,
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetError,
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeBySlotInEpochDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeBySlotInEpochDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeBySlotInEpochDailyServiceGetQueryKey(options),
   });
