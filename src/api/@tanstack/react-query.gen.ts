@@ -10451,6 +10451,66 @@ export const fctBlockHeadServiceGetOptions = (options: Options<FctBlockHeadServi
     queryKey: fctBlockHeadServiceGetQueryKey(options),
   });
 
+export const fctBlockImportBySlotInEpochDailyServiceListQueryKey = (
+  options?: Options<FctBlockImportBySlotInEpochDailyServiceListData>
+) => createQueryKey('fctBlockImportBySlotInEpochDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily import times of canonical blocks on Xatu nodes at slot 0, slot 1 and slots 2-31 of the epoch, per receiving consensus client: block_gossip arrival to head, and where the node records engine_newPayload, its duration and, before Gloas, the time on either side of it. grandine and silver are left out, as their block_gossip fires at or after import, and so are teku and lighthouse for Gloas blocks, whose head events do not mark import. Percentiles cannot be combined across days. A key that no longer has observations on a day keeps a row of zeros
+ */
+export const fctBlockImportBySlotInEpochDailyServiceListOptions = (
+  options?: Options<FctBlockImportBySlotInEpochDailyServiceListData>
+) =>
+  queryOptions<
+    FctBlockImportBySlotInEpochDailyServiceListResponse,
+    FctBlockImportBySlotInEpochDailyServiceListError,
+    FctBlockImportBySlotInEpochDailyServiceListResponse,
+    ReturnType<typeof fctBlockImportBySlotInEpochDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockImportBySlotInEpochDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockImportBySlotInEpochDailyServiceListQueryKey(options),
+  });
+
+export const fctBlockImportBySlotInEpochDailyServiceGetQueryKey = (
+  options: Options<FctBlockImportBySlotInEpochDailyServiceGetData>
+) => createQueryKey('fctBlockImportBySlotInEpochDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockImportBySlotInEpochDailyServiceGetOptions = (
+  options: Options<FctBlockImportBySlotInEpochDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBlockImportBySlotInEpochDailyServiceGetResponse,
+    FctBlockImportBySlotInEpochDailyServiceGetError,
+    FctBlockImportBySlotInEpochDailyServiceGetResponse,
+    ReturnType<typeof fctBlockImportBySlotInEpochDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockImportBySlotInEpochDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockImportBySlotInEpochDailyServiceGetQueryKey(options),
+  });
+
 export const fctBlockMevServiceListQueryKey = (options?: Options<FctBlockMevServiceListData>) =>
   createQueryKey('fctBlockMevServiceList', options);
 
@@ -10905,6 +10965,66 @@ export const fctBlockPayloadFirstSeenByNodeServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockPayloadFirstSeenByNodeServiceGetQueryKey(options),
+  });
+
+export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListQueryKey = (
+  options?: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData>
+) => createQueryKey('fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): daily first-seen times of external builders' payload envelopes at slot 0, slot 1 and slots 2-31 of the epoch, for canonical blocks whose payload was delivered, with the count of empty payloads and how many of them were still seen. Empty before Gloas. Percentiles cannot be combined across days. A key that no longer has payloads on a day keeps a row of zeros
+ */
+export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListOptions = (
+  options?: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData>
+) =>
+  queryOptions<
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse,
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListError,
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse,
+    ReturnType<typeof fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListQueryKey(options),
+  });
+
+export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey = (
+  options: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData>
+) => createQueryKey('fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetOptions = (
+  options: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse,
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetError,
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse,
+    ReturnType<typeof fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey(options),
   });
 
 export const fctBlockPayloadPtcVoteServiceListQueryKey = (options?: Options<FctBlockPayloadPtcVoteServiceListData>) =>
@@ -22175,6 +22295,126 @@ export const fctSlotPayloadOutcomeServiceGetOptions = (options: Options<FctSlotP
     queryKey: fctSlotPayloadOutcomeServiceGetQueryKey(options),
   });
 
+export const fctSlotPayloadOutcomeByClientDailyServiceListQueryKey = (
+  options?: Options<FctSlotPayloadOutcomeByClientDailyServiceListData>
+) => createQueryKey('fctSlotPayloadOutcomeByClientDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome and int_slot_proposer_client. client_source says whether the client came from the block's own graffiti, was inferred from the proposer's earlier graffiti, or is unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros
+ */
+export const fctSlotPayloadOutcomeByClientDailyServiceListOptions = (
+  options?: Options<FctSlotPayloadOutcomeByClientDailyServiceListData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeByClientDailyServiceListResponse,
+    FctSlotPayloadOutcomeByClientDailyServiceListError,
+    FctSlotPayloadOutcomeByClientDailyServiceListResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeByClientDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeByClientDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeByClientDailyServiceListQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeByClientDailyServiceGetQueryKey = (
+  options: Options<FctSlotPayloadOutcomeByClientDailyServiceGetData>
+) => createQueryKey('fctSlotPayloadOutcomeByClientDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeByClientDailyServiceGetOptions = (
+  options: Options<FctSlotPayloadOutcomeByClientDailyServiceGetData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeByClientDailyServiceGetResponse,
+    FctSlotPayloadOutcomeByClientDailyServiceGetError,
+    FctSlotPayloadOutcomeByClientDailyServiceGetResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeByClientDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeByClientDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeByClientDailyServiceGetQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeByClientEntityDailyServiceListQueryKey = (
+  options?: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceListData>
+) => createQueryKey('fctSlotPayloadOutcomeByClientEntityDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, so a client's figures can be read without its largest operator. Clients come from int_slot_proposer_client and operators from fct_block_proposer_by_entity. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctSlotPayloadOutcomeByClientEntityDailyServiceListOptions = (
+  options?: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceListData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeByClientEntityDailyServiceListResponse,
+    FctSlotPayloadOutcomeByClientEntityDailyServiceListError,
+    FctSlotPayloadOutcomeByClientEntityDailyServiceListResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeByClientEntityDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeByClientEntityDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeByClientEntityDailyServiceListQueryKey(options),
+  });
+
+export const fctSlotPayloadOutcomeByClientEntityDailyServiceGetQueryKey = (
+  options: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceGetData>
+) => createQueryKey('fctSlotPayloadOutcomeByClientEntityDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeByClientEntityDailyServiceGetOptions = (
+  options: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceGetData>
+) =>
+  queryOptions<
+    FctSlotPayloadOutcomeByClientEntityDailyServiceGetResponse,
+    FctSlotPayloadOutcomeByClientEntityDailyServiceGetError,
+    FctSlotPayloadOutcomeByClientEntityDailyServiceGetResponse,
+    ReturnType<typeof fctSlotPayloadOutcomeByClientEntityDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctSlotPayloadOutcomeByClientEntityDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctSlotPayloadOutcomeByClientEntityDailyServiceGetQueryKey(options),
+  });
+
 export const fctSlotPayloadOutcomeByEntityDailyServiceListQueryKey = (
   options?: Options<FctSlotPayloadOutcomeByEntityDailyServiceListData>
 ) => createQueryKey('fctSlotPayloadOutcomeByEntityDailyServiceList', options);
@@ -32385,6 +32625,60 @@ export const intRocketpoolRethEventServiceGetOptions = (options: Options<IntRock
     queryKey: intRocketpoolRethEventServiceGetQueryKey(options),
   });
 
+export const intSlotProposerClientServiceListQueryKey = (options?: Options<IntSlotProposerClientServiceListData>) =>
+  createQueryKey('intSlotProposerClientServiceList', options);
+
+/**
+ * List records
+ *
+ * Approximate consensus client of every scheduled proposal in fct_slot_payload_outcome, from graffiti only. A canonical or orphaned block that names its client in its graffiti uses it. Otherwise, including every missed slot, the proposer's latest earlier canonical block within 365 days that names a client stands in. Graffiti is optional and set by the operator, so many slots have no client and an inferred one can be out of date
+ */
+export const intSlotProposerClientServiceListOptions = (options?: Options<IntSlotProposerClientServiceListData>) =>
+  queryOptions<
+    IntSlotProposerClientServiceListResponse,
+    IntSlotProposerClientServiceListError,
+    IntSlotProposerClientServiceListResponse,
+    ReturnType<typeof intSlotProposerClientServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intSlotProposerClientServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intSlotProposerClientServiceListQueryKey(options),
+  });
+
+export const intSlotProposerClientServiceGetQueryKey = (options: Options<IntSlotProposerClientServiceGetData>) =>
+  createQueryKey('intSlotProposerClientServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const intSlotProposerClientServiceGetOptions = (options: Options<IntSlotProposerClientServiceGetData>) =>
+  queryOptions<
+    IntSlotProposerClientServiceGetResponse,
+    IntSlotProposerClientServiceGetError,
+    IntSlotProposerClientServiceGetResponse,
+    ReturnType<typeof intSlotProposerClientServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intSlotProposerClientServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intSlotProposerClientServiceGetQueryKey(options),
+  });
+
 export const intStorageSelfdestructDiffsServiceListQueryKey = (
   options?: Options<IntStorageSelfdestructDiffsServiceListData>
 ) => createQueryKey('intStorageSelfdestructDiffsServiceList', options);
@@ -34631,298 +34925,4 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
-  });
-
-export const fctBlockImportBySlotInEpochDailyServiceListQueryKey = (
-  options?: Options<FctBlockImportBySlotInEpochDailyServiceListData>
-) => createQueryKey('fctBlockImportBySlotInEpochDailyServiceList', options);
-
-/**
- * List records
- *
- * Daily import times of canonical blocks on Xatu nodes at slot 0, slot 1 and slots 2-31 of the epoch, per receiving consensus client: block_gossip arrival to head, and where the node records engine_newPayload, its duration and, before Gloas, the time on either side of it. grandine and silver are left out, as their block_gossip fires at or after import, and so are teku and lighthouse for Gloas blocks, whose head events do not mark import. Percentiles cannot be combined across days. A key that no longer has observations on a day keeps a row of zeros
- */
-export const fctBlockImportBySlotInEpochDailyServiceListOptions = (
-  options?: Options<FctBlockImportBySlotInEpochDailyServiceListData>
-) =>
-  queryOptions<
-    FctBlockImportBySlotInEpochDailyServiceListResponse,
-    FctBlockImportBySlotInEpochDailyServiceListError,
-    FctBlockImportBySlotInEpochDailyServiceListResponse,
-    ReturnType<typeof fctBlockImportBySlotInEpochDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockImportBySlotInEpochDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockImportBySlotInEpochDailyServiceListQueryKey(options),
-  });
-
-export const fctBlockImportBySlotInEpochDailyServiceGetQueryKey = (
-  options: Options<FctBlockImportBySlotInEpochDailyServiceGetData>
-) => createQueryKey('fctBlockImportBySlotInEpochDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockImportBySlotInEpochDailyServiceGetOptions = (
-  options: Options<FctBlockImportBySlotInEpochDailyServiceGetData>
-) =>
-  queryOptions<
-    FctBlockImportBySlotInEpochDailyServiceGetResponse,
-    FctBlockImportBySlotInEpochDailyServiceGetError,
-    FctBlockImportBySlotInEpochDailyServiceGetResponse,
-    ReturnType<typeof fctBlockImportBySlotInEpochDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockImportBySlotInEpochDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockImportBySlotInEpochDailyServiceGetQueryKey(options),
-  });
-
-export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListQueryKey = (
-  options?: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData>
-) => createQueryKey('fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList', options);
-
-/**
- * List records
- *
- * Gloas (ePBS): daily first-seen times of external builders' payload envelopes at slot 0, slot 1 and slots 2-31 of the epoch, for canonical blocks whose payload was delivered, with the count of empty payloads and how many of them were still seen. Empty before Gloas. Percentiles cannot be combined across days. A key that no longer has payloads on a day keeps a row of zeros
- */
-export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListOptions = (
-  options?: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData>
-) =>
-  queryOptions<
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse,
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListError,
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse,
-    ReturnType<typeof fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockPayloadFirstSeenBySlotInEpochDailyServiceListQueryKey(options),
-  });
-
-export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey = (
-  options: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData>
-) => createQueryKey('fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetOptions = (
-  options: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData>
-) =>
-  queryOptions<
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse,
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetError,
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse,
-    ReturnType<typeof fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey(options),
-  });
-
-export const fctSlotPayloadOutcomeByClientDailyServiceListQueryKey = (
-  options?: Options<FctSlotPayloadOutcomeByClientDailyServiceListData>
-) => createQueryKey('fctSlotPayloadOutcomeByClientDailyServiceList', options);
-
-/**
- * List records
- *
- * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome and int_slot_proposer_client. client_source says whether the client came from the block's own graffiti, was inferred from the proposer's earlier graffiti, or is unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros
- */
-export const fctSlotPayloadOutcomeByClientDailyServiceListOptions = (
-  options?: Options<FctSlotPayloadOutcomeByClientDailyServiceListData>
-) =>
-  queryOptions<
-    FctSlotPayloadOutcomeByClientDailyServiceListResponse,
-    FctSlotPayloadOutcomeByClientDailyServiceListError,
-    FctSlotPayloadOutcomeByClientDailyServiceListResponse,
-    ReturnType<typeof fctSlotPayloadOutcomeByClientDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctSlotPayloadOutcomeByClientDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctSlotPayloadOutcomeByClientDailyServiceListQueryKey(options),
-  });
-
-export const fctSlotPayloadOutcomeByClientDailyServiceGetQueryKey = (
-  options: Options<FctSlotPayloadOutcomeByClientDailyServiceGetData>
-) => createQueryKey('fctSlotPayloadOutcomeByClientDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctSlotPayloadOutcomeByClientDailyServiceGetOptions = (
-  options: Options<FctSlotPayloadOutcomeByClientDailyServiceGetData>
-) =>
-  queryOptions<
-    FctSlotPayloadOutcomeByClientDailyServiceGetResponse,
-    FctSlotPayloadOutcomeByClientDailyServiceGetError,
-    FctSlotPayloadOutcomeByClientDailyServiceGetResponse,
-    ReturnType<typeof fctSlotPayloadOutcomeByClientDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctSlotPayloadOutcomeByClientDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctSlotPayloadOutcomeByClientDailyServiceGetQueryKey(options),
-  });
-
-export const fctSlotPayloadOutcomeByClientEntityDailyServiceListQueryKey = (
-  options?: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceListData>
-) => createQueryKey('fctSlotPayloadOutcomeByClientEntityDailyServiceList', options);
-
-/**
- * List records
- *
- * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, so a client's figures can be read without its largest operator. Clients come from int_slot_proposer_client and operators from fct_block_proposer_by_entity. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
- */
-export const fctSlotPayloadOutcomeByClientEntityDailyServiceListOptions = (
-  options?: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceListData>
-) =>
-  queryOptions<
-    FctSlotPayloadOutcomeByClientEntityDailyServiceListResponse,
-    FctSlotPayloadOutcomeByClientEntityDailyServiceListError,
-    FctSlotPayloadOutcomeByClientEntityDailyServiceListResponse,
-    ReturnType<typeof fctSlotPayloadOutcomeByClientEntityDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctSlotPayloadOutcomeByClientEntityDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctSlotPayloadOutcomeByClientEntityDailyServiceListQueryKey(options),
-  });
-
-export const fctSlotPayloadOutcomeByClientEntityDailyServiceGetQueryKey = (
-  options: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceGetData>
-) => createQueryKey('fctSlotPayloadOutcomeByClientEntityDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctSlotPayloadOutcomeByClientEntityDailyServiceGetOptions = (
-  options: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceGetData>
-) =>
-  queryOptions<
-    FctSlotPayloadOutcomeByClientEntityDailyServiceGetResponse,
-    FctSlotPayloadOutcomeByClientEntityDailyServiceGetError,
-    FctSlotPayloadOutcomeByClientEntityDailyServiceGetResponse,
-    ReturnType<typeof fctSlotPayloadOutcomeByClientEntityDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctSlotPayloadOutcomeByClientEntityDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctSlotPayloadOutcomeByClientEntityDailyServiceGetQueryKey(options),
-  });
-
-export const intSlotProposerClientServiceListQueryKey = (options?: Options<IntSlotProposerClientServiceListData>) =>
-  createQueryKey('intSlotProposerClientServiceList', options);
-
-/**
- * List records
- *
- * Approximate consensus client of every scheduled proposal in fct_slot_payload_outcome, from graffiti only. A canonical or orphaned block that names its client in its graffiti uses it. Otherwise, including every missed slot, the proposer's latest earlier canonical block within 365 days that names a client stands in. Graffiti is optional and set by the operator, so many slots have no client and an inferred one can be out of date
- */
-export const intSlotProposerClientServiceListOptions = (options?: Options<IntSlotProposerClientServiceListData>) =>
-  queryOptions<
-    IntSlotProposerClientServiceListResponse,
-    IntSlotProposerClientServiceListError,
-    IntSlotProposerClientServiceListResponse,
-    ReturnType<typeof intSlotProposerClientServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intSlotProposerClientServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intSlotProposerClientServiceListQueryKey(options),
-  });
-
-export const intSlotProposerClientServiceGetQueryKey = (options: Options<IntSlotProposerClientServiceGetData>) =>
-  createQueryKey('intSlotProposerClientServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by slot_start_date_time
- */
-export const intSlotProposerClientServiceGetOptions = (options: Options<IntSlotProposerClientServiceGetData>) =>
-  queryOptions<
-    IntSlotProposerClientServiceGetResponse,
-    IntSlotProposerClientServiceGetError,
-    IntSlotProposerClientServiceGetResponse,
-    ReturnType<typeof intSlotProposerClientServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await intSlotProposerClientServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: intSlotProposerClientServiceGetQueryKey(options),
   });

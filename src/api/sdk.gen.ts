@@ -9313,6 +9313,44 @@ export const fctBlockHeadServiceGet = <ThrowOnError extends boolean = false>(
 /**
  * List records
  *
+ * Daily import times of canonical blocks on Xatu nodes at slot 0, slot 1 and slots 2-31 of the epoch, per receiving consensus client: block_gossip arrival to head, and where the node records engine_newPayload, its duration and, before Gloas, the time on either side of it. grandine and silver are left out, as their block_gossip fires at or after import, and so are teku and lighthouse for Gloas blocks, whose head events do not mark import. Percentiles cannot be combined across days. A key that no longer has observations on a day keeps a row of zeros
+ */
+export const fctBlockImportBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockImportBySlotInEpochDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockImportBySlotInEpochDailyServiceListResponses,
+    FctBlockImportBySlotInEpochDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_import_by_slot_in_epoch_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockImportBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockImportBySlotInEpochDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockImportBySlotInEpochDailyServiceGetResponses,
+    FctBlockImportBySlotInEpochDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_import_by_slot_in_epoch_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * MEV relay proposer payload delivered for a block on the finalized chain including orphaned blocks
  */
 export const fctBlockMevServiceList = <ThrowOnError extends boolean = false>(
@@ -9588,6 +9626,46 @@ export const fctBlockPayloadFirstSeenByNodeServiceGet = <ThrowOnError extends bo
     requestValidator: async data => await zFctBlockPayloadFirstSeenByNodeServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockPayloadFirstSeenByNodeServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_payload_first_seen_by_node/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): daily first-seen times of external builders' payload envelopes at slot 0, slot 1 and slots 2-31 of the epoch, for canonical blocks whose payload was delivered, with the count of empty payloads and how many of them were still seen. Empty before Gloas. Percentiles cannot be combined across days. A key that no longer has payloads on a day keeps a row of zeros
+ */
+export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponses,
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_payload_first_seen_by_slot_in_epoch_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponses,
+    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_payload_first_seen_by_slot_in_epoch_daily/{day_start_date}',
     ...options,
   });
 
@@ -16928,6 +17006,83 @@ export const fctSlotPayloadOutcomeServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome and int_slot_proposer_client. client_source says whether the client came from the block's own graffiti, was inferred from the proposer's earlier graffiti, or is unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros
+ */
+export const fctSlotPayloadOutcomeByClientDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctSlotPayloadOutcomeByClientDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctSlotPayloadOutcomeByClientDailyServiceListResponses,
+    FctSlotPayloadOutcomeByClientDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_client_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeByClientDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctSlotPayloadOutcomeByClientDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctSlotPayloadOutcomeByClientDailyServiceGetResponses,
+    FctSlotPayloadOutcomeByClientDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_client_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, so a client's figures can be read without its largest operator. Clients come from int_slot_proposer_client and operators from fct_block_proposer_by_entity. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctSlotPayloadOutcomeByClientEntityDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctSlotPayloadOutcomeByClientEntityDailyServiceListResponses,
+    FctSlotPayloadOutcomeByClientEntityDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeByClientEntityDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctSlotPayloadOutcomeByClientEntityDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_client_entity_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeByClientEntityDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctSlotPayloadOutcomeByClientEntityDailyServiceGetResponses,
+    FctSlotPayloadOutcomeByClientEntityDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeByClientEntityDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeByClientEntityDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_client_entity_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Daily outcomes of scheduled block proposals per staking organisation and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctSlotPayloadOutcomeByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -23612,6 +23767,44 @@ export const intRocketpoolRethEventServiceGet = <ThrowOnError extends boolean = 
 /**
  * List records
  *
+ * Approximate consensus client of every scheduled proposal in fct_slot_payload_outcome, from graffiti only. A canonical or orphaned block that names its client in its graffiti uses it. Otherwise, including every missed slot, the proposer's latest earlier canonical block within 365 days that names a client stands in. Graffiti is optional and set by the operator, so many slots have no client and an inferred one can be out of date
+ */
+export const intSlotProposerClientServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntSlotProposerClientServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntSlotProposerClientServiceListResponses,
+    IntSlotProposerClientServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntSlotProposerClientServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntSlotProposerClientServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_slot_proposer_client',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const intSlotProposerClientServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntSlotProposerClientServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntSlotProposerClientServiceGetResponses,
+    IntSlotProposerClientServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntSlotProposerClientServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntSlotProposerClientServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_slot_proposer_client/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Synthetic storage diffs for selfdestructs that clear all storage slots
  */
 export const intStorageSelfdestructDiffsServiceList = <ThrowOnError extends boolean = false>(
@@ -25089,198 +25282,5 @@ export const intWatchlistEthOutflowServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntWatchlistEthOutflowServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntWatchlistEthOutflowServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_watchlist_eth_outflow/{to_address}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Daily import times of canonical blocks on Xatu nodes at slot 0, slot 1 and slots 2-31 of the epoch, per receiving consensus client: block_gossip arrival to head, and where the node records engine_newPayload, its duration and, before Gloas, the time on either side of it. grandine and silver are left out, as their block_gossip fires at or after import, and so are teku and lighthouse for Gloas blocks, whose head events do not mark import. Percentiles cannot be combined across days. A key that no longer has observations on a day keeps a row of zeros
- */
-export const fctBlockImportBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockImportBySlotInEpochDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockImportBySlotInEpochDailyServiceListResponses,
-    FctBlockImportBySlotInEpochDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_import_by_slot_in_epoch_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockImportBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockImportBySlotInEpochDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockImportBySlotInEpochDailyServiceGetResponses,
-    FctBlockImportBySlotInEpochDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBlockImportBySlotInEpochDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_import_by_slot_in_epoch_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Gloas (ePBS): daily first-seen times of external builders' payload envelopes at slot 0, slot 1 and slots 2-31 of the epoch, for canonical blocks whose payload was delivered, with the count of empty payloads and how many of them were still seen. Empty before Gloas. Percentiles cannot be combined across days. A key that no longer has payloads on a day keeps a row of zeros
- */
-export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponses,
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_payload_first_seen_by_slot_in_epoch_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponses,
-    FctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_payload_first_seen_by_slot_in_epoch_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome and int_slot_proposer_client. client_source says whether the client came from the block's own graffiti, was inferred from the proposer's earlier graffiti, or is unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros
- */
-export const fctSlotPayloadOutcomeByClientDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctSlotPayloadOutcomeByClientDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctSlotPayloadOutcomeByClientDailyServiceListResponses,
-    FctSlotPayloadOutcomeByClientDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_slot_payload_outcome_by_client_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctSlotPayloadOutcomeByClientDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctSlotPayloadOutcomeByClientDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctSlotPayloadOutcomeByClientDailyServiceGetResponses,
-    FctSlotPayloadOutcomeByClientDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctSlotPayloadOutcomeByClientDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_slot_payload_outcome_by_client_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Approximate daily outcomes of scheduled block proposals per consensus client of the proposer and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, so a client's figures can be read without its largest operator. Clients come from int_slot_proposer_client and operators from fct_block_proposer_by_entity. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
- */
-export const fctSlotPayloadOutcomeByClientEntityDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctSlotPayloadOutcomeByClientEntityDailyServiceListResponses,
-    FctSlotPayloadOutcomeByClientEntityDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctSlotPayloadOutcomeByClientEntityDailyServiceListData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctSlotPayloadOutcomeByClientEntityDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_slot_payload_outcome_by_client_entity_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctSlotPayloadOutcomeByClientEntityDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctSlotPayloadOutcomeByClientEntityDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctSlotPayloadOutcomeByClientEntityDailyServiceGetResponses,
-    FctSlotPayloadOutcomeByClientEntityDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctSlotPayloadOutcomeByClientEntityDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctSlotPayloadOutcomeByClientEntityDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_slot_payload_outcome_by_client_entity_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Approximate consensus client of every scheduled proposal in fct_slot_payload_outcome, from graffiti only. A canonical or orphaned block that names its client in its graffiti uses it. Otherwise, including every missed slot, the proposer's latest earlier canonical block within 365 days that names a client stands in. Graffiti is optional and set by the operator, so many slots have no client and an inferred one can be out of date
- */
-export const intSlotProposerClientServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<IntSlotProposerClientServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    IntSlotProposerClientServiceListResponses,
-    IntSlotProposerClientServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntSlotProposerClientServiceListData.parseAsync(data),
-    responseValidator: async data => await zIntSlotProposerClientServiceListResponse.parseAsync(data),
-    url: '/api/v1/int_slot_proposer_client',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by slot_start_date_time
- */
-export const intSlotProposerClientServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<IntSlotProposerClientServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    IntSlotProposerClientServiceGetResponses,
-    IntSlotProposerClientServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntSlotProposerClientServiceGetData.parseAsync(data),
-    responseValidator: async data => await zIntSlotProposerClientServiceGetResponse.parseAsync(data),
-    url: '/api/v1/int_slot_proposer_client/{slot_start_date_time}',
     ...options,
   });
