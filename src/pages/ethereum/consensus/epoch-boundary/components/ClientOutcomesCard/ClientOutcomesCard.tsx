@@ -57,10 +57,14 @@ function clientName(row: ClientOutcomes): JSX.Element {
         {row.client}
       </span>
       {row.slot0.slots > 0 && (
-        <span className="text-xs text-muted tabular-nums">
-          {rate(row.slot0Sources.graffiti, row.slot0.slots)} own · {rate(row.slot0Sources.inferred, row.slot0.slots)}{' '}
-          inferred
-        </span>
+        <>
+          <span className="text-xs text-muted tabular-nums">
+            {rate(row.slot0Sources.graffiti, row.slot0.slots)} own graffiti
+          </span>
+          <span className="text-xs text-muted tabular-nums">
+            {rate(row.slot0Sources.inferred, row.slot0.slots)} inferred
+          </span>
+        </>
       )}
     </span>
   );
@@ -78,9 +82,9 @@ function TopOperator({
 }): JSX.Element {
   return (
     <span className="flex flex-col">
-      <span className="flex items-center gap-1 text-sm">
-        <EntityName id={top.operator} group="operator" labels={labels} />
-        <span className="text-muted tabular-nums">{rate(failures(top.slot0), failures(client.slot0))}</span>
+      <EntityName id={top.operator} group="operator" labels={labels} className="text-sm" />
+      <span className="text-xs text-muted tabular-nums">
+        {rate(failures(top.slot0), failures(client.slot0))} of failures
       </span>
       <span className="text-xs text-muted tabular-nums">
         without it {ratio(without(client.slot0, top.slot0), without(client.rest, top.rest))}

@@ -200,9 +200,10 @@ export function IndexPage(): JSX.Element {
   }, [outcomes, entityRows, top, splitsAtGloas, gloasDay]);
 
   const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
-  // Timing compares one regime: from the first whole Gloas day when the window spans the fork, as import events change
-  // at it and the fork day still holds pre-Gloas blocks
-  const timingFrom = splitsAtGloas ? firstGloasDay : undefined;
+  // Timing compares one regime: from the first whole Gloas day when the window holds the fork day, as import events
+  // change at the fork and the fork day still holds pre-Gloas blocks
+  const timingFrom =
+    firstGloasDay && gloasDay && gloasDay >= days[0]! && gloasDay <= days[days.length - 1]! ? firstGloasDay : undefined;
   const includeTiming = useCallback((day: string) => !timingFrom || day >= timingFrom, [timingFrom]);
 
   const points = useMemo(() => dailyPoints(outcomes), [outcomes]);
