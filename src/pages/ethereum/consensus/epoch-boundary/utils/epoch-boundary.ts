@@ -2,6 +2,8 @@ import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
   FctBlockPayloadFirstSeenBySlotInEpochDaily,
+  FctSlotPayloadOutcomeByClientDaily,
+  FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
@@ -51,7 +53,13 @@ function add(a: OutcomeCounts, b: OutcomeCounts): OutcomeCounts {
 }
 
 /** The outcome counts of one row of an outcome rollup */
-function rowCounts(row: FctSlotPayloadOutcomeBySlotInEpochDaily | FctSlotPayloadOutcomeByEntityDaily): OutcomeCounts {
+function rowCounts(
+  row:
+    | FctSlotPayloadOutcomeBySlotInEpochDaily
+    | FctSlotPayloadOutcomeByEntityDaily
+    | FctSlotPayloadOutcomeByClientDaily
+    | FctSlotPayloadOutcomeByClientEntityDaily
+): OutcomeCounts {
   return {
     slots: row.slot_count ?? 0,
     blocks: row.block_count ?? 0,
@@ -206,6 +214,89 @@ export function dailyFirstSeenMedians(
     out.set(r.day_start_date ?? '', { median: r.first_seen_p50_ms, blocks: r.block_count });
   }
   return out;
+}
+
+/** Where a proposal's client comes from: its own graffiti, the proposer's earlier graffiti, or nowhere */
+export type ClientSource = 'graffiti' | 'inferred' | 'none';
+
+/** A client's slot 0 and slots 2–31 counts over the window, with where its slot-0 clients came from */
+export interface ClientOutcomes {
+  /** `unknown` for proposals whose client no graffiti names */
+  client: string;
+  slot0: OutcomeCounts;
+  rest: OutcomeCounts;
+  /** Slot-0 proposals by client source */
+  slot0Sources: Record<ClientSource, number>;
+}
+
+/** Clients with their counts, most slot-0 failures first, and the proposals without a client last */
+export function clientOutcomes(rows: FctSlotPayloadOutcomeByClientDaily[]): ClientOutcomes[] {
+  const clients = new Map<string, ClientOutcomes>();
+  for (const r of rows) {
+    if (r.slot_in_epoch_group === '1') continue;
+    const client = r.consensus_client ?? 'unknown';
+    const entry = clients.get(client) ?? {
+      client,
+      slot0: NO_OUTCOMES,
+      rest: NO_OUTCOMES,
+      slot0Sources: { graffiti: 0, inferred: 0, none: 0 },
+    };
+    if (r.slot_in_epoch_group === '0') {
+      entry.slot0 = add(entry.slot0, rowCounts(r));
+      const source = (r.client_source ?? 'none') as ClientSource;
+      entry.slot0Sources = { ...entry.slot0Sources, [source]: (entry.slot0Sources[source] ?? 0) + (r.slot_count ?? 0) };
+    } else {
+      entry.rest = add(entry.rest, rowCounts(r));
+    }
+    clients.set(client, entry);
+  }
+  return [...clients.values()]
+    .filter(c => c.slot0.slots > 0 || c.rest.slots > 0)
+    .sort(
+      (a, b) =>
+        Number(a.client === 'unknown') - Number(b.client === 'unknown') ||
+        failures(b.slot0) - failures(a.slot0) ||
+        b.slot0.slots - a.slot0.slots
+    );
+}
+
+/** Orphaned or empty slot-0 proposals by client source */
+export function slot0FailuresBySource(rows: FctSlotPayloadOutcomeByClientDaily[]): Record<ClientSource, number> {
+  const out: Record<ClientSource, number> = { graffiti: 0, inferred: 0, none: 0 };
+  for (const r of rows) {
+    if (r.slot_in_epoch_group !== '0') continue;
+    const source = (r.client_source ?? 'none') as ClientSource;
+    out[source] = (out[source] ?? 0) + failures(rowCounts(r));
+  }
+  return out;
+}
+
+/** A client's operator with the most slot-0 failures, with that operator's own counts under the client */
+export interface ClientTopOperator {
+  operator: string;
+  slot0: OutcomeCounts;
+  rest: OutcomeCounts;
+}
+
+/** Per client, the attributed operator with the most slot-0 failures, when it has any */
+export function topOperatorByClient(rows: FctSlotPayloadOutcomeByClientEntityDaily[]): Map<string, ClientTopOperator> {
+  const pairs = new Map<string, ClientTopOperator & { client: string }>();
+  for (const r of rows) {
+    const operator = r.operator_organisation ?? 'unknown';
+    if (operator === 'unknown' || r.slot_in_epoch_group === '1') continue;
+    const client = r.consensus_client ?? 'unknown';
+    const key = `${client}\u0000${operator}`;
+    const pair = pairs.get(key) ?? { client, operator, slot0: NO_OUTCOMES, rest: NO_OUTCOMES };
+    if (r.slot_in_epoch_group === '0') pair.slot0 = add(pair.slot0, rowCounts(r));
+    else pair.rest = add(pair.rest, rowCounts(r));
+    pairs.set(key, pair);
+  }
+  const top = new Map<string, ClientTopOperator>();
+  for (const { client, ...pair } of pairs.values()) {
+    const best = top.get(client);
+    if (failures(pair.slot0) > 0 && (!best || failures(pair.slot0) > failures(best.slot0))) top.set(client, pair);
+  }
+  return top;
 }
 
 /** Daily medians averaged over days, each weighted by its sample count; `ms` is null without samples */

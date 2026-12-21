@@ -4,6 +4,8 @@ import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
   FctBlockPayloadFirstSeenBySlotInEpochDaily,
+  FctSlotPayloadOutcomeByClientDaily,
+  FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
@@ -11,6 +13,8 @@ import {
   fctBlockFirstSeenBySlotInEpochDailyServiceList,
   fctBlockImportBySlotInEpochDailyServiceList,
   fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList,
+  fctSlotPayloadOutcomeByClientDailyServiceList,
+  fctSlotPayloadOutcomeByClientEntityDailyServiceList,
   fctSlotPayloadOutcomeByEntityDailyServiceList,
   fctSlotPayloadOutcomeBySlotInEpochDailyServiceList,
 } from '@/api/sdk.gen';
@@ -18,6 +22,8 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { completeUtcDays } from '@/utils/time';
 import {
+  CLIENT_ENTITY_TABLE,
+  CLIENT_TABLE,
   ENTITY_ROWS,
   ENTITY_TABLE,
   FIRST_SEEN_TABLE,
@@ -29,6 +35,8 @@ import {
 import {
   entityOutcomes,
   failures,
+  topOperatorByClient,
+  type ClientTopOperator,
   type EntityOutcomes,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
@@ -50,6 +58,13 @@ export interface EpochBoundaryData {
   /** The timing rollups load apart, so their failure leaves the rest of the page up */
   timingLoading: boolean;
   timingError: Error | null;
+  /** Approximate per-client rows at slot 0 and slots 2–31, one per client, client source and day */
+  clientRows: FctSlotPayloadOutcomeByClientDaily[];
+  /** Per client, the operator with the most slot-0 failures and its own slot 0 and slots 2–31 counts */
+  clientTopOperators: Map<string, ClientTopOperator>;
+  /** The per-client rollups load apart too */
+  clientLoading: boolean;
+  clientError: Error | null;
 }
 
 /** Operator organisations with the most slot-0 failures, and the unattributed ones */
@@ -160,6 +175,89 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     placeholderData: sameNetwork,
   });
 
+  const clients = useQuery({
+    queryKey: ['epoch-boundary', network, CLIENT_TABLE, dayFilter],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctSlotPayloadOutcomeByClientDaily>(
+        fctSlotPayloadOutcomeByClientDailyServiceList,
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            slot_in_epoch_group_in_values: '0,2-31',
+            slot_count_gt: 0,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, slot_in_epoch_group asc, consensus_client asc, client_source asc',
+          },
+        },
+        CLIENT_TABLE,
+        signal
+      ),
+    enabled: !!network,
+    placeholderData: sameNetwork,
+  });
+
+  // Like the entity table: every slot-0 row, then slots 2–31 only for each client's largest failing operator
+  const clientSlot0 = useQuery({
+    queryKey: ['epoch-boundary', network, CLIENT_ENTITY_TABLE, '0', dayFilter],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctSlotPayloadOutcomeByClientEntityDaily>(
+        fctSlotPayloadOutcomeByClientEntityDailyServiceList,
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            slot_in_epoch_group_eq: '0',
+            slot_count_gt: 0,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, consensus_client asc, operator_organisation asc',
+          },
+        },
+        CLIENT_ENTITY_TABLE,
+        signal
+      ),
+    enabled: !!network,
+    placeholderData: sameNetwork,
+  });
+
+  const slot0Tops = useMemo(
+    () => (clientSlot0.data ? topOperatorByClient(clientSlot0.data) : undefined),
+    [clientSlot0.data]
+  );
+  const clientOperatorIds = useMemo(
+    () => (slot0Tops ? [...new Set([...slot0Tops.values()].map(t => t.operator))] : undefined),
+    [slot0Tops]
+  );
+
+  const clientRest = useQuery({
+    queryKey: ['epoch-boundary', network, CLIENT_ENTITY_TABLE, '2-31', dayFilter, clientOperatorIds],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctSlotPayloadOutcomeByClientEntityDaily>(
+        fctSlotPayloadOutcomeByClientEntityDailyServiceList,
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            slot_in_epoch_group_eq: '2-31',
+            operator_organisation_in_values: clientOperatorIds?.join(','),
+            slot_count_gt: 0,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, consensus_client asc, operator_organisation asc',
+          },
+        },
+        CLIENT_ENTITY_TABLE,
+        signal
+      ),
+    enabled: !!network && !!clientOperatorIds?.length,
+    placeholderData: sameNetwork,
+  });
+
+  const clientTopOperators = useMemo(() => {
+    if (!slot0Tops) return new Map<string, ClientTopOperator>();
+    const tops = new Set([...slot0Tops].map(([client, t]) => `${client}\u0000${t.operator}`));
+    const rows = [...(clientSlot0.data ?? []), ...(clientRest.data ?? [])].filter(r =>
+      tops.has(`${r.consensus_client ?? 'unknown'}\u0000${r.operator_organisation ?? 'unknown'}`)
+    );
+    return topOperatorByClient(rows);
+  }, [slot0Tops, clientSlot0.data, clientRest.data]);
+
   // Slot 0 has a few hundred proposals a day, so every entity's slot-0 rows are small. Slots 2–31 are read only for
   // the entities the table lists.
   const slot0 = useQuery({
@@ -226,5 +324,9 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     error: outcomes.error ?? firstSeen.error ?? slot0.error ?? rest.error ?? null,
     timingLoading: imports.isLoading || payloads.isLoading,
     timingError: imports.error ?? payloads.error ?? null,
+    clientRows: clients.data ?? [],
+    clientTopOperators,
+    clientLoading: clients.isLoading || clientSlot0.isLoading || clientRest.isLoading,
+    clientError: clients.error ?? clientSlot0.error ?? clientRest.error ?? null,
   };
 }

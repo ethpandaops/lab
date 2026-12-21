@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
+  FctSlotPayloadOutcomeByClientDaily,
+  FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
 import {
+  clientOutcomes,
   dailyPoints,
   entityOutcomes,
   failures,
@@ -13,9 +16,11 @@ import {
   formatRatio,
   importByClient,
   largestFailingEntity,
+  slot0FailuresBySource,
   sumByPosition,
   sumGroup,
   timingStages,
+  topOperatorByClient,
   type TimingStage,
 } from './epoch-boundary';
 
@@ -163,6 +168,66 @@ describe('first seen after the deadline', () => {
 
   it('uses the 4 s deadline throughout on a network without Gloas', () => {
     expect(firstSeenSummary(rows, '0', undefined).orphanedLate).toBe(8);
+  });
+});
+
+describe('clients', () => {
+  const client = (
+    group: string,
+    name: string,
+    source: string,
+    counts: { slots: number; orphaned?: number; empty?: number }
+  ): FctSlotPayloadOutcomeByClientDaily => ({
+    ...entity('2026-12-14', group, 'x', counts),
+    consensus_client: name,
+    client_source: source,
+  });
+  const rows = [
+    client('0', 'prysm', 'graffiti', { slots: 60, orphaned: 2 }),
+    client('0', 'prysm', 'inferred', { slots: 20, orphaned: 3, empty: 1 }),
+    client('1', 'prysm', 'graffiti', { slots: 80, orphaned: 40 }),
+    client('2-31', 'prysm', 'graffiti', { slots: 2400, orphaned: 6 }),
+    client('0', 'teku', 'graffiti', { slots: 30, orphaned: 1 }),
+    client('0', 'unknown', 'none', { slots: 90, orphaned: 20 }),
+  ];
+
+  it('keeps proposals without a client as the last row, however many failures they have', () => {
+    expect(clientOutcomes(rows).map(c => c.client)).toEqual(['prysm', 'teku', 'unknown']);
+  });
+
+  it('counts slot-0 coverage by proposals and leaves slot 1 out', () => {
+    const prysm = clientOutcomes(rows)[0];
+    expect(prysm?.slot0Sources).toEqual({ graffiti: 60, inferred: 20, none: 0 });
+    expect(failures(prysm!.slot0)).toBe(6);
+    expect(prysm?.rest.slots).toBe(2400);
+  });
+
+  it('splits slot-0 failures by where their client came from', () => {
+    expect(slot0FailuresBySource(rows)).toEqual({ graffiti: 3, inferred: 4, none: 20 });
+  });
+
+  it("names each client's attributed operator with the most slot-0 failures, never the unattributed one", () => {
+    const pair = (
+      group: string,
+      name: string,
+      operator: string,
+      slots: number,
+      orphaned: number
+    ): FctSlotPayloadOutcomeByClientEntityDaily =>
+      ({
+        ...entity('2026-12-14', group, operator, { slots, orphaned }),
+        consensus_client: name,
+      }) as FctSlotPayloadOutcomeByClientEntityDaily;
+    const top = topOperatorByClient([
+      pair('0', 'prysm', 'unknown', 50, 9),
+      pair('0', 'prysm', 'kiln', 20, 3),
+      pair('0', 'prysm', 'figment', 30, 2),
+      pair('2-31', 'prysm', 'kiln', 600, 1),
+      pair('0', 'teku', 'kiln', 10, 0),
+    ]);
+    expect(top.get('prysm')?.operator).toBe('kiln');
+    expect(top.get('prysm')?.rest.slots).toBe(600);
+    expect(top.has('teku')).toBe(false);
   });
 });
 

@@ -21,8 +21,14 @@ import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidator
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { EpochBoundarySkeleton } from '@/pages/ethereum/consensus/epoch-boundary/components/EpochBoundarySkeleton';
 import { SlotZeroTimingCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroTimingCard';
+import { ClientOutcomesCard } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientOutcomesCard';
 import { useEpochBoundaryData } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useEpochBoundaryData';
-import { DEFAULT_WINDOW, WINDOWS, type EpochBoundaryWindow } from '@/pages/ethereum/consensus/epoch-boundary/constants';
+import {
+  DEFAULT_WINDOW,
+  INFERENCE_AGREEMENT,
+  WINDOWS,
+  type EpochBoundaryWindow,
+} from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import {
   MIN_SAMPLE,
   dailyFirstSeenMedians,
@@ -144,11 +150,21 @@ export function IndexPage(): JSX.Element {
     error,
     timingLoading,
     timingError,
+    clientRows,
+    clientTopOperators,
+    clientLoading,
+    clientError,
   } = useEpochBoundaryData(windowDays);
-  const { labels: entityLabels } = useValidatorLabels(
-    'operator_organisation',
-    entities.map(e => e.operatorOrganisation)
+  const labelledOperators = useMemo(
+    () => [
+      ...new Set([
+        ...entities.map(e => e.operatorOrganisation),
+        ...[...clientTopOperators.values()].map(t => t.operator),
+      ]),
+    ],
+    [entities, clientTopOperators]
   );
+  const { labels: entityLabels } = useValidatorLabels('operator_organisation', labelledOperators);
 
   const activation = useMemo(() => glamsterdamActivation(currentNetwork), [currentNetwork]);
   const gloasDay = activation?.day;
@@ -494,6 +510,16 @@ export function IndexPage(): JSX.Element {
               />
             )}
           </Card>
+
+          <ClientOutcomesCard
+            rows={clientRows}
+            topOperators={clientTopOperators}
+            operatorLabels={entityLabels}
+            networkLabel={currentNetwork?.display_name ?? 'this network'}
+            agreement={currentNetwork ? INFERENCE_AGREEMENT[currentNetwork.name] : undefined}
+            isLoading={clientLoading}
+            error={clientError}
+          />
         </div>
       )}
     </Container>
