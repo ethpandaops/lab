@@ -99,12 +99,6 @@ import type {
   DimPeerNodeServiceListData,
   DimPeerNodeServiceListErrors,
   DimPeerNodeServiceListResponses,
-  DimRocketpoolNodeServiceGetData,
-  DimRocketpoolNodeServiceGetErrors,
-  DimRocketpoolNodeServiceGetResponses,
-  DimRocketpoolNodeServiceListData,
-  DimRocketpoolNodeServiceListErrors,
-  DimRocketpoolNodeServiceListResponses,
   DimStakalyticsEntityServiceGetData,
   DimStakalyticsEntityServiceGetErrors,
   DimStakalyticsEntityServiceGetResponses,
@@ -387,12 +381,6 @@ import type {
   FctAttestationVoteCorrectnessByEntityDailyServiceListData,
   FctAttestationVoteCorrectnessByEntityDailyServiceListErrors,
   FctAttestationVoteCorrectnessByEntityDailyServiceListResponses,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetErrors,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponses,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceListData,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceListErrors,
-  FctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponses,
   FctAttestationVoteCorrectnessByEntityHourlyServiceGetData,
   FctAttestationVoteCorrectnessByEntityHourlyServiceGetErrors,
   FctAttestationVoteCorrectnessByEntityHourlyServiceGetResponses,
@@ -567,30 +555,24 @@ import type {
   FctBlockFirstSeenByNodeWeeklyServiceListData,
   FctBlockFirstSeenByNodeWeeklyServiceListErrors,
   FctBlockFirstSeenByNodeWeeklyServiceListResponses,
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetData,
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors,
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses,
+  FctBlockFirstSeenBySlotInEpochDailyServiceListData,
+  FctBlockFirstSeenBySlotInEpochDailyServiceListErrors,
+  FctBlockFirstSeenBySlotInEpochDailyServiceListResponses,
   FctBlockGraffitiClientByEntityDailyServiceGetData,
   FctBlockGraffitiClientByEntityDailyServiceGetErrors,
   FctBlockGraffitiClientByEntityDailyServiceGetResponses,
   FctBlockGraffitiClientByEntityDailyServiceListData,
   FctBlockGraffitiClientByEntityDailyServiceListErrors,
   FctBlockGraffitiClientByEntityDailyServiceListResponses,
-  FctBlockGraffitiClientByEntityGroupDailyServiceGetData,
-  FctBlockGraffitiClientByEntityGroupDailyServiceGetErrors,
-  FctBlockGraffitiClientByEntityGroupDailyServiceGetResponses,
-  FctBlockGraffitiClientByEntityGroupDailyServiceListData,
-  FctBlockGraffitiClientByEntityGroupDailyServiceListErrors,
-  FctBlockGraffitiClientByEntityGroupDailyServiceListResponses,
   FctBlockGraffitiClientByEntityHourlyServiceGetData,
   FctBlockGraffitiClientByEntityHourlyServiceGetErrors,
   FctBlockGraffitiClientByEntityHourlyServiceGetResponses,
   FctBlockGraffitiClientByEntityHourlyServiceListData,
   FctBlockGraffitiClientByEntityHourlyServiceListErrors,
   FctBlockGraffitiClientByEntityHourlyServiceListResponses,
-  FctBlockGraffitiClientByEntityWeeklyServiceGetData,
-  FctBlockGraffitiClientByEntityWeeklyServiceGetErrors,
-  FctBlockGraffitiClientByEntityWeeklyServiceGetResponses,
-  FctBlockGraffitiClientByEntityWeeklyServiceListData,
-  FctBlockGraffitiClientByEntityWeeklyServiceListErrors,
-  FctBlockGraffitiClientByEntityWeeklyServiceListResponses,
   FctBlockGraffitiClientDailyServiceGetData,
   FctBlockGraffitiClientDailyServiceGetErrors,
   FctBlockGraffitiClientDailyServiceGetResponses,
@@ -609,12 +591,6 @@ import type {
   FctBlockGraffitiClientVersionByEntityDailyServiceListData,
   FctBlockGraffitiClientVersionByEntityDailyServiceListErrors,
   FctBlockGraffitiClientVersionByEntityDailyServiceListResponses,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetErrors,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponses,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceListData,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceListErrors,
-  FctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponses,
   FctBlockGraffitiClientVersionByEntityHourlyServiceGetData,
   FctBlockGraffitiClientVersionByEntityHourlyServiceGetErrors,
   FctBlockGraffitiClientVersionByEntityHourlyServiceGetResponses,
@@ -759,12 +735,6 @@ import type {
   FctBlockProposalByEntityDailyServiceListData,
   FctBlockProposalByEntityDailyServiceListErrors,
   FctBlockProposalByEntityDailyServiceListResponses,
-  FctBlockProposalByEntityGroupDailyServiceGetData,
-  FctBlockProposalByEntityGroupDailyServiceGetErrors,
-  FctBlockProposalByEntityGroupDailyServiceGetResponses,
-  FctBlockProposalByEntityGroupDailyServiceListData,
-  FctBlockProposalByEntityGroupDailyServiceListErrors,
-  FctBlockProposalByEntityGroupDailyServiceListResponses,
   FctBlockProposalStatusDailyServiceGetData,
   FctBlockProposalStatusDailyServiceGetErrors,
   FctBlockProposalStatusDailyServiceGetResponses,
@@ -1875,6 +1845,18 @@ import type {
   FctRocketpoolValidatorServiceListData,
   FctRocketpoolValidatorServiceListErrors,
   FctRocketpoolValidatorServiceListResponses,
+  FctSlotPayloadOutcomeByEntityDailyServiceGetData,
+  FctSlotPayloadOutcomeByEntityDailyServiceGetErrors,
+  FctSlotPayloadOutcomeByEntityDailyServiceGetResponses,
+  FctSlotPayloadOutcomeByEntityDailyServiceListData,
+  FctSlotPayloadOutcomeByEntityDailyServiceListErrors,
+  FctSlotPayloadOutcomeByEntityDailyServiceListResponses,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors,
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses,
   FctSlotPayloadOutcomeServiceGetData,
   FctSlotPayloadOutcomeServiceGetErrors,
   FctSlotPayloadOutcomeServiceGetResponses,
@@ -2157,12 +2139,6 @@ import type {
   FctValidatorCountByCredentialTypeWeeklyServiceListData,
   FctValidatorCountByCredentialTypeWeeklyServiceListErrors,
   FctValidatorCountByCredentialTypeWeeklyServiceListResponses,
-  FctValidatorCountByEntityByStatusDailyServiceGetData,
-  FctValidatorCountByEntityByStatusDailyServiceGetErrors,
-  FctValidatorCountByEntityByStatusDailyServiceGetResponses,
-  FctValidatorCountByEntityByStatusDailyServiceListData,
-  FctValidatorCountByEntityByStatusDailyServiceListErrors,
-  FctValidatorCountByEntityByStatusDailyServiceListResponses,
   FctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetData,
   FctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetErrors,
   FctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetResponses,
@@ -2223,12 +2199,6 @@ import type {
   FctValidatorStakeByEntityDailyServiceListData,
   FctValidatorStakeByEntityDailyServiceListErrors,
   FctValidatorStakeByEntityDailyServiceListResponses,
-  FctValidatorStakeByEntityGroupDailyServiceGetData,
-  FctValidatorStakeByEntityGroupDailyServiceGetErrors,
-  FctValidatorStakeByEntityGroupDailyServiceGetResponses,
-  FctValidatorStakeByEntityGroupDailyServiceListData,
-  FctValidatorStakeByEntityGroupDailyServiceListErrors,
-  FctValidatorStakeByEntityGroupDailyServiceListResponses,
   FctValidatorStakeByLabelDailyServiceGetData,
   FctValidatorStakeByLabelDailyServiceGetErrors,
   FctValidatorStakeByLabelDailyServiceGetResponses,
@@ -2937,18 +2907,6 @@ import type {
   IntRocketpoolNetworkBalanceServiceListData,
   IntRocketpoolNetworkBalanceServiceListErrors,
   IntRocketpoolNetworkBalanceServiceListResponses,
-  IntRocketpoolNodeEventServiceGetData,
-  IntRocketpoolNodeEventServiceGetErrors,
-  IntRocketpoolNodeEventServiceGetResponses,
-  IntRocketpoolNodeEventServiceListData,
-  IntRocketpoolNodeEventServiceListErrors,
-  IntRocketpoolNodeEventServiceListResponses,
-  IntRocketpoolNodeTimezoneServiceGetData,
-  IntRocketpoolNodeTimezoneServiceGetErrors,
-  IntRocketpoolNodeTimezoneServiceGetResponses,
-  IntRocketpoolNodeTimezoneServiceListData,
-  IntRocketpoolNodeTimezoneServiceListErrors,
-  IntRocketpoolNodeTimezoneServiceListResponses,
   IntRocketpoolRethEventServiceGetData,
   IntRocketpoolRethEventServiceGetErrors,
   IntRocketpoolRethEventServiceGetResponses,
@@ -3255,10 +3213,6 @@ import {
   zDimPeerNodeServiceGetResponse,
   zDimPeerNodeServiceListData,
   zDimPeerNodeServiceListResponse,
-  zDimRocketpoolNodeServiceGetData,
-  zDimRocketpoolNodeServiceGetResponse,
-  zDimRocketpoolNodeServiceListData,
-  zDimRocketpoolNodeServiceListResponse,
   zDimStakalyticsEntityServiceGetData,
   zDimStakalyticsEntityServiceGetResponse,
   zDimStakalyticsEntityServiceListData,
@@ -3447,10 +3401,6 @@ import {
   zFctAttestationVoteCorrectnessByEntityDailyServiceGetResponse,
   zFctAttestationVoteCorrectnessByEntityDailyServiceListData,
   zFctAttestationVoteCorrectnessByEntityDailyServiceListResponse,
-  zFctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData,
-  zFctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponse,
-  zFctAttestationVoteCorrectnessByEntityGroupDailyServiceListData,
-  zFctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponse,
   zFctAttestationVoteCorrectnessByEntityHourlyServiceGetData,
   zFctAttestationVoteCorrectnessByEntityHourlyServiceGetResponse,
   zFctAttestationVoteCorrectnessByEntityHourlyServiceListData,
@@ -3567,22 +3517,18 @@ import {
   zFctBlockFirstSeenByNodeWeeklyServiceGetResponse,
   zFctBlockFirstSeenByNodeWeeklyServiceListData,
   zFctBlockFirstSeenByNodeWeeklyServiceListResponse,
+  zFctBlockFirstSeenBySlotInEpochDailyServiceGetData,
+  zFctBlockFirstSeenBySlotInEpochDailyServiceGetResponse,
+  zFctBlockFirstSeenBySlotInEpochDailyServiceListData,
+  zFctBlockFirstSeenBySlotInEpochDailyServiceListResponse,
   zFctBlockGraffitiClientByEntityDailyServiceGetData,
   zFctBlockGraffitiClientByEntityDailyServiceGetResponse,
   zFctBlockGraffitiClientByEntityDailyServiceListData,
   zFctBlockGraffitiClientByEntityDailyServiceListResponse,
-  zFctBlockGraffitiClientByEntityGroupDailyServiceGetData,
-  zFctBlockGraffitiClientByEntityGroupDailyServiceGetResponse,
-  zFctBlockGraffitiClientByEntityGroupDailyServiceListData,
-  zFctBlockGraffitiClientByEntityGroupDailyServiceListResponse,
   zFctBlockGraffitiClientByEntityHourlyServiceGetData,
   zFctBlockGraffitiClientByEntityHourlyServiceGetResponse,
   zFctBlockGraffitiClientByEntityHourlyServiceListData,
   zFctBlockGraffitiClientByEntityHourlyServiceListResponse,
-  zFctBlockGraffitiClientByEntityWeeklyServiceGetData,
-  zFctBlockGraffitiClientByEntityWeeklyServiceGetResponse,
-  zFctBlockGraffitiClientByEntityWeeklyServiceListData,
-  zFctBlockGraffitiClientByEntityWeeklyServiceListResponse,
   zFctBlockGraffitiClientDailyServiceGetData,
   zFctBlockGraffitiClientDailyServiceGetResponse,
   zFctBlockGraffitiClientDailyServiceListData,
@@ -3595,10 +3541,6 @@ import {
   zFctBlockGraffitiClientVersionByEntityDailyServiceGetResponse,
   zFctBlockGraffitiClientVersionByEntityDailyServiceListData,
   zFctBlockGraffitiClientVersionByEntityDailyServiceListResponse,
-  zFctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData,
-  zFctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponse,
-  zFctBlockGraffitiClientVersionByEntityGroupDailyServiceListData,
-  zFctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponse,
   zFctBlockGraffitiClientVersionByEntityHourlyServiceGetData,
   zFctBlockGraffitiClientVersionByEntityHourlyServiceGetResponse,
   zFctBlockGraffitiClientVersionByEntityHourlyServiceListData,
@@ -3695,10 +3637,6 @@ import {
   zFctBlockProposalByEntityDailyServiceGetResponse,
   zFctBlockProposalByEntityDailyServiceListData,
   zFctBlockProposalByEntityDailyServiceListResponse,
-  zFctBlockProposalByEntityGroupDailyServiceGetData,
-  zFctBlockProposalByEntityGroupDailyServiceGetResponse,
-  zFctBlockProposalByEntityGroupDailyServiceListData,
-  zFctBlockProposalByEntityGroupDailyServiceListResponse,
   zFctBlockProposalStatusDailyServiceGetData,
   zFctBlockProposalStatusDailyServiceGetResponse,
   zFctBlockProposalStatusDailyServiceListData,
@@ -4439,6 +4377,14 @@ import {
   zFctRocketpoolValidatorServiceGetResponse,
   zFctRocketpoolValidatorServiceListData,
   zFctRocketpoolValidatorServiceListResponse,
+  zFctSlotPayloadOutcomeByEntityDailyServiceGetData,
+  zFctSlotPayloadOutcomeByEntityDailyServiceGetResponse,
+  zFctSlotPayloadOutcomeByEntityDailyServiceListData,
+  zFctSlotPayloadOutcomeByEntityDailyServiceListResponse,
+  zFctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData,
+  zFctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse,
+  zFctSlotPayloadOutcomeBySlotInEpochDailyServiceListData,
+  zFctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse,
   zFctSlotPayloadOutcomeServiceGetData,
   zFctSlotPayloadOutcomeServiceGetResponse,
   zFctSlotPayloadOutcomeServiceListData,
@@ -4627,10 +4573,6 @@ import {
   zFctValidatorCountByCredentialTypeWeeklyServiceGetResponse,
   zFctValidatorCountByCredentialTypeWeeklyServiceListData,
   zFctValidatorCountByCredentialTypeWeeklyServiceListResponse,
-  zFctValidatorCountByEntityByStatusDailyServiceGetData,
-  zFctValidatorCountByEntityByStatusDailyServiceGetResponse,
-  zFctValidatorCountByEntityByStatusDailyServiceListData,
-  zFctValidatorCountByEntityByStatusDailyServiceListResponse,
   zFctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetData,
   zFctValidatorEffectiveBalanceByCredentialTypeDailyServiceGetResponse,
   zFctValidatorEffectiveBalanceByCredentialTypeDailyServiceListData,
@@ -4671,10 +4613,6 @@ import {
   zFctValidatorStakeByEntityDailyServiceGetResponse,
   zFctValidatorStakeByEntityDailyServiceListData,
   zFctValidatorStakeByEntityDailyServiceListResponse,
-  zFctValidatorStakeByEntityGroupDailyServiceGetData,
-  zFctValidatorStakeByEntityGroupDailyServiceGetResponse,
-  zFctValidatorStakeByEntityGroupDailyServiceListData,
-  zFctValidatorStakeByEntityGroupDailyServiceListResponse,
   zFctValidatorStakeByLabelDailyServiceGetData,
   zFctValidatorStakeByLabelDailyServiceGetResponse,
   zFctValidatorStakeByLabelDailyServiceListData,
@@ -5147,14 +5085,6 @@ import {
   zIntRocketpoolNetworkBalanceServiceGetResponse,
   zIntRocketpoolNetworkBalanceServiceListData,
   zIntRocketpoolNetworkBalanceServiceListResponse,
-  zIntRocketpoolNodeEventServiceGetData,
-  zIntRocketpoolNodeEventServiceGetResponse,
-  zIntRocketpoolNodeEventServiceListData,
-  zIntRocketpoolNodeEventServiceListResponse,
-  zIntRocketpoolNodeTimezoneServiceGetData,
-  zIntRocketpoolNodeTimezoneServiceGetResponse,
-  zIntRocketpoolNodeTimezoneServiceListData,
-  zIntRocketpoolNodeTimezoneServiceListResponse,
   zIntRocketpoolRethEventServiceGetData,
   zIntRocketpoolRethEventServiceGetResponse,
   zIntRocketpoolRethEventServiceListData,
@@ -5883,42 +5813,6 @@ export const dimPeerNodeServiceGet = <ThrowOnError extends boolean = false>(
     url: '/api/v1/dim_peer_node/{peer_id_unique_key}',
     ...options,
   });
-
-/**
- * List records
- *
- * Rocket Pool node operators with timezone, RPL stake, smoothing pool membership and minipool/validator counts
- */
-export const dimRocketpoolNodeServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<DimRocketpoolNodeServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    DimRocketpoolNodeServiceListResponses,
-    DimRocketpoolNodeServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zDimRocketpoolNodeServiceListData.parseAsync(data),
-    responseValidator: async data => await zDimRocketpoolNodeServiceListResponse.parseAsync(data),
-    url: '/api/v1/dim_rocketpool_node',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by node_operator
- */
-export const dimRocketpoolNodeServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<DimRocketpoolNodeServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<DimRocketpoolNodeServiceGetResponses, DimRocketpoolNodeServiceGetErrors, ThrowOnError>(
-    {
-      requestValidator: async data => await zDimRocketpoolNodeServiceGetData.parseAsync(data),
-      responseValidator: async data => await zDimRocketpoolNodeServiceGetResponse.parseAsync(data),
-      url: '/api/v1/dim_rocketpool_node/{node_operator}',
-      ...options,
-    }
-  );
 
 /**
  * List records
@@ -7701,48 +7595,6 @@ export const fctAttestationVoteCorrectnessByEntityDailyServiceGet = <ThrowOnErro
 /**
  * List records
  *
- * Daily attestation liveness, vote correctness and inclusion per entity group on the finalized chain: the sum of the member entities in fct_attestation_vote_correctness_by_entity_daily. Only entities in a group have rows
- */
-export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctAttestationVoteCorrectnessByEntityGroupDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponses,
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data =>
-      await zFctAttestationVoteCorrectnessByEntityGroupDailyServiceListData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctAttestationVoteCorrectnessByEntityGroupDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_attestation_vote_correctness_by_entity_group_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctAttestationVoteCorrectnessByEntityGroupDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponses,
-    FctAttestationVoteCorrectnessByEntityGroupDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data =>
-      await zFctAttestationVoteCorrectnessByEntityGroupDailyServiceGetData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctAttestationVoteCorrectnessByEntityGroupDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_attestation_vote_correctness_by_entity_group_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
  * Hourly attestation liveness, vote correctness and inclusion per staking organisation and operator organisation on the finalized chain. Duties are total_duties = attested_count + missed_count. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of an hour sum to the whole network. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctAttestationVoteCorrectnessByEntityHourlyServiceList = <ThrowOnError extends boolean = false>(
@@ -8885,6 +8737,44 @@ export const fctBlockFirstSeenByNodeWeeklyServiceGet = <ThrowOnError extends boo
 /**
  * List records
  *
+ * Daily first-seen times of proposed blocks at slot 0, slot 1 and slots 2-31 of the epoch, for canonical and orphaned blocks. A block's time is the median across beacon nodes whose first event for it was block_gossip. Percentiles cannot be combined across days, but the after-deadline counts can. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export const fctBlockFirstSeenBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockFirstSeenBySlotInEpochDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockFirstSeenBySlotInEpochDailyServiceListResponses,
+    FctBlockFirstSeenBySlotInEpochDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockFirstSeenBySlotInEpochDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockFirstSeenBySlotInEpochDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockFirstSeenBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockFirstSeenBySlotInEpochDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses,
+    FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockFirstSeenBySlotInEpochDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockFirstSeenBySlotInEpochDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiServiceList = <ThrowOnError extends boolean = false>(
@@ -8957,45 +8847,6 @@ export const fctBlockGraffitiClientByEntityDailyServiceGet = <ThrowOnError exten
 /**
  * List records
  *
- * Daily canonical block counts per entity group and consensus and execution client pair named by block graffiti: the sum of the member entities in fct_block_graffiti_client_by_entity_daily. Only entities in a group have rows
- */
-export const fctBlockGraffitiClientByEntityGroupDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockGraffitiClientByEntityGroupDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockGraffitiClientByEntityGroupDailyServiceListResponses,
-    FctBlockGraffitiClientByEntityGroupDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockGraffitiClientByEntityGroupDailyServiceListData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctBlockGraffitiClientByEntityGroupDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_graffiti_client_by_entity_group_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockGraffitiClientByEntityGroupDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockGraffitiClientByEntityGroupDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockGraffitiClientByEntityGroupDailyServiceGetResponses,
-    FctBlockGraffitiClientByEntityGroupDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockGraffitiClientByEntityGroupDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBlockGraffitiClientByEntityGroupDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_graffiti_client_by_entity_group_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
  * Hourly canonical block counts per proposer organisation and operator organisation and consensus and execution client pair named by block graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiClientByEntityHourlyServiceList = <ThrowOnError extends boolean = false>(
@@ -9028,44 +8879,6 @@ export const fctBlockGraffitiClientByEntityHourlyServiceGet = <ThrowOnError exte
     requestValidator: async data => await zFctBlockGraffitiClientByEntityHourlyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockGraffitiClientByEntityHourlyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_graffiti_client_by_entity_hourly/{hour_start_date_time}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Weekly (Monday to Sunday, UTC) canonical block counts per proposer entity and consensus and execution client pair named by block graffiti
- */
-export const fctBlockGraffitiClientByEntityWeeklyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockGraffitiClientByEntityWeeklyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockGraffitiClientByEntityWeeklyServiceListResponses,
-    FctBlockGraffitiClientByEntityWeeklyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockGraffitiClientByEntityWeeklyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBlockGraffitiClientByEntityWeeklyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_graffiti_client_by_entity_weekly',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by week_start_date
- */
-export const fctBlockGraffitiClientByEntityWeeklyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockGraffitiClientByEntityWeeklyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockGraffitiClientByEntityWeeklyServiceGetResponses,
-    FctBlockGraffitiClientByEntityWeeklyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockGraffitiClientByEntityWeeklyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBlockGraffitiClientByEntityWeeklyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_graffiti_client_by_entity_weekly/{week_start_date}',
     ...options,
   });
 
@@ -9182,48 +8995,6 @@ export const fctBlockGraffitiClientVersionByEntityDailyServiceGet = <ThrowOnErro
     responseValidator: async data =>
       await zFctBlockGraffitiClientVersionByEntityDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_graffiti_client_version_by_entity_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Daily canonical block counts per entity group, the sum of the member entities in fct_block_graffiti_client_version_by_entity_daily, per consensus and execution client release resolved from block graffiti. Each block counts once per layer. release_status: commit_match (the commit is a release tag commit agreeing with any version the graffiti states), commit_untagged (a default or release branch commit between tags, version is the release it builds on, else the stated version, empty for a development build with no recent tag), commit_mismatch (the commit resolves to another release than the stated version, which some clients leave stale, version is the commit release), commit_ambiguous (the prefix matches several commits), commit_unmatched (no release or branch commit, a custom or fork build), commit_short (a 2 character commit), commit_zero (an all-zero commit), version_match or version_unmatched (a version string with no commit, matched to a release tag or not), codes_min (client codes without commits), no_commit (no version information) or none (unknown client). Rows whose commit does not resolve keep the version the graffiti states. Rows with neither have an empty version. Only entities in a group have rows
- */
-export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockGraffitiClientVersionByEntityGroupDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponses,
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data =>
-      await zFctBlockGraffitiClientVersionByEntityGroupDailyServiceListData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctBlockGraffitiClientVersionByEntityGroupDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_graffiti_client_version_by_entity_group_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockGraffitiClientVersionByEntityGroupDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponses,
-    FctBlockGraffitiClientVersionByEntityGroupDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data =>
-      await zFctBlockGraffitiClientVersionByEntityGroupDailyServiceGetData.parseAsync(data),
-    responseValidator: async data =>
-      await zFctBlockGraffitiClientVersionByEntityGroupDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_graffiti_client_version_by_entity_group_daily/{day_start_date}',
     ...options,
   });
 
@@ -10071,44 +9842,6 @@ export const fctBlockProposalByEntityDailyServiceGet = <ThrowOnError extends boo
     requestValidator: async data => await zFctBlockProposalByEntityDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockProposalByEntityDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_proposal_by_entity_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Daily block proposals per entity group on the finalized chain: the sum of the member entities in fct_block_proposal_by_entity_daily. Proposals due are block_count + orphaned_block_count + missed_slot_count. Only entities in a group have rows
- */
-export const fctBlockProposalByEntityGroupDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctBlockProposalByEntityGroupDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctBlockProposalByEntityGroupDailyServiceListResponses,
-    FctBlockProposalByEntityGroupDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockProposalByEntityGroupDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctBlockProposalByEntityGroupDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_block_proposal_by_entity_group_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctBlockProposalByEntityGroupDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctBlockProposalByEntityGroupDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctBlockProposalByEntityGroupDailyServiceGetResponses,
-    FctBlockProposalByEntityGroupDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctBlockProposalByEntityGroupDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctBlockProposalByEntityGroupDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_block_proposal_by_entity_group_daily/{day_start_date}',
     ...options,
   });
 
@@ -17145,6 +16878,82 @@ export const fctSlotPayloadOutcomeServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Daily outcomes of scheduled block proposals per staking organisation and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctSlotPayloadOutcomeByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctSlotPayloadOutcomeByEntityDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctSlotPayloadOutcomeByEntityDailyServiceListResponses,
+    FctSlotPayloadOutcomeByEntityDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeByEntityDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeByEntityDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_entity_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeByEntityDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctSlotPayloadOutcomeByEntityDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctSlotPayloadOutcomeByEntityDailyServiceGetResponses,
+    FctSlotPayloadOutcomeByEntityDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeByEntityDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeByEntityDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_entity_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Daily outcomes of scheduled block proposals at each of the 32 slot positions of the epoch, from fct_slot_payload_outcome: canonical, orphaned and missed proposals, and for canonical blocks whether the payload was full, empty or unknown. full_payload_count + empty_payload_count + unknown_payload_count = block_count
+ */
+export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses,
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeBySlotInEpochDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_slot_in_epoch_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses,
+    FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_slot_payload_outcome_by_slot_in_epoch_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer and entity, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical
  */
 export const fctSlotSummaryServiceList = <ThrowOnError extends boolean = false>(
@@ -18910,44 +18719,6 @@ export const fctValidatorCountByCredentialTypeWeeklyServiceGet = <ThrowOnError e
 /**
  * List records
  *
- * Daily validator count by organisation and status, from canonical_beacon_validators and dim_validator_attribution. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
- */
-export const fctValidatorCountByEntityByStatusDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctValidatorCountByEntityByStatusDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctValidatorCountByEntityByStatusDailyServiceListResponses,
-    FctValidatorCountByEntityByStatusDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctValidatorCountByEntityByStatusDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctValidatorCountByEntityByStatusDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_validator_count_by_entity_by_status_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctValidatorCountByEntityByStatusDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctValidatorCountByEntityByStatusDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctValidatorCountByEntityByStatusDailyServiceGetResponses,
-    FctValidatorCountByEntityByStatusDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctValidatorCountByEntityByStatusDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctValidatorCountByEntityByStatusDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_validator_count_by_entity_by_status_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
  * Histogram of active validators' effective balance by withdrawal credential type, one snapshot per day
  */
 export const fctValidatorEffectiveBalanceByCredentialTypeDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -19324,44 +19095,6 @@ export const fctValidatorStakeByEntityDailyServiceGet = <ThrowOnError extends bo
     requestValidator: async data => await zFctValidatorStakeByEntityDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctValidatorStakeByEntityDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_stake_by_entity_daily/{day_start_date}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Active validators and stake per entity group and withdrawal credential type, one snapshot per day: the sum of the member entities in fct_validator_stake_by_entity_daily. Only entities in a group have rows
- */
-export const fctValidatorStakeByEntityGroupDailyServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<FctValidatorStakeByEntityGroupDailyServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    FctValidatorStakeByEntityGroupDailyServiceListResponses,
-    FctValidatorStakeByEntityGroupDailyServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctValidatorStakeByEntityGroupDailyServiceListData.parseAsync(data),
-    responseValidator: async data => await zFctValidatorStakeByEntityGroupDailyServiceListResponse.parseAsync(data),
-    url: '/api/v1/fct_validator_stake_by_entity_group_daily',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctValidatorStakeByEntityGroupDailyServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<FctValidatorStakeByEntityGroupDailyServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    FctValidatorStakeByEntityGroupDailyServiceGetResponses,
-    FctValidatorStakeByEntityGroupDailyServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zFctValidatorStakeByEntityGroupDailyServiceGetData.parseAsync(data),
-    responseValidator: async data => await zFctValidatorStakeByEntityGroupDailyServiceGetResponse.parseAsync(data),
-    url: '/api/v1/fct_validator_stake_by_entity_group_daily/{day_start_date}',
     ...options,
   });
 
@@ -23785,82 +23518,6 @@ export const intRocketpoolNetworkBalanceServiceGet = <ThrowOnError extends boole
     requestValidator: async data => await zIntRocketpoolNetworkBalanceServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntRocketpoolNetworkBalanceServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_rocketpool_network_balance/{event_block_number}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Rocket Pool node lifecycle events (registration, RPL stake/withdraw, smoothing pool) decoded from execution layer logs
- */
-export const intRocketpoolNodeEventServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<IntRocketpoolNodeEventServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    IntRocketpoolNodeEventServiceListResponses,
-    IntRocketpoolNodeEventServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntRocketpoolNodeEventServiceListData.parseAsync(data),
-    responseValidator: async data => await zIntRocketpoolNodeEventServiceListResponse.parseAsync(data),
-    url: '/api/v1/int_rocketpool_node_event',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by event_name
- */
-export const intRocketpoolNodeEventServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<IntRocketpoolNodeEventServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    IntRocketpoolNodeEventServiceGetResponses,
-    IntRocketpoolNodeEventServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntRocketpoolNodeEventServiceGetData.parseAsync(data),
-    responseValidator: async data => await zIntRocketpoolNodeEventServiceGetResponse.parseAsync(data),
-    url: '/api/v1/int_rocketpool_node_event/{event_name}',
-    ...options,
-  });
-
-/**
- * List records
- *
- * Rocket Pool node timezone locations decoded from registerNode/setTimezoneLocation calldata
- */
-export const intRocketpoolNodeTimezoneServiceList = <ThrowOnError extends boolean = false>(
-  options?: Options<IntRocketpoolNodeTimezoneServiceListData, ThrowOnError>
-) =>
-  (options?.client ?? client).get<
-    IntRocketpoolNodeTimezoneServiceListResponses,
-    IntRocketpoolNodeTimezoneServiceListErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntRocketpoolNodeTimezoneServiceListData.parseAsync(data),
-    responseValidator: async data => await zIntRocketpoolNodeTimezoneServiceListResponse.parseAsync(data),
-    url: '/api/v1/int_rocketpool_node_timezone',
-    ...options,
-  });
-
-/**
- * Get record
- *
- * Retrieve a single record by node_address
- */
-export const intRocketpoolNodeTimezoneServiceGet = <ThrowOnError extends boolean = false>(
-  options: Options<IntRocketpoolNodeTimezoneServiceGetData, ThrowOnError>
-) =>
-  (options.client ?? client).get<
-    IntRocketpoolNodeTimezoneServiceGetResponses,
-    IntRocketpoolNodeTimezoneServiceGetErrors,
-    ThrowOnError
-  >({
-    requestValidator: async data => await zIntRocketpoolNodeTimezoneServiceGetData.parseAsync(data),
-    responseValidator: async data => await zIntRocketpoolNodeTimezoneServiceGetResponse.parseAsync(data),
-    url: '/api/v1/int_rocketpool_node_timezone/{node_address}',
     ...options,
   });
 
