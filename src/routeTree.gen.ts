@@ -28,7 +28,7 @@ import { Route as ExperimentsBlockProductionFlowRouteImport } from './routes/exp
 import { Route as EthereumValidatorsRouteImport } from './routes/ethereum/validators'
 import { Route as EthereumStakingRouteImport } from './routes/ethereum/staking'
 import { Route as EthereumSlotsRouteImport } from './routes/ethereum/slots'
-import { Route as EthereumPostQuantumRouteImport } from './routes/ethereum/post-quantum'
+import { Route as EthereumPqaiRouteImport } from './routes/ethereum/pqai'
 import { Route as EthereumNetworkRouteImport } from './routes/ethereum/network'
 import { Route as EthereumLiveRouteImport } from './routes/ethereum/live'
 import { Route as EthereumForksRouteImport } from './routes/ethereum/forks'
@@ -46,7 +46,7 @@ import { Route as XatuContributorsIndexRouteImport } from './routes/xatu/contrib
 import { Route as EthereumValidatorsIndexRouteImport } from './routes/ethereum/validators/index'
 import { Route as EthereumStakingIndexRouteImport } from './routes/ethereum/staking/index'
 import { Route as EthereumSlotsIndexRouteImport } from './routes/ethereum/slots/index'
-import { Route as EthereumPostQuantumIndexRouteImport } from './routes/ethereum/post-quantum/index'
+import { Route as EthereumPqaiIndexRouteImport } from './routes/ethereum/pqai/index'
 import { Route as EthereumNetworkIndexRouteImport } from './routes/ethereum/network/index'
 import { Route as EthereumForksIndexRouteImport } from './routes/ethereum/forks/index'
 import { Route as EthereumExecutionIndexRouteImport } from './routes/ethereum/execution/index'
@@ -65,9 +65,10 @@ import { Route as EthereumValidatorsExecutionRequestsRouteImport } from './route
 import { Route as EthereumValidatorsConsolidationsRouteImport } from './routes/ethereum/validators/consolidations'
 import { Route as EthereumStakingProtocolRouteImport } from './routes/ethereum/staking/$protocol'
 import { Route as EthereumSlotsSlotRouteImport } from './routes/ethereum/slots/$slot'
-import { Route as EthereumPostQuantumReadinessRouteImport } from './routes/ethereum/post-quantum/readiness'
-import { Route as EthereumPostQuantumOrbitRouteImport } from './routes/ethereum/post-quantum/orbit'
-import { Route as EthereumPostQuantumBunkerModeRouteImport } from './routes/ethereum/post-quantum/bunker-mode'
+import { Route as EthereumPqaiReadinessRouteImport } from './routes/ethereum/pqai/readiness'
+import { Route as EthereumPqaiOrbitRouteImport } from './routes/ethereum/pqai/orbit'
+import { Route as EthereumPqaiBunkerModeRouteImport } from './routes/ethereum/pqai/bunker-mode'
+import { Route as EthereumPostQuantumSplatRouteImport } from './routes/ethereum/post-quantum/$'
 import { Route as EthereumNetworkCountriesRouteImport } from './routes/ethereum/network/countries'
 import { Route as EthereumNetworkAsnRouteImport } from './routes/ethereum/network/asn'
 import { Route as EthereumForksForkRouteImport } from './routes/ethereum/forks/$fork'
@@ -216,9 +217,9 @@ const EthereumSlotsRoute = EthereumSlotsRouteImport.update({
   path: '/slots',
   getParentRoute: () => EthereumRoute,
 } as any)
-const EthereumPostQuantumRoute = EthereumPostQuantumRouteImport.update({
-  id: '/post-quantum',
-  path: '/post-quantum',
+const EthereumPqaiRoute = EthereumPqaiRouteImport.update({
+  id: '/pqai',
+  path: '/pqai',
   getParentRoute: () => EthereumRoute,
 } as any)
 const EthereumNetworkRoute = EthereumNetworkRouteImport.update({
@@ -308,12 +309,11 @@ const EthereumSlotsIndexRoute = EthereumSlotsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => EthereumSlotsRoute,
 } as any)
-const EthereumPostQuantumIndexRoute =
-  EthereumPostQuantumIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => EthereumPostQuantumRoute,
-  } as any)
+const EthereumPqaiIndexRoute = EthereumPqaiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EthereumPqaiRoute,
+} as any)
 const EthereumNetworkIndexRoute = EthereumNetworkIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -408,23 +408,26 @@ const EthereumSlotsSlotRoute = EthereumSlotsSlotRouteImport.update({
   path: '/$slot',
   getParentRoute: () => EthereumSlotsRoute,
 } as any)
-const EthereumPostQuantumReadinessRoute =
-  EthereumPostQuantumReadinessRouteImport.update({
-    id: '/readiness',
-    path: '/readiness',
-    getParentRoute: () => EthereumPostQuantumRoute,
-  } as any)
-const EthereumPostQuantumOrbitRoute =
-  EthereumPostQuantumOrbitRouteImport.update({
-    id: '/orbit',
-    path: '/orbit',
-    getParentRoute: () => EthereumPostQuantumRoute,
-  } as any)
-const EthereumPostQuantumBunkerModeRoute =
-  EthereumPostQuantumBunkerModeRouteImport.update({
-    id: '/bunker-mode',
-    path: '/bunker-mode',
-    getParentRoute: () => EthereumPostQuantumRoute,
+const EthereumPqaiReadinessRoute = EthereumPqaiReadinessRouteImport.update({
+  id: '/readiness',
+  path: '/readiness',
+  getParentRoute: () => EthereumPqaiRoute,
+} as any)
+const EthereumPqaiOrbitRoute = EthereumPqaiOrbitRouteImport.update({
+  id: '/orbit',
+  path: '/orbit',
+  getParentRoute: () => EthereumPqaiRoute,
+} as any)
+const EthereumPqaiBunkerModeRoute = EthereumPqaiBunkerModeRouteImport.update({
+  id: '/bunker-mode',
+  path: '/bunker-mode',
+  getParentRoute: () => EthereumPqaiRoute,
+} as any)
+const EthereumPostQuantumSplatRoute =
+  EthereumPostQuantumSplatRouteImport.update({
+    id: '/post-quantum/$',
+    path: '/post-quantum/$',
+    getParentRoute: () => EthereumRoute,
   } as any)
 const EthereumNetworkCountriesRoute =
   EthereumNetworkCountriesRouteImport.update({
@@ -727,7 +730,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/forks': typeof EthereumForksRouteWithChildren
   '/ethereum/live': typeof EthereumLiveRoute
   '/ethereum/network': typeof EthereumNetworkRouteWithChildren
-  '/ethereum/post-quantum': typeof EthereumPostQuantumRouteWithChildren
+  '/ethereum/pqai': typeof EthereumPqaiRouteWithChildren
   '/ethereum/slots': typeof EthereumSlotsRouteWithChildren
   '/ethereum/staking': typeof EthereumStakingRouteWithChildren
   '/ethereum/validators': typeof EthereumValidatorsRouteWithChildren
@@ -773,9 +776,10 @@ export interface FileRoutesByFullPath {
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
-  '/ethereum/post-quantum/bunker-mode': typeof EthereumPostQuantumBunkerModeRoute
-  '/ethereum/post-quantum/orbit': typeof EthereumPostQuantumOrbitRoute
-  '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
+  '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
+  '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
+  '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
+  '/ethereum/pqai/readiness': typeof EthereumPqaiReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
@@ -794,7 +798,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/execution/': typeof EthereumExecutionIndexRoute
   '/ethereum/forks/': typeof EthereumForksIndexRoute
   '/ethereum/network/': typeof EthereumNetworkIndexRoute
-  '/ethereum/post-quantum/': typeof EthereumPostQuantumIndexRoute
+  '/ethereum/pqai/': typeof EthereumPqaiIndexRoute
   '/ethereum/slots/': typeof EthereumSlotsIndexRoute
   '/ethereum/staking/': typeof EthereumStakingIndexRoute
   '/ethereum/validators/': typeof EthereumValidatorsIndexRoute
@@ -857,9 +861,10 @@ export interface FileRoutesByTo {
   '/ethereum/execution/state-expiry': typeof EthereumExecutionStateExpiryRoute
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
-  '/ethereum/post-quantum/bunker-mode': typeof EthereumPostQuantumBunkerModeRoute
-  '/ethereum/post-quantum/orbit': typeof EthereumPostQuantumOrbitRoute
-  '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
+  '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
+  '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
+  '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
+  '/ethereum/pqai/readiness': typeof EthereumPqaiReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
@@ -878,7 +883,7 @@ export interface FileRoutesByTo {
   '/ethereum/execution': typeof EthereumExecutionIndexRoute
   '/ethereum/forks': typeof EthereumForksIndexRoute
   '/ethereum/network': typeof EthereumNetworkIndexRoute
-  '/ethereum/post-quantum': typeof EthereumPostQuantumIndexRoute
+  '/ethereum/pqai': typeof EthereumPqaiIndexRoute
   '/ethereum/slots': typeof EthereumSlotsIndexRoute
   '/ethereum/staking': typeof EthereumStakingIndexRoute
   '/ethereum/validators': typeof EthereumValidatorsIndexRoute
@@ -921,7 +926,7 @@ export interface FileRoutesById {
   '/ethereum/forks': typeof EthereumForksRouteWithChildren
   '/ethereum/live': typeof EthereumLiveRoute
   '/ethereum/network': typeof EthereumNetworkRouteWithChildren
-  '/ethereum/post-quantum': typeof EthereumPostQuantumRouteWithChildren
+  '/ethereum/pqai': typeof EthereumPqaiRouteWithChildren
   '/ethereum/slots': typeof EthereumSlotsRouteWithChildren
   '/ethereum/staking': typeof EthereumStakingRouteWithChildren
   '/ethereum/validators': typeof EthereumValidatorsRouteWithChildren
@@ -967,9 +972,10 @@ export interface FileRoutesById {
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
-  '/ethereum/post-quantum/bunker-mode': typeof EthereumPostQuantumBunkerModeRoute
-  '/ethereum/post-quantum/orbit': typeof EthereumPostQuantumOrbitRoute
-  '/ethereum/post-quantum/readiness': typeof EthereumPostQuantumReadinessRoute
+  '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
+  '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
+  '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
+  '/ethereum/pqai/readiness': typeof EthereumPqaiReadinessRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
@@ -988,7 +994,7 @@ export interface FileRoutesById {
   '/ethereum/execution/': typeof EthereumExecutionIndexRoute
   '/ethereum/forks/': typeof EthereumForksIndexRoute
   '/ethereum/network/': typeof EthereumNetworkIndexRoute
-  '/ethereum/post-quantum/': typeof EthereumPostQuantumIndexRoute
+  '/ethereum/pqai/': typeof EthereumPqaiIndexRoute
   '/ethereum/slots/': typeof EthereumSlotsIndexRoute
   '/ethereum/staking/': typeof EthereumStakingIndexRoute
   '/ethereum/validators/': typeof EthereumValidatorsIndexRoute
@@ -1033,7 +1039,7 @@ export interface FileRouteTypes {
     | '/ethereum/forks'
     | '/ethereum/live'
     | '/ethereum/network'
-    | '/ethereum/post-quantum'
+    | '/ethereum/pqai'
     | '/ethereum/slots'
     | '/ethereum/staking'
     | '/ethereum/validators'
@@ -1079,9 +1085,10 @@ export interface FileRouteTypes {
     | '/ethereum/forks/$fork'
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
-    | '/ethereum/post-quantum/bunker-mode'
-    | '/ethereum/post-quantum/orbit'
-    | '/ethereum/post-quantum/readiness'
+    | '/ethereum/post-quantum/$'
+    | '/ethereum/pqai/bunker-mode'
+    | '/ethereum/pqai/orbit'
+    | '/ethereum/pqai/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
     | '/ethereum/validators/consolidations'
@@ -1100,7 +1107,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution/'
     | '/ethereum/forks/'
     | '/ethereum/network/'
-    | '/ethereum/post-quantum/'
+    | '/ethereum/pqai/'
     | '/ethereum/slots/'
     | '/ethereum/staking/'
     | '/ethereum/validators/'
@@ -1163,9 +1170,10 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-expiry'
     | '/ethereum/execution/state-growth'
     | '/ethereum/forks/$fork'
-    | '/ethereum/post-quantum/bunker-mode'
-    | '/ethereum/post-quantum/orbit'
-    | '/ethereum/post-quantum/readiness'
+    | '/ethereum/post-quantum/$'
+    | '/ethereum/pqai/bunker-mode'
+    | '/ethereum/pqai/orbit'
+    | '/ethereum/pqai/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
     | '/ethereum/validators/consolidations'
@@ -1184,7 +1192,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution'
     | '/ethereum/forks'
     | '/ethereum/network'
-    | '/ethereum/post-quantum'
+    | '/ethereum/pqai'
     | '/ethereum/slots'
     | '/ethereum/staking'
     | '/ethereum/validators'
@@ -1226,7 +1234,7 @@ export interface FileRouteTypes {
     | '/ethereum/forks'
     | '/ethereum/live'
     | '/ethereum/network'
-    | '/ethereum/post-quantum'
+    | '/ethereum/pqai'
     | '/ethereum/slots'
     | '/ethereum/staking'
     | '/ethereum/validators'
@@ -1272,9 +1280,10 @@ export interface FileRouteTypes {
     | '/ethereum/forks/$fork'
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
-    | '/ethereum/post-quantum/bunker-mode'
-    | '/ethereum/post-quantum/orbit'
-    | '/ethereum/post-quantum/readiness'
+    | '/ethereum/post-quantum/$'
+    | '/ethereum/pqai/bunker-mode'
+    | '/ethereum/pqai/orbit'
+    | '/ethereum/pqai/readiness'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
     | '/ethereum/validators/consolidations'
@@ -1293,7 +1302,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution/'
     | '/ethereum/forks/'
     | '/ethereum/network/'
-    | '/ethereum/post-quantum/'
+    | '/ethereum/pqai/'
     | '/ethereum/slots/'
     | '/ethereum/staking/'
     | '/ethereum/validators/'
@@ -1468,11 +1477,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumSlotsRouteImport
       parentRoute: typeof EthereumRoute
     }
-    '/ethereum/post-quantum': {
-      id: '/ethereum/post-quantum'
-      path: '/post-quantum'
-      fullPath: '/ethereum/post-quantum'
-      preLoaderRoute: typeof EthereumPostQuantumRouteImport
+    '/ethereum/pqai': {
+      id: '/ethereum/pqai'
+      path: '/pqai'
+      fullPath: '/ethereum/pqai'
+      preLoaderRoute: typeof EthereumPqaiRouteImport
       parentRoute: typeof EthereumRoute
     }
     '/ethereum/network': {
@@ -1594,12 +1603,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumSlotsIndexRouteImport
       parentRoute: typeof EthereumSlotsRoute
     }
-    '/ethereum/post-quantum/': {
-      id: '/ethereum/post-quantum/'
+    '/ethereum/pqai/': {
+      id: '/ethereum/pqai/'
       path: '/'
-      fullPath: '/ethereum/post-quantum/'
-      preLoaderRoute: typeof EthereumPostQuantumIndexRouteImport
-      parentRoute: typeof EthereumPostQuantumRoute
+      fullPath: '/ethereum/pqai/'
+      preLoaderRoute: typeof EthereumPqaiIndexRouteImport
+      parentRoute: typeof EthereumPqaiRoute
     }
     '/ethereum/network/': {
       id: '/ethereum/network/'
@@ -1727,26 +1736,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumSlotsSlotRouteImport
       parentRoute: typeof EthereumSlotsRoute
     }
-    '/ethereum/post-quantum/readiness': {
-      id: '/ethereum/post-quantum/readiness'
+    '/ethereum/pqai/readiness': {
+      id: '/ethereum/pqai/readiness'
       path: '/readiness'
-      fullPath: '/ethereum/post-quantum/readiness'
-      preLoaderRoute: typeof EthereumPostQuantumReadinessRouteImport
-      parentRoute: typeof EthereumPostQuantumRoute
+      fullPath: '/ethereum/pqai/readiness'
+      preLoaderRoute: typeof EthereumPqaiReadinessRouteImport
+      parentRoute: typeof EthereumPqaiRoute
     }
-    '/ethereum/post-quantum/orbit': {
-      id: '/ethereum/post-quantum/orbit'
+    '/ethereum/pqai/orbit': {
+      id: '/ethereum/pqai/orbit'
       path: '/orbit'
-      fullPath: '/ethereum/post-quantum/orbit'
-      preLoaderRoute: typeof EthereumPostQuantumOrbitRouteImport
-      parentRoute: typeof EthereumPostQuantumRoute
+      fullPath: '/ethereum/pqai/orbit'
+      preLoaderRoute: typeof EthereumPqaiOrbitRouteImport
+      parentRoute: typeof EthereumPqaiRoute
     }
-    '/ethereum/post-quantum/bunker-mode': {
-      id: '/ethereum/post-quantum/bunker-mode'
+    '/ethereum/pqai/bunker-mode': {
+      id: '/ethereum/pqai/bunker-mode'
       path: '/bunker-mode'
-      fullPath: '/ethereum/post-quantum/bunker-mode'
-      preLoaderRoute: typeof EthereumPostQuantumBunkerModeRouteImport
-      parentRoute: typeof EthereumPostQuantumRoute
+      fullPath: '/ethereum/pqai/bunker-mode'
+      preLoaderRoute: typeof EthereumPqaiBunkerModeRouteImport
+      parentRoute: typeof EthereumPqaiRoute
+    }
+    '/ethereum/post-quantum/$': {
+      id: '/ethereum/post-quantum/$'
+      path: '/post-quantum/$'
+      fullPath: '/ethereum/post-quantum/$'
+      preLoaderRoute: typeof EthereumPostQuantumSplatRouteImport
+      parentRoute: typeof EthereumRoute
     }
     '/ethereum/network/countries': {
       id: '/ethereum/network/countries'
@@ -2425,22 +2441,23 @@ const EthereumNetworkRouteWithChildren = EthereumNetworkRoute._addFileChildren(
   EthereumNetworkRouteChildren,
 )
 
-interface EthereumPostQuantumRouteChildren {
-  EthereumPostQuantumBunkerModeRoute: typeof EthereumPostQuantumBunkerModeRoute
-  EthereumPostQuantumOrbitRoute: typeof EthereumPostQuantumOrbitRoute
-  EthereumPostQuantumReadinessRoute: typeof EthereumPostQuantumReadinessRoute
-  EthereumPostQuantumIndexRoute: typeof EthereumPostQuantumIndexRoute
+interface EthereumPqaiRouteChildren {
+  EthereumPqaiBunkerModeRoute: typeof EthereumPqaiBunkerModeRoute
+  EthereumPqaiOrbitRoute: typeof EthereumPqaiOrbitRoute
+  EthereumPqaiReadinessRoute: typeof EthereumPqaiReadinessRoute
+  EthereumPqaiIndexRoute: typeof EthereumPqaiIndexRoute
 }
 
-const EthereumPostQuantumRouteChildren: EthereumPostQuantumRouteChildren = {
-  EthereumPostQuantumBunkerModeRoute: EthereumPostQuantumBunkerModeRoute,
-  EthereumPostQuantumOrbitRoute: EthereumPostQuantumOrbitRoute,
-  EthereumPostQuantumReadinessRoute: EthereumPostQuantumReadinessRoute,
-  EthereumPostQuantumIndexRoute: EthereumPostQuantumIndexRoute,
+const EthereumPqaiRouteChildren: EthereumPqaiRouteChildren = {
+  EthereumPqaiBunkerModeRoute: EthereumPqaiBunkerModeRoute,
+  EthereumPqaiOrbitRoute: EthereumPqaiOrbitRoute,
+  EthereumPqaiReadinessRoute: EthereumPqaiReadinessRoute,
+  EthereumPqaiIndexRoute: EthereumPqaiIndexRoute,
 }
 
-const EthereumPostQuantumRouteWithChildren =
-  EthereumPostQuantumRoute._addFileChildren(EthereumPostQuantumRouteChildren)
+const EthereumPqaiRouteWithChildren = EthereumPqaiRoute._addFileChildren(
+  EthereumPqaiRouteChildren,
+)
 
 interface EthereumSlotsRouteChildren {
   EthereumSlotsSlotRoute: typeof EthereumSlotsSlotRoute
@@ -2500,11 +2517,12 @@ interface EthereumRouteChildren {
   EthereumForksRoute: typeof EthereumForksRouteWithChildren
   EthereumLiveRoute: typeof EthereumLiveRoute
   EthereumNetworkRoute: typeof EthereumNetworkRouteWithChildren
-  EthereumPostQuantumRoute: typeof EthereumPostQuantumRouteWithChildren
+  EthereumPqaiRoute: typeof EthereumPqaiRouteWithChildren
   EthereumSlotsRoute: typeof EthereumSlotsRouteWithChildren
   EthereumStakingRoute: typeof EthereumStakingRouteWithChildren
   EthereumValidatorsRoute: typeof EthereumValidatorsRouteWithChildren
   EthereumIndexRoute: typeof EthereumIndexRoute
+  EthereumPostQuantumSplatRoute: typeof EthereumPostQuantumSplatRoute
 }
 
 const EthereumRouteChildren: EthereumRouteChildren = {
@@ -2519,11 +2537,12 @@ const EthereumRouteChildren: EthereumRouteChildren = {
   EthereumForksRoute: EthereumForksRouteWithChildren,
   EthereumLiveRoute: EthereumLiveRoute,
   EthereumNetworkRoute: EthereumNetworkRouteWithChildren,
-  EthereumPostQuantumRoute: EthereumPostQuantumRouteWithChildren,
+  EthereumPqaiRoute: EthereumPqaiRouteWithChildren,
   EthereumSlotsRoute: EthereumSlotsRouteWithChildren,
   EthereumStakingRoute: EthereumStakingRouteWithChildren,
   EthereumValidatorsRoute: EthereumValidatorsRouteWithChildren,
   EthereumIndexRoute: EthereumIndexRoute,
+  EthereumPostQuantumSplatRoute: EthereumPostQuantumSplatRoute,
 }
 
 const EthereumRouteWithChildren = EthereumRoute._addFileChildren(

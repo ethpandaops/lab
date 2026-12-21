@@ -208,9 +208,9 @@ function clientGroup(label: string, clients: readonly string[]): NavGroup {
 }
 
 const ethereumPostQuantumPages: NavItem[] = [
-  { name: 'Readiness', to: '/ethereum/post-quantum/readiness', icon: KeyIcon },
-  { name: 'Bunker Mode', to: '/ethereum/post-quantum/bunker-mode', icon: EyeSlashIcon },
-  { name: 'PQ-Orbit', to: '/ethereum/post-quantum/orbit', icon: ViewfinderCircleIcon },
+  { name: 'Readiness', to: '/ethereum/pqai/readiness', icon: KeyIcon },
+  { name: 'Bunker Mode', to: '/ethereum/pqai/bunker-mode', icon: EyeSlashIcon },
+  { name: 'Orbit', to: '/ethereum/pqai/orbit', icon: ViewfinderCircleIcon },
 ];
 
 /** Who runs Ethereum: its nodes, the entities staking, the clients they run and the forks those clients ship */
@@ -542,7 +542,7 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
                     <div className="mt-2 space-y-3">
                       {filteredEthereumPostQuantumPages.length > 0 && (
                         <div>
-                          <SubsectionHeader title="Post-quantum" collapsed={false} />
+                          <SubsectionHeader title="PQAI" collapsed={false} />
                           <div className="space-y-0.5">
                             {filteredEthereumPostQuantumPages.map(page => (
                               <NavLink key={page.to} page={page} collapsed={false} inDrawer />
@@ -693,7 +693,7 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
               <div className={clsx('space-y-2', !collapsed && 'mt-1.5')}>
                 {filteredEthereumPostQuantumPages.length > 0 && (
                   <div>
-                    <SubsectionHeader title="Post-quantum" collapsed={collapsed} />
+                    <SubsectionHeader title="PQAI" collapsed={collapsed} />
                     <div className={clsx(collapsed ? 'space-y-1' : 'space-y-0.5')}>
                       {filteredEthereumPostQuantumPages.map(page => (
                         <NavLink key={page.to} page={page} collapsed={collapsed} />
