@@ -172,10 +172,16 @@ export function IndexPage(): JSX.Element {
 
   const points = useMemo(() => dailyPoints(outcomes), [outcomes]);
   const labels = useMemo(() => points.map(p => formatDayLabel(p.day)), [points]);
+  // Marks name the consensus fork (Gloas), as the page's copy does, not the combined upgrade (Glamsterdam)
   const forkMarkLines = useMemo(
     () =>
       showForks && currentNetwork
-        ? createForkMarkLines({ forks: allForks, labels, genesisTime: currentNetwork.genesis_time, isDaily: true })
+        ? createForkMarkLines({
+            forks: allForks.map(fork => ({ ...fork, combinedName: undefined })),
+            labels,
+            genesisTime: currentNetwork.genesis_time,
+            isDaily: true,
+          })
         : [],
     [showForks, currentNetwork, allForks, labels]
   );
