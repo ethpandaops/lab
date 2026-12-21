@@ -5102,6 +5102,48 @@ export type FctBlockFirstSeenByNodeWeekly = {
 };
 
 /**
+ * Daily first-seen times of proposed blocks at slot 0, slot 1 and slots 2-31 of the epoch, for canonical and orphaned blocks. A block's time is the median across beacon nodes whose first event for it was block_gossip. Percentiles cannot be combined across days, but the after-deadline counts can. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export type FctBlockFirstSeenBySlotInEpochDaily = {
+  /**
+   * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on
+   */
+  after_3s_block_count?: number;
+  /**
+   * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas
+   */
+  after_4s_block_count?: number;
+  /**
+   * Blocks with at least one beacon node first seeing them through block_gossip
+   */
+  block_count?: number;
+  /**
+   * Start of the UTC day
+   */
+  day_start_date?: string;
+  /**
+   * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0
+   */
+  first_seen_p50_ms?: number | null;
+  /**
+   * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0
+   */
+  first_seen_p90_ms?: number | null;
+  /**
+   * canonical or orphaned
+   */
+  proposal_status?: string;
+  /**
+   * Slot position within the epoch: 0, 1 or 2-31
+   */
+  slot_in_epoch_group?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Canonical beacon block graffiti with the consensus and execution clients it names, parsed from the engine API client version codes or client default graffiti. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffiti = {
@@ -17370,6 +17412,106 @@ export type FctSlotPayloadOutcome = {
 };
 
 /**
+ * Daily outcomes of scheduled block proposals per staking organisation and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export type FctSlotPayloadOutcomeByEntityDaily = {
+  /**
+   * Proposals whose block made the finalized chain
+   */
+  block_count?: number;
+  /**
+   * Start of the UTC day
+   */
+  day_start_date?: string;
+  /**
+   * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only
+   */
+  empty_payload_count?: number;
+  /**
+   * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full
+   */
+  full_payload_count?: number;
+  /**
+   * Proposals where no block was seen
+   */
+  missed_slot_count?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
+  /**
+   * Proposals whose block was seen but did not make the finalized chain
+   */
+  orphaned_block_count?: number;
+  /**
+   * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count
+   */
+  slot_count?: number;
+  /**
+   * Slot position within the epoch: 0, 1 or 2-31
+   */
+  slot_in_epoch_group?: string;
+  /**
+   * Canonical Gloas blocks without a canonical bid or successor to judge them by
+   */
+  unknown_payload_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Daily outcomes of scheduled block proposals at each of the 32 slot positions of the epoch, from fct_slot_payload_outcome: canonical, orphaned and missed proposals, and for canonical blocks whether the payload was full, empty or unknown. full_payload_count + empty_payload_count + unknown_payload_count = block_count
+ */
+export type FctSlotPayloadOutcomeBySlotInEpochDaily = {
+  /**
+   * Proposals whose block made the finalized chain
+   */
+  block_count?: number;
+  /**
+   * Start of the UTC day
+   */
+  day_start_date?: string;
+  /**
+   * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only
+   */
+  empty_payload_count?: number;
+  /**
+   * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full
+   */
+  full_payload_count?: number;
+  /**
+   * Proposals where no block was seen
+   */
+  missed_slot_count?: number;
+  /**
+   * Proposals whose block was seen but did not make the finalized chain
+   */
+  orphaned_block_count?: number;
+  /**
+   * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count
+   */
+  slot_count?: number;
+  /**
+   * Zero-based slot offset within the epoch
+   */
+  slot_in_epoch?: number;
+  /**
+   * Canonical Gloas blocks without a canonical bid or successor to judge them by
+   */
+  unknown_payload_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer and entity, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical
  */
 export type FctSlotSummary = {
@@ -21122,6 +21264,13 @@ export type GetFctBlockFirstSeenByNodeWeeklyResponse = {
 };
 
 /**
+ * Response for getting a single fct_block_first_seen_by_slot_in_epoch_daily record
+ */
+export type GetFctBlockFirstSeenBySlotInEpochDailyResponse = {
+  item?: FctBlockFirstSeenBySlotInEpochDaily;
+};
+
+/**
  * Response for getting a single fct_block_graffiti_client_by_entity_daily record
  */
 export type GetFctBlockGraffitiClientByEntityDailyResponse = {
@@ -22617,6 +22766,20 @@ export type GetFctReorgHourlyResponse = {
  */
 export type GetFctRocketpoolValidatorResponse = {
   item?: FctRocketpoolValidator;
+};
+
+/**
+ * Response for getting a single fct_slot_payload_outcome_by_entity_daily record
+ */
+export type GetFctSlotPayloadOutcomeByEntityDailyResponse = {
+  item?: FctSlotPayloadOutcomeByEntityDaily;
+};
+
+/**
+ * Response for getting a single fct_slot_payload_outcome_by_slot_in_epoch_daily record
+ */
+export type GetFctSlotPayloadOutcomeBySlotInEpochDailyResponse = {
+  item?: FctSlotPayloadOutcomeBySlotInEpochDaily;
 };
 
 /**
@@ -33612,6 +33775,20 @@ export type ListFctBlockFirstSeenByNodeWeeklyResponse = {
 };
 
 /**
+ * Response for listing fct_block_first_seen_by_slot_in_epoch_daily records
+ */
+export type ListFctBlockFirstSeenBySlotInEpochDailyResponse = {
+  /**
+   * The list of fct_block_first_seen_by_slot_in_epoch_daily.
+   */
+  fct_block_first_seen_by_slot_in_epoch_daily?: Array<FctBlockFirstSeenBySlotInEpochDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_block_graffiti_client_by_entity_daily records
  */
 export type ListFctBlockGraffitiClientByEntityDailyResponse = {
@@ -36601,6 +36778,34 @@ export type ListFctRocketpoolValidatorResponse = {
    * The list of fct_rocketpool_validator.
    */
   fct_rocketpool_validator?: Array<FctRocketpoolValidator>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_slot_payload_outcome_by_entity_daily records
+ */
+export type ListFctSlotPayloadOutcomeByEntityDailyResponse = {
+  /**
+   * The list of fct_slot_payload_outcome_by_entity_daily.
+   */
+  fct_slot_payload_outcome_by_entity_daily?: Array<FctSlotPayloadOutcomeByEntityDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_slot_payload_outcome_by_slot_in_epoch_daily records
+ */
+export type ListFctSlotPayloadOutcomeBySlotInEpochDailyResponse = {
+  /**
+   * The list of fct_slot_payload_outcome_by_slot_in_epoch_daily.
+   */
+  fct_slot_payload_outcome_by_slot_in_epoch_daily?: Array<FctSlotPayloadOutcomeBySlotInEpochDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -39633,211 +39838,6 @@ export type Status = {
    * A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
    */
   message?: string;
-};
-
-/**
- * Daily first-seen times of proposed blocks at slot 0, slot 1 and slots 2-31 of the epoch, for canonical and orphaned blocks. A block's time is the median across beacon nodes whose first event for it was block_gossip. Percentiles cannot be combined across days, but the after-deadline counts can. A key that no longer has blocks on a day keeps a row of zeros
- */
-export type FctBlockFirstSeenBySlotInEpochDaily = {
-  /**
-   * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on
-   */
-  after_3s_block_count?: number;
-  /**
-   * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas
-   */
-  after_4s_block_count?: number;
-  /**
-   * Blocks with at least one beacon node first seeing them through block_gossip
-   */
-  block_count?: number;
-  /**
-   * Start of the UTC day
-   */
-  day_start_date?: string;
-  /**
-   * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0
-   */
-  first_seen_p50_ms?: number | null;
-  /**
-   * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0
-   */
-  first_seen_p90_ms?: number | null;
-  /**
-   * canonical or orphaned
-   */
-  proposal_status?: string;
-  /**
-   * Slot position within the epoch: 0, 1 or 2-31
-   */
-  slot_in_epoch_group?: string;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-};
-
-/**
- * Daily outcomes of scheduled block proposals per staking organisation and operator organisation, at slot 0, slot 1 and slots 2-31 of the epoch, from fct_slot_payload_outcome. Validators map to their organisation and operator organisation in dim_validator_attribution as of the epoch, and validators it does not name are unknown, so the rows of a day sum to fct_slot_payload_outcome_by_slot_in_epoch_daily. A key that no longer has proposals on a day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
- */
-export type FctSlotPayloadOutcomeByEntityDaily = {
-  /**
-   * Proposals whose block made the finalized chain
-   */
-  block_count?: number;
-  /**
-   * Start of the UTC day
-   */
-  day_start_date?: string;
-  /**
-   * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only
-   */
-  empty_payload_count?: number;
-  /**
-   * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full
-   */
-  full_payload_count?: number;
-  /**
-   * Proposals where no block was seen
-   */
-  missed_slot_count?: number;
-  /**
-   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
-   */
-  operator_organisation?: string;
-  /**
-   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
-   */
-  organisation?: string;
-  /**
-   * Proposals whose block was seen but did not make the finalized chain
-   */
-  orphaned_block_count?: number;
-  /**
-   * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count
-   */
-  slot_count?: number;
-  /**
-   * Slot position within the epoch: 0, 1 or 2-31
-   */
-  slot_in_epoch_group?: string;
-  /**
-   * Canonical Gloas blocks without a canonical bid or successor to judge them by
-   */
-  unknown_payload_count?: number;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-};
-
-/**
- * Daily outcomes of scheduled block proposals at each of the 32 slot positions of the epoch, from fct_slot_payload_outcome: canonical, orphaned and missed proposals, and for canonical blocks whether the payload was full, empty or unknown. full_payload_count + empty_payload_count + unknown_payload_count = block_count
- */
-export type FctSlotPayloadOutcomeBySlotInEpochDaily = {
-  /**
-   * Proposals whose block made the finalized chain
-   */
-  block_count?: number;
-  /**
-   * Start of the UTC day
-   */
-  day_start_date?: string;
-  /**
-   * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only
-   */
-  empty_payload_count?: number;
-  /**
-   * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full
-   */
-  full_payload_count?: number;
-  /**
-   * Proposals where no block was seen
-   */
-  missed_slot_count?: number;
-  /**
-   * Proposals whose block was seen but did not make the finalized chain
-   */
-  orphaned_block_count?: number;
-  /**
-   * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count
-   */
-  slot_count?: number;
-  /**
-   * Zero-based slot offset within the epoch
-   */
-  slot_in_epoch?: number;
-  /**
-   * Canonical Gloas blocks without a canonical bid or successor to judge them by
-   */
-  unknown_payload_count?: number;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-};
-
-/**
- * Response for getting a single fct_block_first_seen_by_slot_in_epoch_daily record
- */
-export type GetFctBlockFirstSeenBySlotInEpochDailyResponse = {
-  item?: FctBlockFirstSeenBySlotInEpochDaily;
-};
-
-/**
- * Response for getting a single fct_slot_payload_outcome_by_entity_daily record
- */
-export type GetFctSlotPayloadOutcomeByEntityDailyResponse = {
-  item?: FctSlotPayloadOutcomeByEntityDaily;
-};
-
-/**
- * Response for getting a single fct_slot_payload_outcome_by_slot_in_epoch_daily record
- */
-export type GetFctSlotPayloadOutcomeBySlotInEpochDailyResponse = {
-  item?: FctSlotPayloadOutcomeBySlotInEpochDaily;
-};
-
-/**
- * Response for listing fct_block_first_seen_by_slot_in_epoch_daily records
- */
-export type ListFctBlockFirstSeenBySlotInEpochDailyResponse = {
-  /**
-   * The list of fct_block_first_seen_by_slot_in_epoch_daily.
-   */
-  fct_block_first_seen_by_slot_in_epoch_daily?: Array<FctBlockFirstSeenBySlotInEpochDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
-};
-
-/**
- * Response for listing fct_slot_payload_outcome_by_entity_daily records
- */
-export type ListFctSlotPayloadOutcomeByEntityDailyResponse = {
-  /**
-   * The list of fct_slot_payload_outcome_by_entity_daily.
-   */
-  fct_slot_payload_outcome_by_entity_daily?: Array<FctSlotPayloadOutcomeByEntityDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
-};
-
-/**
- * Response for listing fct_slot_payload_outcome_by_slot_in_epoch_daily records
- */
-export type ListFctSlotPayloadOutcomeBySlotInEpochDailyResponse = {
-  /**
-   * The list of fct_slot_payload_outcome_by_slot_in_epoch_daily.
-   */
-  fct_slot_payload_outcome_by_slot_in_epoch_daily?: Array<FctSlotPayloadOutcomeBySlotInEpochDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
 };
 
 export type AdminCbtIncrementalServiceListData = {
@@ -85709,6 +85709,426 @@ export type FctBlockFirstSeenByNodeWeeklyServiceGetResponses = {
 
 export type FctBlockFirstSeenByNodeWeeklyServiceGetResponse =
   FctBlockFirstSeenByNodeWeeklyServiceGetResponses[keyof FctBlockFirstSeenByNodeWeeklyServiceGetResponses];
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the UTC day (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * Start of the UTC day (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * Start of the UTC day (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * Start of the UTC day (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * Start of the UTC day (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * Start of the UTC day (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * Start of the UTC day (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * Start of the UTC day (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * Start of the UTC day (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: eq)
+     */
+    slot_in_epoch_group_eq?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: ne)
+     */
+    slot_in_epoch_group_ne?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: contains)
+     */
+    slot_in_epoch_group_contains?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: starts_with)
+     */
+    slot_in_epoch_group_starts_with?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: ends_with)
+     */
+    slot_in_epoch_group_ends_with?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: like)
+     */
+    slot_in_epoch_group_like?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_like)
+     */
+    slot_in_epoch_group_not_like?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: in_values) (comma-separated list)
+     */
+    slot_in_epoch_group_in_values?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_in_values) (comma-separated list)
+     */
+    slot_in_epoch_group_not_in_values?: string;
+    /**
+     * canonical or orphaned (filter: eq)
+     */
+    proposal_status_eq?: string;
+    /**
+     * canonical or orphaned (filter: ne)
+     */
+    proposal_status_ne?: string;
+    /**
+     * canonical or orphaned (filter: contains)
+     */
+    proposal_status_contains?: string;
+    /**
+     * canonical or orphaned (filter: starts_with)
+     */
+    proposal_status_starts_with?: string;
+    /**
+     * canonical or orphaned (filter: ends_with)
+     */
+    proposal_status_ends_with?: string;
+    /**
+     * canonical or orphaned (filter: like)
+     */
+    proposal_status_like?: string;
+    /**
+     * canonical or orphaned (filter: not_like)
+     */
+    proposal_status_not_like?: string;
+    /**
+     * canonical or orphaned (filter: in_values) (comma-separated list)
+     */
+    proposal_status_in_values?: string;
+    /**
+     * canonical or orphaned (filter: not_in_values) (comma-separated list)
+     */
+    proposal_status_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: eq)
+     */
+    block_count_eq?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: ne)
+     */
+    block_count_ne?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: lt)
+     */
+    block_count_lt?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: lte)
+     */
+    block_count_lte?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: gt)
+     */
+    block_count_gt?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: gte)
+     */
+    block_count_gte?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: between_min)
+     */
+    block_count_between_min?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: between_max_value)
+     */
+    block_count_between_max_value?: number;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: in_values) (comma-separated list)
+     */
+    block_count_in_values?: string;
+    /**
+     * Blocks with at least one beacon node first seeing them through block_gossip (filter: not_in_values) (comma-separated list)
+     */
+    block_count_not_in_values?: string;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: eq)
+     */
+    first_seen_p50_ms_eq?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: ne)
+     */
+    first_seen_p50_ms_ne?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lt)
+     */
+    first_seen_p50_ms_lt?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lte)
+     */
+    first_seen_p50_ms_lte?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gt)
+     */
+    first_seen_p50_ms_gt?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gte)
+     */
+    first_seen_p50_ms_gte?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_min)
+     */
+    first_seen_p50_ms_between_min?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_max_value)
+     */
+    first_seen_p50_ms_between_max_value?: number;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: in_values) (comma-separated list)
+     */
+    first_seen_p50_ms_in_values?: string;
+    /**
+     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: not_in_values) (comma-separated list)
+     */
+    first_seen_p50_ms_not_in_values?: string;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: eq)
+     */
+    first_seen_p90_ms_eq?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: ne)
+     */
+    first_seen_p90_ms_ne?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lt)
+     */
+    first_seen_p90_ms_lt?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lte)
+     */
+    first_seen_p90_ms_lte?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gt)
+     */
+    first_seen_p90_ms_gt?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gte)
+     */
+    first_seen_p90_ms_gte?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_min)
+     */
+    first_seen_p90_ms_between_min?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_max_value)
+     */
+    first_seen_p90_ms_between_max_value?: number;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: in_values) (comma-separated list)
+     */
+    first_seen_p90_ms_in_values?: string;
+    /**
+     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: not_in_values) (comma-separated list)
+     */
+    first_seen_p90_ms_not_in_values?: string;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: eq)
+     */
+    after_3s_block_count_eq?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: ne)
+     */
+    after_3s_block_count_ne?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: lt)
+     */
+    after_3s_block_count_lt?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: lte)
+     */
+    after_3s_block_count_lte?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: gt)
+     */
+    after_3s_block_count_gt?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: gte)
+     */
+    after_3s_block_count_gte?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: between_min)
+     */
+    after_3s_block_count_between_min?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: between_max_value)
+     */
+    after_3s_block_count_between_max_value?: number;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: in_values) (comma-separated list)
+     */
+    after_3s_block_count_in_values?: string;
+    /**
+     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: not_in_values) (comma-separated list)
+     */
+    after_3s_block_count_not_in_values?: string;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: eq)
+     */
+    after_4s_block_count_eq?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: ne)
+     */
+    after_4s_block_count_ne?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: lt)
+     */
+    after_4s_block_count_lt?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: lte)
+     */
+    after_4s_block_count_lte?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: gt)
+     */
+    after_4s_block_count_gt?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: gte)
+     */
+    after_4s_block_count_gte?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: between_min)
+     */
+    after_4s_block_count_between_min?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: between_max_value)
+     */
+    after_4s_block_count_between_max_value?: number;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: in_values) (comma-separated list)
+     */
+    after_4s_block_count_in_values?: string;
+    /**
+     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: not_in_values) (comma-separated list)
+     */
+    after_4s_block_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_block_first_seen_by_slot_in_epoch_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctBlockFirstSeenBySlotInEpochDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily';
+};
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceListError =
+  FctBlockFirstSeenBySlotInEpochDailyServiceListErrors[keyof FctBlockFirstSeenBySlotInEpochDailyServiceListErrors];
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctBlockFirstSeenBySlotInEpochDailyResponse;
+};
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceListResponse =
+  FctBlockFirstSeenBySlotInEpochDailyServiceListResponses[keyof FctBlockFirstSeenBySlotInEpochDailyServiceListResponses];
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the UTC day
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily/{day_start_date}';
+};
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceGetError =
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors[keyof FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors];
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctBlockFirstSeenBySlotInEpochDailyResponse;
+};
+
+export type FctBlockFirstSeenBySlotInEpochDailyServiceGetResponse =
+  FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses[keyof FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses];
 
 export type FctBlockGraffitiServiceListData = {
   body?: never;
@@ -197051,6 +197471,1010 @@ export type FctSlotPayloadOutcomeServiceGetResponses = {
 export type FctSlotPayloadOutcomeServiceGetResponse =
   FctSlotPayloadOutcomeServiceGetResponses[keyof FctSlotPayloadOutcomeServiceGetResponses];
 
+export type FctSlotPayloadOutcomeByEntityDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the UTC day (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * Start of the UTC day (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * Start of the UTC day (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * Start of the UTC day (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * Start of the UTC day (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * Start of the UTC day (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * Start of the UTC day (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * Start of the UTC day (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * Start of the UTC day (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: eq)
+     */
+    slot_in_epoch_group_eq?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: ne)
+     */
+    slot_in_epoch_group_ne?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: contains)
+     */
+    slot_in_epoch_group_contains?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: starts_with)
+     */
+    slot_in_epoch_group_starts_with?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: ends_with)
+     */
+    slot_in_epoch_group_ends_with?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: like)
+     */
+    slot_in_epoch_group_like?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_like)
+     */
+    slot_in_epoch_group_not_like?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: in_values) (comma-separated list)
+     */
+    slot_in_epoch_group_in_values?: string;
+    /**
+     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_in_values) (comma-separated list)
+     */
+    slot_in_epoch_group_not_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: eq)
+     */
+    slot_count_eq?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: ne)
+     */
+    slot_count_ne?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lt)
+     */
+    slot_count_lt?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lte)
+     */
+    slot_count_lte?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gt)
+     */
+    slot_count_gt?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gte)
+     */
+    slot_count_gte?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_min)
+     */
+    slot_count_between_min?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_max_value)
+     */
+    slot_count_between_max_value?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: in_values) (comma-separated list)
+     */
+    slot_count_in_values?: string;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: not_in_values) (comma-separated list)
+     */
+    slot_count_not_in_values?: string;
+    /**
+     * Proposals whose block made the finalized chain (filter: eq)
+     */
+    block_count_eq?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: ne)
+     */
+    block_count_ne?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: lt)
+     */
+    block_count_lt?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: lte)
+     */
+    block_count_lte?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: gt)
+     */
+    block_count_gt?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: gte)
+     */
+    block_count_gte?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: between_min)
+     */
+    block_count_between_min?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: between_max_value)
+     */
+    block_count_between_max_value?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: in_values) (comma-separated list)
+     */
+    block_count_in_values?: string;
+    /**
+     * Proposals whose block made the finalized chain (filter: not_in_values) (comma-separated list)
+     */
+    block_count_not_in_values?: string;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: eq)
+     */
+    orphaned_block_count_eq?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: ne)
+     */
+    orphaned_block_count_ne?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: lt)
+     */
+    orphaned_block_count_lt?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: lte)
+     */
+    orphaned_block_count_lte?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: gt)
+     */
+    orphaned_block_count_gt?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: gte)
+     */
+    orphaned_block_count_gte?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: between_min)
+     */
+    orphaned_block_count_between_min?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: between_max_value)
+     */
+    orphaned_block_count_between_max_value?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: in_values) (comma-separated list)
+     */
+    orphaned_block_count_in_values?: string;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: not_in_values) (comma-separated list)
+     */
+    orphaned_block_count_not_in_values?: string;
+    /**
+     * Proposals where no block was seen (filter: eq)
+     */
+    missed_slot_count_eq?: number;
+    /**
+     * Proposals where no block was seen (filter: ne)
+     */
+    missed_slot_count_ne?: number;
+    /**
+     * Proposals where no block was seen (filter: lt)
+     */
+    missed_slot_count_lt?: number;
+    /**
+     * Proposals where no block was seen (filter: lte)
+     */
+    missed_slot_count_lte?: number;
+    /**
+     * Proposals where no block was seen (filter: gt)
+     */
+    missed_slot_count_gt?: number;
+    /**
+     * Proposals where no block was seen (filter: gte)
+     */
+    missed_slot_count_gte?: number;
+    /**
+     * Proposals where no block was seen (filter: between_min)
+     */
+    missed_slot_count_between_min?: number;
+    /**
+     * Proposals where no block was seen (filter: between_max_value)
+     */
+    missed_slot_count_between_max_value?: number;
+    /**
+     * Proposals where no block was seen (filter: in_values) (comma-separated list)
+     */
+    missed_slot_count_in_values?: string;
+    /**
+     * Proposals where no block was seen (filter: not_in_values) (comma-separated list)
+     */
+    missed_slot_count_not_in_values?: string;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: eq)
+     */
+    full_payload_count_eq?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: ne)
+     */
+    full_payload_count_ne?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lt)
+     */
+    full_payload_count_lt?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lte)
+     */
+    full_payload_count_lte?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gt)
+     */
+    full_payload_count_gt?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gte)
+     */
+    full_payload_count_gte?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_min)
+     */
+    full_payload_count_between_min?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_max_value)
+     */
+    full_payload_count_between_max_value?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: in_values) (comma-separated list)
+     */
+    full_payload_count_in_values?: string;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: not_in_values) (comma-separated list)
+     */
+    full_payload_count_not_in_values?: string;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: eq)
+     */
+    empty_payload_count_eq?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: ne)
+     */
+    empty_payload_count_ne?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lt)
+     */
+    empty_payload_count_lt?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lte)
+     */
+    empty_payload_count_lte?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gt)
+     */
+    empty_payload_count_gt?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gte)
+     */
+    empty_payload_count_gte?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_min)
+     */
+    empty_payload_count_between_min?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_max_value)
+     */
+    empty_payload_count_between_max_value?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: in_values) (comma-separated list)
+     */
+    empty_payload_count_in_values?: string;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: not_in_values) (comma-separated list)
+     */
+    empty_payload_count_not_in_values?: string;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: eq)
+     */
+    unknown_payload_count_eq?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: ne)
+     */
+    unknown_payload_count_ne?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lt)
+     */
+    unknown_payload_count_lt?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lte)
+     */
+    unknown_payload_count_lte?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gt)
+     */
+    unknown_payload_count_gt?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gte)
+     */
+    unknown_payload_count_gte?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_min)
+     */
+    unknown_payload_count_between_min?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_max_value)
+     */
+    unknown_payload_count_between_max_value?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: in_values) (comma-separated list)
+     */
+    unknown_payload_count_in_values?: string;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: not_in_values) (comma-separated list)
+     */
+    unknown_payload_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_slot_payload_outcome_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctSlotPayloadOutcomeByEntityDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_slot_payload_outcome_by_entity_daily';
+};
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceListError =
+  FctSlotPayloadOutcomeByEntityDailyServiceListErrors[keyof FctSlotPayloadOutcomeByEntityDailyServiceListErrors];
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctSlotPayloadOutcomeByEntityDailyResponse;
+};
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceListResponse =
+  FctSlotPayloadOutcomeByEntityDailyServiceListResponses[keyof FctSlotPayloadOutcomeByEntityDailyServiceListResponses];
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the UTC day
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_slot_payload_outcome_by_entity_daily/{day_start_date}';
+};
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceGetError =
+  FctSlotPayloadOutcomeByEntityDailyServiceGetErrors[keyof FctSlotPayloadOutcomeByEntityDailyServiceGetErrors];
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctSlotPayloadOutcomeByEntityDailyResponse;
+};
+
+export type FctSlotPayloadOutcomeByEntityDailyServiceGetResponse =
+  FctSlotPayloadOutcomeByEntityDailyServiceGetResponses[keyof FctSlotPayloadOutcomeByEntityDailyServiceGetResponses];
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Start of the UTC day (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * Start of the UTC day (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * Start of the UTC day (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * Start of the UTC day (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * Start of the UTC day (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * Start of the UTC day (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * Start of the UTC day (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * Start of the UTC day (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * Start of the UTC day (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Zero-based slot offset within the epoch (filter: eq)
+     */
+    slot_in_epoch_eq?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: ne)
+     */
+    slot_in_epoch_ne?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: lt)
+     */
+    slot_in_epoch_lt?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: lte)
+     */
+    slot_in_epoch_lte?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: gt)
+     */
+    slot_in_epoch_gt?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: gte)
+     */
+    slot_in_epoch_gte?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: between_min)
+     */
+    slot_in_epoch_between_min?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: between_max_value)
+     */
+    slot_in_epoch_between_max_value?: number;
+    /**
+     * Zero-based slot offset within the epoch (filter: in_values) (comma-separated list)
+     */
+    slot_in_epoch_in_values?: string;
+    /**
+     * Zero-based slot offset within the epoch (filter: not_in_values) (comma-separated list)
+     */
+    slot_in_epoch_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: eq)
+     */
+    slot_count_eq?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: ne)
+     */
+    slot_count_ne?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lt)
+     */
+    slot_count_lt?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lte)
+     */
+    slot_count_lte?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gt)
+     */
+    slot_count_gt?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gte)
+     */
+    slot_count_gte?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_min)
+     */
+    slot_count_between_min?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_max_value)
+     */
+    slot_count_between_max_value?: number;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: in_values) (comma-separated list)
+     */
+    slot_count_in_values?: string;
+    /**
+     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: not_in_values) (comma-separated list)
+     */
+    slot_count_not_in_values?: string;
+    /**
+     * Proposals whose block made the finalized chain (filter: eq)
+     */
+    block_count_eq?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: ne)
+     */
+    block_count_ne?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: lt)
+     */
+    block_count_lt?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: lte)
+     */
+    block_count_lte?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: gt)
+     */
+    block_count_gt?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: gte)
+     */
+    block_count_gte?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: between_min)
+     */
+    block_count_between_min?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: between_max_value)
+     */
+    block_count_between_max_value?: number;
+    /**
+     * Proposals whose block made the finalized chain (filter: in_values) (comma-separated list)
+     */
+    block_count_in_values?: string;
+    /**
+     * Proposals whose block made the finalized chain (filter: not_in_values) (comma-separated list)
+     */
+    block_count_not_in_values?: string;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: eq)
+     */
+    orphaned_block_count_eq?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: ne)
+     */
+    orphaned_block_count_ne?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: lt)
+     */
+    orphaned_block_count_lt?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: lte)
+     */
+    orphaned_block_count_lte?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: gt)
+     */
+    orphaned_block_count_gt?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: gte)
+     */
+    orphaned_block_count_gte?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: between_min)
+     */
+    orphaned_block_count_between_min?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: between_max_value)
+     */
+    orphaned_block_count_between_max_value?: number;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: in_values) (comma-separated list)
+     */
+    orphaned_block_count_in_values?: string;
+    /**
+     * Proposals whose block was seen but did not make the finalized chain (filter: not_in_values) (comma-separated list)
+     */
+    orphaned_block_count_not_in_values?: string;
+    /**
+     * Proposals where no block was seen (filter: eq)
+     */
+    missed_slot_count_eq?: number;
+    /**
+     * Proposals where no block was seen (filter: ne)
+     */
+    missed_slot_count_ne?: number;
+    /**
+     * Proposals where no block was seen (filter: lt)
+     */
+    missed_slot_count_lt?: number;
+    /**
+     * Proposals where no block was seen (filter: lte)
+     */
+    missed_slot_count_lte?: number;
+    /**
+     * Proposals where no block was seen (filter: gt)
+     */
+    missed_slot_count_gt?: number;
+    /**
+     * Proposals where no block was seen (filter: gte)
+     */
+    missed_slot_count_gte?: number;
+    /**
+     * Proposals where no block was seen (filter: between_min)
+     */
+    missed_slot_count_between_min?: number;
+    /**
+     * Proposals where no block was seen (filter: between_max_value)
+     */
+    missed_slot_count_between_max_value?: number;
+    /**
+     * Proposals where no block was seen (filter: in_values) (comma-separated list)
+     */
+    missed_slot_count_in_values?: string;
+    /**
+     * Proposals where no block was seen (filter: not_in_values) (comma-separated list)
+     */
+    missed_slot_count_not_in_values?: string;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: eq)
+     */
+    full_payload_count_eq?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: ne)
+     */
+    full_payload_count_ne?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lt)
+     */
+    full_payload_count_lt?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lte)
+     */
+    full_payload_count_lte?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gt)
+     */
+    full_payload_count_gt?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gte)
+     */
+    full_payload_count_gte?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_min)
+     */
+    full_payload_count_between_min?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_max_value)
+     */
+    full_payload_count_between_max_value?: number;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: in_values) (comma-separated list)
+     */
+    full_payload_count_in_values?: string;
+    /**
+     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: not_in_values) (comma-separated list)
+     */
+    full_payload_count_not_in_values?: string;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: eq)
+     */
+    empty_payload_count_eq?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: ne)
+     */
+    empty_payload_count_ne?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lt)
+     */
+    empty_payload_count_lt?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lte)
+     */
+    empty_payload_count_lte?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gt)
+     */
+    empty_payload_count_gt?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gte)
+     */
+    empty_payload_count_gte?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_min)
+     */
+    empty_payload_count_between_min?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_max_value)
+     */
+    empty_payload_count_between_max_value?: number;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: in_values) (comma-separated list)
+     */
+    empty_payload_count_in_values?: string;
+    /**
+     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: not_in_values) (comma-separated list)
+     */
+    empty_payload_count_not_in_values?: string;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: eq)
+     */
+    unknown_payload_count_eq?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: ne)
+     */
+    unknown_payload_count_ne?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lt)
+     */
+    unknown_payload_count_lt?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lte)
+     */
+    unknown_payload_count_lte?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gt)
+     */
+    unknown_payload_count_gt?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gte)
+     */
+    unknown_payload_count_gte?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_min)
+     */
+    unknown_payload_count_between_min?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_max_value)
+     */
+    unknown_payload_count_between_max_value?: number;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: in_values) (comma-separated list)
+     */
+    unknown_payload_count_in_values?: string;
+    /**
+     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: not_in_values) (comma-separated list)
+     */
+    unknown_payload_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_slot_payload_outcome_by_slot_in_epoch_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctSlotPayloadOutcomeBySlotInEpochDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_slot_payload_outcome_by_slot_in_epoch_daily';
+};
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListError =
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors];
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctSlotPayloadOutcomeBySlotInEpochDailyResponse;
+};
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse =
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses];
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Start of the UTC day
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_slot_payload_outcome_by_slot_in_epoch_daily/{day_start_date}';
+};
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetError =
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors];
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctSlotPayloadOutcomeBySlotInEpochDailyResponse;
+};
+
+export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse =
+  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses];
+
 export type FctSlotSummaryServiceListData = {
   body?: never;
   path?: never;
@@ -305121,1427 +306545,3 @@ export type IntWatchlistEthOutflowServiceGetResponses = {
 
 export type IntWatchlistEthOutflowServiceGetResponse =
   IntWatchlistEthOutflowServiceGetResponses[keyof IntWatchlistEthOutflowServiceGetResponses];
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Start of the UTC day (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * Start of the UTC day (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * Start of the UTC day (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * Start of the UTC day (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * Start of the UTC day (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * Start of the UTC day (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * Start of the UTC day (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * Start of the UTC day (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * Start of the UTC day (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: eq)
-     */
-    slot_in_epoch_group_eq?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: ne)
-     */
-    slot_in_epoch_group_ne?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: contains)
-     */
-    slot_in_epoch_group_contains?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: starts_with)
-     */
-    slot_in_epoch_group_starts_with?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: ends_with)
-     */
-    slot_in_epoch_group_ends_with?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: like)
-     */
-    slot_in_epoch_group_like?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_like)
-     */
-    slot_in_epoch_group_not_like?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: in_values) (comma-separated list)
-     */
-    slot_in_epoch_group_in_values?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_in_values) (comma-separated list)
-     */
-    slot_in_epoch_group_not_in_values?: string;
-    /**
-     * canonical or orphaned (filter: eq)
-     */
-    proposal_status_eq?: string;
-    /**
-     * canonical or orphaned (filter: ne)
-     */
-    proposal_status_ne?: string;
-    /**
-     * canonical or orphaned (filter: contains)
-     */
-    proposal_status_contains?: string;
-    /**
-     * canonical or orphaned (filter: starts_with)
-     */
-    proposal_status_starts_with?: string;
-    /**
-     * canonical or orphaned (filter: ends_with)
-     */
-    proposal_status_ends_with?: string;
-    /**
-     * canonical or orphaned (filter: like)
-     */
-    proposal_status_like?: string;
-    /**
-     * canonical or orphaned (filter: not_like)
-     */
-    proposal_status_not_like?: string;
-    /**
-     * canonical or orphaned (filter: in_values) (comma-separated list)
-     */
-    proposal_status_in_values?: string;
-    /**
-     * canonical or orphaned (filter: not_in_values) (comma-separated list)
-     */
-    proposal_status_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: eq)
-     */
-    block_count_eq?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: ne)
-     */
-    block_count_ne?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: lt)
-     */
-    block_count_lt?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: lte)
-     */
-    block_count_lte?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: gt)
-     */
-    block_count_gt?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: gte)
-     */
-    block_count_gte?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: between_min)
-     */
-    block_count_between_min?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: between_max_value)
-     */
-    block_count_between_max_value?: number;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: in_values) (comma-separated list)
-     */
-    block_count_in_values?: string;
-    /**
-     * Blocks with at least one beacon node first seeing them through block_gossip (filter: not_in_values) (comma-separated list)
-     */
-    block_count_not_in_values?: string;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: eq)
-     */
-    first_seen_p50_ms_eq?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: ne)
-     */
-    first_seen_p50_ms_ne?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lt)
-     */
-    first_seen_p50_ms_lt?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lte)
-     */
-    first_seen_p50_ms_lte?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gt)
-     */
-    first_seen_p50_ms_gt?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gte)
-     */
-    first_seen_p50_ms_gte?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_min)
-     */
-    first_seen_p50_ms_between_min?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_max_value)
-     */
-    first_seen_p50_ms_between_max_value?: number;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: in_values) (comma-separated list)
-     */
-    first_seen_p50_ms_in_values?: string;
-    /**
-     * Median over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: not_in_values) (comma-separated list)
-     */
-    first_seen_p50_ms_not_in_values?: string;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: eq)
-     */
-    first_seen_p90_ms_eq?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: ne)
-     */
-    first_seen_p90_ms_ne?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lt)
-     */
-    first_seen_p90_ms_lt?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: lte)
-     */
-    first_seen_p90_ms_lte?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gt)
-     */
-    first_seen_p90_ms_gt?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: gte)
-     */
-    first_seen_p90_ms_gte?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_min)
-     */
-    first_seen_p90_ms_between_min?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: between_max_value)
-     */
-    first_seen_p90_ms_between_max_value?: number;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: in_values) (comma-separated list)
-     */
-    first_seen_p90_ms_in_values?: string;
-    /**
-     * 90th percentile over the blocks of each block's median first-seen time across beacon nodes, in milliseconds from slot start. NULL when block_count is 0 (filter: not_in_values) (comma-separated list)
-     */
-    first_seen_p90_ms_not_in_values?: string;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: eq)
-     */
-    after_3s_block_count_eq?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: ne)
-     */
-    after_3s_block_count_ne?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: lt)
-     */
-    after_3s_block_count_lt?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: lte)
-     */
-    after_3s_block_count_lte?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: gt)
-     */
-    after_3s_block_count_gt?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: gte)
-     */
-    after_3s_block_count_gte?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: between_min)
-     */
-    after_3s_block_count_between_min?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: between_max_value)
-     */
-    after_3s_block_count_between_max_value?: number;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: in_values) (comma-separated list)
-     */
-    after_3s_block_count_in_values?: string;
-    /**
-     * Blocks whose median first-seen time was after 3 s, the attestation deadline from Gloas on (filter: not_in_values) (comma-separated list)
-     */
-    after_3s_block_count_not_in_values?: string;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: eq)
-     */
-    after_4s_block_count_eq?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: ne)
-     */
-    after_4s_block_count_ne?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: lt)
-     */
-    after_4s_block_count_lt?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: lte)
-     */
-    after_4s_block_count_lte?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: gt)
-     */
-    after_4s_block_count_gt?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: gte)
-     */
-    after_4s_block_count_gte?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: between_min)
-     */
-    after_4s_block_count_between_min?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: between_max_value)
-     */
-    after_4s_block_count_between_max_value?: number;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: in_values) (comma-separated list)
-     */
-    after_4s_block_count_in_values?: string;
-    /**
-     * Blocks whose median first-seen time was after 4 s, the attestation deadline before Gloas (filter: not_in_values) (comma-separated list)
-     */
-    after_4s_block_count_not_in_values?: string;
-    /**
-     * The maximum number of fct_block_first_seen_by_slot_in_epoch_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctBlockFirstSeenBySlotInEpochDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily';
-};
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceListError =
-  FctBlockFirstSeenBySlotInEpochDailyServiceListErrors[keyof FctBlockFirstSeenBySlotInEpochDailyServiceListErrors];
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctBlockFirstSeenBySlotInEpochDailyResponse;
-};
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceListResponse =
-  FctBlockFirstSeenBySlotInEpochDailyServiceListResponses[keyof FctBlockFirstSeenBySlotInEpochDailyServiceListResponses];
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * Start of the UTC day
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily/{day_start_date}';
-};
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceGetError =
-  FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors[keyof FctBlockFirstSeenBySlotInEpochDailyServiceGetErrors];
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctBlockFirstSeenBySlotInEpochDailyResponse;
-};
-
-export type FctBlockFirstSeenBySlotInEpochDailyServiceGetResponse =
-  FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses[keyof FctBlockFirstSeenBySlotInEpochDailyServiceGetResponses];
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Start of the UTC day (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * Start of the UTC day (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * Start of the UTC day (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * Start of the UTC day (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * Start of the UTC day (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * Start of the UTC day (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * Start of the UTC day (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * Start of the UTC day (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * Start of the UTC day (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: eq)
-     */
-    slot_in_epoch_group_eq?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: ne)
-     */
-    slot_in_epoch_group_ne?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: contains)
-     */
-    slot_in_epoch_group_contains?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: starts_with)
-     */
-    slot_in_epoch_group_starts_with?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: ends_with)
-     */
-    slot_in_epoch_group_ends_with?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: like)
-     */
-    slot_in_epoch_group_like?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_like)
-     */
-    slot_in_epoch_group_not_like?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: in_values) (comma-separated list)
-     */
-    slot_in_epoch_group_in_values?: string;
-    /**
-     * Slot position within the epoch: 0, 1 or 2-31 (filter: not_in_values) (comma-separated list)
-     */
-    slot_in_epoch_group_not_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
-     */
-    organisation_eq?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
-     */
-    organisation_ne?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
-     */
-    organisation_contains?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
-     */
-    organisation_starts_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
-     */
-    organisation_ends_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
-     */
-    organisation_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
-     */
-    organisation_not_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
-     */
-    organisation_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
-     */
-    organisation_not_in_values?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
-     */
-    operator_organisation_eq?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
-     */
-    operator_organisation_ne?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
-     */
-    operator_organisation_contains?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
-     */
-    operator_organisation_starts_with?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
-     */
-    operator_organisation_ends_with?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
-     */
-    operator_organisation_like?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
-     */
-    operator_organisation_not_like?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
-     */
-    operator_organisation_in_values?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
-     */
-    operator_organisation_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: eq)
-     */
-    slot_count_eq?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: ne)
-     */
-    slot_count_ne?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lt)
-     */
-    slot_count_lt?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lte)
-     */
-    slot_count_lte?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gt)
-     */
-    slot_count_gt?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gte)
-     */
-    slot_count_gte?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_min)
-     */
-    slot_count_between_min?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_max_value)
-     */
-    slot_count_between_max_value?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: in_values) (comma-separated list)
-     */
-    slot_count_in_values?: string;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: not_in_values) (comma-separated list)
-     */
-    slot_count_not_in_values?: string;
-    /**
-     * Proposals whose block made the finalized chain (filter: eq)
-     */
-    block_count_eq?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: ne)
-     */
-    block_count_ne?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: lt)
-     */
-    block_count_lt?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: lte)
-     */
-    block_count_lte?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: gt)
-     */
-    block_count_gt?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: gte)
-     */
-    block_count_gte?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: between_min)
-     */
-    block_count_between_min?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: between_max_value)
-     */
-    block_count_between_max_value?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: in_values) (comma-separated list)
-     */
-    block_count_in_values?: string;
-    /**
-     * Proposals whose block made the finalized chain (filter: not_in_values) (comma-separated list)
-     */
-    block_count_not_in_values?: string;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: eq)
-     */
-    orphaned_block_count_eq?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: ne)
-     */
-    orphaned_block_count_ne?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: lt)
-     */
-    orphaned_block_count_lt?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: lte)
-     */
-    orphaned_block_count_lte?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: gt)
-     */
-    orphaned_block_count_gt?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: gte)
-     */
-    orphaned_block_count_gte?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: between_min)
-     */
-    orphaned_block_count_between_min?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: between_max_value)
-     */
-    orphaned_block_count_between_max_value?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: in_values) (comma-separated list)
-     */
-    orphaned_block_count_in_values?: string;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: not_in_values) (comma-separated list)
-     */
-    orphaned_block_count_not_in_values?: string;
-    /**
-     * Proposals where no block was seen (filter: eq)
-     */
-    missed_slot_count_eq?: number;
-    /**
-     * Proposals where no block was seen (filter: ne)
-     */
-    missed_slot_count_ne?: number;
-    /**
-     * Proposals where no block was seen (filter: lt)
-     */
-    missed_slot_count_lt?: number;
-    /**
-     * Proposals where no block was seen (filter: lte)
-     */
-    missed_slot_count_lte?: number;
-    /**
-     * Proposals where no block was seen (filter: gt)
-     */
-    missed_slot_count_gt?: number;
-    /**
-     * Proposals where no block was seen (filter: gte)
-     */
-    missed_slot_count_gte?: number;
-    /**
-     * Proposals where no block was seen (filter: between_min)
-     */
-    missed_slot_count_between_min?: number;
-    /**
-     * Proposals where no block was seen (filter: between_max_value)
-     */
-    missed_slot_count_between_max_value?: number;
-    /**
-     * Proposals where no block was seen (filter: in_values) (comma-separated list)
-     */
-    missed_slot_count_in_values?: string;
-    /**
-     * Proposals where no block was seen (filter: not_in_values) (comma-separated list)
-     */
-    missed_slot_count_not_in_values?: string;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: eq)
-     */
-    full_payload_count_eq?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: ne)
-     */
-    full_payload_count_ne?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lt)
-     */
-    full_payload_count_lt?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lte)
-     */
-    full_payload_count_lte?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gt)
-     */
-    full_payload_count_gt?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gte)
-     */
-    full_payload_count_gte?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_min)
-     */
-    full_payload_count_between_min?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_max_value)
-     */
-    full_payload_count_between_max_value?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: in_values) (comma-separated list)
-     */
-    full_payload_count_in_values?: string;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: not_in_values) (comma-separated list)
-     */
-    full_payload_count_not_in_values?: string;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: eq)
-     */
-    empty_payload_count_eq?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: ne)
-     */
-    empty_payload_count_ne?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lt)
-     */
-    empty_payload_count_lt?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lte)
-     */
-    empty_payload_count_lte?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gt)
-     */
-    empty_payload_count_gt?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gte)
-     */
-    empty_payload_count_gte?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_min)
-     */
-    empty_payload_count_between_min?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_max_value)
-     */
-    empty_payload_count_between_max_value?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: in_values) (comma-separated list)
-     */
-    empty_payload_count_in_values?: string;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: not_in_values) (comma-separated list)
-     */
-    empty_payload_count_not_in_values?: string;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: eq)
-     */
-    unknown_payload_count_eq?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: ne)
-     */
-    unknown_payload_count_ne?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lt)
-     */
-    unknown_payload_count_lt?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lte)
-     */
-    unknown_payload_count_lte?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gt)
-     */
-    unknown_payload_count_gt?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gte)
-     */
-    unknown_payload_count_gte?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_min)
-     */
-    unknown_payload_count_between_min?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_max_value)
-     */
-    unknown_payload_count_between_max_value?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: in_values) (comma-separated list)
-     */
-    unknown_payload_count_in_values?: string;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: not_in_values) (comma-separated list)
-     */
-    unknown_payload_count_not_in_values?: string;
-    /**
-     * The maximum number of fct_slot_payload_outcome_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctSlotPayloadOutcomeByEntityDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_slot_payload_outcome_by_entity_daily';
-};
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceListError =
-  FctSlotPayloadOutcomeByEntityDailyServiceListErrors[keyof FctSlotPayloadOutcomeByEntityDailyServiceListErrors];
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctSlotPayloadOutcomeByEntityDailyResponse;
-};
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceListResponse =
-  FctSlotPayloadOutcomeByEntityDailyServiceListResponses[keyof FctSlotPayloadOutcomeByEntityDailyServiceListResponses];
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * Start of the UTC day
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_slot_payload_outcome_by_entity_daily/{day_start_date}';
-};
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceGetError =
-  FctSlotPayloadOutcomeByEntityDailyServiceGetErrors[keyof FctSlotPayloadOutcomeByEntityDailyServiceGetErrors];
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctSlotPayloadOutcomeByEntityDailyResponse;
-};
-
-export type FctSlotPayloadOutcomeByEntityDailyServiceGetResponse =
-  FctSlotPayloadOutcomeByEntityDailyServiceGetResponses[keyof FctSlotPayloadOutcomeByEntityDailyServiceGetResponses];
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Start of the UTC day (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * Start of the UTC day (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * Start of the UTC day (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * Start of the UTC day (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * Start of the UTC day (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * Start of the UTC day (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * Start of the UTC day (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * Start of the UTC day (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * Start of the UTC day (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Zero-based slot offset within the epoch (filter: eq)
-     */
-    slot_in_epoch_eq?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: ne)
-     */
-    slot_in_epoch_ne?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: lt)
-     */
-    slot_in_epoch_lt?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: lte)
-     */
-    slot_in_epoch_lte?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: gt)
-     */
-    slot_in_epoch_gt?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: gte)
-     */
-    slot_in_epoch_gte?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: between_min)
-     */
-    slot_in_epoch_between_min?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: between_max_value)
-     */
-    slot_in_epoch_between_max_value?: number;
-    /**
-     * Zero-based slot offset within the epoch (filter: in_values) (comma-separated list)
-     */
-    slot_in_epoch_in_values?: string;
-    /**
-     * Zero-based slot offset within the epoch (filter: not_in_values) (comma-separated list)
-     */
-    slot_in_epoch_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: eq)
-     */
-    slot_count_eq?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: ne)
-     */
-    slot_count_ne?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lt)
-     */
-    slot_count_lt?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: lte)
-     */
-    slot_count_lte?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gt)
-     */
-    slot_count_gt?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: gte)
-     */
-    slot_count_gte?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_min)
-     */
-    slot_count_between_min?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: between_max_value)
-     */
-    slot_count_between_max_value?: number;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: in_values) (comma-separated list)
-     */
-    slot_count_in_values?: string;
-    /**
-     * Scheduled proposals: block_count + orphaned_block_count + missed_slot_count (filter: not_in_values) (comma-separated list)
-     */
-    slot_count_not_in_values?: string;
-    /**
-     * Proposals whose block made the finalized chain (filter: eq)
-     */
-    block_count_eq?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: ne)
-     */
-    block_count_ne?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: lt)
-     */
-    block_count_lt?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: lte)
-     */
-    block_count_lte?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: gt)
-     */
-    block_count_gt?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: gte)
-     */
-    block_count_gte?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: between_min)
-     */
-    block_count_between_min?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: between_max_value)
-     */
-    block_count_between_max_value?: number;
-    /**
-     * Proposals whose block made the finalized chain (filter: in_values) (comma-separated list)
-     */
-    block_count_in_values?: string;
-    /**
-     * Proposals whose block made the finalized chain (filter: not_in_values) (comma-separated list)
-     */
-    block_count_not_in_values?: string;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: eq)
-     */
-    orphaned_block_count_eq?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: ne)
-     */
-    orphaned_block_count_ne?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: lt)
-     */
-    orphaned_block_count_lt?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: lte)
-     */
-    orphaned_block_count_lte?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: gt)
-     */
-    orphaned_block_count_gt?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: gte)
-     */
-    orphaned_block_count_gte?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: between_min)
-     */
-    orphaned_block_count_between_min?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: between_max_value)
-     */
-    orphaned_block_count_between_max_value?: number;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: in_values) (comma-separated list)
-     */
-    orphaned_block_count_in_values?: string;
-    /**
-     * Proposals whose block was seen but did not make the finalized chain (filter: not_in_values) (comma-separated list)
-     */
-    orphaned_block_count_not_in_values?: string;
-    /**
-     * Proposals where no block was seen (filter: eq)
-     */
-    missed_slot_count_eq?: number;
-    /**
-     * Proposals where no block was seen (filter: ne)
-     */
-    missed_slot_count_ne?: number;
-    /**
-     * Proposals where no block was seen (filter: lt)
-     */
-    missed_slot_count_lt?: number;
-    /**
-     * Proposals where no block was seen (filter: lte)
-     */
-    missed_slot_count_lte?: number;
-    /**
-     * Proposals where no block was seen (filter: gt)
-     */
-    missed_slot_count_gt?: number;
-    /**
-     * Proposals where no block was seen (filter: gte)
-     */
-    missed_slot_count_gte?: number;
-    /**
-     * Proposals where no block was seen (filter: between_min)
-     */
-    missed_slot_count_between_min?: number;
-    /**
-     * Proposals where no block was seen (filter: between_max_value)
-     */
-    missed_slot_count_between_max_value?: number;
-    /**
-     * Proposals where no block was seen (filter: in_values) (comma-separated list)
-     */
-    missed_slot_count_in_values?: string;
-    /**
-     * Proposals where no block was seen (filter: not_in_values) (comma-separated list)
-     */
-    missed_slot_count_not_in_values?: string;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: eq)
-     */
-    full_payload_count_eq?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: ne)
-     */
-    full_payload_count_ne?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lt)
-     */
-    full_payload_count_lt?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: lte)
-     */
-    full_payload_count_lte?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gt)
-     */
-    full_payload_count_gt?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: gte)
-     */
-    full_payload_count_gte?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_min)
-     */
-    full_payload_count_between_min?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: between_max_value)
-     */
-    full_payload_count_between_max_value?: number;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: in_values) (comma-separated list)
-     */
-    full_payload_count_in_values?: string;
-    /**
-     * Canonical blocks whose execution payload was delivered. Every canonical block before Gloas is full (filter: not_in_values) (comma-separated list)
-     */
-    full_payload_count_not_in_values?: string;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: eq)
-     */
-    empty_payload_count_eq?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: ne)
-     */
-    empty_payload_count_ne?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lt)
-     */
-    empty_payload_count_lt?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: lte)
-     */
-    empty_payload_count_lte?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gt)
-     */
-    empty_payload_count_gt?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: gte)
-     */
-    empty_payload_count_gte?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_min)
-     */
-    empty_payload_count_between_min?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: between_max_value)
-     */
-    empty_payload_count_between_max_value?: number;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: in_values) (comma-separated list)
-     */
-    empty_payload_count_in_values?: string;
-    /**
-     * Canonical blocks the next canonical block built on without their payload. Gloas (ePBS) only (filter: not_in_values) (comma-separated list)
-     */
-    empty_payload_count_not_in_values?: string;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: eq)
-     */
-    unknown_payload_count_eq?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: ne)
-     */
-    unknown_payload_count_ne?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lt)
-     */
-    unknown_payload_count_lt?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: lte)
-     */
-    unknown_payload_count_lte?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gt)
-     */
-    unknown_payload_count_gt?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: gte)
-     */
-    unknown_payload_count_gte?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_min)
-     */
-    unknown_payload_count_between_min?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: between_max_value)
-     */
-    unknown_payload_count_between_max_value?: number;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: in_values) (comma-separated list)
-     */
-    unknown_payload_count_in_values?: string;
-    /**
-     * Canonical Gloas blocks without a canonical bid or successor to judge them by (filter: not_in_values) (comma-separated list)
-     */
-    unknown_payload_count_not_in_values?: string;
-    /**
-     * The maximum number of fct_slot_payload_outcome_by_slot_in_epoch_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctSlotPayloadOutcomeBySlotInEpochDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_slot_payload_outcome_by_slot_in_epoch_daily';
-};
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListError =
-  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceListErrors];
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctSlotPayloadOutcomeBySlotInEpochDailyResponse;
-};
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponse =
-  FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceListResponses];
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * Start of the UTC day
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_slot_payload_outcome_by_slot_in_epoch_daily/{day_start_date}';
-};
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetError =
-  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetErrors];
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctSlotPayloadOutcomeBySlotInEpochDailyResponse;
-};
-
-export type FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponse =
-  FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses[keyof FctSlotPayloadOutcomeBySlotInEpochDailyServiceGetResponses];
