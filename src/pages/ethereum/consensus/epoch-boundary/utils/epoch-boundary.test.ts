@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
+  FctBlockImportBySlotInEpochDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
@@ -10,9 +11,12 @@ import {
   failures,
   firstSeenSummary,
   formatRatio,
+  importByClient,
   largestFailingEntity,
   sumByPosition,
   sumGroup,
+  timingStages,
+  type TimingStage,
 } from './epoch-boundary';
 
 function position(
@@ -159,6 +163,81 @@ describe('first seen after the deadline', () => {
 
   it('uses the 4 s deadline throughout on a network without Gloas', () => {
     expect(firstSeenSummary(rows, '0', undefined).orphanedLate).toBe(8);
+  });
+});
+
+describe('timing', () => {
+  const imp = (
+    day: string,
+    group: string,
+    client: string,
+    observations: number,
+    toHead: number,
+    split?: { n: number; toNewPayload: number }
+  ): FctBlockImportBySlotInEpochDaily => ({
+    day_start_date: day,
+    slot_in_epoch_group: group,
+    consensus_client: client,
+    observation_count: observations,
+    block_to_head_p50_ms: toHead,
+    new_payload_observation_count: split?.n ?? 0,
+    new_payload_p50_ms: split ? 30 : null,
+    split_observation_count: split?.n ?? 0,
+    arrival_to_new_payload_p50_ms: split?.toNewPayload ?? null,
+    new_payload_to_head_p50_ms: split ? 100 : null,
+  });
+  const imports = [
+    imp('2026-12-14', '0', 'prysm', 10, 100),
+    imp('2026-12-15', '0', 'prysm', 30, 400),
+    imp('2026-12-15', '0', 'lodestar', 60, 300, { n: 20, toNewPayload: 50 }),
+    imp('2026-12-15', '2-31', 'lodestar', 900, 60),
+    imp('2026-12-15', '2-31', 'prysm', 100, 200),
+  ];
+  const stage = (id: string, include?: (day: string) => boolean): TimingStage['byGroup'] | undefined =>
+    timingStages([], imports, [], include).find(s => s.id === id)?.byGroup;
+
+  it("weights each day's median by its own count, across days and clients", () => {
+    // (10×100 + 30×400 + 60×300) / 100, where an unweighted mean of the three medians would be 267
+    expect(stage('block-to-head')?.['0']).toEqual({ ms: 310, n: 100 });
+  });
+
+  it('weights the newPayload split by the observations that have one, not by every observation', () => {
+    expect(stage('arrival-to-new-payload')?.['0']).toEqual({ ms: 50, n: 20 });
+    expect(stage('arrival-to-new-payload')?.['2-31']).toEqual({ ms: null, n: 0 });
+  });
+
+  it('keeps only the included days', () => {
+    expect(stage('block-to-head', d => d >= '2026-12-15')?.['0']).toEqual({ ms: 333, n: 90 });
+  });
+
+  it('takes first-seen times from canonical blocks only', () => {
+    const firstSeen: FctBlockFirstSeenBySlotInEpochDaily[] = [
+      {
+        day_start_date: '2026-12-15',
+        slot_in_epoch_group: '0',
+        proposal_status: 'canonical',
+        block_count: 200,
+        first_seen_p50_ms: 1900,
+      },
+      {
+        day_start_date: '2026-12-15',
+        slot_in_epoch_group: '0',
+        proposal_status: 'orphaned',
+        block_count: 50,
+        first_seen_p50_ms: 4000,
+      },
+    ];
+    expect(timingStages(firstSeen, [], []).find(s => s.id === 'first-seen')?.byGroup['0']).toEqual({
+      ms: 1900,
+      n: 200,
+    });
+  });
+
+  it('splits block to head by receiving client, most observed first', () => {
+    const clients = importByClient(imports);
+    expect(clients.map(c => c.client)).toEqual(['lodestar', 'prysm']);
+    expect(clients[1]?.slot0).toEqual({ ms: 325, n: 40 });
+    expect(clients[1]?.rest).toEqual({ ms: 200, n: 100 });
   });
 });
 

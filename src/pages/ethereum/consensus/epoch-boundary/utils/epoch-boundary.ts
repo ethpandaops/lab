@@ -1,5 +1,7 @@
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
+  FctBlockImportBySlotInEpochDaily,
+  FctBlockPayloadFirstSeenBySlotInEpochDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
@@ -204,6 +206,176 @@ export function dailyFirstSeenMedians(
     out.set(r.day_start_date ?? '', { median: r.first_seen_p50_ms, blocks: r.block_count });
   }
   return out;
+}
+
+/** Daily medians averaged over days, each weighted by its sample count; `ms` is null without samples */
+export interface TimingValue {
+  ms: number | null;
+  n: number;
+}
+
+const SLOT_GROUPS: SlotGroup[] = ['0', '1', '2-31'];
+
+function averageOfMedians<T>(
+  rows: T[],
+  median: (row: T) => number | null | undefined,
+  count: (row: T) => number | undefined
+): TimingValue {
+  let n = 0;
+  let sum = 0;
+  for (const r of rows) {
+    const m = median(r);
+    const c = count(r) ?? 0;
+    if (m == null || c <= 0) continue;
+    n += c;
+    sum += m * c;
+  }
+  return { ms: n > 0 ? Math.round(sum / n) : null, n };
+}
+
+/** One stage of a block's path from proposal to head, measured at each slot group */
+export interface TimingStage {
+  id:
+    | 'first-seen'
+    | 'payload-seen'
+    | 'block-to-head'
+    | 'arrival-to-new-payload'
+    | 'new-payload'
+    | 'new-payload-to-head';
+  byGroup: Record<SlotGroup, TimingValue>;
+}
+
+interface GroupedRow {
+  slot_in_epoch_group?: string;
+  day_start_date?: string;
+}
+
+function byGroup<T extends GroupedRow>(
+  rows: T[],
+  include: (day: string) => boolean,
+  median: (row: T) => number | null | undefined,
+  count: (row: T) => number | undefined
+): Record<SlotGroup, TimingValue> {
+  const kept = rows.filter(r => include(r.day_start_date ?? ''));
+  return Object.fromEntries(
+    SLOT_GROUPS.map(g => [
+      g,
+      averageOfMedians(
+        kept.filter(r => r.slot_in_epoch_group === g),
+        median,
+        count
+      ),
+    ])
+  ) as Record<SlotGroup, TimingValue>;
+}
+
+/**
+ * Timing stages of canonical blocks at each slot group over the included days, in the order a block passes them. Import
+ * rows of every receiving client are pooled, each day's median weighted by its observations.
+ */
+export function timingStages(
+  firstSeen: FctBlockFirstSeenBySlotInEpochDaily[],
+  imports: FctBlockImportBySlotInEpochDaily[],
+  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[],
+  include: (day: string) => boolean = () => true
+): TimingStage[] {
+  return [
+    {
+      id: 'first-seen',
+      byGroup: byGroup(
+        firstSeen.filter(r => r.proposal_status === 'canonical'),
+        include,
+        r => r.first_seen_p50_ms,
+        r => r.block_count
+      ),
+    },
+    {
+      id: 'block-to-head',
+      byGroup: byGroup(
+        imports,
+        include,
+        r => r.block_to_head_p50_ms,
+        r => r.observation_count
+      ),
+    },
+    {
+      id: 'arrival-to-new-payload',
+      byGroup: byGroup(
+        imports,
+        include,
+        r => r.arrival_to_new_payload_p50_ms,
+        r => r.split_observation_count
+      ),
+    },
+    {
+      id: 'new-payload',
+      byGroup: byGroup(
+        imports,
+        include,
+        r => r.new_payload_p50_ms,
+        r => r.new_payload_observation_count
+      ),
+    },
+    {
+      id: 'new-payload-to-head',
+      byGroup: byGroup(
+        imports,
+        include,
+        r => r.new_payload_to_head_p50_ms,
+        r => r.split_observation_count
+      ),
+    },
+    {
+      id: 'payload-seen',
+      byGroup: byGroup(
+        payloads,
+        include,
+        r => r.first_seen_p50_ms,
+        r => r.payload_count
+      ),
+    },
+  ];
+}
+
+/** Block to head on one receiving consensus client, at slot 0 and slots 2–31 */
+export interface ClientImport {
+  client: string;
+  slot0: TimingValue;
+  rest: TimingValue;
+}
+
+/** Block to head per receiving client over the included days, the clients with the most observations first */
+export function importByClient(
+  imports: FctBlockImportBySlotInEpochDaily[],
+  include: (day: string) => boolean = () => true
+): ClientImport[] {
+  const clients = [...new Set(imports.map(r => r.consensus_client ?? ''))].filter(Boolean);
+  return clients
+    .map(client => {
+      const groups = byGroup(
+        imports.filter(r => r.consensus_client === client),
+        include,
+        r => r.block_to_head_p50_ms,
+        r => r.observation_count
+      );
+      return { client, slot0: groups['0'], rest: groups['2-31'] };
+    })
+    .filter(c => c.slot0.n > 0 || c.rest.n > 0)
+    .sort((a, b) => b.rest.n - a.rest.n);
+}
+
+/** Empty payloads of external-builder blocks in a slot group over the included days, and how many nodes still saw */
+export function emptyPayloads(
+  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[],
+  group: SlotGroup,
+  include: (day: string) => boolean = () => true
+): { empty: number; seen: number } {
+  return payloads
+    .filter(r => r.slot_in_epoch_group === group && include(r.day_start_date ?? ''))
+    .reduce(
+      (acc, r) => ({ empty: acc.empty + (r.empty_payload_count ?? 0), seen: acc.seen + (r.empty_seen_count ?? 0) }),
+      { empty: 0, seen: 0 }
+    );
 }
 
 /** "2.3%", or "<0.1%" for a small non-zero share; undefined without a denominator */

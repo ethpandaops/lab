@@ -2,11 +2,15 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
+  FctBlockImportBySlotInEpochDaily,
+  FctBlockPayloadFirstSeenBySlotInEpochDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
 import {
   fctBlockFirstSeenBySlotInEpochDailyServiceList,
+  fctBlockImportBySlotInEpochDailyServiceList,
+  fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList,
   fctSlotPayloadOutcomeByEntityDailyServiceList,
   fctSlotPayloadOutcomeBySlotInEpochDailyServiceList,
 } from '@/api/sdk.gen';
@@ -17,8 +21,10 @@ import {
   ENTITY_ROWS,
   ENTITY_TABLE,
   FIRST_SEEN_TABLE,
+  IMPORT_TABLE,
   OUTCOME_TABLE,
   PAGE_SIZE,
+  PAYLOAD_SEEN_TABLE,
 } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import {
   entityOutcomes,
@@ -35,8 +41,15 @@ export interface EpochBoundaryData {
   entities: EntityOutcomes[];
   /** The daily rows behind `entities`, one per operator organisation, slot group and day */
   entityRows: FctSlotPayloadOutcomeByEntityDaily[];
+  /** Import times on Xatu's nodes, one row per slot group, receiving client and day */
+  imports: FctBlockImportBySlotInEpochDaily[];
+  /** Payload envelope first-seen times, one row per slot group and day */
+  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[];
   isLoading: boolean;
   error: Error | null;
+  /** The timing rollups load apart, so their failure leaves the rest of the page up */
+  timingLoading: boolean;
+  timingError: Error | null;
 }
 
 /** Operator organisations with the most slot-0 failures, and the unattributed ones */
@@ -59,8 +72,8 @@ function byOperator(rows: FctSlotPayloadOutcomeByEntityDaily[]): FctSlotPayloadO
 }
 
 /**
- * Reads the epoch boundary rollups for the window's complete UTC days: outcomes at each slot position, first-seen times
- * by slot group, and slot 0 against slots 2–31 for the entities with the most slot-0 failures.
+ * Reads the epoch boundary rollups for the window's complete UTC days: outcomes at each slot position, first-seen and
+ * import times by slot group, and slot 0 against slots 2–31 for the entities with the most slot-0 failures.
  */
 export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
   const { currentNetwork } = useNetwork();
@@ -102,6 +115,45 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
           },
         },
         FIRST_SEEN_TABLE,
+        signal
+      ),
+    enabled: !!network,
+    placeholderData: sameNetwork,
+  });
+
+  const imports = useQuery({
+    queryKey: ['epoch-boundary', network, IMPORT_TABLE, dayFilter],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctBlockImportBySlotInEpochDaily>(
+        fctBlockImportBySlotInEpochDailyServiceList,
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            observation_count_gt: 0,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, slot_in_epoch_group asc, consensus_client asc',
+          },
+        },
+        IMPORT_TABLE,
+        signal
+      ),
+    enabled: !!network,
+    placeholderData: sameNetwork,
+  });
+
+  const payloads = useQuery({
+    queryKey: ['epoch-boundary', network, PAYLOAD_SEEN_TABLE, dayFilter],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctBlockPayloadFirstSeenBySlotInEpochDaily>(
+        fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList,
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, slot_in_epoch_group asc',
+          },
+        },
+        PAYLOAD_SEEN_TABLE,
         signal
       ),
     enabled: !!network,
@@ -168,7 +220,11 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     firstSeen: firstSeen.data ?? [],
     entities,
     entityRows,
+    imports: imports.data ?? [],
+    payloads: payloads.data ?? [],
     isLoading: outcomes.isLoading || firstSeen.isLoading || slot0.isLoading || rest.isLoading,
     error: outcomes.error ?? firstSeen.error ?? slot0.error ?? rest.error ?? null,
+    timingLoading: imports.isLoading || payloads.isLoading,
+    timingError: imports.error ?? payloads.error ?? null,
   };
 }
