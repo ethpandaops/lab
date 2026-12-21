@@ -168,5 +168,6 @@ describe('formatRatio', () => {
     expect(formatRatio(0.5, 0.001)).toBe('>100×');
     expect(formatRatio(0.059, 0.01)).toBe('5.9×');
     expect(formatRatio(0, 0)).toBeUndefined();
+    expect(formatRatio(0 / 0, 0 / 0)).toBeUndefined();
   });
 });

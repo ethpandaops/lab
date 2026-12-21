@@ -215,7 +215,7 @@ export function formatRate(num: number, den: number): string | undefined {
 
 /** "5.9×" for how many times as often a happens as b; undefined when there is nothing to compare */
 export function formatRatio(a: number, b: number): string | undefined {
-  if (a <= 0 && b <= 0) return undefined;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || (a <= 0 && b <= 0)) return undefined;
   if (b <= 0 || a / b >= 100) return '>100×';
   const r = a / b;
   return `${r.toFixed(r >= 10 ? 0 : 1)}×`;

@@ -71,7 +71,13 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     queryFn: ({ signal }) =>
       fetchAllPages<FctSlotPayloadOutcomeBySlotInEpochDaily>(
         fctSlotPayloadOutcomeBySlotInEpochDailyServiceList,
-        { query: { day_start_date_in_values: dayFilter, page_size: PAGE_SIZE, order_by: 'day_start_date asc' } },
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, slot_in_epoch asc',
+          },
+        },
         OUTCOME_TABLE,
         signal
       ),
@@ -84,7 +90,13 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     queryFn: ({ signal }) =>
       fetchAllPages<FctBlockFirstSeenBySlotInEpochDaily>(
         fctBlockFirstSeenBySlotInEpochDailyServiceList,
-        { query: { day_start_date_in_values: dayFilter, page_size: PAGE_SIZE, order_by: 'day_start_date asc' } },
+        {
+          query: {
+            day_start_date_in_values: dayFilter,
+            page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, slot_in_epoch_group asc, proposal_status asc',
+          },
+        },
         FIRST_SEEN_TABLE,
         signal
       ),
@@ -105,6 +117,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
             slot_in_epoch_group_eq: '0',
             slot_count_gt: 0,
             page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, organisation asc, operator_organisation asc',
           },
         },
         ENTITY_TABLE,
@@ -128,6 +141,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
             operator_organisation_in_values: operators?.join(','),
             slot_count_gt: 0,
             page_size: PAGE_SIZE,
+            order_by: 'day_start_date asc, organisation asc, operator_organisation asc',
           },
         },
         ENTITY_TABLE,
