@@ -249,14 +249,16 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     placeholderData: sameNetwork,
   });
 
+  // Wait for the operators' own slots 2–31, so a ratio without one never uses a partial baseline
+  const clientRestReady = !clientOperatorIds?.length || (!!clientRest.data && !clientRest.isPlaceholderData);
   const clientTopOperators = useMemo(() => {
-    if (!slot0Tops) return new Map<string, ClientTopOperator>();
+    if (!slot0Tops || !clientRestReady) return new Map<string, ClientTopOperator>();
     const tops = new Set([...slot0Tops].map(([client, t]) => `${client}\u0000${t.operator}`));
     const rows = [...(clientSlot0.data ?? []), ...(clientRest.data ?? [])].filter(r =>
       tops.has(`${r.consensus_client ?? 'unknown'}\u0000${r.operator_organisation ?? 'unknown'}`)
     );
     return topOperatorByClient(rows);
-  }, [slot0Tops, clientSlot0.data, clientRest.data]);
+  }, [slot0Tops, clientRestReady, clientSlot0.data, clientRest.data]);
 
   // Slot 0 has a few hundred proposals a day, so every entity's slot-0 rows are small. Slots 2–31 are read only for
   // the entities the table lists.
