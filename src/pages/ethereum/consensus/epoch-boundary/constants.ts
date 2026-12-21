@@ -26,3 +26,13 @@ export const PAGE_SIZE = 10_000;
 export const OUTCOME_TABLE = 'fct_slot_payload_outcome_by_slot_in_epoch_daily';
 export const ENTITY_TABLE = 'fct_slot_payload_outcome_by_entity_daily';
 export const FIRST_SEEN_TABLE = 'fct_block_first_seen_by_slot_in_epoch_daily';
+export const IMPORT_TABLE = 'fct_block_import_by_slot_in_epoch_daily';
+export const PAYLOAD_SEEN_TABLE = 'fct_block_payload_first_seen_by_slot_in_epoch_daily';
+export const CLIENT_TABLE = 'fct_slot_payload_outcome_by_client_daily';
+export const CLIENT_ENTITY_TABLE = 'fct_slot_payload_outcome_by_client_entity_daily';
+
+/**
+ * How often a canonical block's client inferred from its proposer's earlier graffiti matched the client its own graffiti
+ * names, at slot 0 from 1 Dec 2025 to 20 Dec 2026
+ */
+export const INFERENCE_AGREEMENT: Record<string, number> = { mainnet: 0.926, hoodi: 0.985, sepolia: 0.993 };

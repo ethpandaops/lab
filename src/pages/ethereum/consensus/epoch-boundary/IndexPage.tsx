@@ -1,4 +1,4 @@
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useCallback, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Container } from '@/components/Layout/Container';
@@ -20,8 +20,15 @@ import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { EpochBoundarySkeleton } from '@/pages/ethereum/consensus/epoch-boundary/components/EpochBoundarySkeleton';
+import { SlotZeroTimingCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroTimingCard';
+import { ClientOutcomesCard } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientOutcomesCard';
 import { useEpochBoundaryData } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useEpochBoundaryData';
-import { DEFAULT_WINDOW, WINDOWS, type EpochBoundaryWindow } from '@/pages/ethereum/consensus/epoch-boundary/constants';
+import {
+  DEFAULT_WINDOW,
+  INFERENCE_AGREEMENT,
+  WINDOWS,
+  type EpochBoundaryWindow,
+} from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import {
   MIN_SAMPLE,
   dailyFirstSeenMedians,
@@ -131,11 +138,33 @@ export function IndexPage(): JSX.Element {
   const { currentNetwork } = useNetwork();
   const { allForks } = useForks();
   const themeColors = useThemeColors();
-  const { days, outcomes, firstSeen, entities, entityRows, isLoading, error } = useEpochBoundaryData(windowDays);
-  const { labels: entityLabels } = useValidatorLabels(
-    'operator_organisation',
-    entities.map(e => e.operatorOrganisation)
+  const {
+    days,
+    outcomes,
+    firstSeen,
+    entities,
+    entityRows,
+    imports,
+    payloads,
+    isLoading,
+    error,
+    timingLoading,
+    timingError,
+    clientRows,
+    clientTopOperators,
+    clientLoading,
+    clientError,
+  } = useEpochBoundaryData(windowDays);
+  const labelledOperators = useMemo(
+    () => [
+      ...new Set([
+        ...entities.map(e => e.operatorOrganisation),
+        ...[...clientTopOperators.values()].map(t => t.operator),
+      ]),
+    ],
+    [entities, clientTopOperators]
   );
+  const { labels: entityLabels } = useValidatorLabels('operator_organisation', labelledOperators);
 
   const activation = useMemo(() => glamsterdamActivation(currentNetwork), [currentNetwork]);
   const gloasDay = activation?.day;
@@ -169,6 +198,13 @@ export function IndexPage(): JSX.Element {
       part(`Since Gloas on ${formatDayLabel(gloasDay)}`, d => d >= gloasDay),
     ];
   }, [outcomes, entityRows, top, splitsAtGloas, gloasDay]);
+
+  const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
+  // Timing compares one regime: from the first whole Gloas day when the window holds the fork day, as import events
+  // change at the fork and the fork day still holds pre-Gloas blocks
+  const timingFrom =
+    firstGloasDay && gloasDay && gloasDay >= days[0]! && gloasDay <= days[days.length - 1]! ? firstGloasDay : undefined;
+  const includeTiming = useCallback((day: string) => !timingFrom || day >= timingFrom, [timingFrom]);
 
   const points = useMemo(() => dailyPoints(outcomes), [outcomes]);
   const labels = useMemo(() => points.map(p => formatDayLabel(p.day)), [points]);
@@ -222,7 +258,6 @@ export function IndexPage(): JSX.Element {
       }),
     },
   ];
-  const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
   const late0 = firstSeenSummary(firstSeen, '0', firstGloasDay);
   const lateRest = firstSeenSummary(firstSeen, '2-31', firstGloasDay);
 
@@ -373,6 +408,16 @@ export function IndexPage(): JSX.Element {
             </div>
           </Card>
 
+          <SlotZeroTimingCard
+            firstSeen={firstSeen}
+            imports={imports}
+            payloads={payloads}
+            include={includeTiming}
+            scope={timingFrom ? `Since Gloas, from ${formatDayLabel(timingFrom)}` : undefined}
+            isLoading={timingLoading}
+            error={timingError}
+          />
+
           <Card
             title="Outcomes by position in the epoch"
             subtitle="Share of proposals at each slot of the epoch over the window that were missed, orphaned or empty."
@@ -466,6 +511,16 @@ export function IndexPage(): JSX.Element {
               />
             )}
           </Card>
+
+          <ClientOutcomesCard
+            rows={clientRows}
+            topOperators={clientTopOperators}
+            operatorLabels={entityLabels}
+            networkLabel={currentNetwork?.display_name ?? 'this network'}
+            agreement={currentNetwork ? INFERENCE_AGREEMENT[currentNetwork.name] : undefined}
+            isLoading={clientLoading}
+            error={clientError}
+          />
         </div>
       )}
     </Container>
