@@ -4,6 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { Card } from '@/components/Layout/Card';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Alert } from '@/components/Feedback/Alert';
 import { Stats } from '@/components/DataDisplay/Stats';
 import { Table } from '@/components/Lists/Table';
@@ -13,8 +14,11 @@ import { MultiLineChart, createForkMarkLines } from '@/components/Charts/MultiLi
 import { useNetwork } from '@/hooks/useNetwork';
 import { useForks } from '@/hooks/useForks';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { epochToTimestamp } from '@/utils/beacon';
-import { formatDayLabel, toUtcDate } from '@/utils/time';
+import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
+import { formatDayLabel } from '@/utils/time';
+import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { EpochBoundarySkeleton } from '@/pages/ethereum/consensus/epoch-boundary/components/EpochBoundarySkeleton';
 import { useEpochBoundaryData } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useEpochBoundaryData';
 import { DEFAULT_WINDOW, WINDOWS, type EpochBoundaryWindow } from '@/pages/ethereum/consensus/epoch-boundary/constants';
@@ -22,6 +26,7 @@ import {
   MIN_SAMPLE,
   dailyFirstSeenMedians,
   dailyPoints,
+  entityOutcomes,
   failures,
   firstSeenSummary,
   formatRate,
@@ -40,6 +45,14 @@ const METRICS = [
   { value: 'failed', label: 'Orphaned or empty' },
   { value: 'missed', label: 'Missed' },
 ] as const;
+
+/** Headline counts over the window or one side of the Gloas split, with and without the entity that fails slot 0 most */
+interface HeadlinePart {
+  title: string | undefined;
+  slot0: OutcomeCounts;
+  rest: OutcomeCounts;
+  withoutTop: { failures: number; slot0: OutcomeCounts; rest: OutcomeCounts } | undefined;
+}
 
 /** "1.2%" or "n/a" */
 const rate = (num: number, den: number): string => formatRate(num, den) ?? 'n/a';
@@ -118,41 +131,44 @@ export function IndexPage(): JSX.Element {
   const { currentNetwork } = useNetwork();
   const { allForks } = useForks();
   const themeColors = useThemeColors();
-  const { days, outcomes, firstSeen, entities, isLoading, error } = useEpochBoundaryData(windowDays);
+  const { days, outcomes, firstSeen, entities, entityRows, isLoading, error } = useEpochBoundaryData(windowDays);
+  const { labels: entityLabels } = useValidatorLabels(
+    'operator_organisation',
+    entities.map(e => e.operatorOrganisation)
+  );
 
-  const gloas = allForks.find(f => f.name === 'gloas');
-  const gloasDay =
-    gloas && currentNetwork ? toUtcDate(epochToTimestamp(gloas.epoch, currentNetwork.genesis_time)) : undefined;
-  const gloasActive = !!gloas?.isActive;
+  const activation = useMemo(() => glamsterdamActivation(currentNetwork), [currentNetwork]);
+  const gloasDay = activation?.day;
+  const gloasActive = !!allForks.find(f => f.name === 'gloas')?.isActive;
 
   const coveredDays = useMemo(() => new Set(outcomes.map(r => r.day_start_date ?? '')), [outcomes]);
   const firstCovered = days.find(d => coveredDays.has(d));
   const splitsAtGloas =
     gloasActive && !!gloasDay && !!firstCovered && gloasDay > firstCovered && gloasDay <= days[days.length - 1]!;
 
-  const headline = useMemo(() => {
-    const all = { slot0: sumGroup(outcomes, '0'), rest: sumGroup(outcomes, '2-31') };
-    if (!splitsAtGloas || !gloasDay) return { all, parts: [{ title: undefined, ...all }] };
-    const before = (d: string): boolean => d < gloasDay;
-    const after = (d: string): boolean => d >= gloasDay;
-    return {
-      all,
-      parts: [
-        { title: 'Before Gloas', slot0: sumGroup(outcomes, '0', before), rest: sumGroup(outcomes, '2-31', before) },
-        {
-          title: `Since Gloas on ${formatDayLabel(gloasDay)}`,
-          slot0: sumGroup(outcomes, '0', after),
-          rest: sumGroup(outcomes, '2-31', after),
-        },
-      ],
-    };
-  }, [outcomes, splitsAtGloas, gloasDay]);
-
   const top = largestFailingEntity(entities);
-  const withoutTop = top && {
-    slot0: without(headline.all.slot0, top.slot0),
-    rest: without(headline.all.rest, top.rest),
-  };
+  const headline = useMemo(() => {
+    const part = (title: string | undefined, include: (day: string) => boolean = () => true): HeadlinePart => {
+      const slot0 = sumGroup(outcomes, '0', include);
+      const rest = sumGroup(outcomes, '2-31', include);
+      const topPart =
+        top &&
+        entityOutcomes(entityRows.filter(r => include(r.day_start_date ?? ''))).find(
+          e => e.operatorOrganisation === top.operatorOrganisation
+        );
+      const withoutTop = topPart && {
+        failures: failures(topPart.slot0),
+        slot0: without(slot0, topPart.slot0),
+        rest: without(rest, topPart.rest),
+      };
+      return { title, slot0, rest, withoutTop };
+    };
+    if (!splitsAtGloas || !gloasDay) return [part(undefined)];
+    return [
+      part('Before Gloas', d => d < gloasDay),
+      part(`Since Gloas on ${formatDayLabel(gloasDay)}`, d => d >= gloasDay),
+    ];
+  }, [outcomes, entityRows, top, splitsAtGloas, gloasDay]);
 
   const points = useMemo(() => dailyPoints(outcomes), [outcomes]);
   const labels = useMemo(() => points.map(p => formatDayLabel(p.day)), [points]);
@@ -200,8 +216,9 @@ export function IndexPage(): JSX.Element {
       }),
     },
   ];
-  const late0 = firstSeenSummary(firstSeen, '0', gloasActive ? gloasDay : undefined);
-  const lateRest = firstSeenSummary(firstSeen, '2-31', gloasActive ? gloasDay : undefined);
+  const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
+  const late0 = firstSeenSummary(firstSeen, '0', firstGloasDay);
+  const lateRest = firstSeenSummary(firstSeen, '2-31', firstGloasDay);
 
   const positions = useMemo(() => sumByPosition(outcomes), [outcomes]);
   const positionSeries = [
@@ -248,6 +265,12 @@ export function IndexPage(): JSX.Element {
 
       {isLoading && outcomes.length === 0 ? (
         <EpochBoundarySkeleton />
+      ) : outcomes.length === 0 ? (
+        <Alert
+          variant="info"
+          title="No proposals in this range"
+          description={`Lab has no slot outcomes for ${currentNetwork?.display_name ?? 'this network'} over the last ${windowDays} days yet.`}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {!gloasActive && (
@@ -262,22 +285,24 @@ export function IndexPage(): JSX.Element {
             </p>
           )}
 
-          {headline.parts.map(part => (
-            <HeadlineStats key={part.title ?? 'all'} title={part.title} slot0={part.slot0} rest={part.rest} />
+          {headline.map(part => (
+            <div key={part.title ?? 'all'} className="flex flex-col gap-4">
+              <HeadlineStats title={part.title} slot0={part.slot0} rest={part.rest} />
+              {top && part.withoutTop && (
+                <p className="text-sm text-muted">
+                  Without {labelName(entityLabels, top.operatorOrganisation)}, the entity with the most slot-0 failures
+                  ({part.withoutTop.failures.toLocaleString()} of {failures(part.slot0).toLocaleString()}), slot 0 is
+                  orphaned or empty {rate(failures(part.withoutTop.slot0), part.withoutTop.slot0.slots)} of the time
+                  against {rate(failures(part.withoutTop.rest), part.withoutTop.rest.slots)} at slots 2–31:{' '}
+                  {formatRatio(
+                    failures(part.withoutTop.slot0) / part.withoutTop.slot0.slots,
+                    failures(part.withoutTop.rest) / part.withoutTop.rest.slots
+                  ) ?? 'n/a'}{' '}
+                  as often.
+                </p>
+              )}
+            </div>
           ))}
-          {top && withoutTop && (
-            <p className="text-sm text-muted">
-              Without {top.operatorOrganisation}, the entity with the most slot-0 failures ({failures(top.slot0)} of{' '}
-              {failures(headline.all.slot0)}), slot 0 is orphaned or empty{' '}
-              {rate(failures(withoutTop.slot0), withoutTop.slot0.slots)} of the time against{' '}
-              {rate(failures(withoutTop.rest), withoutTop.rest.slots)} at slots 2–31:{' '}
-              {formatRatio(
-                failures(withoutTop.slot0) / withoutTop.slot0.slots,
-                failures(withoutTop.rest) / withoutTop.rest.slots
-              ) ?? 'n/a'}{' '}
-              as often.
-            </p>
-          )}
 
           <Card
             title="Slot 0 against slots 2–31"
@@ -344,7 +369,7 @@ export function IndexPage(): JSX.Element {
 
           <Card
             title="Outcomes by position in the epoch"
-            subtitle={`Share of proposals at each slot of the epoch over the window that were missed, orphaned or empty. The rest were full.`}
+            subtitle="Share of proposals at each slot of the epoch over the window that were missed, orphaned or empty."
           >
             <MultiLineChart
               series={positionSeries}
@@ -392,41 +417,48 @@ export function IndexPage(): JSX.Element {
             title="By entity"
             subtitle="The operators with the most orphaned or empty slot-0 proposals over the window, from validator attribution, against their own slots 2–31."
           >
-            <Table<EntityOutcomes>
-              variant="nested"
-              data={entities}
-              getRowKey={row => row.operatorOrganisation}
-              columns={[
-                {
-                  header: 'Entity',
-                  accessor: row => (
-                    <span className={row.operatorOrganisation === 'unknown' ? 'text-muted' : 'text-foreground'}>
-                      {row.operatorOrganisation === 'unknown' ? 'Unattributed' : row.operatorOrganisation}
-                    </span>
-                  ),
-                },
-                {
-                  header: 'Slot 0',
-                  accessor: row => <ShareValue num={failures(row.slot0)} den={row.slot0.slots} />,
-                  cellClassName: 'tabular-nums',
-                },
-                {
-                  header: 'Slots 2–31',
-                  accessor: row => <ShareValue num={failures(row.rest)} den={row.rest.slots} />,
-                  cellClassName: 'tabular-nums',
-                },
-                {
-                  header: '×',
-                  accessor: row =>
-                    row.slot0.slots < MIN_SAMPLE || row.rest.slots < MIN_SAMPLE
-                      ? '–'
-                      : (formatRatio(failures(row.slot0) / row.slot0.slots, failures(row.rest) / row.rest.slots) ??
-                        '–'),
-                  cellClassName: 'text-right tabular-nums',
-                  headerClassName: 'text-right',
-                },
-              ]}
-            />
+            {isLoading && entities.length === 0 ? (
+              <LoadingContainer className="h-80" />
+            ) : (
+              <Table<EntityOutcomes>
+                variant="nested"
+                data={entities}
+                getRowKey={row => row.operatorOrganisation}
+                columns={[
+                  {
+                    header: 'Entity',
+                    accessor: row => (
+                      <EntityName
+                        id={row.operatorOrganisation}
+                        group="operator"
+                        labels={entityLabels}
+                        className={row.operatorOrganisation === 'unknown' ? 'text-muted' : 'text-foreground'}
+                      />
+                    ),
+                  },
+                  {
+                    header: 'Slot 0',
+                    accessor: row => <ShareValue num={failures(row.slot0)} den={row.slot0.slots} />,
+                    cellClassName: 'tabular-nums',
+                  },
+                  {
+                    header: 'Slots 2–31',
+                    accessor: row => <ShareValue num={failures(row.rest)} den={row.rest.slots} />,
+                    cellClassName: 'tabular-nums',
+                  },
+                  {
+                    header: '×',
+                    accessor: row =>
+                      row.slot0.slots < MIN_SAMPLE || row.rest.slots < MIN_SAMPLE
+                        ? '–'
+                        : (formatRatio(failures(row.slot0) / row.slot0.slots, failures(row.rest) / row.rest.slots) ??
+                          '–'),
+                    cellClassName: 'text-right tabular-nums',
+                    headerClassName: 'text-right',
+                  },
+                ]}
+              />
+            )}
           </Card>
         </div>
       )}

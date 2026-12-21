@@ -166,18 +166,19 @@ export interface FirstSeenSummary {
 }
 
 /**
- * Sums first-seen counts for a slot group. A day counts blocks after 3 s from Gloas on and after 4 s before it, the
- * attestation deadline of each fork.
+ * Sums first-seen counts for a slot group. A day counts blocks after 3 s from `firstGloasDay`, the first UTC day wholly
+ * after the fork, and after 4 s before it, the attestation deadline of each fork. The fork day keeps 4 s: it is late
+ * under either deadline, and the day starts before the fork.
  */
 export function firstSeenSummary(
   rows: FctBlockFirstSeenBySlotInEpochDaily[],
   group: SlotGroup,
-  gloasDay: string | undefined
+  firstGloasDay: string | undefined
 ): FirstSeenSummary {
   const summary: FirstSeenSummary = { canonical: 0, orphaned: 0, canonicalLate: 0, orphanedLate: 0 };
   for (const r of rows) {
     if (r.slot_in_epoch_group !== group) continue;
-    const afterGloas = gloasDay !== undefined && (r.day_start_date ?? '') >= gloasDay;
+    const afterGloas = firstGloasDay !== undefined && (r.day_start_date ?? '') >= firstGloasDay;
     const late = (afterGloas ? r.after_3s_block_count : r.after_4s_block_count) ?? 0;
     const blocks = r.block_count ?? 0;
     if (r.proposal_status === 'orphaned') {

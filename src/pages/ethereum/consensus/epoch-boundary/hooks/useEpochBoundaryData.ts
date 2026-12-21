@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctSlotPayloadOutcomeByEntityDaily,
@@ -33,6 +33,8 @@ export interface EpochBoundaryData {
   firstSeen: FctBlockFirstSeenBySlotInEpochDaily[];
   /** The entities with the most slot-0 failures, and the unattributed proposers, with their slot 0 and slots 2–31 counts */
   entities: EntityOutcomes[];
+  /** The daily rows behind `entities`, one per operator organisation, slot group and day */
+  entityRows: FctSlotPayloadOutcomeByEntityDaily[];
   isLoading: boolean;
   error: Error | null;
 }
@@ -65,6 +67,8 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
   const days = useMemo(() => completeUtcDays(windowDays), [windowDays]);
   const dayFilter = days.join(',');
   const network = currentNetwork?.name;
+  const sameNetwork = <T>(previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }): T | undefined =>
+    previousQuery?.queryKey[1] === network ? previous : undefined;
 
   const outcomes = useQuery({
     queryKey: ['epoch-boundary', network, OUTCOME_TABLE, dayFilter],
@@ -82,7 +86,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
         signal
       ),
     enabled: !!network,
-    placeholderData: keepPreviousData,
+    placeholderData: sameNetwork,
   });
 
   const firstSeen = useQuery({
@@ -101,7 +105,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
         signal
       ),
     enabled: !!network,
-    placeholderData: keepPreviousData,
+    placeholderData: sameNetwork,
   });
 
   // Slot 0 has a few hundred proposals a day, so every entity's slot-0 rows are small. Slots 2–31 are read only for
@@ -124,7 +128,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
         signal
       ),
     enabled: !!network,
-    placeholderData: keepPreviousData,
+    placeholderData: sameNetwork,
   });
 
   const operators = useMemo(() => (slot0.data ? topOperators(byOperator(slot0.data)) : undefined), [slot0.data]);
@@ -148,20 +152,22 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
         signal
       ),
     enabled: !!network && !!operators?.length,
-    placeholderData: keepPreviousData,
+    placeholderData: sameNetwork,
   });
 
-  const entities = useMemo(() => {
+  const entityRows = useMemo(() => {
     if (!slot0.data || !rest.data || !operators) return [];
     const listed = new Set(operators);
-    return entityOutcomes(byOperator([...slot0.data, ...rest.data])).filter(e => listed.has(e.operatorOrganisation));
+    return byOperator([...slot0.data, ...rest.data]).filter(r => listed.has(r.operator_organisation ?? 'unknown'));
   }, [slot0.data, rest.data, operators]);
+  const entities = useMemo(() => entityOutcomes(entityRows), [entityRows]);
 
   return {
     days,
     outcomes: outcomes.data ?? [],
     firstSeen: firstSeen.data ?? [],
     entities,
+    entityRows,
     isLoading: outcomes.isLoading || firstSeen.isLoading || slot0.isLoading || rest.isLoading,
     error: outcomes.error ?? firstSeen.error ?? slot0.error ?? rest.error ?? null,
   };
