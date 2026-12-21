@@ -35,6 +35,7 @@ import {
   EyeSlashIcon,
   BanknotesIcon,
   ArrowsRightLeftIcon,
+  ArrowPathRoundedSquareIcon,
   InboxArrowDownIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
@@ -235,6 +236,7 @@ const ethereumConsensusPages: NavItem[] = [
   { name: 'Epochs', to: '/ethereum/epochs', icon: ClockIcon },
   { name: 'Slots', to: '/ethereum/slots', icon: Square3Stack3DIcon },
   { name: 'Builders', to: '/ethereum/consensus/builders', icon: BuildingOffice2Icon },
+  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: ArrowPathRoundedSquareIcon },
   {
     name: 'Validators',
     to: '/ethereum/validators',

@@ -88,6 +88,7 @@ import { Route as EthereumDataAvailabilityPartialColumnsRouteImport } from './ro
 import { Route as EthereumDataAvailabilityCustodyRouteImport } from './routes/ethereum/data-availability/custody'
 import { Route as EthereumContractsAddressRouteImport } from './routes/ethereum/contracts/$address'
 import { Route as EthereumConsensusOverviewRouteImport } from './routes/ethereum/consensus/overview'
+import { Route as EthereumConsensusEpochBoundaryRouteImport } from './routes/ethereum/consensus/epoch-boundary'
 import { Route as EthereumConsensusBuildersRouteImport } from './routes/ethereum/consensus/builders'
 import { Route as EthereumClientsClientRouteImport } from './routes/ethereum/clients/$client'
 import { Route as EthereumBridgesWithdrawalsRouteImport } from './routes/ethereum/bridges/withdrawals'
@@ -540,6 +541,12 @@ const EthereumConsensusOverviewRoute =
     path: '/overview',
     getParentRoute: () => EthereumConsensusRoute,
   } as any)
+const EthereumConsensusEpochBoundaryRoute =
+  EthereumConsensusEpochBoundaryRouteImport.update({
+    id: '/epoch-boundary',
+    path: '/epoch-boundary',
+    getParentRoute: () => EthereumConsensusRoute,
+  } as any)
 const EthereumConsensusBuildersRoute =
   EthereumConsensusBuildersRouteImport.update({
     id: '/builders',
@@ -737,6 +744,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
   '/ethereum/clients/$client': typeof EthereumClientsClientRouteWithChildren
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
+  '/ethereum/consensus/epoch-boundary': typeof EthereumConsensusEpochBoundaryRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/custody': typeof EthereumDataAvailabilityCustodyRouteWithChildren
@@ -826,6 +834,7 @@ export interface FileRoutesByTo {
   '/ethereum/bridges/proofs': typeof EthereumBridgesProofsRoute
   '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
+  '/ethereum/consensus/epoch-boundary': typeof EthereumConsensusEpochBoundaryRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/partial-columns': typeof EthereumDataAvailabilityPartialColumnsRoute
@@ -927,6 +936,7 @@ export interface FileRoutesById {
   '/ethereum/bridges/withdrawals': typeof EthereumBridgesWithdrawalsRoute
   '/ethereum/clients/$client': typeof EthereumClientsClientRouteWithChildren
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
+  '/ethereum/consensus/epoch-boundary': typeof EthereumConsensusEpochBoundaryRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/custody': typeof EthereumDataAvailabilityCustodyRouteWithChildren
@@ -1037,6 +1047,7 @@ export interface FileRouteTypes {
     | '/ethereum/bridges/withdrawals'
     | '/ethereum/clients/$client'
     | '/ethereum/consensus/builders'
+    | '/ethereum/consensus/epoch-boundary'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/custody'
@@ -1126,6 +1137,7 @@ export interface FileRouteTypes {
     | '/ethereum/bridges/proofs'
     | '/ethereum/bridges/withdrawals'
     | '/ethereum/consensus/builders'
+    | '/ethereum/consensus/epoch-boundary'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/partial-columns'
@@ -1226,6 +1238,7 @@ export interface FileRouteTypes {
     | '/ethereum/bridges/withdrawals'
     | '/ethereum/clients/$client'
     | '/ethereum/consensus/builders'
+    | '/ethereum/consensus/epoch-boundary'
     | '/ethereum/consensus/overview'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/custody'
@@ -1862,6 +1875,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumConsensusOverviewRouteImport
       parentRoute: typeof EthereumConsensusRoute
     }
+    '/ethereum/consensus/epoch-boundary': {
+      id: '/ethereum/consensus/epoch-boundary'
+      path: '/epoch-boundary'
+      fullPath: '/ethereum/consensus/epoch-boundary'
+      preLoaderRoute: typeof EthereumConsensusEpochBoundaryRouteImport
+      parentRoute: typeof EthereumConsensusRoute
+    }
     '/ethereum/consensus/builders': {
       id: '/ethereum/consensus/builders'
       path: '/builders'
@@ -2105,12 +2125,14 @@ const EthereumClientsRouteWithChildren = EthereumClientsRoute._addFileChildren(
 
 interface EthereumConsensusRouteChildren {
   EthereumConsensusBuildersRoute: typeof EthereumConsensusBuildersRoute
+  EthereumConsensusEpochBoundaryRoute: typeof EthereumConsensusEpochBoundaryRoute
   EthereumConsensusOverviewRoute: typeof EthereumConsensusOverviewRoute
   EthereumConsensusIndexRoute: typeof EthereumConsensusIndexRoute
 }
 
 const EthereumConsensusRouteChildren: EthereumConsensusRouteChildren = {
   EthereumConsensusBuildersRoute: EthereumConsensusBuildersRoute,
+  EthereumConsensusEpochBoundaryRoute: EthereumConsensusEpochBoundaryRoute,
   EthereumConsensusOverviewRoute: EthereumConsensusOverviewRoute,
   EthereumConsensusIndexRoute: EthereumConsensusIndexRoute,
 }
