@@ -37,7 +37,7 @@ export function SlotZeroShareTable({ nameHeader, rows, outcome }: SlotZeroShareT
       columns={[
         {
           header: nameHeader,
-          accessor: row => <span className="block min-w-20 wrap-anywhere whitespace-normal">{row.name}</span>,
+          accessor: row => <span className="block min-w-20 wrap-break-word whitespace-normal">{row.name}</span>,
         },
         {
           header: <span className="sr-only">Count against the highest</span>,

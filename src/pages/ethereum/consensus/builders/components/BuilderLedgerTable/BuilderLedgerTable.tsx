@@ -135,6 +135,7 @@ export function BuilderLedgerTable({
         pageSize={25}
         hideGlobalFilter
         hideColumnVisibility
+        scrollCue
         getRowId={row => row.operator?.key ?? 'self-built'}
         emptyMessage="No blocks with a winning bid in this range"
       />

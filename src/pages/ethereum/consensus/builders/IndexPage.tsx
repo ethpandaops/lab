@@ -245,13 +245,15 @@ export function IndexPage(): JSX.Element {
                     },
                     {
                       name: `Balance at ${grain} end`,
+                      yAxisIndex: 1,
                       data: byDay(d => gweiToEth(registryByDay.get(d)?.active_balance)),
                       color: themeColors.foreground,
                       showSymbol: false,
                     },
                   ]}
                   xAxis={{ type: 'category', ...axis }}
-                  yAxis={{ name: 'ETH', min: 0, valueDecimals: 1 }}
+                  yAxis={{ name: 'Deposits, bids (ETH)', min: 0, valueDecimals: 1 }}
+                  secondaryYAxis={{ name: 'Balance (ETH)', min: 0 }}
                   height={inModal ? 600 : 300}
                   showLegend
                   legendPosition="top"

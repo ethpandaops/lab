@@ -15,6 +15,7 @@ import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/20/solid';
 import clsx from 'clsx';
 import type { DataTableProps, DataTableColumnMeta } from './DataTable.types';
 import { ColumnFilter } from './components/ColumnFilter';
+import { TableScroller } from './components/TableScroller';
 import { TableToolbar } from './components/TableToolbar';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Input } from '@/components/Forms/Input';
@@ -64,6 +65,7 @@ export function DataTable<TData>({
   // Pagination position
   paginationPosition = 'bottom',
   density = 'compact',
+  scrollCue = false,
 }: DataTableProps<TData>): JSX.Element {
   const comfortable = density === 'comfortable';
   const gap = comfortable
@@ -246,7 +248,7 @@ export function DataTable<TData>({
               hasNextPage={hasNextPage}
             />
           )}
-        <div className="overflow-x-auto">
+        <TableScroller cue={scrollCue}>
           <table className="min-w-full divide-y divide-border">
             {/* Table head */}
             <thead className="bg-surface">
@@ -378,7 +380,7 @@ export function DataTable<TData>({
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroller>
 
         {/* Unified toolbar (bottom) - columns + pagination */}
         {!isLoading &&

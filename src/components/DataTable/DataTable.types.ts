@@ -72,4 +72,6 @@ export interface DataTableProps<TData> {
    * @default 'compact'
    */
   density?: 'compact' | 'comfortable';
+  /** Fades the right edge and points at it while columns are scrolled out of view there */
+  scrollCue?: boolean;
 }

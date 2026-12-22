@@ -1,4 +1,4 @@
-import { type JSX, useCallback, useMemo } from 'react';
+import { Fragment, type JSX, useCallback, useMemo } from 'react';
 import clsx from 'clsx';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Container } from '@/components/Layout/Container';
@@ -62,6 +62,24 @@ const TABLES: { value: 'operator' | 'builder'; label: string }[] = [
   { value: 'operator', label: 'Orphaned, by operator' },
   { value: 'builder', label: 'Empty, by builder' },
 ];
+
+/** A builder's name that wraps after the dots of a domain or the gap of a short address, never inside a word */
+function WrappableName({ name }: { name: string }): JSX.Element {
+  const parts = name.replace(/\.{3}|\.(?=[a-z]{3})/gi, '$&\n').split('\n');
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={part}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Lifts a mark's label clear of the axis name, in pixels */
+const ABOVE_AXIS_NAME: [number, number] = [0, -15];
 
 /** "19:12 UTC" */
 const utcTime = (seconds: number): string => `${new Date(seconds * 1000).toISOString().slice(11, 16)} UTC`;
@@ -151,7 +169,12 @@ export function IndexPage(): JSX.Element {
             labels: labelsByDay,
             genesisTime: currentNetwork.genesis_time,
             isDaily: true,
-          })
+          }).map(mark => ({
+            ...mark,
+            labelOrientation: 'horizontal' as const,
+            // The axis name fills the row above the left half of a phone's plot, so a label there goes above the name
+            ...(labelsByDay.indexOf(String(mark.xValue)) < labelsByDay.length / 2 && { distance: ABOVE_AXIS_NAME }),
+          }))
         : [],
     [currentNetwork, allForks, labelsByDay]
   );
@@ -350,7 +373,7 @@ export function IndexPage(): JSX.Element {
                       outcome="empty"
                       rows={senders.slice(0, TABLE_ROWS).map(s => ({
                         id: s.sender?.key ?? 'self-built',
-                        name: s.sender ? operatorName(s.sender) : 'Self-built',
+                        name: s.sender ? <WrappableName name={operatorName(s.sender)} /> : 'Self-built',
                         slot0: { num: s.slot0.empty, den: s.slot0.blocks },
                         rest: { num: s.rest.empty, den: s.rest.blocks },
                       }))}
