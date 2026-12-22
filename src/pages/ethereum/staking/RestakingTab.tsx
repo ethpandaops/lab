@@ -10,7 +10,7 @@ import { fctEigenlayerDailyServiceList } from '@/api/sdk.gen';
 import { useNow } from '@/hooks/useNow';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { getDataVizColors } from '@/utils';
-import { currentUtcDate, formatDayLabel } from '@/utils/time';
+import { completeUtcDays, currentUtcDate, formatDayLabel } from '@/utils/time';
 import { fitAxis } from '@/utils/axis';
 
 import { OperatorsTable, SlashingsTable } from './components/RestakingTables';
@@ -19,7 +19,7 @@ import { EIGENLAYER_FIRST_DAY, EIGENLAYER_SOURCES, EIGENLAYER_START_BLOCK, STAKI
 import { useGates } from './hooks/useGates';
 import { useRestaking } from './hooks/useRestaking';
 import { useStakingRange } from './hooks/useStakingRange';
-import { BALANCE_CHANGE_DAYS, balanceChange, isCurrent, slashingEvents } from './utils/restaking';
+import { BALANCE_CHANGE_DAYS, balanceChange, slashingEvents } from './utils/restaking';
 import { completeRows, daySeconds, formatCount, formatSignedEth, rangeStart, getStatsGridClass } from './utils/staking';
 
 const GWEI_PER_ETH = 1e9;
@@ -52,8 +52,8 @@ export function RestakingTab(): JSX.Element {
   const { DATA_COLORS } = getDataVizColors();
 
   const allDays = completeRows(restaking.days).filter(d => (d.day_start_date ?? '') >= EIGENLAYER_FIRST_DAY);
-  const stale = !isCurrent(restaking.days, nowMs);
   const latest = allDays.at(-1);
+  const behind = (latest?.day_start_date ?? '') < (completeUtcDays(2, nowMs)[0] ?? '');
   const from = rangeStart(range, nowMs);
   const days = allDays.filter(d => (d.day_start_date ?? '') >= from);
   const first = days[0]?.day_start_date;
@@ -110,64 +110,59 @@ export function RestakingTab(): JSX.Element {
 
       {!error && !isLoading && complete && latest && (
         <div className="flex flex-col gap-10">
-          {stale && (
+          {behind && (
             <Alert
-              variant="info"
-              title="Restaking totals are still being indexed"
-              description="The daily totals appear once they reach today."
+              variant="warning"
+              title={`Restaking totals are recorded up to ${formatDayLabel(latest.day_start_date ?? today)}`}
             />
           )}
-          {!stale && (
-            <InspectSection title="Latest" meta={formatDayLabel(latest.day_start_date ?? today)}>
-              <Stats stats={latestStats} gridClassName={getStatsGridClass(latestStats.length)} />
-            </InspectSection>
-          )}
+          <InspectSection title="Latest" meta={formatDayLabel(latest.day_start_date ?? today)}>
+            <Stats stats={latestStats} gridClassName={getStatsGridClass(latestStats.length)} />
+          </InspectSection>
 
-          {!stale && (
-            <InspectSection
-              title="History"
-              meta={first ? `${formatDayLabel(first)} to ${formatDayLabel(latest.day_start_date ?? today)}` : undefined}
-              actions={
-                <SegmentedControl
-                  options={STAKING_RANGE_OPTIONS}
-                  value={range}
-                  onChange={setRange}
-                  ariaLabel="Time range"
-                />
-              }
+          <InspectSection
+            title="History"
+            meta={first ? `${formatDayLabel(first)} to ${formatDayLabel(latest.day_start_date ?? today)}` : undefined}
+            actions={
+              <SegmentedControl
+                options={STAKING_RANGE_OPTIONS}
+                value={range}
+                onChange={setRange}
+                ariaLabel="Time range"
+              />
+            }
+          >
+            <PopoutCard
+              title="Restaked validators"
+              subtitle="At the end of each day"
+              anchorId="restaked"
+              modalSize="full"
             >
-              <PopoutCard
-                title="Restaked validators"
-                subtitle="At the end of each day"
-                anchorId="restaked"
-                modalSize="full"
-              >
-                {({ inModal }) => (
-                  <MultiLineChart
-                    series={[
-                      {
-                        name: 'Restaked validators',
-                        data: days.map((d): [number, number] => [
-                          daySeconds(d.day_start_date ?? ''),
-                          d.restaked_validator_count ?? 0,
-                        ]),
-                        color: DATA_COLORS.blue,
-                        showSymbol: false,
-                      },
-                    ]}
-                    xAxis={{
-                      type: 'time',
-                      min: daySeconds(first ?? today),
-                      max: daySeconds(latest.day_start_date ?? today),
-                    }}
-                    yAxis={{ name: 'Validators', min: validatorAxis?.min, max: validatorAxis?.max }}
-                    height={inModal ? 600 : 320}
-                    endLabels={false}
-                  />
-                )}
-              </PopoutCard>
-            </InspectSection>
-          )}
+              {({ inModal }) => (
+                <MultiLineChart
+                  series={[
+                    {
+                      name: 'Restaked validators',
+                      data: days.map((d): [number, number] => [
+                        daySeconds(d.day_start_date ?? ''),
+                        d.restaked_validator_count ?? 0,
+                      ]),
+                      color: DATA_COLORS.blue,
+                      showSymbol: false,
+                    },
+                  ]}
+                  xAxis={{
+                    type: 'time',
+                    min: daySeconds(first ?? today),
+                    max: daySeconds(latest.day_start_date ?? today),
+                  }}
+                  yAxis={{ name: 'Validators', min: validatorAxis?.min, max: validatorAxis?.max }}
+                  height={inModal ? 600 : 320}
+                  endLabels={false}
+                />
+              )}
+            </PopoutCard>
+          </InspectSection>
 
           <InspectSection title="Operators" meta="Now">
             <OperatorsTable operators={operators} />

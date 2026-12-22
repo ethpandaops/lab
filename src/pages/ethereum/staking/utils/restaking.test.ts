@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { IntEigenlayerSlashingEvent } from '@/api/types.gen';
 
-import { NOW_MS } from '@/test-utils/time';
-
-import { balanceChange, isCurrent, slashingEvents } from './restaking';
+import { balanceChange, slashingEvents } from './restaking';
 
 describe('slashingEvents', () => {
   it('merges the per-strategy rows of one OperatorSlashed event, newest event first', () => {
@@ -39,21 +37,5 @@ describe('balanceChange', () => {
 
   it('is unknown without that day', () => {
     expect(balanceChange([row('2026-11-17', 1_000), row('2026-12-16', 1_250)])).toBeNull();
-  });
-});
-
-describe('isCurrent', () => {
-  const day = (offset: number): { day_start_date: string } => ({
-    day_start_date: new Date(NOW_MS + offset * 86_400_000).toISOString().slice(0, 10),
-  });
-
-  it('holds totals whose last day is today or yesterday', () => {
-    expect(isCurrent([day(-3), day(0)], NOW_MS)).toBe(true);
-    expect(isCurrent([day(-3), day(-1)], NOW_MS)).toBe(true);
-  });
-
-  it('flags totals that stop two or more days back, as a lagging build leaves them', () => {
-    expect(isCurrent([day(-3), day(-2)], NOW_MS)).toBe(false);
-    expect(isCurrent([], NOW_MS)).toBe(false);
   });
 });
