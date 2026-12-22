@@ -56,6 +56,13 @@ const bar = (stack: string): Partial<SeriesData> => ({ stack, seriesType: 'bar' 
 
 const formatEth = (v: number): string => `${formatCompact(v)} ETH`;
 
+/** Average effective balance of the period's active validators, in ETH; null without any */
+const averageBalanceEth = (d: OverviewPeriod): number | null => {
+  const count = CREDENTIAL_TYPES.reduce((a, ct) => a + d.credential[ct].count, 0);
+  const stake = CREDENTIAL_TYPES.reduce((a, ct) => a + d.credential[ct].effectiveBalanceEth, 0);
+  return count ? Number((stake / count).toFixed(2)) : null;
+};
+
 /** True when the operations table covers the period */
 const hasOps = (d: OverviewPeriod): boolean => Object.keys(d.ops).length > 0;
 
@@ -375,6 +382,29 @@ export function OverviewTab(): JSX.Element {
                   height={inModal ? 600 : 380}
                   showLegend
                   legendPosition="top"
+                  enableDataZoom
+                  markLines={snapshotForkMarks}
+                  syncGroup={inModal ? undefined : 'validators-overview'}
+                />
+              )}
+            </PopoutCard>
+
+            <PopoutCard title="Average effective balance" anchorId="average-balance" modalSize="full">
+              {({ inModal }) => (
+                <MultiLineChart
+                  series={[
+                    {
+                      name: 'Average effective balance',
+                      data: snapshotDays.map(d => averageBalanceEth(d)),
+                      color: palette[1],
+                      showSymbol: false,
+                    },
+                  ]}
+                  xAxis={{ type: 'category', labels: snapshotLabels, tooltipLabels: tooltipLabels(snapshotDays) }}
+                  yAxis={{ name: 'ETH', min: 'dataMin' }}
+                  height={inModal ? 600 : 240}
+                  // Lines the plot up with the two-axis chart above
+                  grid={inModal ? undefined : { left: 52, right: 56, top: 32, bottom: 28 }}
                   enableDataZoom
                   markLines={snapshotForkMarks}
                   syncGroup={inModal ? undefined : 'validators-overview'}

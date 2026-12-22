@@ -76,6 +76,8 @@ export function entityProgress(
 
 export interface EntityRow extends EntityProgress {
   entity: string;
+  /** Active validators not on compounding credentials, by type */
+  validators: Record<'0x00' | '0x01', number>;
 }
 
 /**
@@ -97,7 +99,11 @@ export function entityRows(
       aggregateEth += e.stakeEth - e.byType['0x02'].stakeEth;
       continue;
     }
-    rows.push({ entity: e.entity, ...entityProgress(e, moved.get(e.entity) ?? 0, fromSeconds, toSeconds) });
+    rows.push({
+      entity: e.entity,
+      validators: { '0x00': e.byType['0x00'].count, '0x01': e.byType['0x01'].count },
+      ...entityProgress(e, moved.get(e.entity) ?? 0, fromSeconds, toSeconds),
+    });
   }
   rows.sort((a, b) => b.stakeEth - a.stakeEth);
   return { rows, aggregateEth };

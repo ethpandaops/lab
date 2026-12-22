@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { completeBucketEnd, completeUtcDays, currentUtcDate } from '@/utils/time';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
+import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import {
@@ -64,6 +65,7 @@ import type {
   FctTransactionMempoolOutcomeDaily,
 } from '@/api/types.gen';
 import { formatShare, hexToRgba } from '@/utils';
+import { glamsterdamActivation, splitBlocks } from '@/utils/glamsterdam';
 import { getDataVizColors } from '@/utils/dataVizColors';
 import { ExecutionOverviewSkeleton } from './components';
 import { type TimePeriod, TIME_RANGE_CONFIG, TIME_PERIOD_OPTIONS, GAS_BANDS } from './constants';
@@ -72,6 +74,7 @@ import {
   buildFailureSeries,
   buildSignallingSeries,
   buildStatSeries,
+  buildStateSetSeries,
   buildTooltipHtml,
   buildWaitSeries,
   bucketSeconds,
@@ -87,6 +90,7 @@ import {
   opcodeOpsStats,
   periodTps,
   rowTime,
+  splitGapWarning,
   statTooltipSections,
   timedRows,
   waitAxisMax,
@@ -482,6 +486,13 @@ export function IndexPage(): JSX.Element {
     [rows.receiptSize]
   );
 
+  const stateSetSeries = useMemo(() => buildStateSetSeries(rows.gasSplit), [rows.gasSplit]);
+  // Blocks have a gas split from Glamsterdam on; a range before it has rows but nothing to draw
+  const hasSplitBlocks = [...rows.gasSplit.byTime.values()].some(row => splitBlocks(row) > 0);
+  const splitWarning = useMemo(() => {
+    const activation = glamsterdamActivation(currentNetwork);
+    return activation && splitGapWarning(rows.gasSplit, activation.timestamp, isDaily ? 'day' : 'hour');
+  }, [currentNetwork, rows.gasSplit, isDaily]);
   const failureSeries = useMemo(() => buildFailureSeries(rows.failures), [rows.failures]);
   const waitSeries = useMemo(() => buildWaitSeries(rows.mempool), [rows.mempool]);
   const signallingSeries = useMemo(() => buildSignallingSeries(rows.signalling), [rows.signalling]);
@@ -607,6 +618,27 @@ export function IndexPage(): JSX.Element {
         )
       ),
     [tooltip, rows.receiptSize]
+  );
+
+  const stateSetTooltip = useMemo(
+    () =>
+      tooltip(rows.gasSplit.byTime, r =>
+        splitBlocks(r)
+          ? [
+              {
+                title: 'Share of blocks',
+                items: [
+                  {
+                    color: DATA_COLORS.orange,
+                    label: 'State gas set gas used',
+                    value: formatShare((r.state_bottleneck_block_count ?? 0) / splitBlocks(r), 1),
+                  },
+                ],
+              },
+            ]
+          : []
+      ),
+    [tooltip, rows.gasSplit]
   );
 
   const failureTooltip = useCallback(
@@ -803,6 +835,8 @@ export function IndexPage(): JSX.Element {
             </PopoutCard>
           )}
 
+          {splitWarning && <Alert variant="warning" {...splitWarning} />}
+
           {hasRows(rows.gasUsed) && (
             <PopoutCard
               title="Gas Used Per Block"
@@ -818,6 +852,26 @@ export function IndexPage(): JSX.Element {
                   yAxis={{ name: 'Gas', min: 0 }}
                   secondaryYAxis={{ name: 'Cumulative', min: 0, formatter: formatCumulativeAxis }}
                   tooltipFormatter={gasTooltip}
+                />
+              )}
+            </PopoutCard>
+          )}
+
+          {hasSplitBlocks && (
+            <PopoutCard
+              title="Blocks Where State Gas Set Gas Used"
+              subtitle={`Share of each ${period}'s blocks whose state gas was larger than their execution gas.`}
+              anchorId="state-set"
+              modalSize="full"
+            >
+              {({ inModal }) => (
+                <MultiLineChart
+                  {...shared(inModal)}
+                  showLegend={false}
+                  series={stateSetSeries}
+                  xAxis={xAxis}
+                  yAxis={{ name: '% of blocks', min: 0, formatter: v => `${v}%` }}
+                  tooltipFormatter={stateSetTooltip}
                 />
               )}
             </PopoutCard>

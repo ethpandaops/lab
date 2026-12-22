@@ -513,6 +513,47 @@ export function gasPerSplitBlock(
 const percent = (part: number | undefined, whole: number | undefined): number | null =>
   whole ? ((part ?? 0) / whole) * 100 : null;
 
+/** Series for the state gas chart: the percent of each period's blocks with a gas split whose state gas was larger */
+export function buildStateSetSeries(
+  rows: TimedRows<FctExecutionGasDimensionHourly | FctExecutionGasDimensionDaily>
+): SeriesData[] {
+  const { times, byTime } = rows;
+  const data = times.map(t => percent(byTime.get(t)?.state_bottleneck_block_count, splitBlocks(byTime.get(t))));
+  return withTimes([{ name: 'State gas set gas used', data, color: DATA_COLORS.orange, lineWidth: 2 }], times);
+}
+
+const blocks = (count: number): string => `${count.toLocaleString('en-US')} ${count === 1 ? 'block' : 'blocks'}`;
+
+/**
+ * The warning for blocks without a usable gas split in the periods starting at or after `from`, the fork's exact time:
+ * the period holding the fork has blocks from before it, which never have one. Null when every block has a split.
+ */
+export function splitGapWarning(
+  rows: TimedRows<FctExecutionGasDimensionHourly | FctExecutionGasDimensionDaily>,
+  from: number,
+  period: 'hour' | 'day'
+): { title: string; description: string } | null {
+  let [noSplit, incomplete, unreconciled] = [0, 0, 0];
+  for (const [t, row] of rows.byTime) {
+    if (t < from) continue;
+    noSplit += row.no_split_block_count ?? 0;
+    incomplete += row.incomplete_split_block_count ?? 0;
+    unreconciled += row.unreconciled_block_count ?? 0;
+  }
+  const parts = [
+    noSplit && `${blocks(noSplit)} had no split from the tracing node`,
+    incomplete && `${blocks(incomplete)} had a split for only some of their transactions`,
+    unreconciled && `${blocks(unreconciled)} had a split whose larger side didn't match the block's gas used`,
+  ].filter((part): part is string => !!part);
+  if (!parts.length) return null;
+  const count = noSplit + incomplete + unreconciled;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+  return {
+    title: `${blocks(count)} in this range ${count === 1 ? "doesn't" : "don't"} have a usable gas split`,
+    description: `${list}. Execution and state gas may be off for those ${period}s.`,
+  };
+}
+
 /** Series for the failure chart: the failed and out-of-gas shares of each period's transactions, in percent */
 export function buildFailureSeries(
   rows: TimedRows<FctTransactionFailureHourly | FctTransactionFailureDaily>
