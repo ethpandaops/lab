@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import clsx from 'clsx';
 import { Link } from '@tanstack/react-router';
 
 import { Alert } from '@/components/Feedback/Alert';
@@ -184,7 +185,7 @@ export function SlotExecution({
         />
       )}
       {(hasBlockCards || transactionsCard) && (
-        <div className="grid gap-4 *:min-w-0 lg:grid-cols-2 xl:grid-cols-3">
+        <div className={clsx('grid gap-4 *:min-w-0 lg:grid-cols-2 xl:grid-cols-3', !listCard && 'items-start')}>
           {gasCard}
           {listCard}
           {parallelismCard}
