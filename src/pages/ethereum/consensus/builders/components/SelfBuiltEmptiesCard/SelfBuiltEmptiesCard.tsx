@@ -40,7 +40,7 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
   const external = total(false);
   const rows = data ? selfBuiltByOperator(data.proposers, data.proposals, own) : [];
   const shareOf = (row: SelfBuiltRow): number => (row.blocks > 0 ? row.empty / row.blocks : 0);
-  const maxShare = Math.max(...rows.map(shareOf), 0);
+  const maxEmpty = Math.max(1, ...rows.map(row => row.empty));
   const { labels } = useValidatorLabels(
     'operator_organisation',
     rows.flatMap(row => (row.operator ? [row.operator] : []))
@@ -89,30 +89,34 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
                   ),
               },
               {
-                header: 'Left empty',
-                accessor: row => (
-                  <span className="flex flex-col">
-                    <span className="font-semibold text-foreground">
-                      {row.blocks > 0 ? formatShare(shareOf(row), shareOf(row) < 0.01 ? 2 : 1) : 'n/a'}
-                    </span>
-                    <span className="text-xs text-muted">
-                      {row.empty.toLocaleString()} of {row.blocks.toLocaleString()} self-built
-                    </span>
-                  </span>
-                ),
-                cellClassName: 'tabular-nums',
-              },
-              {
-                header: <span className="sr-only">Share against the highest</span>,
+                header: <span className="sr-only">Count against the highest</span>,
                 accessor: row => (
                   <span
                     aria-hidden
-                    className="block h-1.5 rounded-full bg-warning"
-                    style={{ width: `${maxShare > 0 ? (shareOf(row) / maxShare) * 100 : 0}%` }}
+                    className="block h-1.5 rounded-full bg-data-blue"
+                    style={{ width: `${(row.empty / maxEmpty) * 100}%` }}
                   />
                 ),
-                cellClassName: 'hidden sm:table-cell sm:w-1/2',
+                cellClassName: 'hidden sm:table-cell sm:w-1/4',
                 headerClassName: 'hidden sm:table-cell',
+              },
+              {
+                header: 'Left empty',
+                accessor: row => (
+                  <span className="text-xs sm:text-sm">
+                    <span className="font-semibold text-foreground">{row.empty.toLocaleString()}</span> of{' '}
+                    {row.blocks.toLocaleString()}
+                  </span>
+                ),
+                cellClassName: 'text-right text-muted',
+                headerClassName: 'text-right',
+              },
+              {
+                header: 'Share',
+                accessor: row =>
+                  row.blocks > 0 ? formatShare(shareOf(row), shareOf(row) > 0 && shareOf(row) < 0.01 ? 2 : 1) : 'n/a',
+                cellClassName: 'text-right text-foreground',
+                headerClassName: 'text-right',
               },
             ]}
           />

@@ -1,20 +1,19 @@
-import { type JSX, type ReactNode, useMemo, useState } from 'react';
+import { type JSX, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Card } from '@/components/Layout/Card';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { getDataVizColors } from '@/utils';
 import { ShareValue } from '@/pages/ethereum/consensus/epoch-boundary/components/ShareValue';
 import {
   MIN_SAMPLE,
   failures,
   formatRate,
   formatRatio,
-  shareAxisFormatter,
+  formatShareTick,
   sumByPosition,
   sumGroup,
-  without,
-  type OperatorOutcomes,
   type OutcomeCounts,
   type OutcomeRow,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
@@ -22,23 +21,22 @@ import {
 type Count = (c: OutcomeCounts) => number;
 
 const orphaned: Count = c => c.orphaned;
+const empty: Count = c => c.empty;
 const missed: Count = c => c.missed;
 
 /** What the chart shows at each slot of the epoch */
 type PositionView = 'failed' | 'missed';
 
-/** One line of the comparison: an outcome, or one operator's share of it */
+/** One outcome of the comparison */
 interface ComparisonRow {
-  label: ReactNode;
+  label: string;
   count: Count;
   slot0: OutcomeCounts;
   before: OutcomeCounts | undefined;
   rest: OutcomeCounts;
-  /** Empty payloads don't exist before Gloas */
-  needsGloas?: boolean;
+  /** No block could be empty before Gloas */
+  sinceGloas?: boolean;
   headline?: boolean;
-  /** Part of the row above */
-  nested?: boolean;
 }
 
 interface SlotComparisonCardProps {
@@ -49,20 +47,13 @@ interface SlotComparisonCardProps {
   /** The outcomes before the fork, when the card shows the side since it */
   beforeRows: OutcomeRow[] | undefined;
   gloas: boolean;
-  /** The operator with the most orphaned slot-0 blocks, with its own counts over the same days */
-  topOperator: { name: string; now: OperatorOutcomes; before: OutcomeCounts | undefined } | undefined;
 }
 
 /** Slot 0 against slots 2–31, outcome by outcome, beside the share of proposals that failed or were missed at each slot of the epoch */
-export function SlotComparisonCard({
-  rows,
-  scope,
-  beforeRows,
-  gloas,
-  topOperator,
-}: SlotComparisonCardProps): JSX.Element {
+export function SlotComparisonCard({ rows, scope, beforeRows, gloas }: SlotComparisonCardProps): JSX.Element {
   const [view, setView] = useState<PositionView>('failed');
   const themeColors = useThemeColors();
+  const { DATA_COLORS } = getDataVizColors();
   const slot0 = useMemo(() => sumGroup(rows, '0'), [rows]);
   const rest = useMemo(() => sumGroup(rows, '2-31'), [rows]);
   const before = useMemo(() => beforeRows && sumGroup(beforeRows, '0'), [beforeRows]);
@@ -70,62 +61,44 @@ export function SlotComparisonCard({
   const positionsBefore = useMemo(() => beforeRows && sumByPosition(beforeRows), [beforeRows]);
 
   const lines: ComparisonRow[] = [
-    { label: 'Orphaned or empty', count: failures, slot0, before, rest, headline: true },
-    { label: 'Orphaned', count: orphaned, slot0, before, rest },
-    ...(topOperator
-      ? [
-          {
-            label: `${topOperator.name} (operator)`,
-            count: orphaned,
-            slot0: topOperator.now.slot0,
-            before: topOperator.before,
-            rest: topOperator.now.rest,
-            nested: true,
-          },
-          {
-            label: 'Everyone else',
-            count: orphaned,
-            slot0: without(slot0, topOperator.now.slot0),
-            before: before && topOperator.before && without(before, topOperator.before),
-            rest: without(rest, topOperator.now.rest),
-            nested: true,
-          },
-        ]
-      : []),
-    { label: 'Empty', count: c => c.empty, slot0, before, rest, needsGloas: true },
+    ...(gloas ? [{ label: 'Orphaned or empty', count: failures, slot0, before, rest, headline: true }] : []),
+    { label: 'Orphaned', count: orphaned, slot0, before, rest, headline: !gloas },
+    ...(gloas ? [{ label: 'Empty', count: empty, slot0, before, rest, sinceGloas: true }] : []),
     { label: 'Missed', count: missed, slot0, before, rest },
     { label: 'Full', count: c => c.full, slot0, before, rest },
   ];
 
   const share = (count: number, slots: number): number | null => (slots > 0 ? (count / slots) * 100 : null);
-  const topOrphans = topOperator?.now.slot0.orphaned ?? 0;
-  const failedSeries = [
-    {
-      name: topOperator ? 'Orphaned, everyone else' : 'Orphaned',
-      color: themeColors.accent,
-      data: positions.map((c, i) => share(c.orphaned - (i === 0 ? topOrphans : 0), c.slots)),
-    },
-    ...(topOperator
-      ? [
-          {
-            name: `Orphaned, ${topOperator.name} at slot 0`,
-            color: themeColors.danger,
-            data: positions.map((c, i) => (i === 0 ? share(topOrphans, c.slots) : null)),
-          },
-        ]
-      : []),
-    ...(gloas
-      ? [{ name: 'Empty', color: themeColors.warning, data: positions.map(c => share(c.empty, c.slots)) }]
-      : []),
-  ];
-  const missedSeries = [
-    { name: 'Missed', color: themeColors.muted, data: positions.map(c => share(c.missed, c.slots)) },
-  ];
-  const series = (view === 'missed' ? missedSeries : failedSeries).map(s => ({
-    ...s,
-    seriesType: 'bar' as const,
-    stack: 'outcome',
-  }));
+  const outcomes: { name: string; color: string; count: Count }[] =
+    view === 'missed'
+      ? [{ name: 'Missed', color: themeColors.danger, count: missed }]
+      : [
+          { name: 'Orphaned', color: themeColors.warning, count: orphaned },
+          ...(gloas ? [{ name: 'Empty', color: DATA_COLORS.blue, count: empty }] : []),
+        ];
+  const shown = view === 'missed' ? missed : gloas ? failures : orphaned;
+  const tallestLater = Math.max(0, ...positions.slice(1).map(c => share(shown(c), c.slots) ?? 0));
+  const series = outcomes.map(({ name, color, count }) => {
+    const own = share(count(slot0), slot0.slots) ?? 0;
+    // Slot 0's part is named beside the bar when the bars after it are too short to run into the name
+    const label = own / 2 > tallestLater && {
+      show: true,
+      position: 'right',
+      formatter: `${name} ${formatRate(count(slot0), slot0.slots)}`,
+      color: themeColors.foreground,
+      fontSize: 12,
+    };
+    return {
+      name,
+      color,
+      seriesType: 'bar' as const,
+      stack: 'outcome',
+      data: positions.flatMap((c, i) => {
+        const value = share(count(c), c.slots);
+        return value === null ? [] : [{ value: [i, value] as [number, number], ...(i === 0 && label && { label }) }];
+      }),
+    };
+  });
   const beforeSeries = positionsBefore
     ? [
         {
@@ -136,6 +109,7 @@ export function SlotComparisonCard({
           lineWidth: 1,
           showSymbol: false,
           showEndLabel: false,
+          initiallyVisible: false,
         },
       ]
     : [];
@@ -145,69 +119,45 @@ export function SlotComparisonCard({
       title="Slot 0 against slots 2–31"
       subtitle={gloas ? `${scope}. An empty block landed without its payload.` : scope}
     >
-      <div className="grid gap-6 *:min-w-0 lg:grid-cols-2 lg:gap-8">
+      <div className="grid items-start gap-6 *:min-w-0 lg:grid-cols-2 lg:gap-8">
         <table className="w-full text-left text-xs sm:text-sm">
           <thead>
-            <tr className="align-bottom text-xs text-muted *:pb-2 *:font-semibold *:whitespace-nowrap">
+            <tr className="align-bottom text-xs text-muted *:pr-2 *:pb-2 *:text-right *:font-medium *:whitespace-nowrap *:first:text-left *:last:pr-0 sm:*:pr-4">
               <th scope="col">Outcome</th>
               <th scope="col">Slot 0</th>
               {before && <th scope="col">Before</th>}
               <th scope="col">Slots 2–31</th>
-              <th scope="col" className="text-right">
-                Ratio
-              </th>
+              <th scope="col">Ratio</th>
             </tr>
           </thead>
           <tbody>
             {lines.map(line => {
-              const missing = line.needsGloas && !gloas;
               const count0 = line.count(line.slot0);
               const countRest = line.count(line.rest);
               const enough = line.slot0.slots >= MIN_SAMPLE && line.rest.slots >= MIN_SAMPLE;
               return (
                 <tr
-                  key={String(line.label)}
-                  className={clsx(
-                    'align-top *:pr-2 *:pb-2.5 *:last:pr-0',
-                    !line.nested && 'border-t border-border *:pt-2.5'
-                  )}
+                  key={line.label}
+                  className="border-t border-border align-top *:py-2.5 *:pr-2 *:text-right *:first:text-left *:last:pr-0 sm:*:pr-4"
                 >
-                  <th
-                    scope="row"
-                    className={clsx(
-                      line.nested ? 'pl-3 font-normal text-muted' : 'text-foreground',
-                      !line.nested && (line.headline ? 'font-semibold' : 'font-normal')
-                    )}
-                  >
+                  <th scope="row" className={clsx('text-foreground', line.headline ? 'font-semibold' : 'font-normal')}>
                     {line.label}
                   </th>
                   <td>
-                    {missing ? (
-                      <span className="text-muted">n/a</span>
-                    ) : (
-                      <ShareValue num={count0} den={line.slot0.slots} headline={line.headline} />
-                    )}
+                    <ShareValue num={count0} den={line.slot0.slots} headline={line.headline} />
                   </td>
                   {before && (
                     <td className="text-muted tabular-nums">
-                      {line.needsGloas || !line.before
+                      {line.sinceGloas || !line.before
                         ? 'n/a'
                         : line.before.slots < MIN_SAMPLE
                           ? 'too few'
                           : formatRate(line.count(line.before), line.before.slots)}
                     </td>
                   )}
-                  <td className="tabular-nums">
-                    {missing ? (
-                      <span className="text-muted">n/a</span>
-                    ) : (
-                      (formatRate(countRest, line.rest.slots) ?? 'n/a')
-                    )}
-                  </td>
-                  <td className="text-right font-semibold text-foreground tabular-nums">
-                    {missing || !enough
-                      ? '–'
-                      : (formatRatio(count0 / line.slot0.slots, countRest / line.rest.slots) ?? '–')}
+                  <td className="text-muted tabular-nums">{formatRate(countRest, line.rest.slots) ?? 'n/a'}</td>
+                  <td className="text-foreground tabular-nums">
+                    {enough ? (formatRatio(count0 / line.slot0.slots, countRest / line.rest.slots) ?? '–') : '–'}
                   </td>
                 </tr>
               );
@@ -228,8 +178,12 @@ export function SlotComparisonCard({
           />
           <MultiLineChart
             series={[...series, ...beforeSeries]}
-            xAxis={{ type: 'category', labels: positions.map((_, i) => String(i)), name: 'Slot in epoch' }}
-            yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter([...series, ...beforeSeries]) }}
+            xAxis={{
+              type: 'category',
+              labels: positions.map((_, i) => `Slot ${i}`),
+              formatter: slot => (slot === 'Slot 0' ? slot : String(slot).replace('Slot ', '')),
+            }}
+            yAxis={{ name: 'Share of proposals', min: 0, formatter: formatShareTick }}
             height={320}
             showLegend
             legendPosition="top"

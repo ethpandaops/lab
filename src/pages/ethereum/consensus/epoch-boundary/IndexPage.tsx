@@ -17,7 +17,6 @@ import { formatDayLabel } from '@/utils/time';
 import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
 import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
-import { labelName } from '@/pages/ethereum/entities/utils/labels';
 import { usePayloadHistogram } from '@/pages/ethereum/consensus/builders/hooks/usePayloadHistogram';
 import { operatorName, payloadSenders } from '@/pages/ethereum/consensus/builders/utils/builders';
 import { ClientOutcomesCard } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientOutcomesCard';
@@ -41,15 +40,10 @@ import {
   dailyPoints,
   failures,
   firstSeenSummary,
+  formatShareTick,
   isWholeDayOnSide,
   onSide,
-  shareAxisFormatter,
   operatorOutcomes,
-  operatorSlot0ByDay,
-  topOperatorByClient,
-  topOrphanOperator,
-  without,
-  type ClientTopOperator,
   type ForkSide,
   type OutcomeCounts,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
@@ -75,8 +69,6 @@ const SIDES: { value: ForkSide; label: string }[] = [
   { value: 'before', label: 'Before Gloas' },
 ];
 
-const NO_TOP_OPERATORS = new Map<string, ClientTopOperator>();
-
 /** "19:12 UTC" */
 const utcTime = (seconds: number): string => `${new Date(seconds * 1000).toISOString().slice(11, 16)} UTC`;
 
@@ -95,7 +87,7 @@ export function IndexPage(): JSX.Element {
   const { allForks } = useForks();
   const themeColors = useThemeColors();
   const data = useEpochBoundaryData(windowDays);
-  const { days, fork, outcomes, firstSeen, operatorRows, clientRows, clientOperatorRows } = data;
+  const { days, fork, outcomes, firstSeen, operatorRows, clientRows } = data;
   const networkLabel = currentNetwork?.display_name ?? 'this network';
 
   const activation = useMemo(() => glamsterdamActivation(currentNetwork), [currentNetwork]);
@@ -116,24 +108,12 @@ export function IndexPage(): JSX.Element {
     [hasBothSides, side, outcomes, fork]
   );
   const operators = useMemo(() => operatorOutcomes(onSide(operatorRows, fork, side)), [operatorRows, fork, side]);
-  const top = topOrphanOperator(operators);
-  const topBefore = useMemo(
-    () =>
-      top && beforeRows
-        ? operatorOutcomes(onSide(operatorRows, fork, 'before')).find(o => o.operator === top.operator)?.slot0
-        : undefined,
-    [top, beforeRows, operatorRows, fork]
-  );
-  const clientTopOperators = useMemo(
-    () => (data.clientLoading ? NO_TOP_OPERATORS : topOperatorByClient(onSide(clientOperatorRows, fork, side))),
-    [data.clientLoading, clientOperatorRows, fork, side]
-  );
   const sideClientRows = useMemo(() => onSide(clientRows, fork, side), [clientRows, fork, side]);
   const listedOperators = operators.filter(o => o.slot0.orphaned > 0).slice(0, TABLE_ROWS);
-  const { labels } = useValidatorLabels('operator_organisation', [
-    ...new Set([...listedOperators.map(o => o.operator), ...[...clientTopOperators.values()].map(t => t.operator)]),
-  ]);
-  const topName = top && labelName(labels, top.operator);
+  const { labels } = useValidatorLabels(
+    'operator_organisation',
+    listedOperators.map(o => o.operator)
+  );
   const gloasDays = useMemo(() => days.filter(day => !!activation && day >= activation.day), [days, activation]);
   const payloads = usePayloadHistogram(gloasDays, showsGloas);
   const senders = useMemo(
@@ -179,11 +159,6 @@ export function IndexPage(): JSX.Element {
         : [],
     [currentNetwork, allForks, labelsByDay]
   );
-  const topByDay = useMemo(
-    () => (top ? operatorSlot0ByDay(operatorRows, top.operator) : undefined),
-    [operatorRows, top]
-  );
-
   const trendOutcomes = gloasActive ? OUTCOMES : OUTCOMES.filter(o => o.value !== 'failed' && o.value !== 'empty');
   const shownOutcome = trendOutcomes.find(o => o.value === outcome) ?? trendOutcomes[0]!;
   const trend = (countsOf: (p: (typeof points)[number]) => OutcomeCounts): (number | null)[] =>
@@ -194,21 +169,7 @@ export function IndexPage(): JSX.Element {
     });
   const trendSeries = [
     { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: trend(p => p.slot0) },
-    ...(topByDay && topName
-      ? [
-          {
-            name: `Slot 0 without ${topName}`,
-            color: themeColors.primary,
-            lineStyle: 'dashed' as const,
-            showEndLabel: false,
-            data: trend(p => {
-              const part = topByDay.get(p.day);
-              return part ? without(p.slot0, part) : p.slot0;
-            }),
-          },
-        ]
-      : []),
-    { name: 'Slots 2–31', color: themeColors.muted, data: trend(p => p.rest) },
+    { name: 'Slots 2–31', color: themeColors.muted, lineStyle: 'dashed' as const, data: trend(p => p.rest) },
   ];
 
   const medians0 = useMemo(() => dailyFirstSeenMedians(firstSeen, '0'), [firstSeen]);
@@ -275,7 +236,7 @@ export function IndexPage(): JSX.Element {
           {!gloasActive && (
             <Alert
               variant="info"
-              description={`Gloas isn't active on ${networkLabel} yet, so no block can land without its payload and empty blocks read n/a.`}
+              description={`Gloas isn't active on ${networkLabel} yet, so no block can land without its payload.`}
             />
           )}
           {firstCovered && firstCovered > days[0]! && (
@@ -284,15 +245,7 @@ export function IndexPage(): JSX.Element {
             </p>
           )}
 
-          <SlotComparisonCard
-            rows={sideRows}
-            scope={scope}
-            beforeRows={beforeRows}
-            gloas={showsGloas}
-            topOperator={
-              top && topName && !data.operatorsLoading ? { name: topName, now: top, before: topBefore } : undefined
-            }
-          />
+          <SlotComparisonCard rows={sideRows} scope={scope} beforeRows={beforeRows} gloas={showsGloas} />
 
           <Card title="Day by day" subtitle={TREND_SUBTITLES[shownOutcome.value]}>
             <SegmentedControl
@@ -305,7 +258,7 @@ export function IndexPage(): JSX.Element {
             <MultiLineChart
               series={trendSeries}
               xAxis={{ type: 'category', labels: labelsByDay }}
-              yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter(trendSeries) }}
+              yAxis={{ name: 'Share of proposals', min: 0, formatter: formatShareTick }}
               height={260}
               showLegend
               legendPosition="top"
@@ -334,20 +287,23 @@ export function IndexPage(): JSX.Element {
 
           <SlotZeroArrivalCard
             days={days}
-            operator={top && topName ? { id: top.operator, name: topName } : undefined}
             include={includeDay}
             scope={wholeDayScope}
             votesDueMs={showsGloas ? 3000 : 4000}
-            forkTime={activation?.timestamp}
             daily={
               <MultiLineChart
                 series={[
                   { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: medianSeconds(medians0) },
-                  { name: 'Slots 2–31', color: themeColors.muted, data: medianSeconds(mediansRest) },
+                  {
+                    name: 'Slots 2–31',
+                    color: themeColors.muted,
+                    lineStyle: 'dashed',
+                    data: medianSeconds(mediansRest),
+                  },
                 ]}
                 xAxis={{ type: 'category', labels: labelsByDay }}
                 yAxis={{ name: 'Seconds from slot start', min: 0, formatter: v => `${v.toFixed(1)} s` }}
-                height={240}
+                height={260}
                 showLegend
                 legendPosition="top"
                 connectNulls
@@ -379,7 +335,7 @@ export function IndexPage(): JSX.Element {
             </div>
           </SlotZeroArrivalCard>
 
-          <div className={clsx('grid gap-4 *:min-w-0', showsGloas && 'lg:grid-cols-2')}>
+          <div className={clsx('grid gap-4 *:min-w-0', showsGloas && 'xl:grid-cols-2')}>
             <Card title="Orphaned slot-0 blocks, by operator" subtitle="Who proposed them">
               {data.operatorsLoading ? (
                 <LoadingContainer className="h-80" />
@@ -388,7 +344,7 @@ export function IndexPage(): JSX.Element {
               ) : (
                 <SlotZeroShareTable
                   nameHeader="Operator"
-                  tone="accent"
+                  outcome="orphaned"
                   rows={listedOperators.map(o => ({
                     id: o.operator,
                     name: (
@@ -424,7 +380,7 @@ export function IndexPage(): JSX.Element {
                   <div className="flex flex-col gap-4">
                     <SlotZeroShareTable
                       nameHeader="Sender"
-                      tone="warning"
+                      outcome="empty"
                       rows={senders.slice(0, TABLE_ROWS).map(s => ({
                         id: s.sender?.key ?? 'self-built',
                         name: s.sender ? operatorName(s.sender) : 'Self-built, by the proposer',
@@ -446,8 +402,6 @@ export function IndexPage(): JSX.Element {
 
           <ClientOutcomesCard
             rows={sideClientRows}
-            topOperators={clientTopOperators}
-            operatorLabels={labels}
             networkLabel={networkLabel}
             agreement={currentNetwork ? INFERENCE_AGREEMENT[currentNetwork.name] : undefined}
             isLoading={data.clientLoading}

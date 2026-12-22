@@ -938,10 +938,10 @@ export function MultiLineChart({
                           show: visibleMarkLabels.has(index),
                           formatter: mergedMarkLabel([...(mergedMarkLabels.get(index) ?? []), ml.label ?? '']),
                           position: ml.labelPosition ?? 'end',
-                          rotate: -90,
-                          align: 'left',
+                          rotate: ml.labelOrientation === 'horizontal' ? 0 : -90,
+                          align: ml.labelOrientation === 'horizontal' ? 'center' : 'left',
                           // Start a little below the plot's top edge, clear of series running along the maximum
-                          offset: ml.distance ?? [10, -2],
+                          offset: ml.distance ?? (ml.labelOrientation === 'horizontal' ? [0, 0] : [10, -2]),
                           color: hexToRgba(ml.color ?? themeColors.muted, 0.9),
                           fontSize: 11,
                           // Vertical labels run down from the plot top; a long merged label would

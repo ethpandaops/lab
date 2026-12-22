@@ -6,7 +6,6 @@ import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import type { FctBlockPayloadFirstSeenHistogramByBuilderDaily } from '@/api/types.gen';
-import { useThemeColors } from '@/hooks/useThemeColors';
 import {
   payloadArrivals,
   type BuilderOperator,
@@ -26,6 +25,9 @@ const MIN_BLOCKS = 100;
 
 /** Milliseconds of the slot the chart shows; the payload is due at 6 s */
 const CHART_MS = 7000;
+
+/** The first second by which half of a builder's payloads had arrived, or never */
+const halfArrived = (arrived: [number, number][]): number => arrived.find(([, share]) => share >= 50)?.[0] ?? Infinity;
 
 /** Lines differ in dash as well as colour, because operators' fixed colours include near neighbours such as red and rose */
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
@@ -50,10 +52,15 @@ export function PayloadArrivalsCard({
   error,
 }: PayloadArrivalsCardProps): JSX.Element {
   const [slots, setSlots] = useState<SlotFilter>('later');
-  const themeColors = useThemeColors();
-  const builders = payloadArrivals(rows, operatorOf, group => (group === '0') === (slots === 'first')).filter(
-    b => b.blocks >= MIN_BLOCKS
-  );
+  // The legend lists the fastest first, in the order the lines rise
+  const builders = payloadArrivals(rows, operatorOf, group => (group === '0') === (slots === 'first'))
+    .filter(b => b.blocks >= MIN_BLOCKS)
+    .map((b, i) => ({
+      operator: b.operator,
+      lineStyle: LINE_STYLES[i % LINE_STYLES.length],
+      arrived: arrivedBy(b.seen, CHART_MS, b.blocks),
+    }))
+    .sort((a, b) => halfArrived(a.arrived) - halfArrived(b.arrived));
 
   return (
     <PopoutCard
@@ -85,22 +92,22 @@ export function PayloadArrivalsCard({
               </p>
             ) : (
               <MultiLineChart
-                series={builders.map((b, i) => ({
+                series={builders.map(b => ({
                   name: b.operator.name,
                   color: colorOf(b.operator),
-                  lineStyle: LINE_STYLES[i % LINE_STYLES.length],
+                  lineStyle: b.lineStyle,
                   lineWidth: 2,
-                  data: arrivedBy(b.seen, CHART_MS, b.blocks),
+                  data: b.arrived,
                 }))}
                 xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: CHART_MS / 1000, interval: 1 }}
-                yAxis={{ name: '% of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
+                yAxis={{ name: 'Share of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
                 height={inModal ? 600 : 300}
                 showLegend
                 legendPosition="top"
                 endLabels={false}
                 markLines={[
-                  { xValue: 3, label: 'Votes due', color: themeColors.muted, lineStyle: 'dashed' },
-                  { xValue: 6, label: 'Payload due', color: themeColors.muted, lineStyle: 'dashed' },
+                  { xValue: 3, label: 'Votes due', labelOrientation: 'horizontal' },
+                  { xValue: 6, label: 'Payload due', labelOrientation: 'horizontal' },
                 ]}
               />
             )}

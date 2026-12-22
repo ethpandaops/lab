@@ -27,11 +27,28 @@ const TICKS = [0, 3, 6, 9, 12, 15, 18];
 
 const at = (ms: number): string => `${(ms / CHART_MS) * 100}%`;
 
-/** How a share of the slot's validators voted */
-function VoteShare({ term, votes, of }: { term: string; votes: number; of: number }): JSX.Element {
+/** The fills of the votes for the first block and for an earlier one: neutral ink, so the exception carries the colour */
+const FIRST_BLOCK = 'bg-foreground';
+const EARLIER_BLOCK = 'bg-warning';
+
+/** How a share of the slot's validators voted, with the fill its votes have in the timeline below */
+function VoteShare({
+  term,
+  votes,
+  of,
+  swatch,
+}: {
+  term: string;
+  votes: number;
+  of: number;
+  swatch?: string;
+}): JSX.Element {
   return (
     <div>
-      <dt className="text-xs text-muted">{term}</dt>
+      <dt className="flex items-center gap-1.5 text-xs text-muted">
+        {swatch && <span aria-hidden className={clsx('size-2.5 shrink-0 rounded-2xs', swatch)} />}
+        {term}
+      </dt>
       <dd className="flex flex-col tabular-nums">
         <span className="text-sm font-semibold text-foreground">{formatShare(votes / of)}</span>
         <span className="text-xs text-muted">
@@ -49,8 +66,8 @@ function VoteShares({ votes, votesBefore }: Pick<FirstBlock, 'votes' | 'votesBef
   const forOther = votes.votes_other ?? 0;
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <VoteShare term="Voted for it" votes={forBlock} of={due} />
-      <VoteShare term="Voted for an earlier block" votes={forOther} of={due} />
+      <VoteShare term="Voted for it" votes={forBlock} of={due} swatch={FIRST_BLOCK} />
+      <VoteShare term="Voted for an earlier block" votes={forOther} of={due} swatch={EARLIER_BLOCK} />
       <VoteShare term="No vote on chain" votes={Math.max(0, due - forBlock - forOther)} of={due} />
       {votesBefore?.votes_max && votesBefore.votes_head != null && (
         <VoteShare
@@ -62,12 +79,6 @@ function VoteShares({ votes, votesBefore }: Pick<FirstBlock, 'votes' | 'votesBef
     </dl>
   );
 }
-
-const LEGEND = [
-  { name: 'Vote for the first block', className: 'bg-success' },
-  { name: 'Vote for an earlier block', className: 'bg-warning' },
-  { name: 'A node takes the block as head', className: 'rotate-45 bg-primary' },
-];
 
 /** Bars of the votes first seen in each part of the slot */
 function VoteBars({ bins }: { bins: VoteBin[] }): JSX.Element {
@@ -81,8 +92,8 @@ function VoteBars({ bins }: { bins: VoteBin[] }): JSX.Element {
           className="absolute inset-y-0 flex flex-col justify-end sm:pr-px"
           style={{ left: at(bin.from), width: at(VOTE_BIN_MS) }}
         >
-          <span className="bg-warning" style={{ height: `${(bin.other / max) * 100}%` }} />
-          <span className="bg-success" style={{ height: `${(bin.block / max) * 100}%` }} />
+          <span className={EARLIER_BLOCK} style={{ height: `${(bin.other / max) * 100}%` }} />
+          <span className={FIRST_BLOCK} style={{ height: `${(bin.block / max) * 100}%` }} />
         </span>
       ))}
     </div>
@@ -113,14 +124,6 @@ function Lane({
 function Timeline({ block }: { block: FirstBlock }): JSX.Element {
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        {LEGEND.map(mark => (
-          <li key={mark.name} className="flex items-center gap-1.5">
-            <span aria-hidden className={clsx('size-2.5', mark.className)} />
-            {mark.name}
-          </li>
-        ))}
-      </ul>
       <div>
         <Lane className="h-5 text-xs whitespace-nowrap text-muted">
           <span className="absolute" style={{ left: at(VOTES_DUE_MS) }}>
@@ -140,6 +143,17 @@ function Timeline({ block }: { block: FirstBlock }): JSX.Element {
           </Lane>
           <Lane label={`Votes seen per ${VOTE_BIN_MS} ms`} className="relative">
             <VoteBars bins={voteBins(block.votesSeen, block.blockRoot, SLOT_MS)} />
+          </Lane>
+          <Lane
+            label={
+              <>
+                <span aria-hidden className="size-2 shrink-0 rotate-45 bg-primary" />
+                Block is head
+              </>
+            }
+            className="relative h-7 border-t border-border"
+          >
+            {null}
           </Lane>
           {headsByClient(block.heads).map(({ client, heads }) => {
             const later = heads.filter(head => head.ms > CHART_MS).length;

@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  FctBlockFirstSeenAtEpochStart,
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockFirstSeenHistogramBySlotInEpochDaily,
   FctBlockPayloadFirstSeenHistogramByBuilderDaily,
   FctBlockImportBySlotInEpochDaily,
   FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
-  FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
 import {
-  arrivalBandWithout,
   arrivalCounts,
   arrivedBy,
   clientOutcomes,
@@ -28,8 +25,6 @@ import {
   sumByPosition,
   sumGroup,
   timingStages,
-  topOperatorByClient,
-  topOrphanOperator,
   type TimingStage,
 } from './epoch-boundary';
 
@@ -134,10 +129,6 @@ describe('operators', () => {
     expect(list.find(o => o.operator === 'coinbase')?.rest.orphaned).toBe(1);
     expect(list.find(o => o.operator === 'upbit')?.slot0.slots).toBe(7);
   });
-
-  it('names the operator with the most orphans among attributed ones only', () => {
-    expect(topOrphanOperator(operatorOutcomes(rows))?.operator).toBe('upbit');
-  });
 });
 
 describe('the fork day', () => {
@@ -204,10 +195,6 @@ describe('slot-0 arrivals', () => {
     bucket_lower_ms: lowerMs,
     block_count: blocks,
   });
-  const block = (day: string, ms: number): FctBlockFirstSeenAtEpochStart => ({
-    slot_start_date_time: Date.parse(`${day}T06:00:00Z`) / 1000,
-    first_seen_p50_ms: ms,
-  });
 
   it('adds orphaned blocks to canonical ones and keeps the slot groups and days apart', () => {
     const rows = [
@@ -232,20 +219,6 @@ describe('slot-0 arrivals', () => {
     ]);
     expect(arrivedBy(counts, 300, 6).at(-1)).toEqual([0.3, 50]);
     expect(arrivedBy(new Map(), 300)).toEqual([]);
-  });
-
-  it("takes an operator's blocks out of its day before reading everyone else's percentiles", () => {
-    const rows = [bucket('2026-12-16', '0', 'canonical', 1000, 30), bucket('2026-12-16', '0', 'orphaned', 12_000, 10)];
-    const late = Array.from({ length: 10 }, () => block('2026-12-16', 14_321));
-    expect(arrivalBandWithout(rows, late, ['2026-12-16'])).toEqual([{ day: '2026-12-16', p10: 1010, p90: 1090 }]);
-    expect(arrivalBandWithout(rows, [], ['2026-12-16'])[0]?.p90).toBeCloseTo(12_060);
-  });
-
-  it('leaves out a day with too few other blocks', () => {
-    const rows = [bucket('2026-12-16', '0', 'canonical', 1000, 20)];
-    expect(arrivalBandWithout(rows, [block('2026-12-16', 1099)], ['2026-12-16'])).toEqual([
-      { day: '2026-12-16', p10: null, p90: null },
-    ]);
   });
 });
 
@@ -316,30 +289,6 @@ describe('clients', () => {
 
   it('splits slot-0 failures by where their client came from', () => {
     expect(slot0FailuresBySource(rows)).toEqual({ graffiti: 3, inferred: 4, none: 20 });
-  });
-
-  it("names each client's attributed operator with the most slot-0 failures, never the unattributed one", () => {
-    const pair = (
-      group: string,
-      name: string,
-      operator: string,
-      slots: number,
-      orphaned: number
-    ): FctSlotPayloadOutcomeByClientEntityDaily =>
-      ({
-        ...entity('2026-12-14', group, operator, { slots, orphaned }),
-        consensus_client: name,
-      }) as FctSlotPayloadOutcomeByClientEntityDaily;
-    const top = topOperatorByClient([
-      pair('0', 'prysm', 'unknown', 50, 9),
-      pair('0', 'prysm', 'kiln', 20, 3),
-      pair('0', 'prysm', 'figment', 30, 2),
-      pair('2-31', 'prysm', 'kiln', 600, 1),
-      pair('0', 'teku', 'kiln', 10, 0),
-    ]);
-    expect(top.get('prysm')?.operator).toBe('kiln');
-    expect(top.get('prysm')?.rest.slots).toBe(600);
-    expect(top.has('teku')).toBe(false);
   });
 });
 

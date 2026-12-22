@@ -169,7 +169,6 @@ export function SlotZeroTimingCard({
         <div className="flex flex-col gap-6">
           <div className="grid gap-6 *:min-w-0 lg:grid-cols-5 lg:gap-8">
             <div className="flex flex-col gap-4 lg:col-span-3">
-              <RaceLegend lanes={lanes} />
               {lanes.length > 0 && <SlotRace lanes={lanes} deadlines={deadlines} />}
               {lanes.some(l => l.payload !== null) && (
                 <p className="text-xs text-muted">
@@ -207,14 +206,24 @@ export function SlotZeroTimingCard({
                   ),
                   cellClassName: 'whitespace-normal',
                 },
-                { header: 'Slot 0', accessor: row => <TimeValue value={row.byGroup['0']} /> },
+                {
+                  header: 'Slot 0',
+                  accessor: row => <TimeValue value={row.byGroup['0']} />,
+                  cellClassName: 'text-right',
+                  headerClassName: 'text-right',
+                },
                 {
                   header: 'Slot 1',
                   accessor: row => <TimeValue value={row.byGroup['1']} />,
-                  cellClassName: 'hidden sm:table-cell',
-                  headerClassName: 'hidden sm:table-cell',
+                  cellClassName: 'hidden text-right sm:table-cell',
+                  headerClassName: 'hidden text-right sm:table-cell',
                 },
-                { header: 'Slots 2–31', accessor: row => <TimeValue value={row.byGroup['2-31']} /> },
+                {
+                  header: 'Slots 2–31',
+                  accessor: row => <TimeValue value={row.byGroup['2-31']} />,
+                  cellClassName: 'text-right',
+                  headerClassName: 'text-right',
+                },
                 {
                   header: 'Difference',
                   accessor: row => difference(row.byGroup['0'], row.byGroup['2-31']),
@@ -227,30 +236,5 @@ export function SlotZeroTimingCard({
         </div>
       )}
     </Card>
-  );
-}
-
-/** What each mark of the race stands for */
-function RaceLegend({ lanes }: { lanes: RaceLane[] }): JSX.Element {
-  const marks = [
-    { name: 'Block seen', className: 'rounded-full border-2 border-foreground', shown: true },
-    { name: 'Block is head', className: 'rounded-full bg-foreground', shown: lanes.some(l => l.head !== null) },
-    {
-      name: 'Payload seen, dotted to when 90% are',
-      className: 'rounded-2xs bg-foreground',
-      shown: lanes.some(l => l.payload !== null),
-    },
-  ];
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      {marks
-        .filter(m => m.shown)
-        .map(m => (
-          <li key={m.name} className="flex items-center gap-1.5">
-            <span aria-hidden className={clsx('size-2.5', m.className)} />
-            {m.name}
-          </li>
-        ))}
-    </ul>
   );
 }

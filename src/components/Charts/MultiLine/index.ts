@@ -6,5 +6,4 @@ export {
   createExecutionForkMarkLines,
   createForkMarkLines,
   createStatisticSeries,
-  formatUtcTime,
 } from './MultiLine.utils';

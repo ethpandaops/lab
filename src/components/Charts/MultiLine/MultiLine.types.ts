@@ -255,6 +255,12 @@ export interface MarkLineConfig {
     | 'insideEndTop'
     | 'insideEndBottom';
   /**
+   * Which way the label reads: down the line, inside the plot, or 'horizontal' above it, clear of the data. Horizontal
+   * suits one or two marks with short names
+   * @default 'vertical'
+   */
+  labelOrientation?: 'vertical' | 'horizontal';
+  /**
    * Line color (hex or rgb)
    */
   color?: string;
