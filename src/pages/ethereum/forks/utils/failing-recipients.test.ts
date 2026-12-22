@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { FctTransactionOutOfGasByAddressDaily } from '@/api/types.gen';
 import { spanDays } from '@/utils/glamsterdam';
 
-import { failingRecipients, forkWeek } from './failing-recipients';
+import { failingRecipients, forkWeek, recordedSpan } from './failing-recipients';
 
 const activation = { epoch: 143616, timestamp: 1797361944, day: '2026-12-15' };
 
@@ -22,6 +22,15 @@ describe('forkWeek', () => {
   it('covers a week each side of the fork day, cut short at yesterday', () => {
     expect(forkWeek(activation, '2026-12-18')).toEqual({ from: '2026-12-08', to: '2026-12-18' });
     expect(forkWeek(activation, '2027-02-01')).toEqual({ from: '2026-12-08', to: '2026-12-22' });
+  });
+});
+
+describe('recordedSpan', () => {
+  it('covers the days with rows, and needs one on each side of the fork day', () => {
+    const rows = ['2026-12-17', '2026-12-10', '2026-12-15'].map(day => row(day, A, 1));
+    expect(recordedSpan(rows, activation.day)).toEqual({ from: '2026-12-10', to: '2026-12-17' });
+    expect(recordedSpan(rows.slice(1), activation.day)).toBeNull();
+    expect(recordedSpan([row('2026-12-17', A, 1)], activation.day)).toBeNull();
   });
 });
 

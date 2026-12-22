@@ -5,15 +5,13 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { Container } from '@/components/Layout/Container';
-import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useTableBounds } from '@/hooks/useBounds';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
 import { formatDayLabel } from '@/utils/time';
 
-import { ValidatorRequestsSkeleton } from './components/ValidatorRequestsSkeleton';
+import { RequestsSkeleton } from './components/RequestsSkeleton';
 import { PendingConsolidationsCard } from './components/PendingConsolidationsCard';
 import { RejectedSendersTable } from './components/RejectedSendersTable';
 import { RequestTypeTabs } from './components/RequestTypeTabs';
@@ -21,6 +19,7 @@ import {
   REQUEST_TYPE_TABS,
   REQUESTS_WINDOW_DAYS,
   REQUESTS_WINDOW_OPTIONS,
+  requestsWindowOf,
   requestTypeOf,
   type RequestsWindow,
   type RequestTypeSlug,
@@ -41,18 +40,13 @@ import {
  * many of each took effect, and for the type picked, why the rest didn't per day and who sent them. Consolidations also
  * show the queue they wait in.
  */
-export function IndexPage(): JSX.Element {
-  const navigate = useNavigate();
-  const search = useSearch({ from: '/ethereum/consensus/validator-requests' });
-  const window: RequestsWindow = search.t ?? '30d';
+export function RequestsTab(): JSX.Element {
+  const navigate = useNavigate({ from: '/ethereum/validators/' });
+  const search = useSearch({ from: '/ethereum/validators/' });
+  const window = requestsWindowOf(search.t);
   const type: RequestType = requestTypeOf(search.type);
   const setSearch = (next: { t?: RequestsWindow; type?: RequestTypeSlug }): void => {
-    navigate({
-      to: '/ethereum/consensus/validator-requests',
-      search: { ...search, ...next },
-      replace: true,
-      resetScroll: false,
-    });
+    navigate({ search: prev => ({ ...prev, ...next }), replace: true, resetScroll: false });
   };
 
   const themeColors = useThemeColors();
@@ -72,12 +66,10 @@ export function IndexPage(): JSX.Element {
   const isLoading = bounds.isPending || requests.isLoading;
 
   return (
-    <Container>
-      <Header
-        title="Validator Requests"
-        description="Deposits, withdrawals, exits and consolidations sent from the execution layer, and whether each took effect"
-      />
-
+    <div>
+      <p className="mb-4 max-w-3xl text-sm/6 text-muted">
+        Deposits, withdrawals, exits and consolidations sent from the execution layer, and whether each took effect
+      </p>
       <SegmentedControl
         options={REQUESTS_WINDOW_OPTIONS}
         value={window}
@@ -88,7 +80,7 @@ export function IndexPage(): JSX.Element {
 
       {error && <Alert variant="error" title="Could not load validator requests" description={error.message} />}
       {!error && noData && <Alert variant="info" title="No validator requests on this network yet" />}
-      {!error && !noData && isLoading && <ValidatorRequestsSkeleton />}
+      {!error && !noData && isLoading && <RequestsSkeleton />}
 
       {!error && !noData && !isLoading && (
         <TabGroup
@@ -168,6 +160,6 @@ export function IndexPage(): JSX.Element {
           </TabPanels>
         </TabGroup>
       )}
-    </Container>
+    </div>
   );
 }

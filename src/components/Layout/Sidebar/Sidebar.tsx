@@ -32,7 +32,6 @@ import {
   BanknotesIcon,
   ArrowsRightLeftIcon,
   ArrowPathRoundedSquareIcon,
-  InboxArrowDownIcon,
   ViewfinderCircleIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
@@ -261,12 +260,6 @@ const ethereumConsensusPages: NavItem[] = [
   },
   { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: ArrowPathRoundedSquareIcon },
   { name: 'Validators', to: '/ethereum/validators', icon: ShieldCheckIcon },
-  {
-    name: 'Validator Requests',
-    to: '/ethereum/consensus/validator-requests',
-    icon: InboxArrowDownIcon,
-    tables: ['fct_execution_request_outcome_daily'],
-  },
 ];
 
 const ethereumDataAvailabilityPages: NavItem[] = [

@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import { Alert } from '@/components/Feedback/Alert';
 import { useTableBounds } from '@/hooks/useBounds';
 import { useRecipientRows } from '@/pages/ethereum/forks/hooks/useRecipientRows';
-import { failingRecipients, forkWeek } from '@/pages/ethereum/forks/utils/failing-recipients';
+import { failingRecipients, forkWeek, recordedSpan } from '@/pages/ethereum/forks/utils/failing-recipients';
 import { lastCompleteDays, type GlamsterdamActivation } from '@/utils/glamsterdam';
 
 import { FailingRecipientsTable } from './FailingRecipientsTable';
@@ -28,11 +28,12 @@ export function FailingRecipients({
       <Alert variant="error" title="Could not load failed transactions by recipient" description={error.message} />
     );
   }
-  if (!isLoading && !rows.some(row => (row.day_start_date ?? '') < activation.day)) return null;
+  const covered = recordedSpan(rows, activation.day);
+  if (!isLoading && !covered) return null;
   return (
     <FailingRecipientsTable
-      recipients={failingRecipients(rows, span, activation.day)}
-      span={span}
+      recipients={covered ? failingRecipients(rows, covered, activation.day) : []}
+      span={covered ?? span}
       isLoading={isLoading}
     />
   );

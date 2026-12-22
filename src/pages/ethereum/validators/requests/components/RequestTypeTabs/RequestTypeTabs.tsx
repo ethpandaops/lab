@@ -5,7 +5,7 @@ import clsx from 'clsx';
 
 import { REQUEST_TYPES } from '@/pages/ethereum/validators/utils/execution-requests';
 
-import { REQUEST_TYPE_TABS } from '@/pages/ethereum/consensus/validator-requests/constants';
+import { REQUEST_TYPE_TABS } from '@/pages/ethereum/validators/requests/constants';
 
 import type { RequestTypeTabsProps } from './RequestTypeTabs.types';
 

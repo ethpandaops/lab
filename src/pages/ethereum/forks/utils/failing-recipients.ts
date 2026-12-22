@@ -10,6 +10,17 @@ export function forkWeek(activation: GlamsterdamActivation, yesterday: string): 
   return { from: shiftDay(activation.day, -FORK_WINDOW_DAYS), to: end < yesterday ? end : yesterday };
 }
 
+/**
+ * The days the rows cover, which can start late or stop short of the fork week; null without a day on both sides of
+ * the fork day
+ */
+export function recordedSpan(rows: FctTransactionOutOfGasByAddressDaily[], forkDay: string): DaySpan | null {
+  const days = rows.map(row => row.day_start_date ?? '').sort();
+  const from = days[0];
+  const to = days.at(-1);
+  return from && to && from < forkDay && to > forkDay ? { from, to } : null;
+}
+
 /** A recipient's failures over the fork week */
 export interface FailingRecipient {
   address: string;

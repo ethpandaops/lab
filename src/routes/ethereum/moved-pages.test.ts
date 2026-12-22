@@ -13,12 +13,16 @@ describe('links to pages that moved', () => {
   it.each([
     [
       '/ethereum/validators/execution-requests?t=1y&type=partial',
-      '/ethereum/consensus/validator-requests?t=1y&type=partial',
+      '/ethereum/validators?tab=requests&t=1y&type=partial',
     ],
-    ['/ethereum/validators/consolidations', '/ethereum/consensus/validator-requests?type=consolidation&t=all'],
+    ['/ethereum/validators/consolidations', '/ethereum/validators?tab=requests&type=consolidation&t=all'],
     [
       '/ethereum/validators/consolidations?network=hoodi&t=30d#queue',
-      '/ethereum/consensus/validator-requests?network=hoodi&t=30d&type=consolidation#queue',
+      '/ethereum/validators?tab=requests&network=hoodi&t=30d&type=consolidation#queue',
+    ],
+    [
+      '/ethereum/consensus/validator-requests?network=hoodi&t=1y&type=deposit',
+      '/ethereum/validators?tab=requests&network=hoodi&t=1y&type=deposit',
     ],
     ['/ethereum/execution/repricing?t=fork&network=hoodi', '/ethereum/forks/glamsterdam?network=hoodi'],
     ['/ethereum/execution/repricing?t=90d', '/ethereum/execution/overview?t=90d#failed-transactions'],

@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { useNetwork } from '@/hooks/useNetwork';
 import { TableCard } from '@/pages/ethereum/validators/components';
-import { REQUEST_TYPE_TABS } from '@/pages/ethereum/consensus/validator-requests/constants';
+import { REQUEST_TYPE_TABS } from '@/pages/ethereum/validators/requests/constants';
 import {
   rejectionReasonLabel,
   type RejectedSender,

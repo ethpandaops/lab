@@ -30,11 +30,12 @@ const SLUGS = ['exit', 'partial', 'consolidation', 'switch', 'deposit'] as const
 export const requestTypeOf = (slug: RequestTypeSlug | undefined): RequestType =>
   REQUEST_TYPES.find(type => REQUEST_TYPE_TABS[type].slug === slug) ?? 'exit_request';
 
-export const validatorRequestsSearchSchema = z.object({
-  t: z.enum(['30d', '90d', '1y', 'all']).optional().catch(undefined),
-  /** A request type's slug; a table name such as exit_request maps to its slug */
-  type: z
-    .union([z.enum(SLUGS), z.enum(REQUEST_TYPES).transform(type => REQUEST_TYPE_TABS[type].slug)])
-    .optional()
-    .catch(undefined),
-});
+/** The range a `t` in the URL picks. The Overview tab shares `t` and has a 2y, which here is all of the history. */
+export const requestsWindowOf = (t: RequestsWindow | '2y' | undefined): RequestsWindow =>
+  t === '2y' ? 'all' : (t ?? '30d');
+
+/** A request type's slug; a table name such as exit_request maps to its slug */
+export const requestTypeSearchSchema = z
+  .union([z.enum(SLUGS), z.enum(REQUEST_TYPES).transform(type => REQUEST_TYPE_TABS[type].slug)])
+  .optional()
+  .catch(undefined);

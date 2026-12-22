@@ -38,7 +38,7 @@ describe('Sidebar', () => {
     renderSidebar({ fct_block: RANGE, fct_transaction_state_gas_by_address_daily: RANGE });
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Staking' })).not.toBeInTheDocument());
 
-    for (const name of ['Bridges', 'Builders', 'Validator Requests', 'Gas Profiler', 'Orbit']) {
+    for (const name of ['Bridges', 'Builders', 'Gas Profiler', 'Orbit']) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
     for (const name of ['State Growth', 'Slots', 'Validators']) {
