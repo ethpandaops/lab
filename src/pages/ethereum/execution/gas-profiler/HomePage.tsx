@@ -433,24 +433,16 @@ export function HomePage(): JSX.Element {
         hasPreviousItems={hasOlderBlocks}
         hasNextItems={hasNewerBlocks}
         nextItemCount={newerBlockCount}
-        renderItemWrapper={(item, index, children) => {
-          const fromEnd = recentBlockItems.length - 1 - index;
-          return (
-            <Link
-              key={item.id}
-              to="/ethereum/execution/gas-profiler/block/$blockNumber"
-              params={{ blockNumber: String(item.id) }}
-              className={clsx(
-                'group relative flex-1',
-                fromEnd >= 4 && 'hidden xl:block',
-                fromEnd === 3 && 'hidden lg:block',
-                fromEnd >= 1 && fromEnd < 3 && 'hidden sm:block'
-              )}
-            >
-              {children}
-            </Link>
-          );
-        }}
+        renderItemWrapper={(item, _index, children) => (
+          <Link
+            key={item.id}
+            to="/ethereum/execution/gas-profiler/block/$blockNumber"
+            params={{ blockNumber: String(item.id) }}
+            className="group relative flex-1"
+          >
+            {children}
+          </Link>
+        )}
       />
 
       {/* ============================================================================
