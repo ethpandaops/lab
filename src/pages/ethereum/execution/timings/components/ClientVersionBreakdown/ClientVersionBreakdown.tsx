@@ -83,6 +83,8 @@ export interface ClientVersionBreakdownProps {
   hideObservations?: boolean;
   /** If true, hides the range column */
   hideRange?: boolean;
+  /** If true, hides when each version was seen, which one slot's rows all share */
+  hideActive?: boolean;
   /** Custom label for the blob count column (defaults to "Avg Blobs") */
   blobCountLabel?: string;
   /** If true and slot is provided, rows can be expanded to show individual observations */
@@ -372,6 +374,7 @@ export function ClientVersionBreakdown({
   compactClient = false,
   hideObservations = false,
   hideRange = false,
+  hideActive = false,
   blobCountLabel = 'Avg Blobs',
   expandable = false,
   slot,
@@ -702,7 +705,7 @@ export function ClientVersionBreakdown({
   }, [aggregatedData]);
 
   // Whether the data carries timestamps for an Active column
-  const hasActivity = aggregatedData.some(r => r.lastSeen > 0);
+  const hasActivity = !hideActive && aggregatedData.some(r => r.lastSeen > 0);
   const bucketSeconds = hourlyData?.some(r => r.day_start_date) ? 86400 : 3600;
 
   // Sort grouped data (one row per client, showing primary version)

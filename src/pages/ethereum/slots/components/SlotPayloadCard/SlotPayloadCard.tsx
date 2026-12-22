@@ -1,12 +1,17 @@
 import type { JSX } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { FctBlockPayloadBid, FctSlotPayloadOutcome } from '@/api';
+import { dimBuilderServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { MiniStat } from '@/components/DataDisplay/MiniStat';
 import { Badge } from '@/components/Elements/Badge';
 import { outcomeAt, usePayloadOutcomes } from '@/hooks/usePayloadOutcomes';
 import { useNetwork } from '@/hooks/useNetwork';
-import { getForkForSlot, isForkAtOrAfter } from '@/utils/beacon';
+import { operatorName, operatorsOf } from '@/pages/ethereum/consensus/builders/utils/builders';
+import { getForkForSlot, isForkAtOrAfter, slotToTimestamp } from '@/utils/beacon';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
+import { toUtcDate } from '@/utils/time';
 import { derivePayloadStatus, formatWeiAsEth, PAYLOAD_OUTCOME_COLORS, type PayloadStatus } from '@/utils/epbs';
 import { useSlotPayloadData } from '@/pages/ethereum/slots/hooks/useSlotPayloadData';
 import type { SlotPayloadCardProps } from './SlotPayloadCard.types';
@@ -43,11 +48,12 @@ function voteStat(label: string, votes: number | null | undefined, of: number | 
  */
 function builderBadge(
   outcome: FctSlotPayloadOutcome | undefined,
-  bid: FctBlockPayloadBid | undefined
+  bid: FctBlockPayloadBid | undefined,
+  name: string | undefined
 ): JSX.Element | null {
   if (outcome?.is_self_build) return <Badge color="blue">Self-built</Badge>;
   const builder = outcome ? outcome.builder_index : bid?.builder_index || undefined;
-  return builder != null ? <Badge color="purple">Builder #{builder}</Badge> : null;
+  return builder != null ? <Badge color="purple">{name ?? `Builder #${builder}`}</Badge> : null;
 }
 
 /**
@@ -64,6 +70,26 @@ export function SlotPayloadCard({ slot, hasBlock }: SlotPayloadCardProps): JSX.E
 
   const { data, isLoading } = useSlotPayloadData(slot, isGloas);
   const final = usePayloadOutcomes(slot, 1, isGloas);
+  const outcome = final.outcomes.get(slot);
+  const builderIndex = (outcome ? outcome.builder_index : data.bid?.builder_index || undefined) ?? undefined;
+  const builders = useQuery({
+    ...dimBuilderServiceListOptions({ query: { builder_index_eq: builderIndex, page_size: 100 } }),
+    enabled: isGloas && builderIndex != null && !outcome?.is_self_build,
+    retry: GLAMSTERDAM_RETRY,
+  });
+  const builderName =
+    builders.data?.dim_builder?.length && currentNetwork
+      ? operatorName(
+          operatorsOf(
+            builders.data.dim_builder,
+            currentNetwork.genesis_time
+          )({
+            builder_index: builderIndex,
+            is_self_build: false,
+            day_start_date: toUtcDate(slotToTimestamp(slot, currentNetwork.genesis_time)),
+          })
+        )
+      : undefined;
   if (!isGloas) {
     return null;
   }
@@ -76,9 +102,8 @@ export function SlotPayloadCard({ slot, hasBlock }: SlotPayloadCardProps): JSX.E
   });
 
   const hasFinal = final.state !== 'missing';
-  const outcome = final.outcomes.get(slot);
   const finalLabel = outcomeAt(final, slot);
-  const builder = builderBadge(outcome, bid);
+  const builder = builderBadge(outcome, bid, builderName);
   const bidEth = formatWeiAsEth(bid?.value);
   const firstAvailableMs =
     payloadAvailable.length > 0

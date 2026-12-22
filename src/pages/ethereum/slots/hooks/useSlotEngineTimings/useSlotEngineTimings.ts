@@ -6,6 +6,7 @@ import {
   fctEngineGetBlobsByElClientServiceListOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { useNetwork } from '@/hooks/useNetwork';
+import { REFERENCE_NODE_CLASS } from '@/pages/ethereum/clients/constants';
 import type {
   FctEngineNewPayloadBySlot,
   FctEngineNewPayloadByElClient,
@@ -27,31 +28,26 @@ export interface SlotEngineTimingsData {
 export interface UseSlotEngineTimingsOptions {
   /** The slot number to fetch engine timing data for */
   slot: number;
-  /** If true, only include data from EIP-7870 reference nodes */
-  referenceNodesOnly?: boolean;
 }
 
 export interface UseSlotEngineTimingsResult {
   data: SlotEngineTimingsData | null;
+  /** Whether the timings are the EIP-7870 reference nodes', rather than general Xatu nodes' */
+  referenceNodes: boolean;
   isLoading: boolean;
   error: Error | null;
 }
 
 /**
  * Hook to fetch engine API timing data for a specific slot.
- * Fetches both newPayload and getBlobs timing data along with per-client breakdowns.
+ * Fetches both newPayload and getBlobs timing data along with per-client breakdowns. Reads the EIP-7870 reference
+ * nodes, whose hardware is alike, or general Xatu nodes for a slot no reference node timed, as on the testnets.
  *
- * @param options - Options including slot number and optional reference nodes filter
+ * @param options - The slot number
  * @returns Object containing engine timing data, loading state, and error state
  */
-export function useSlotEngineTimings({
-  slot,
-  referenceNodesOnly = true,
-}: UseSlotEngineTimingsOptions): UseSlotEngineTimingsResult {
+export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): UseSlotEngineTimingsResult {
   const { currentNetwork } = useNetwork();
-
-  // Build node_class filter if reference nodes only is enabled
-  const refNodeFilter = referenceNodesOnly ? { node_class_eq: 'eip7870-block-builder' } : {};
 
   const queries = useQueries({
     queries: [
@@ -60,7 +56,6 @@ export function useSlotEngineTimings({
         ...fctEngineNewPayloadBySlotServiceListOptions({
           query: {
             slot_eq: slot,
-            ...refNodeFilter,
           },
         }),
         enabled: !!currentNetwork && slot > 0,
@@ -70,7 +65,6 @@ export function useSlotEngineTimings({
         ...fctEngineNewPayloadByElClientServiceListOptions({
           query: {
             slot_eq: slot,
-            ...refNodeFilter,
           },
         }),
         enabled: !!currentNetwork && slot > 0,
@@ -80,7 +74,6 @@ export function useSlotEngineTimings({
         ...fctEngineGetBlobsBySlotServiceListOptions({
           query: {
             slot_eq: slot,
-            ...refNodeFilter,
           },
         }),
         enabled: !!currentNetwork && slot > 0,
@@ -90,7 +83,6 @@ export function useSlotEngineTimings({
         ...fctEngineGetBlobsByElClientServiceListOptions({
           query: {
             slot_eq: slot,
-            ...refNodeFilter,
           },
         }),
         enabled: !!currentNetwork && slot > 0,
@@ -104,25 +96,32 @@ export function useSlotEngineTimings({
   if (isLoading || error) {
     return {
       data: null,
+      referenceNodes: false,
       isLoading,
       error,
     };
   }
 
-  const newPayloadByStatus = queries[0].data?.fct_engine_new_payload_by_slot ?? [];
-  const newPayloadByClient = queries[1].data?.fct_engine_new_payload_by_el_client ?? [];
-  const getBlobsByStatus = queries[2].data?.fct_engine_get_blobs_by_slot ?? [];
-  const getBlobsByClient = queries[3].data?.fct_engine_get_blobs_by_el_client ?? [];
-
+  const all: SlotEngineTimingsData = {
+    newPayloadByStatus: queries[0].data?.fct_engine_new_payload_by_slot ?? [],
+    newPayloadByClient: queries[1].data?.fct_engine_new_payload_by_el_client ?? [],
+    getBlobsByStatus: queries[2].data?.fct_engine_get_blobs_by_slot ?? [],
+    getBlobsByClient: queries[3].data?.fct_engine_get_blobs_by_el_client ?? [],
+  };
+  const isReference = (row: { node_class?: string }): boolean => row.node_class === REFERENCE_NODE_CLASS;
+  const referenceNodes = all.newPayloadByStatus.some(isReference);
+  const ofNodes = <T extends { node_class?: string }>(rows: T[]): T[] =>
+    rows.filter(row => isReference(row) === referenceNodes);
   const data: SlotEngineTimingsData = {
-    newPayloadByStatus,
-    newPayloadByClient,
-    getBlobsByStatus,
-    getBlobsByClient,
+    newPayloadByStatus: ofNodes(all.newPayloadByStatus),
+    newPayloadByClient: ofNodes(all.newPayloadByClient),
+    getBlobsByStatus: ofNodes(all.getBlobsByStatus),
+    getBlobsByClient: ofNodes(all.getBlobsByClient),
   };
 
   return {
     data,
+    referenceNodes,
     isLoading: false,
     error: null,
   };
