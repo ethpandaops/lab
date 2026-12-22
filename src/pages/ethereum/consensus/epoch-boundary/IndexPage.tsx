@@ -61,6 +61,12 @@ const SIDES: { value: ForkSide; label: string }[] = [
   { value: 'before', label: 'Before' },
 ];
 
+/** Whose slot-0 blocks failed: a phone shows one table at a time */
+const TABLES: { value: 'operator' | 'sender'; label: string }[] = [
+  { value: 'operator', label: 'Orphaned, by operator' },
+  { value: 'sender', label: 'Empty, by payload sender' },
+];
+
 const NO_TOP_OPERATORS = new Map<string, ClientTopOperator>();
 
 /** "19:12 UTC" */
@@ -96,6 +102,8 @@ export function IndexPage(): JSX.Element {
   const side: ForkSide = hasBothSides && search.side === 'before' ? 'before' : 'since';
   // Whether the slots on show can have empty payloads
   const showsGloas = gloasActive && side === 'since' && !!activation && lastDay >= activation.day;
+
+  const table = showsGloas ? (search.by ?? 'operator') : 'operator';
 
   const sideRows = useMemo(() => onSide(outcomes, fork, side), [outcomes, fork, side]);
   const beforeRows = useMemo(
@@ -349,16 +357,16 @@ export function IndexPage(): JSX.Element {
                   {showsGloas ? '3 s' : '4 s'} into the slot{wholeDayScope ? `. ${wholeDayScope}.` : ''}
                 </span>
               </h4>
-              <dl className="mt-2 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+              <dl className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3">
                 {[
                   { term: 'Orphaned slot-0 blocks', num: late0.orphanedLate, den: late0.orphaned },
                   { term: 'Canonical slot-0 blocks', num: late0.canonicalLate, den: late0.canonical },
                   { term: 'Canonical blocks at slots 2–31', num: lateRest.canonicalLate, den: lateRest.canonical },
                 ].map(({ term, num, den }) => (
-                  <div key={term}>
+                  <div key={term} className="flex items-baseline justify-between gap-4 sm:block">
                     <dt className="text-xs text-muted">{term}</dt>
                     <dd>
-                      <ShareValue num={num} den={den} />
+                      <ShareValue num={num} den={den} className="max-sm:flex-row-reverse max-sm:gap-2" />
                     </dd>
                   </div>
                 ))}
@@ -367,7 +375,20 @@ export function IndexPage(): JSX.Element {
           </SlotZeroArrivalCard>
 
           <div className={clsx('grid gap-4 *:min-w-0', showsGloas && 'lg:grid-cols-2')}>
-            <Card title="Orphaned slot-0 blocks, by operator" subtitle="Who proposed them">
+            {showsGloas && (
+              <SegmentedControl
+                options={TABLES}
+                value={table}
+                onChange={value => choose({ by: value === 'sender' ? value : undefined })}
+                ariaLabel="Slot-0 blocks"
+                className={clsx('justify-self-start lg:hidden', CONTROL_CLASS)}
+              />
+            )}
+            <Card
+              title="Orphaned slot-0 blocks, by operator"
+              subtitle="Who proposed them"
+              className={clsx(table !== 'operator' && 'max-lg:hidden')}
+            >
               {data.operatorsLoading ? (
                 <LoadingContainer className="h-80" />
               ) : listedOperators.length === 0 ? (
@@ -396,6 +417,7 @@ export function IndexPage(): JSX.Element {
               <Card
                 title="Empty slot-0 blocks, by payload sender"
                 subtitle="Blocks that landed without their payload, by who had to publish it"
+                className={clsx(table !== 'sender' && 'max-lg:hidden')}
               >
                 {payloads.error ? (
                   <Alert variant="error" title="Could not load payload senders" description={payloads.error.message} />

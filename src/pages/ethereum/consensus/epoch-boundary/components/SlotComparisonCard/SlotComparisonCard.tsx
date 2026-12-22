@@ -124,7 +124,7 @@ export function SlotComparisonCard({
         ]
       : []),
     {
-      name: topOperator ? 'Orphaned, everyone else' : 'Orphaned',
+      name: topOperator ? 'Orphaned, others' : 'Orphaned',
       color: themeColors.accent,
       data: positions.map((c, i) => share(c.orphaned - (i === 0 ? topOrphans : 0), c.slots)),
     },
@@ -242,7 +242,7 @@ export function SlotComparisonCard({
           />
           <section>
             <h4 className="mb-2 text-sm/6 font-semibold text-foreground">By slot of the epoch</h4>
-            <div className="h-65 lg:h-52">
+            <div className="h-65 lg:h-58">
               <MultiLineChart
                 series={series}
                 xAxis={{
@@ -259,7 +259,7 @@ export function SlotComparisonCard({
           </section>
           <section>
             <h4 className="mb-2 text-sm/6 font-semibold text-foreground">By UTC day</h4>
-            <div className="h-55 lg:h-48">{daily}</div>
+            <div className="h-55 lg:h-50">{daily}</div>
           </section>
         </div>
       </div>

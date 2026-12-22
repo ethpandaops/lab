@@ -29,6 +29,18 @@ function ratio(slot0: OutcomeCounts, rest: OutcomeCounts): string {
   return formatRatio(failures(slot0) / slot0.slots, failures(rest) / rest.slots) ?? '–';
 }
 
+/** The ratio of a client without its largest operator, or a dash without one */
+const ratioWithout = (row: ClientOutcomes, top: ClientTopOperator | undefined): string =>
+  top ? ratio(without(row.slot0, top.slot0), without(row.rest, top.rest)) : '–';
+
+/** A column header whose second line names the second line of a phone's cells */
+const stackedHeader = (first: string, second: string): JSX.Element => (
+  <>
+    {first}
+    <span className="block font-normal sm:hidden">{second}</span>
+  </>
+);
+
 /** A client's name, or the row of proposals without a client */
 function clientName(row: ClientOutcomes): JSX.Element {
   return row.client === 'unknown' ? (
@@ -52,10 +64,11 @@ function TopOperator({
   labels: ReadonlyMap<string, DimValidatorLabel>;
 }): JSX.Element {
   return (
-    <span className="flex flex-col">
+    <span className="flex gap-x-2 sm:flex-col">
       <EntityName id={top.operator} group="operator" labels={labels} className="text-xs sm:text-sm" />
       <span className="text-xs text-muted tabular-nums">
-        {failures(top.slot0).toLocaleString()} of {failures(client.slot0).toLocaleString()} failures
+        {failures(top.slot0).toLocaleString()} of {failures(client.slot0).toLocaleString()}
+        <span className="max-sm:hidden"> failures</span>
       </span>
     </span>
   );
@@ -94,7 +107,7 @@ export function ClientOutcomesCard({
       {error ? (
         <Alert variant="error" title="Could not load the per-client rollups" description={error.message} />
       ) : isLoading ? (
-        <LoadingContainer className="h-80" />
+        <LoadingContainer className="h-166 lg:h-144" />
       ) : clients.length === 0 ? (
         <p className="text-sm text-muted">No per-client data for these days yet.</p>
       ) : (
@@ -114,9 +127,9 @@ export function ClientOutcomesCard({
             getRowKey={row => row.client}
             columns={[
               {
-                header: 'Client',
+                header: stackedHeader('Client', 'Largest operator’s failures'),
                 accessor: row => (
-                  <span className="flex flex-col gap-1">
+                  <span className="flex flex-col">
                     {clientName(row)}
                     {topOperators.get(row.client) && (
                       <span className="sm:hidden">
@@ -138,8 +151,17 @@ export function ClientOutcomesCard({
                 headerClassName: 'hidden sm:table-cell',
               },
               {
-                header: 'Ratio',
-                accessor: row => ratio(row.slot0, row.rest),
+                header: stackedHeader('Ratio', 'Without it'),
+                accessor: row => (
+                  <>
+                    {ratio(row.slot0, row.rest)}
+                    {topOperators.get(row.client) && (
+                      <span className="block text-xs font-normal text-muted sm:hidden">
+                        {ratioWithout(row, topOperators.get(row.client))}
+                      </span>
+                    )}
+                  </>
+                ),
                 cellClassName: 'text-right font-semibold text-foreground tabular-nums',
                 headerClassName: 'text-right',
               },
@@ -158,10 +180,7 @@ export function ClientOutcomesCard({
               },
               {
                 header: 'Ratio without it',
-                accessor: row => {
-                  const top = topOperators.get(row.client);
-                  return top ? ratio(without(row.slot0, top.slot0), without(row.rest, top.rest)) : '–';
-                },
+                accessor: row => ratioWithout(row, topOperators.get(row.client)),
                 cellClassName: 'hidden text-right tabular-nums sm:table-cell',
                 headerClassName: 'hidden text-right sm:table-cell',
               },

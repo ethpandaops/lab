@@ -179,51 +179,57 @@ export function SlotZeroTimingCard({
               )}
             </div>
             {clients.length > 0 && (
-              <div className="lg:col-span-2">
+              <div className="hidden lg:col-span-2 lg:block">
                 <h4 className="mb-4 text-sm/6 font-semibold text-foreground">Block to head, by receiving client</h4>
                 <ClientImportRange clients={clients} />
               </div>
             )}
           </div>
 
-          <Disclosure title="Every stage" panelClassName="pt-5">
-            <Table<TimingStage>
-              variant="nested"
-              data={stages}
-              getRowKey={row => row.id}
-              columns={[
-                {
-                  header: 'Stage',
-                  accessor: row => (
-                    <span className="flex flex-col gap-0.5">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
-                        {STAGES[row.id].name}
-                        <Badge size="small" color={STAGES[row.id].color}>
-                          {STAGES[row.id].layer}
-                        </Badge>
+          <div className="flex flex-col gap-1">
+            {clients.length > 0 && (
+              <Disclosure title="Block to head, by receiving client" className="lg:hidden" panelClassName="py-3">
+                <ClientImportRange clients={clients} />
+              </Disclosure>
+            )}
+            <Disclosure title="Every stage" panelClassName="pt-5">
+              <Table<TimingStage>
+                variant="nested"
+                data={stages}
+                getRowKey={row => row.id}
+                columns={[
+                  {
+                    header: 'Stage',
+                    accessor: row => (
+                      <span className="flex flex-col gap-0.5 whitespace-normal">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
+                          {STAGES[row.id].name}
+                          <Badge size="small" color={STAGES[row.id].color}>
+                            {STAGES[row.id].layer}
+                          </Badge>
+                        </span>
+                        <span className="hidden text-xs text-muted sm:block">{STAGES[row.id].detail}</span>
                       </span>
-                      <span className="hidden text-xs text-muted sm:block">{STAGES[row.id].detail}</span>
-                    </span>
-                  ),
-                  cellClassName: 'whitespace-normal',
-                },
-                { header: 'Slot 0', accessor: row => <TimeValue value={row.byGroup['0']} /> },
-                {
-                  header: 'Slot 1',
-                  accessor: row => <TimeValue value={row.byGroup['1']} />,
-                  cellClassName: 'hidden sm:table-cell',
-                  headerClassName: 'hidden sm:table-cell',
-                },
-                { header: 'Slots 2–31', accessor: row => <TimeValue value={row.byGroup['2-31']} /> },
-                {
-                  header: 'Difference',
-                  accessor: row => difference(row.byGroup['0'], row.byGroup['2-31']),
-                  cellClassName: 'hidden text-right font-semibold text-foreground tabular-nums sm:table-cell',
-                  headerClassName: 'hidden text-right sm:table-cell',
-                },
-              ]}
-            />
-          </Disclosure>
+                    ),
+                  },
+                  { header: 'Slot 0', accessor: row => <TimeValue value={row.byGroup['0']} /> },
+                  {
+                    header: 'Slot 1',
+                    accessor: row => <TimeValue value={row.byGroup['1']} />,
+                    cellClassName: 'hidden sm:table-cell',
+                    headerClassName: 'hidden sm:table-cell',
+                  },
+                  { header: 'Slots 2–31', accessor: row => <TimeValue value={row.byGroup['2-31']} /> },
+                  {
+                    header: 'Difference',
+                    accessor: row => difference(row.byGroup['0'], row.byGroup['2-31']),
+                    cellClassName: 'hidden text-right font-semibold text-foreground tabular-nums sm:table-cell',
+                    headerClassName: 'hidden text-right sm:table-cell',
+                  },
+                ]}
+              />
+            </Disclosure>
+          </div>
         </div>
       )}
     </Card>
