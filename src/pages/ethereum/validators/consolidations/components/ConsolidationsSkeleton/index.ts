@@ -1,1 +1,0 @@
-export { ConsolidationsSkeleton } from './ConsolidationsSkeleton';

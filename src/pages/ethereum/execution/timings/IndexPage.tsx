@@ -76,8 +76,8 @@ export function IndexPage(): JSX.Element {
   return (
     <Container>
       <Header
-        title="Engine API Timings"
-        description="CL-EL communication timing for engine_newPayload and engine_getBlobs"
+        title="Engine Timings"
+        description="How many milliseconds each execution client takes to run a block and fetch its blobs"
       />
 
       {/* Time Range Selector */}

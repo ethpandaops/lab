@@ -1,11 +1,9 @@
 import type { JSX, ReactNode } from 'react';
-import { useMemo } from 'react';
 import { Dialog, DialogBackdrop, DialogPanel, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import {
   ArchiveBoxXMarkIcon,
-  ArrowsPointingInIcon,
   ChartBarIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -29,8 +27,6 @@ import {
   ServerIcon,
   KeyIcon,
   BuildingOffice2Icon,
-  ExclamationTriangleIcon,
-  ScaleIcon,
   Squares2X2Icon,
   EyeSlashIcon,
   BanknotesIcon,
@@ -44,6 +40,7 @@ import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { GitHubIcon } from '@/components/Elements/Icons';
 import { ThemeToggle } from '@/components/Layout/ThemeToggle';
+import { useBounds, type Bounds } from '@/hooks/useBounds';
 import { useConfig } from '@/hooks/useConfig';
 import { useNetwork } from '@/hooks/useNetwork';
 import { getNetworkFullLabel } from '@/utils/networks';
@@ -179,7 +176,7 @@ interface NavChild {
 
 /** A group of pages in a nav item's flyout, shown as one column */
 interface NavGroup {
-  label?: string;
+  label: string;
   items: NavChild[];
 }
 
@@ -187,6 +184,10 @@ interface NavItem {
   name: string;
   to: string;
   icon: typeof ChartBarIcon;
+  /** Tables the page reads, any of which gives it data; a network with none of them leaves the page out of the menu */
+  tables?: string[];
+  /** The networks the page covers, when it covers only some */
+  networks?: string[];
   /** Nested pages, opened from a chevron beside the item (or the item's icon in the collapsed rail) */
   children?: NavGroup[];
 }
@@ -210,7 +211,7 @@ function clientGroup(label: string, clients: readonly string[]): NavGroup {
 const ethereumPostQuantumPages: NavItem[] = [
   { name: 'Readiness', to: '/ethereum/pqai/readiness', icon: KeyIcon },
   { name: 'Bunker Mode', to: '/ethereum/pqai/bunker-mode', icon: EyeSlashIcon },
-  { name: 'Orbit', to: '/ethereum/pqai/orbit', icon: ViewfinderCircleIcon },
+  { name: 'Orbit', to: '/ethereum/pqai/orbit', icon: ViewfinderCircleIcon, networks: ['mainnet'] },
 ];
 
 /** Who runs Ethereum: its nodes, the entities staking, the clients they run and the forks those clients ship */
@@ -228,8 +229,23 @@ const ethereumNetworkPages: NavItem[] = [
 
 /** Protocols holding ETH on Ethereum: liquid staking and restaking, and rollup bridges, one page each */
 const ethereumProtocolPages: NavItem[] = [
-  { name: 'Staking', to: '/ethereum/staking', icon: BanknotesIcon },
-  { name: 'Bridges', to: '/ethereum/bridges', icon: ArrowsRightLeftIcon },
+  {
+    name: 'Staking',
+    to: '/ethereum/staking',
+    icon: BanknotesIcon,
+    tables: [
+      'int_etherfi_exchange_rate',
+      'int_cbeth_exchange_rate',
+      'int_rocketpool_network_balance',
+      'int_eigenlayer_pod',
+    ],
+  },
+  {
+    name: 'Bridges',
+    to: '/ethereum/bridges',
+    icon: ArrowsRightLeftIcon,
+    tables: ['fct_bridge_escrow_balance_daily'],
+  },
 ];
 
 const ethereumConsensusPages: NavItem[] = [
@@ -237,33 +253,29 @@ const ethereumConsensusPages: NavItem[] = [
   { name: 'Live', to: '/ethereum/live', icon: PlayCircleIcon },
   { name: 'Epochs', to: '/ethereum/epochs', icon: ClockIcon },
   { name: 'Slots', to: '/ethereum/slots', icon: Square3Stack3DIcon },
-  { name: 'Builders', to: '/ethereum/consensus/builders', icon: BuildingOffice2Icon },
-  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: ArrowPathRoundedSquareIcon },
   {
-    name: 'Validators',
-    to: '/ethereum/validators',
-    icon: ShieldCheckIcon,
-    children: [
-      {
-        items: [
-          {
-            name: 'Consolidations',
-            to: '/ethereum/validators/consolidations',
-            icon: <ArrowsPointingInIcon className="size-4" />,
-          },
-          {
-            name: 'Execution requests',
-            to: '/ethereum/validators/execution-requests',
-            icon: <InboxArrowDownIcon className="size-4" />,
-          },
-        ],
-      },
-    ],
+    name: 'Builders',
+    to: '/ethereum/consensus/builders',
+    icon: BuildingOffice2Icon,
+    tables: ['fct_builder_performance_daily'],
+  },
+  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: ArrowPathRoundedSquareIcon },
+  { name: 'Validators', to: '/ethereum/validators', icon: ShieldCheckIcon },
+  {
+    name: 'Validator Requests',
+    to: '/ethereum/consensus/validator-requests',
+    icon: InboxArrowDownIcon,
+    tables: ['fct_execution_request_outcome_daily'],
   },
 ];
 
 const ethereumDataAvailabilityPages: NavItem[] = [
-  { name: 'Custody', to: '/ethereum/data-availability/custody', icon: CircleStackIcon },
+  {
+    name: 'Custody',
+    to: '/ethereum/data-availability/custody',
+    icon: CircleStackIcon,
+    tables: ['fct_data_column_availability_daily'],
+  },
   { name: 'Probes', to: '/ethereum/data-availability/probes', icon: MagnifyingGlassIcon },
   { name: 'Partial Columns', to: '/ethereum/data-availability/partial-columns', icon: PuzzlePieceIcon },
 ];
@@ -273,12 +285,25 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'Timings', to: '/ethereum/execution/timings', icon: ClockIcon },
   { name: 'Performance', to: '/ethereum/execution/performance', icon: BoltIcon },
   { name: 'Payloads', to: '/ethereum/execution/payloads', icon: CubeIcon },
-  { name: 'Local Blocks', to: '/ethereum/execution/locally-built-blocks', icon: CubeTransparentIcon },
-  { name: 'Gas Profiler', to: '/ethereum/execution/gas-profiler', icon: FireIcon },
-  { name: 'Repricing Watch', to: '/ethereum/execution/repricing', icon: ExclamationTriangleIcon },
-  { name: 'Gas Dimensions', to: '/ethereum/execution/gas-dimensions', icon: ScaleIcon },
+  {
+    name: 'Local Blocks',
+    to: '/ethereum/execution/locally-built-blocks',
+    icon: CubeTransparentIcon,
+    tables: ['fct_prepared_block'],
+  },
+  {
+    name: 'Gas Profiler',
+    to: '/ethereum/execution/gas-profiler',
+    icon: FireIcon,
+    tables: ['int_block_opcode_gas'],
+  },
   { name: 'Parallelism', to: '/ethereum/execution/parallelism', icon: Squares2X2Icon },
-  { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: ServerStackIcon },
+  {
+    name: 'State Growth',
+    to: '/ethereum/execution/state-growth',
+    icon: ServerStackIcon,
+    tables: ['fct_execution_state_size_daily', 'fct_transaction_state_gas_by_address_daily'],
+  },
   { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
 ];
 
@@ -297,6 +322,12 @@ function isPageEnabled(
   if (!feature) return true;
   if (feature.disabled_networks?.includes(networkName)) return false;
   return true;
+}
+
+/** Whether the network has data for the page. Pages show while its bounds load. */
+function hasData(page: NavItem, bounds: Bounds | undefined, networkName: string | undefined): boolean {
+  if (page.networks && networkName && !page.networks.includes(networkName)) return false;
+  return !page.tables || !bounds || page.tables.some(table => bounds[table]);
 }
 
 const navItemClassName =
@@ -404,16 +435,10 @@ function NavFlyout({
             )}
             <div className="flex flex-wrap gap-x-3 gap-y-2">
               {page.children?.map(group => (
-                <div
-                  // An unlabelled group is known by the pages it lists
-                  key={group.label ?? group.items.map(item => item.to).join()}
-                  className="flex min-w-40 flex-1 flex-col"
-                >
-                  {group.label && (
-                    <div className="px-2 pt-0.5 pb-1 text-2xs font-semibold tracking-wider text-muted-60 uppercase">
-                      {group.label}
-                    </div>
-                  )}
+                <div key={group.label} className="flex min-w-40 flex-1 flex-col">
+                  <div className="px-2 pt-0.5 pb-1 text-2xs font-semibold tracking-wider text-muted-60 uppercase">
+                    {group.label}
+                  </div>
                   {group.items.map(item => (
                     <Link
                       key={item.to}
@@ -481,40 +506,20 @@ export function Sidebar({ sidebarOpen, setSidebarOpen, collapsed, setCollapsed }
   const { data: config } = useConfig();
   const { currentNetwork } = useNetwork();
 
-  const filteredEthereumPostQuantumPages = useMemo(
-    () => ethereumPostQuantumPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
+  const { data: bounds } = useBounds();
+  const shown = (pages: NavItem[]): NavItem[] =>
+    pages.filter(
+      page =>
+        isPageEnabled(page.to, config?.features, currentNetwork?.name) && hasData(page, bounds, currentNetwork?.name)
+    );
 
-  const filteredEthereumNetworkPages = useMemo(
-    () => ethereumNetworkPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
-
-  const filteredEthereumProtocolPages = useMemo(
-    () => ethereumProtocolPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
-
-  const filteredEthereumConsensusPages = useMemo(
-    () => ethereumConsensusPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
-
-  const filteredEthereumDataAvailabilityPages = useMemo(
-    () => ethereumDataAvailabilityPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
-
-  const filteredEthereumExecutionPages = useMemo(
-    () => ethereumExecutionPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
-
-  const filteredXatuPages = useMemo(
-    () => xatuPages.filter(page => isPageEnabled(page.to, config?.features, currentNetwork?.name)),
-    [config?.features, currentNetwork?.name]
-  );
+  const filteredEthereumPostQuantumPages = shown(ethereumPostQuantumPages);
+  const filteredEthereumNetworkPages = shown(ethereumNetworkPages);
+  const filteredEthereumProtocolPages = shown(ethereumProtocolPages);
+  const filteredEthereumConsensusPages = shown(ethereumConsensusPages);
+  const filteredEthereumDataAvailabilityPages = shown(ethereumDataAvailabilityPages);
+  const filteredEthereumExecutionPages = shown(ethereumExecutionPages);
+  const filteredXatuPages = shown(xatuPages);
 
   return (
     <>

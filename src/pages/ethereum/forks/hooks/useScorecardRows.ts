@@ -15,6 +15,7 @@ import {
   fctExecutionGasUsedDailyServiceListOptions,
   fctExecutionTransactionsDailyServiceListOptions,
   fctSlotPayloadOutcomeBySlotInEpochDailyServiceListOptions,
+  fctTransactionFailureDailyServiceListOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { useBounds } from '@/hooks/useBounds';
 import { SCORECARD_TABLES, type ScorecardRows } from '@/pages/ethereum/forks/utils/scorecard';
@@ -57,6 +58,7 @@ export function useScorecardRows(days: string[]): {
     accessLists,
     gasDimensions,
     contractSizes,
+    failures,
   ] = useQueries({
     queries: [
       { ...fctExecutionGasUsedDailyServiceListOptions({ query }), ...options('gasUsed') },
@@ -79,6 +81,7 @@ export function useScorecardRows(days: string[]): {
       { ...fctBlockAccessListDailyServiceListOptions({ query }), ...options('accessLists') },
       { ...fctExecutionGasDimensionDailyServiceListOptions({ query }), ...options('gasDimensions') },
       { ...fctContractDeploymentSizeDailyServiceListOptions({ query }), ...options('contractSizes') },
+      { ...fctTransactionFailureDailyServiceListOptions({ query }), ...options('failures') },
     ],
   });
   const queries: Record<ScorecardSource, { isLoading: boolean; isError: boolean }> = {
@@ -96,6 +99,7 @@ export function useScorecardRows(days: string[]): {
     accessLists,
     gasDimensions,
     contractSizes,
+    failures,
   };
   const state = (key: ScorecardSource): ScorecardSourceState => {
     if (!has(key)) return 'missing';
@@ -119,6 +123,7 @@ export function useScorecardRows(days: string[]): {
       accessLists: accessLists.data?.fct_block_access_list_daily ?? [],
       gasDimensions: gasDimensions.data?.fct_execution_gas_dimension_daily ?? [],
       contractSizes: contractSizes.data?.fct_contract_deployment_size_daily ?? [],
+      failures: failures.data?.fct_transaction_failure_daily ?? [],
     },
     states: Object.fromEntries(
       (Object.keys(SCORECARD_TABLES) as ScorecardSource[]).map(key => [key, state(key)])

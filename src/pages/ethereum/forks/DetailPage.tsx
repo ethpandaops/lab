@@ -35,6 +35,7 @@ import { ForkReadiness } from './components/ForkReadiness';
 import { EntityReadiness } from './components/EntityReadiness';
 import { ForkFirstBlock } from './components/ForkFirstBlock';
 import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
+import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
@@ -304,6 +305,7 @@ function ForkDetailContent({
         {activation && fork.isActive && fork.epoch > 0 && <ForkFirstBlock forkTime={activation.timestamp} />}
         {fork.isActive && fork.name === 'gloas' && fork.epoch > 0 && <ForkSlotOutcomes epoch={fork.epoch} />}
         {glamsterdam && <GlamsterdamScorecard activation={glamsterdam} nowMs={nowMs} />}
+        {glamsterdam && fork.epoch > 0 && <FailingRecipients activation={glamsterdam} nowMs={nowMs} />}
 
         <ForkLinksCard fork={fork} />
       </div>
@@ -395,9 +397,8 @@ interface ForkHeroProps {
 const GLAMSTERDAM_PAGES = [
   { to: '/ethereum/consensus/builders', label: 'Builders' },
   { to: '/ethereum/consensus/epoch-boundary', label: 'Epoch Boundary' },
-  { to: '/ethereum/execution/gas-dimensions', label: 'Gas Dimensions' },
   { to: '/ethereum/execution/parallelism', label: 'Parallelism' },
-  { to: '/ethereum/execution/repricing', label: 'Repricing Watch' },
+  { to: '/ethereum/execution/state-growth', label: 'State Growth' },
 ] as const;
 
 /** One line under Glamsterdam's countdown linking to the pages that follow it after the fork */

@@ -116,7 +116,7 @@ export const isHourly = (bucket: BucketKey | BucketSpan): boolean =>
   (typeof bucket === 'string' ? bucket : bucket.from).length > 10;
 
 /** Unix seconds a bucket starts at */
-export const bucketSeconds = (bucket: BucketKey): number =>
+const bucketSeconds = (bucket: BucketKey): number =>
   Date.parse(isHourly(bucket) ? `${bucket}:00Z` : `${bucket}T00:00:00Z`) / 1000;
 
 /** The bucket of a daily or hourly rollup row */
@@ -167,9 +167,6 @@ export function glamsterdamHourSpan(activation: GlamsterdamActivation, nowMs: nu
   return hourSpan(Math.max(activation.timestamp, lastHoursFrom(nowMs)), Infinity, nowMs);
 }
 
-/** The last 7 days of complete hours, 168 of them */
-export const lastWeekOfHours = (nowMs: number): BucketSpan | null => hourSpan(lastHoursFrom(nowMs), Infinity, nowMs);
-
 /** The complete hours from the one holding `from` to the one holding `to` (unix seconds); null when none has ended */
 export function hourSpan(from: number, to: number, nowMs: number): BucketSpan | null {
   const first = Math.floor(from / HOUR) * HOUR;
@@ -213,6 +210,10 @@ export const bucketAxis = (buckets: BucketKey[]): { labels: string[]; tooltipLab
   labels: buckets.map(bucket => formatDayLabel(bucket.slice(0, 10))),
   tooltipLabels: buckets.some(isHourly) ? buckets.map(bucket => `${bucketLabel(bucket)} UTC`) : undefined,
 });
+
+/** Blocks of a daily or hourly gas split row whose transactions reported a split, which its gas figures cover */
+export const splitBlocks = (row: { block_count?: number; no_split_block_count?: number } | undefined): number =>
+  (row?.block_count ?? 0) - (row?.no_split_block_count ?? 0);
 
 /** `part` as a percent of `whole` to two decimals; null without a whole */
 export const percentOf = (part: number | undefined, whole: number | undefined): number | null =>

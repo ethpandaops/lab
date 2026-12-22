@@ -1,12 +1,19 @@
 import { createBandSeries, createStatisticSeries, type SeriesData } from '@/components/Charts/MultiLine';
 import type {
+  FctExecutionGasDimensionDaily,
+  FctExecutionGasDimensionHourly,
   FctExecutionTpsHourly,
   FctExecutionTpsDaily,
   FctExecutionGasLimitSignallingHourly,
   FctExecutionGasLimitSignallingDaily,
   FctOpcodeOpsHourly,
   FctOpcodeOpsDaily,
+  FctTransactionFailureDaily,
+  FctTransactionFailureHourly,
+  FctTransactionMempoolOutcomeDaily,
+  FctTransactionMempoolOutcomeHourly,
 } from '@/api/types.gen';
+import { splitBlocks } from '@/utils/glamsterdam';
 import { GAS_BANDS } from './constants';
 import { getDataVizColors } from '@/utils/dataVizColors';
 import { clientLogoHtml } from '@/components/Charts/chartChrome';
@@ -441,6 +448,83 @@ export function statTooltipSections(
       ],
     },
   ];
+}
+
+/** Days a transaction gets to land before the mempool tables count it, so they end this far behind */
+export const MEMPOOL_SETTLE_DAYS = 7;
+
+/** Average execution or state gas over a period's blocks with a gas split; null when none has one, as before Glamsterdam */
+export function gasPerSplitBlock(
+  row: FctExecutionGasDimensionHourly | FctExecutionGasDimensionDaily | undefined,
+  gas: 'execution_gas_used' | 'state_gas_used'
+): number | null {
+  const blocks = splitBlocks(row);
+  return blocks ? (row?.[gas] ?? 0) / blocks : null;
+}
+
+const percent = (part: number | undefined, whole: number | undefined): number | null =>
+  whole ? ((part ?? 0) / whole) * 100 : null;
+
+/** Series for the failure chart: the failed and out-of-gas shares of each period's transactions, in percent */
+export function buildFailureSeries(
+  rows: TimedRows<FctTransactionFailureHourly | FctTransactionFailureDaily>
+): SeriesData[] {
+  const { times, byTime } = rows;
+  const share = (field: 'failed_count' | 'out_of_gas_count'): (number | null)[] =>
+    times.map(t => percent(byTime.get(t)?.[field], byTime.get(t)?.transaction_count));
+  return withTimes(
+    [
+      { name: 'Failed', data: share('failed_count'), color: DATA_COLORS.red, lineWidth: 2 },
+      { name: 'Out of gas', data: share('out_of_gas_count'), color: DATA_COLORS.amber, lineWidth: 1.5 },
+    ],
+    times
+  );
+}
+
+/** Series for the inclusion chart: the median and p90 wait in seconds, and the percent not included after 7 days */
+export function buildWaitSeries(
+  rows: TimedRows<FctTransactionMempoolOutcomeHourly | FctTransactionMempoolOutcomeDaily>
+): SeriesData[] {
+  const { times, byTime } = rows;
+  const seconds = (field: 'wait_ms_p50' | 'wait_ms_p90'): (number | null)[] =>
+    times.map(t => {
+      const ms = byTime.get(t)?.[field];
+      return ms === null || ms === undefined ? null : ms / 1000;
+    });
+  return withTimes(
+    [
+      { name: 'Median', data: seconds('wait_ms_p50'), color: DATA_COLORS.emerald, lineWidth: 2 },
+      {
+        name: '90th percentile',
+        data: seconds('wait_ms_p90'),
+        color: DATA_COLORS.purple,
+        lineWidth: 1.5,
+        lineStyle: 'dashed',
+      },
+      {
+        name: 'Not included after 7 days',
+        data: times.map(t => percent(byTime.get(t)?.unincluded_count, byTime.get(t)?.observed_count)),
+        color: DATA_COLORS.red,
+        lineWidth: 1.5,
+        yAxisIndex: 1,
+      },
+    ],
+    times
+  );
+}
+
+/**
+ * Top of the wait axis in seconds: room above the 95th percentile of the periods' p90 waits, so a few days whose p90
+ * ran to hours leave the plot rather than flatten every other day. Undefined without waits.
+ */
+export function waitAxisMax(
+  rows: TimedRows<FctTransactionMempoolOutcomeHourly | FctTransactionMempoolOutcomeDaily>
+): number | undefined {
+  const waits = [...rows.byTime.values()]
+    .flatMap(row => (row.wait_ms_p90 ? [row.wait_ms_p90 / 1000] : []))
+    .sort((a, b) => a - b);
+  const typical = waits[Math.floor((waits.length - 1) * 0.95)];
+  return typical === undefined ? undefined : Math.ceil((typical * 1.25) / 10) * 10;
 }
 
 /** Builds the gas limit signalling series: each band's share of validators, and the validator total */

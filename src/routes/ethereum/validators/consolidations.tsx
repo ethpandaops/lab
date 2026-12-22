@@ -1,45 +1,19 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { IndexPage } from '@/pages/ethereum/validators/consolidations';
-import { consolidationsSearchSchema } from '@/pages/ethereum/validators/consolidations/constants';
+import { validatorRequestsSearchSchema } from '@/pages/ethereum/consensus/validator-requests/constants';
 
+/**
+ * The Consolidations page is gone: Validator Requests has its requests and queue. Its range carries over, and it
+ * opened on all of its history.
+ */
 export const Route = createFileRoute('/ethereum/validators/consolidations')({
-  component: IndexPage,
-  validateSearch: consolidationsSearchSchema,
-  beforeLoad: () => ({
-    getBreadcrumb: () => ({ label: 'Consolidations' }),
-  }),
-  head: () => ({
-    meta: [
-      { title: `Consolidations | ${import.meta.env.VITE_BASE_TITLE}` },
-      {
-        name: 'description',
-        content:
-          'Ethereum validators consolidating onto compounding (0x02) credentials: daily consolidations against the churn limit, queue waits and every entity by credential type.',
-      },
-      { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/validators/consolidations` },
-      { property: 'og:type', content: 'website' },
-      { property: 'og:title', content: `Consolidations | ${import.meta.env.VITE_BASE_TITLE}` },
-      {
-        property: 'og:description',
-        content:
-          'Ethereum validators consolidating onto compounding (0x02) credentials: daily consolidations against the churn limit, queue waits and every entity by credential type.',
-      },
-      {
-        property: 'og:image',
-        content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/validators/consolidations.png`,
-      },
-      { name: 'twitter:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/validators/consolidations` },
-      { name: 'twitter:title', content: `Consolidations | ${import.meta.env.VITE_BASE_TITLE}` },
-      {
-        name: 'twitter:description',
-        content:
-          'Ethereum validators consolidating onto compounding (0x02) credentials: daily consolidations against the churn limit, queue waits and every entity by credential type.',
-      },
-      {
-        name: 'twitter:image',
-        content: `${import.meta.env.VITE_BASE_URL}/images/ethereum/validators/consolidations.png`,
-      },
-    ],
-  }),
+  validateSearch: validatorRequestsSearchSchema,
+  beforeLoad: ({ search, location }) => {
+    throw redirect({
+      to: '/ethereum/consensus/validator-requests',
+      search: { ...search, type: 'consolidation', t: search.t ?? 'all' },
+      hash: location.hash === 'queue' ? 'queue' : undefined,
+      replace: true,
+    });
+  },
 });

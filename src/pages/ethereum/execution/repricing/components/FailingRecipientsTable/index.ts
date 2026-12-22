@@ -1,1 +1,0 @@
-export { FailingRecipientsTable } from './FailingRecipientsTable';

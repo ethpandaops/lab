@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { getChunkIndex, getChunkLabel, periodTps, timedRows } from './overview.utils';
+import {
+  buildFailureSeries,
+  buildWaitSeries,
+  gasPerSplitBlock,
+  getChunkIndex,
+  getChunkLabel,
+  periodTps,
+  timedRows,
+  waitAxisMax,
+} from './overview.utils';
 
 describe('getChunkIndex', () => {
   it('puts a round gas limit target in the band that starts at it', () => {
@@ -47,5 +56,81 @@ describe('timedRows', () => {
     );
     expect(times).toEqual([start, start + hour, start + 2 * hour, start + 10 * hour]);
     expect(byTime.has(start + 2 * hour)).toBe(false);
+  });
+});
+
+const DAY = 86_400;
+const dec14 = Date.UTC(2026, 11, 14) / 1000;
+
+describe('gasPerSplitBlock', () => {
+  it('averages over the blocks with a gas split, and has no value before Glamsterdam', () => {
+    // Hoodi's fork day: 1,228 of 6,538 blocks came after the fork
+    const forkDay = { block_count: 6_538, no_split_block_count: 5_310, state_gas_used: 552_600_000 };
+    expect(gasPerSplitBlock(forkDay, 'state_gas_used')).toBe(450_000);
+    expect(gasPerSplitBlock({ block_count: 6_475, no_split_block_count: 6_475 }, 'state_gas_used')).toBeNull();
+    expect(gasPerSplitBlock(undefined, 'execution_gas_used')).toBeNull();
+  });
+});
+
+describe('buildFailureSeries', () => {
+  it("reads each share over the period's transactions, with nothing for one without any", () => {
+    const rows = timedRows(
+      [
+        { day_start_date: '2026-12-14', transaction_count: 200_000, failed_count: 3_000, out_of_gas_count: 500 },
+        { day_start_date: '2026-12-15', transaction_count: 0, failed_count: 0, out_of_gas_count: 0 },
+      ],
+      DAY
+    );
+    expect(buildFailureSeries(rows).map(s => s.data)).toEqual([
+      [
+        [dec14, 1.5],
+        [dec14 + DAY, null],
+      ],
+      [
+        [dec14, 0.25],
+        [dec14 + DAY, null],
+      ],
+    ]);
+  });
+});
+
+describe('buildWaitSeries', () => {
+  it('shows waits in seconds and the share not included, and no wait for a period that included nothing', () => {
+    const rows = timedRows(
+      [
+        {
+          day_start_date: '2026-12-14',
+          wait_ms_p50: 6_906,
+          wait_ms_p90: 18_100,
+          unincluded_count: 25,
+          observed_count: 1_000,
+        },
+        {
+          day_start_date: '2026-12-15',
+          wait_ms_p50: null,
+          wait_ms_p90: null,
+          unincluded_count: 4,
+          observed_count: 4,
+        },
+      ],
+      DAY
+    );
+    expect(buildWaitSeries(rows).map(s => (s.data as [number, number | null][]).map(([, value]) => value))).toEqual([
+      [6.906, null],
+      [18.1, null],
+      [2.5, 100],
+    ]);
+  });
+});
+
+describe('waitAxisMax', () => {
+  it('fits the usual waits, whatever a few freak days ran to', () => {
+    // 58 days at 32 s, and Sepolia's two launch days in 2024
+    const days = Array.from({ length: 60 }, (_, i) => ({
+      day_start_date: new Date((dec14 - i * DAY) * 1000).toISOString().slice(0, 10),
+      wait_ms_p90: i < 2 ? 22_098_673 : 32_000,
+    }));
+    expect(waitAxisMax(timedRows(days, DAY))).toBe(40);
+    expect(waitAxisMax(timedRows([], DAY))).toBeUndefined();
   });
 });

@@ -14,6 +14,7 @@ import {
   createForkMarkLines,
   type MultiLineChartProps,
 } from '@/components/Charts/MultiLine';
+import { useTableBounds } from '@/hooks/useBounds';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useForks } from '@/hooks/useForks';
 import { Toggle } from '@/components/Forms/Toggle';
@@ -33,6 +34,12 @@ import {
   fctExecutionReceiptSizeDailyServiceList,
   fctOpcodeOpsHourlyServiceList,
   fctOpcodeOpsDailyServiceList,
+  fctExecutionGasDimensionHourlyServiceList,
+  fctExecutionGasDimensionDailyServiceList,
+  fctTransactionFailureHourlyServiceList,
+  fctTransactionFailureDailyServiceList,
+  fctTransactionMempoolOutcomeHourlyServiceList,
+  fctTransactionMempoolOutcomeDailyServiceList,
 } from '@/api/sdk.gen';
 import type {
   FctExecutionTpsHourly,
@@ -49,27 +56,38 @@ import type {
   FctExecutionReceiptSizeDaily,
   FctOpcodeOpsHourly,
   FctOpcodeOpsDaily,
+  FctExecutionGasDimensionHourly,
+  FctExecutionGasDimensionDaily,
+  FctTransactionFailureHourly,
+  FctTransactionFailureDaily,
+  FctTransactionMempoolOutcomeHourly,
+  FctTransactionMempoolOutcomeDaily,
 } from '@/api/types.gen';
-import { hexToRgba } from '@/utils';
+import { formatShare, hexToRgba } from '@/utils';
 import { getDataVizColors } from '@/utils/dataVizColors';
 import { ExecutionOverviewSkeleton } from './components';
 import { type TimePeriod, TIME_RANGE_CONFIG, TIME_PERIOD_OPTIONS, GAS_BANDS } from './constants';
 import {
   FIRST_BLOCK_DAY,
+  buildFailureSeries,
   buildSignallingSeries,
   buildStatSeries,
   buildTooltipHtml,
+  buildWaitSeries,
   bucketSeconds,
   formatBigNum,
   formatBucket,
   formatBytesDecimal,
   formatCompact,
   formatCumulativeGas,
+  gasPerSplitBlock,
+  MEMPOOL_SETTLE_DAYS,
   periodOps,
   periodTps,
   rowTime,
   statTooltipSections,
   timedRows,
+  waitAxisMax,
   tooltipTime,
   type TooltipSection,
 } from './overview.utils';
@@ -83,6 +101,9 @@ const DAY_SECONDS = 86_400;
  * shared crosshair line up from one chart to the next. The right edge leaves room for a secondary axis.
  */
 const CHART_GRID = { left: 52, right: 56, top: 32, bottom: 28 };
+
+const formatSeconds = (ms: number | null | undefined): string =>
+  ms === null || ms === undefined ? '-' : `${(ms / 1000).toFixed(1)} s`;
 
 /** Compact labels for a cumulative axis */
 function formatCumulativeAxis(val: number): string {
@@ -105,6 +126,10 @@ interface OverviewData {
   receiptSize?: (FctExecutionReceiptSizeHourly | FctExecutionReceiptSizeDaily)[];
   opcodeOps?: (FctOpcodeOpsHourly | FctOpcodeOpsDaily)[];
   signalling?: (FctExecutionGasLimitSignallingHourly | FctExecutionGasLimitSignallingDaily)[];
+  gasSplit?: (FctExecutionGasDimensionHourly | FctExecutionGasDimensionDaily)[];
+  /** Daily rows for an hourly period on a network without hourly ones */
+  failures?: (FctTransactionFailureHourly | FctTransactionFailureDaily)[];
+  mempool?: (FctTransactionMempoolOutcomeHourly | FctTransactionMempoolOutcomeDaily)[];
   /** Newest signalling row before the period in progress, wherever the window ends */
   signallingLatest?: FctExecutionGasLimitSignallingHourly | FctExecutionGasLimitSignallingDaily;
 }
@@ -129,50 +154,118 @@ async function fetchOverview(period: TimePeriod, signal: AbortSignal): Promise<O
   const opts = { signal, throwOnError: true as const };
 
   if (config.dataType === 'daily') {
-    const [tps, gasUsed, gasLimit, transactions, receiptSize, opcodeOps, signalling, signallingLatest] =
-      await Promise.all([
-        fctExecutionTpsDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_execution_tps_daily),
-        fctExecutionGasUsedDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_execution_gas_used_daily),
-        fctExecutionGasLimitDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_execution_gas_limit_daily),
-        fctExecutionTransactionsDailyServiceList({ query: daily, ...opts }).then(
-          r => r.data.fct_execution_transactions_daily
-        ),
-        fctExecutionReceiptSizeDailyServiceList({ query: daily, ...opts }).then(
-          r => r.data.fct_execution_receipt_size_daily
-        ),
-        fctOpcodeOpsDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_opcode_ops_daily),
-        fctExecutionGasLimitSignallingDailyServiceList({ query: daily, ...opts }).then(
-          r => r.data.fct_execution_gas_limit_signalling_daily
-        ),
-        fctExecutionGasLimitSignallingDailyServiceList({ query: latestDay, ...opts }).then(
-          r => r.data.fct_execution_gas_limit_signalling_daily?.[0]
-        ),
-      ]);
-    return { period, tps, gasUsed, gasLimit, transactions, receiptSize, opcodeOps, signalling, signallingLatest };
-  }
-
-  const [tps, gasUsed, gasLimit, transactions, receiptSize, opcodeOps, signalling, signallingLatest] =
-    await Promise.all([
-      fctExecutionTpsHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_execution_tps_hourly),
-      fctExecutionGasUsedHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_execution_gas_used_hourly),
-      fctExecutionGasLimitHourlyServiceList({ query: hourly, ...opts }).then(
-        r => r.data.fct_execution_gas_limit_hourly
+    const [
+      tps,
+      gasUsed,
+      gasLimit,
+      transactions,
+      receiptSize,
+      opcodeOps,
+      gasSplit,
+      failures,
+      mempool,
+      signalling,
+      signallingLatest,
+    ] = await Promise.all([
+      fctExecutionTpsDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_execution_tps_daily),
+      fctExecutionGasUsedDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_execution_gas_used_daily),
+      fctExecutionGasLimitDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_execution_gas_limit_daily),
+      fctExecutionTransactionsDailyServiceList({ query: daily, ...opts }).then(
+        r => r.data.fct_execution_transactions_daily
       ),
-      fctExecutionTransactionsHourlyServiceList({ query: hourly, ...opts }).then(
-        r => r.data.fct_execution_transactions_hourly
+      fctExecutionReceiptSizeDailyServiceList({ query: daily, ...opts }).then(
+        r => r.data.fct_execution_receipt_size_daily
       ),
-      fctExecutionReceiptSizeHourlyServiceList({ query: hourly, ...opts }).then(
-        r => r.data.fct_execution_receipt_size_hourly
+      fctOpcodeOpsDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_opcode_ops_daily),
+      fctExecutionGasDimensionDailyServiceList({ query: daily, ...opts }).then(
+        r => r.data.fct_execution_gas_dimension_daily
       ),
-      fctOpcodeOpsHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_opcode_ops_hourly),
-      fctExecutionGasLimitSignallingHourlyServiceList({ query: hourly, ...opts }).then(
-        r => r.data.fct_execution_gas_limit_signalling_hourly
+      fctTransactionFailureDailyServiceList({ query: daily, ...opts }).then(r => r.data.fct_transaction_failure_daily),
+      fctTransactionMempoolOutcomeDailyServiceList({ query: daily, ...opts }).then(
+        r => r.data.fct_transaction_mempool_outcome_daily
       ),
-      fctExecutionGasLimitSignallingHourlyServiceList({ query: latestHour, ...opts }).then(
-        r => r.data.fct_execution_gas_limit_signalling_hourly?.[0]
+      fctExecutionGasLimitSignallingDailyServiceList({ query: daily, ...opts }).then(
+        r => r.data.fct_execution_gas_limit_signalling_daily
+      ),
+      fctExecutionGasLimitSignallingDailyServiceList({ query: latestDay, ...opts }).then(
+        r => r.data.fct_execution_gas_limit_signalling_daily?.[0]
       ),
     ]);
-  return { period, tps, gasUsed, gasLimit, transactions, receiptSize, opcodeOps, signalling, signallingLatest };
+    return {
+      period,
+      tps,
+      gasUsed,
+      gasLimit,
+      transactions,
+      receiptSize,
+      opcodeOps,
+      gasSplit,
+      failures,
+      mempool,
+      signalling,
+      signallingLatest,
+    };
+  }
+
+  const [
+    tps,
+    gasUsed,
+    gasLimit,
+    transactions,
+    receiptSize,
+    opcodeOps,
+    gasSplit,
+    failures,
+    mempool,
+    signalling,
+    signallingLatest,
+  ] = await Promise.all([
+    fctExecutionTpsHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_execution_tps_hourly),
+    fctExecutionGasUsedHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_execution_gas_used_hourly),
+    fctExecutionGasLimitHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_execution_gas_limit_hourly),
+    fctExecutionTransactionsHourlyServiceList({ query: hourly, ...opts }).then(
+      r => r.data.fct_execution_transactions_hourly
+    ),
+    fctExecutionReceiptSizeHourlyServiceList({ query: hourly, ...opts }).then(
+      r => r.data.fct_execution_receipt_size_hourly
+    ),
+    fctOpcodeOpsHourlyServiceList({ query: hourly, ...opts }).then(r => r.data.fct_opcode_ops_hourly),
+    fctExecutionGasDimensionHourlyServiceList({ query: hourly, ...opts }).then(
+      r => r.data.fct_execution_gas_dimension_hourly
+    ),
+    fctTransactionFailureHourlyServiceList({ query: hourly, ...opts }).then(async r => {
+      const hours = r.data.fct_transaction_failure_hourly;
+      if (hours?.length) return hours;
+      const days = await fctTransactionFailureDailyServiceList({
+        query: { ...daily, page_size: config.days ?? 0 },
+        ...opts,
+      });
+      return days.data.fct_transaction_failure_daily;
+    }),
+    fctTransactionMempoolOutcomeHourlyServiceList({ query: hourly, ...opts }).then(
+      r => r.data.fct_transaction_mempool_outcome_hourly
+    ),
+    fctExecutionGasLimitSignallingHourlyServiceList({ query: hourly, ...opts }).then(
+      r => r.data.fct_execution_gas_limit_signalling_hourly
+    ),
+    fctExecutionGasLimitSignallingHourlyServiceList({ query: latestHour, ...opts }).then(
+      r => r.data.fct_execution_gas_limit_signalling_hourly?.[0]
+    ),
+  ]);
+  return {
+    period,
+    tps,
+    gasUsed,
+    gasLimit,
+    transactions,
+    receiptSize,
+    opcodeOps,
+    gasSplit,
+    failures,
+    mempool,
+    signalling,
+    signallingLatest,
+  };
 }
 
 /**
@@ -186,6 +279,7 @@ export function IndexPage(): JSX.Element {
 
   const { currentNetwork } = useNetwork();
   const { allForks } = useForks();
+  const hasMempoolData = !!useTableBounds('fct_transaction_mempool_outcome_daily').data;
 
   // One query for every table, so a range change keeps the previous range's charts, complete and
   // consistent, on screen until the new range has loaded; the page doesn't collapse and jump
@@ -202,6 +296,8 @@ export function IndexPage(): JSX.Element {
   const config = TIME_RANGE_CONFIG[shownPeriod];
   const isDaily = config.dataType === 'daily';
   const bucket = bucketSeconds(isDaily);
+  const failuresAreDaily = data?.failures?.some(row => 'day_start_date' in row) ?? isDaily;
+  const failureBucket = bucketSeconds(failuresAreDaily);
 
   const rows = useMemo(
     () => ({
@@ -211,9 +307,12 @@ export function IndexPage(): JSX.Element {
       transactions: timedRows(data?.transactions, bucket),
       receiptSize: timedRows(data?.receiptSize, bucket),
       opcodeOps: timedRows(data?.opcodeOps, bucket),
+      gasSplit: timedRows(data?.gasSplit, bucket),
+      failures: timedRows(data?.failures, failureBucket),
+      mempool: timedRows(data?.mempool, bucket),
       signalling: timedRows(data?.signalling, bucket),
     }),
-    [data, bucket]
+    [data, bucket, failureBucket]
   );
 
   // The time axis every chart shares: the selected window, or for All from the earliest row of any chart.
@@ -337,9 +436,21 @@ export function IndexPage(): JSX.Element {
                 },
               ]
             : []),
+          ...(rows.gasSplit.byTime.size
+            ? [
+                {
+                  series: { name: 'Execution gas', color: DATA_COLORS.blue, lineWidth: 1.5 },
+                  value: (t: number) => gasPerSplitBlock(rows.gasSplit.byTime.get(t), 'execution_gas_used'),
+                },
+                {
+                  series: { name: 'State gas', color: DATA_COLORS.orange, lineWidth: 1.5 },
+                  value: (t: number) => gasPerSplitBlock(rows.gasSplit.byTime.get(t), 'state_gas_used'),
+                },
+              ]
+            : []),
         ].map(line => ({ ...line, series: { ...line.series, group: 'Statistics' } }))
       ),
-    [rows.gasUsed, rows.gasLimit]
+    [rows.gasUsed, rows.gasLimit, rows.gasSplit]
   );
 
   const transactionsSeries = useMemo(
@@ -394,6 +505,8 @@ export function IndexPage(): JSX.Element {
     [rows.receiptSize]
   );
 
+  const failureSeries = useMemo(() => buildFailureSeries(rows.failures), [rows.failures]);
+  const waitSeries = useMemo(() => buildWaitSeries(rows.mempool), [rows.mempool]);
   const signallingSeries = useMemo(() => buildSignallingSeries(rows.signalling), [rows.signalling]);
 
   // ==========================================================================
@@ -458,6 +571,9 @@ export function IndexPage(): JSX.Element {
     () =>
       tooltip(rows.gasUsed.byTime, (r, t) => {
         const limit = rows.gasLimit.byTime.get(t)?.max_gas_limit;
+        const split = rows.gasSplit.byTime.get(t);
+        const execution = gasPerSplitBlock(split, 'execution_gas_used');
+        const state = gasPerSplitBlock(split, 'state_gas_used');
         return statTooltipSections(
           {
             avg: r.avg_gas_used ?? 0,
@@ -480,10 +596,16 @@ export function IndexPage(): JSX.Element {
             ...(limit !== undefined
               ? [{ color: DATA_COLORS.red, label: 'Gas Limit', value: formatCompact(limit), style: 'dashed' as const }]
               : []),
+            ...(execution !== null && state !== null
+              ? [
+                  { color: DATA_COLORS.blue, label: 'Execution gas', value: formatCompact(execution) },
+                  { color: DATA_COLORS.orange, label: 'State gas', value: formatCompact(state) },
+                ]
+              : []),
           ]
         );
       }),
-    [tooltip, rows.gasUsed, rows.gasLimit]
+    [tooltip, rows.gasUsed, rows.gasLimit, rows.gasSplit]
   );
 
   const transactionsTooltip = useMemo(
@@ -538,6 +660,61 @@ export function IndexPage(): JSX.Element {
         )
       ),
     [tooltip, rows.receiptSize]
+  );
+
+  const failureTooltip = useCallback(
+    (params: unknown): string => {
+      const t = tooltipTime(params);
+      const row = t === null ? undefined : rows.failures.byTime.get(t);
+      if (t === null || !row) return '';
+      return buildTooltipHtml(formatBucket(t, failuresAreDaily), [
+        {
+          title: 'Share of transactions',
+          items: [
+            {
+              color: DATA_COLORS.red,
+              label: 'Failed',
+              value: formatShare((row.failed_count ?? 0) / (row.transaction_count || 1), 2),
+            },
+            {
+              color: DATA_COLORS.amber,
+              label: 'Out of gas',
+              value: formatShare((row.out_of_gas_count ?? 0) / (row.transaction_count || 1), 2),
+            },
+          ],
+        },
+      ]);
+    },
+    [rows.failures, failuresAreDaily]
+  );
+
+  const waitTooltip = useMemo(
+    () =>
+      tooltip(rows.mempool.byTime, r => [
+        {
+          title: 'First seen to included',
+          items: [
+            { color: DATA_COLORS.emerald, label: 'Median', value: formatSeconds(r.wait_ms_p50) },
+            {
+              color: DATA_COLORS.purple,
+              label: '90th percentile',
+              value: formatSeconds(r.wait_ms_p90),
+              style: 'dashed',
+            },
+          ],
+        },
+        {
+          title: 'After 7 days',
+          items: [
+            {
+              color: DATA_COLORS.red,
+              label: 'Not included',
+              value: r.observed_count ? formatShare((r.unincluded_count ?? 0) / r.observed_count, 2) : '-',
+            },
+          ],
+        },
+      ]),
+    [tooltip, rows.mempool]
   );
 
   const signallingTooltip = useCallback(
@@ -682,7 +859,7 @@ export function IndexPage(): JSX.Element {
           {hasRows(rows.gasUsed) && (
             <PopoutCard
               title="Gas Used Per Block"
-              subtitle={`Canonical blocks per ${period}. Average, median and bands are over blocks; moving average over ${movingAvgWindow}.`}
+              subtitle={`Canonical blocks per ${period}. Average, median and bands are over blocks; moving average over ${movingAvgWindow}.${hasRows(rows.gasSplit) ? ' Execution and state gas are averages, and gas used is the larger of the two in each block.' : ''}`}
               anchorId="gas-chart"
               modalSize="full"
             >
@@ -714,6 +891,54 @@ export function IndexPage(): JSX.Element {
                   yAxis={{ name: 'Txn/Block', min: 0 }}
                   secondaryYAxis={{ name: 'Cumulative', min: 0, formatter: formatCumulativeAxis }}
                   tooltipFormatter={transactionsTooltip}
+                />
+              )}
+            </PopoutCard>
+          )}
+
+          {hasRows(rows.failures) && (
+            <PopoutCard
+              title="Failed Transactions"
+              subtitle={`Share of each ${failuresAreDaily ? 'UTC day' : 'hour'}'s transactions that failed, and those that ran out of gas.`}
+              modalDescription="Out of gas is a failure that used at least 98% of the gas it could spend: the lower of its gas limit and EIP-7825's cap of 2^24. A failure inside a call with fixed gas counts only as failed."
+              anchorId="failed-transactions"
+              modalSize="full"
+            >
+              {({ inModal }) => (
+                <MultiLineChart
+                  {...shared(inModal)}
+                  series={failureSeries}
+                  xAxis={xAxis}
+                  yAxis={{ name: '% of transactions', min: 0, formatter: v => `${v}%` }}
+                  tooltipFormatter={failureTooltip}
+                />
+              )}
+            </PopoutCard>
+          )}
+
+          {!hasRows(rows.mempool) && hasMempoolData && config.days !== null && config.days <= MEMPOOL_SETTLE_DAYS && (
+            <Card rounded title="Time to Inclusion">
+              <p className="text-sm text-muted">
+                Counted once a transaction has had 7 days to land. Pick a longer range.
+              </p>
+            </Card>
+          )}
+          {hasRows(rows.mempool) && (
+            <PopoutCard
+              title="Time to Inclusion"
+              subtitle="From a Xatu node first seeing a transaction in the public mempool to the slot that included it. Counted once it has had 7 days to land."
+              modalDescription="Transactions replaced by another with the same nonce don't count as not included. Waits leave out transactions first seen after their slot started. The axis fits typical periods, so a rare long wait runs off the top; the tooltip has its value."
+              anchorId="inclusion-time"
+              modalSize="full"
+            >
+              {({ inModal }) => (
+                <MultiLineChart
+                  {...shared(inModal)}
+                  series={waitSeries}
+                  xAxis={xAxis}
+                  yAxis={{ name: 'Seconds', min: 0, max: waitAxisMax(rows.mempool) }}
+                  secondaryYAxis={{ name: 'Not included', min: 0, formatter: v => `${v}%` }}
+                  tooltipFormatter={waitTooltip}
                 />
               )}
             </PopoutCard>
