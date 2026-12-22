@@ -55,6 +55,7 @@ import type {
   FctAttestationInclusionDelayDaily,
 } from '@/api/types.gen';
 import { BlobFees, ConsensusOverviewSkeleton } from './components';
+import { useBlobFees } from './hooks/useBlobFees';
 import { type TimePeriod, TIME_RANGE_CONFIG, TIME_PERIOD_OPTIONS, PAGE_SIZE } from './constants';
 import {
   fillTimeKeys,
@@ -104,6 +105,8 @@ export function IndexPage(): JSX.Element {
   const dailyStartDate = useMemo(() => dailyWindowStartDate(config.days), [config.days]);
 
   // --- Queries ---
+
+  const blobFees = useBlobFees(config.days);
 
   const blobHourlyQuery = useQuery({
     ...fctBlobCountHourlyServiceListOptions({
@@ -1040,7 +1043,7 @@ export function IndexPage(): JSX.Element {
           )}
 
           {/* Blob cost and senders, from daily tables */}
-          <BlobFees days={config.days} />
+          <BlobFees {...blobFees} />
 
           {/* Gloas (ePBS): payload timeliness votes */}
           {payloadStatusChartConfig && (
