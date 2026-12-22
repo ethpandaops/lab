@@ -113,12 +113,14 @@ export function ceilingByFullness(blocks: IntBlockAccessListParallelism[]): Full
   });
 }
 
-/** `count` whole numbers spread evenly from `first` to `last`, without repeats */
-export function spread(first: number, last: number, count: number): number[] {
-  if (last < first) return [];
-  const size = last - first + 1;
-  if (size <= count) return Array.from({ length: size }, (_, i) => first + i);
-  return Array.from({ length: count }, (_, i) => first + Math.floor((i * (size - 1)) / (count - 1)));
+/**
+ * About `count` whole numbers at one fixed interval from `first` to `last`, or all of them when there are fewer. They
+ * are multiples of the interval, so a range that moves on by a few blocks keeps the numbers it shares with the last one.
+ */
+export function atInterval(first: number, last: number, count: number): number[] {
+  const interval = Math.max(1, Math.ceil((last - first + 1) / count));
+  const start = Math.ceil(first / interval) * interval;
+  return Array.from({ length: Math.max(0, Math.floor((last - start) / interval) + 1) }, (_, i) => start + i * interval);
 }
 
 /**

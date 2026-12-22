@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   averageList,
+  atInterval,
   averageOverlap,
   capPercent,
   ceilingByFullness,
@@ -10,7 +11,6 @@ import {
   outlierCutoff,
   sharePercent,
   speedupCeiling,
-  spread,
 } from './access-lists';
 
 describe('access list helpers', () => {
@@ -82,10 +82,11 @@ describe('access list helpers', () => {
     ]);
   });
 
-  it('spreads a sample from the first block to the last', () => {
-    expect(spread(10, 20, 3)).toEqual([10, 15, 20]);
-    expect(spread(10, 12, 5)).toEqual([10, 11, 12]);
-    expect(spread(12, 10, 5)).toEqual([]);
+  it('samples at one interval inside the range, and keeps shared blocks when the range moves on', () => {
+    expect(atInterval(10, 21, 3)).toEqual([12, 16, 20]);
+    expect(atInterval(13, 24, 3)).toEqual([16, 20, 24]);
+    expect(atInterval(10, 12, 5)).toEqual([10, 11, 12]);
+    expect(atInterval(12, 10, 5)).toEqual([]);
   });
 
   it('stops an axis short of far outliers only', () => {
