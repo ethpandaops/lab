@@ -20,6 +20,7 @@ import { formatEpoch, formatSlot } from '@/utils';
 import { SECONDS_PER_SLOT, epochToTimestamp, slotToTimestamp } from '@/utils/beacon';
 import { useFuluActivation } from './hooks/useFuluActivation';
 import { useProbeAge } from './hooks/useProbeAge';
+import { HostingNetworksCard } from './components/HostingNetworksCard';
 import { ProbeAgeAvailability } from './components/ProbeAgeAvailability';
 import {
   ChevronRightIcon,
@@ -887,6 +888,12 @@ export function IndexPage(): JSX.Element {
           </p>
         </div>
       </Dialog>
+
+      {currentLevel.type === 'window' && (
+        <div className="mb-6">
+          <HostingNetworksCard />
+        </div>
+      )}
 
       <Card
         title={levelTitle.main}

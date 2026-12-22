@@ -54,7 +54,7 @@ import type {
   FctAttestationInclusionDelayHourly,
   FctAttestationInclusionDelayDaily,
 } from '@/api/types.gen';
-import { ConsensusOverviewSkeleton } from './components';
+import { BlobFees, ConsensusOverviewSkeleton } from './components';
 import { type TimePeriod, TIME_RANGE_CONFIG, TIME_PERIOD_OPTIONS, PAGE_SIZE } from './constants';
 import {
   fillTimeKeys,
@@ -1038,6 +1038,9 @@ export function IndexPage(): JSX.Element {
               )}
             </PopoutCard>
           )}
+
+          {/* Blob cost and senders, from daily tables */}
+          <BlobFees days={config.days} />
 
           {/* Gloas (ePBS): payload timeliness votes */}
           {payloadStatusChartConfig && (
