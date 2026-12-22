@@ -24,7 +24,7 @@ describe('summarizeOutcomes', () => {
           request_count: 369,
         },
         { day_start_date: '2026-12-10', request_type: 'exit_request', status: 'unknown', request_count: 2 },
-        // Outside the range, a deposit, and a zeroed row: all ignored
+        // Outside the range and a zeroed row: both ignored
         { day_start_date: '2026-12-08', request_type: 'exit_request', status: 'applied', request_count: 40 },
         { day_start_date: '2026-12-10', request_type: 'deposit', status: 'applied', request_count: 7 },
         { day_start_date: '2026-12-10', request_type: 'consolidation', status: 'applied', request_count: 0 },
@@ -42,6 +42,7 @@ describe('summarizeOutcomes', () => {
         { day: '2026-12-10', applied: 0, unknown: 2, rejected: { source_address_mismatch: 369 } },
       ],
     });
+    expect(summary.deposit).toMatchObject({ sent: 7, applied: 7 });
     expect(summary.consolidation.sent).toBe(0);
     expect(summary.consolidation.byDay).toHaveLength(2);
   });
@@ -67,19 +68,32 @@ describe('groupRejectedSenders', () => {
 
     expect(groups).toEqual([
       {
-        sourceAddress: '0xaa',
+        sender: '0xaa',
         requestType: 'exit_request',
         rejectionReason: 'source_address_mismatch',
         requests: 3,
         validators: 2,
       },
       {
-        sourceAddress: '0xbb',
+        sender: '0xbb',
         requestType: 'consolidation',
         rejectionReason: 'target_not_compounding',
         requests: 1,
         validators: 1,
       },
+    ]);
+  });
+
+  it('groups deposits, which name no sender, by their withdrawal credentials', () => {
+    const deposit = { ...base, request_type: 'deposit', rejection_reason: 'invalid_deposit', source_address: null };
+    const groups = groupRejectedSenders([
+      { ...deposit, position_in_block: 0, withdrawal_credentials: '0x01aa', validator_pubkey: '0x1' },
+      { ...deposit, position_in_block: 1, withdrawal_credentials: '0x01aa', validator_pubkey: '0x2' },
+      { ...deposit, position_in_block: 2, withdrawal_credentials: '0x00bb', validator_pubkey: '0x3' },
+    ]);
+    expect(groups.map(g => [g.sender, g.requests, g.validators])).toEqual([
+      ['0x01aa', 2, 2],
+      ['0x00bb', 1, 1],
     ]);
   });
 

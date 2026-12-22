@@ -15,7 +15,7 @@ import {
   type EntityProgress,
   type EntityStatus,
 } from '@/pages/ethereum/pqai/readiness/utils/remaining';
-import { rangeStartEpoch } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
+import { rangeStartEpoch } from '@/pages/ethereum/validators/utils/consolidations';
 import { useConsolidationsByEntity } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import { useCredentialHistory } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 import {

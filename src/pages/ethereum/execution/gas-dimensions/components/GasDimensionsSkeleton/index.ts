@@ -1,1 +1,0 @@
-export { GasDimensionsSkeleton } from './GasDimensionsSkeleton';

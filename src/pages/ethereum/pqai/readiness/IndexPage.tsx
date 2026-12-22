@@ -12,7 +12,7 @@ import { Table } from '@/components/Lists/Table';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
 import { InspectSection } from '@/pages/ethereum/validators/components';
-import { formatWaitEpochs } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
+import { formatWaitEpochs } from '@/pages/ethereum/validators/utils/consolidations';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { EPOCHS_PER_DAY } from '@/utils/churn';

@@ -93,7 +93,7 @@ export function SlotExecution({
           stateBytes={split?.state_bytes}
           footer={
             isGloas && (
-              <Link to="/ethereum/execution/gas-dimensions" className={LINK_CLASS}>
+              <Link to="/ethereum/execution/overview" hash="gas-chart" className={LINK_CLASS}>
                 Gas across the network
               </Link>
             )

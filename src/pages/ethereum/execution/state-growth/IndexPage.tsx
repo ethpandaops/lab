@@ -1,4 +1,5 @@
 import { type JSX, useMemo, useCallback, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ArrowTrendingUpIcon, ArrowTrendingDownIcon } from '@heroicons/react/24/solid';
 import clsx from 'clsx';
 import { Container } from '@/components/Layout/Container';
@@ -8,9 +9,12 @@ import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { formatSmartDecimal } from '@/utils';
+import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useNetwork } from '@/hooks/useNetwork';
+import type { GlamsterdamWindow } from '@/utils/glamsterdam';
 import { useStateSizeData, useStateDelta, type DeltaTimeframe } from './hooks';
-import { StateSizeSkeleton, TokenStorageShareCard } from './components';
+import { StateGasSection, StateSizeSkeleton, TokenStorageShareCard } from './components';
+import { STATE_GAS_TABLES } from './constants';
 
 const TIMEFRAME_OPTIONS: { value: DeltaTimeframe; label: string }[] = [
   { value: 'daily', label: '1d' },
@@ -44,7 +48,15 @@ function formatDeltaBytes(bytes: number): string {
   return `${sign}${absBytes.toFixed(0)} B`;
 }
 
+/**
+ * How big the state is and how it has grown, from daily size snapshots, and since Glamsterdam what its state gas paid
+ * for and who paid it. A network with only one of the two shows that one.
+ */
 export function IndexPage(): JSX.Element {
+  const navigate = useNavigate({ from: '/ethereum/execution/state-growth' });
+  const search = useSearch({ from: '/ethereum/execution/state-growth' });
+  const stateGasWindow: GlamsterdamWindow = search.t ?? '30d';
+  const stateGas = useGlamsterdam(STATE_GAS_TABLES, stateGasWindow);
   const { data, isLoading, error } = useStateSizeData();
   const { currentNetwork } = useNetwork();
   const [timeframe, setTimeframe] = useState<DeltaTimeframe>('all');
@@ -139,7 +151,7 @@ export function IndexPage(): JSX.Element {
 
   return (
     <Container>
-      <Header title="State Growth" description="From go-ethereum's state size tracer" />
+      <Header title="State Growth" description="How big Ethereum's state is, and how fast it grows" />
 
       {isLoading && <StateSizeSkeleton />}
 
@@ -149,7 +161,7 @@ export function IndexPage(): JSX.Element {
         </Card>
       )}
 
-      {data?.length === 0 && (
+      {data?.length === 0 && !stateGas.span && stateGas.status !== 'loading' && (
         <Card rounded>
           <p className="text-sm text-muted">State size data isn&apos;t available on {currentNetwork?.display_name}.</p>
         </Card>
@@ -334,6 +346,22 @@ export function IndexPage(): JSX.Element {
 
           {/* Token storage share: ERC20 / ERC721 / Others as a share of total storage slots */}
           <TokenStorageShareCard data={data} />
+        </div>
+      )}
+
+      {!isLoading && stateGas.span && (
+        <div className={clsx(chartData && 'mt-10')}>
+          {data?.length === 0 && (
+            <p className="mb-6 text-sm text-muted">
+              State size isn&apos;t measured on {currentNetwork?.display_name} yet.
+            </p>
+          )}
+          <StateGasSection
+            span={stateGas.span}
+            grain={stateGas.grain}
+            window={stateGasWindow}
+            onWindowChange={t => navigate({ search: prev => ({ ...prev, t }), replace: true, resetScroll: false })}
+          />
         </div>
       )}
     </Container>

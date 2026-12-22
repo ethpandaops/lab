@@ -9,7 +9,7 @@ import {
 } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import { useCredentialHistory, type CredentialDay } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
 import { useEntityCredentials, type EntityCredentials } from '@/pages/ethereum/validators/hooks/useEntityCredentials';
-import { rangeStartEpoch } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
+import { rangeStartEpoch } from '@/pages/ethereum/validators/utils/consolidations';
 import {
   PENCILED_IN_GLOAS,
   READINESS_RANGE_DAYS,

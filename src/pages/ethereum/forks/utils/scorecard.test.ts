@@ -25,6 +25,7 @@ const empty: ScorecardRows = {
   accessLists: [],
   gasDimensions: [],
   contractSizes: [],
+  failures: [],
 };
 const metric = (id: string): ScorecardMetric => SCORECARD_METRICS.find(m => m.id === id) as ScorecardMetric;
 

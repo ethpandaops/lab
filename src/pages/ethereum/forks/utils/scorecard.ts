@@ -13,14 +13,15 @@ import type {
   FctExecutionGasUsedDaily,
   FctExecutionTransactionsDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
+  FctTransactionFailureDaily,
 } from '@/api/types.gen';
-import { splitBlocks } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
 import { formatShare } from '@/utils';
 import {
   firstForkDay,
   lastCompleteDays,
   shiftDay,
   spanDays,
+  splitBlocks,
   type DaySpan,
   type GlamsterdamActivation,
 } from '@/utils/glamsterdam';
@@ -73,6 +74,7 @@ export interface ScorecardRows {
   accessLists: FctBlockAccessListDaily[];
   gasDimensions: FctExecutionGasDimensionDaily[];
   contractSizes: FctContractDeploymentSizeDaily[];
+  failures: FctTransactionFailureDaily[];
 }
 
 /** The table behind each list, for checking which ones have rows on a network */
@@ -91,6 +93,7 @@ export const SCORECARD_TABLES: Record<keyof ScorecardRows, string> = {
   accessLists: 'fct_block_access_list_daily',
   gasDimensions: 'fct_execution_gas_dimension_daily',
   contractSizes: 'fct_contract_deployment_size_daily',
+  failures: 'fct_transaction_failure_daily',
 };
 
 const within = <T extends { day_start_date?: string }>(rows: T[], span: DaySpan): T[] =>
@@ -123,7 +126,7 @@ const statusShare = (status: string) => (rows: ScorecardRows, span: DaySpan) =>
 type ScorecardLink =
   | '/ethereum/consensus/epoch-boundary'
   | '/ethereum/consensus/builders'
-  | '/ethereum/execution/gas-dimensions'
+  | '/ethereum/execution/overview'
   | '/ethereum/execution/block-access-lists';
 
 /** One row of the scorecard: how to read it from the rows of the tables it needs */
@@ -180,7 +183,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
     label: 'Gas used per block',
     note: GAS_USED_NOTE,
     existsBeforeFork: true,
-    link: '/ethereum/execution/gas-dimensions',
+    link: '/ethereum/execution/overview',
     sources: ['gasUsed'],
     value: (rows, span) =>
       ratio(
@@ -210,7 +213,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
     label: 'Gas used of the limit',
     note: GAS_USED_NOTE,
     existsBeforeFork: true,
-    link: '/ethereum/execution/gas-dimensions',
+    link: '/ethereum/execution/overview',
     sources: ['gasUsed', 'gasLimit'],
     value: (rows, span) => {
       const limit = sum(within(rows.gasLimit, span), r => r.total_gas_limit);
@@ -231,6 +234,36 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
         r => r.block_count
       ),
     format: fixed(0),
+  },
+  {
+    id: 'out-of-gas',
+    label: 'Transactions out of gas',
+    existsBeforeFork: true,
+    link: '/ethereum/execution/overview',
+    sources: ['failures'],
+    value: (rows, span) =>
+      ratio(
+        rows.failures,
+        span,
+        r => r.out_of_gas_count,
+        r => r.transaction_count
+      ),
+    format: value => formatShare(value, 2),
+  },
+  {
+    id: 'failed-21000',
+    label: '21,000-gas transactions that failed',
+    note: "After the fork, 21,000 gas doesn't cover creating the account it pays, or paying a delegated one",
+    existsBeforeFork: true,
+    sources: ['failures'],
+    value: (rows, span) =>
+      ratio(
+        rows.failures,
+        span,
+        r => r.gas_limit_21000_failed_count,
+        r => r.gas_limit_21000_count
+      ),
+    format: value => formatShare(value, 2),
   },
   {
     id: 'block-size',
@@ -363,7 +396,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
     label: 'State gas of target',
     note: 'Average state gas per block over the gas target, half the limit; can exceed 100%',
     existsBeforeFork: false,
-    link: '/ethereum/execution/gas-dimensions',
+    link: '/ethereum/execution/overview',
     sources: ['gasDimensions'],
     value: (rows, span) =>
       ratio(rows.gasDimensions, span, r => (r.avg_state_target_utilisation ?? 0) * splitBlocks(r), splitBlocks),

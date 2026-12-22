@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 
 import { Card } from '@/components/Layout/Card';
@@ -77,7 +78,11 @@ export function SlotGasCard({
         </div>
         {split && stateBytes !== undefined && (
           <dl className="flex items-baseline justify-between gap-4 border-t border-border pt-3 text-sm">
-            <dt className="text-muted">New state</dt>
+            <dt>
+              <Link to="/ethereum/execution/state-growth" hash="state-growth" className="text-primary hover:underline">
+                New state
+              </Link>
+            </dt>
             <dd className="text-foreground tabular-nums">{stateBytes.toLocaleString('en-US')} bytes</dd>
           </dl>
         )}

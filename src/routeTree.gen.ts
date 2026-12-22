@@ -90,6 +90,7 @@ import { Route as EthereumDataAvailabilityProbesRouteImport } from './routes/eth
 import { Route as EthereumDataAvailabilityPartialColumnsRouteImport } from './routes/ethereum/data-availability/partial-columns'
 import { Route as EthereumDataAvailabilityCustodyRouteImport } from './routes/ethereum/data-availability/custody'
 import { Route as EthereumContractsAddressRouteImport } from './routes/ethereum/contracts/$address'
+import { Route as EthereumConsensusValidatorRequestsRouteImport } from './routes/ethereum/consensus/validator-requests'
 import { Route as EthereumConsensusOverviewRouteImport } from './routes/ethereum/consensus/overview'
 import { Route as EthereumConsensusEpochBoundaryRouteImport } from './routes/ethereum/consensus/epoch-boundary'
 import { Route as EthereumConsensusBuildersRouteImport } from './routes/ethereum/consensus/builders'
@@ -552,6 +553,12 @@ const EthereumContractsAddressRoute =
     path: '/$address',
     getParentRoute: () => EthereumContractsRoute,
   } as any)
+const EthereumConsensusValidatorRequestsRoute =
+  EthereumConsensusValidatorRequestsRouteImport.update({
+    id: '/validator-requests',
+    path: '/validator-requests',
+    getParentRoute: () => EthereumConsensusRoute,
+  } as any)
 const EthereumConsensusOverviewRoute =
   EthereumConsensusOverviewRouteImport.update({
     id: '/overview',
@@ -763,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/epoch-boundary': typeof EthereumConsensusEpochBoundaryRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
+  '/ethereum/consensus/validator-requests': typeof EthereumConsensusValidatorRequestsRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/custody': typeof EthereumDataAvailabilityCustodyRouteWithChildren
   '/ethereum/data-availability/partial-columns': typeof EthereumDataAvailabilityPartialColumnsRoute
@@ -856,6 +864,7 @@ export interface FileRoutesByTo {
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/epoch-boundary': typeof EthereumConsensusEpochBoundaryRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
+  '/ethereum/consensus/validator-requests': typeof EthereumConsensusValidatorRequestsRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/partial-columns': typeof EthereumDataAvailabilityPartialColumnsRoute
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
@@ -961,6 +970,7 @@ export interface FileRoutesById {
   '/ethereum/consensus/builders': typeof EthereumConsensusBuildersRoute
   '/ethereum/consensus/epoch-boundary': typeof EthereumConsensusEpochBoundaryRoute
   '/ethereum/consensus/overview': typeof EthereumConsensusOverviewRoute
+  '/ethereum/consensus/validator-requests': typeof EthereumConsensusValidatorRequestsRoute
   '/ethereum/contracts/$address': typeof EthereumContractsAddressRoute
   '/ethereum/data-availability/custody': typeof EthereumDataAvailabilityCustodyRouteWithChildren
   '/ethereum/data-availability/partial-columns': typeof EthereumDataAvailabilityPartialColumnsRoute
@@ -1075,6 +1085,7 @@ export interface FileRouteTypes {
     | '/ethereum/consensus/builders'
     | '/ethereum/consensus/epoch-boundary'
     | '/ethereum/consensus/overview'
+    | '/ethereum/consensus/validator-requests'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/custody'
     | '/ethereum/data-availability/partial-columns'
@@ -1168,6 +1179,7 @@ export interface FileRouteTypes {
     | '/ethereum/consensus/builders'
     | '/ethereum/consensus/epoch-boundary'
     | '/ethereum/consensus/overview'
+    | '/ethereum/consensus/validator-requests'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/partial-columns'
     | '/ethereum/entities/$entity'
@@ -1272,6 +1284,7 @@ export interface FileRouteTypes {
     | '/ethereum/consensus/builders'
     | '/ethereum/consensus/epoch-boundary'
     | '/ethereum/consensus/overview'
+    | '/ethereum/consensus/validator-requests'
     | '/ethereum/contracts/$address'
     | '/ethereum/data-availability/custody'
     | '/ethereum/data-availability/partial-columns'
@@ -1924,6 +1937,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumContractsAddressRouteImport
       parentRoute: typeof EthereumContractsRoute
     }
+    '/ethereum/consensus/validator-requests': {
+      id: '/ethereum/consensus/validator-requests'
+      path: '/validator-requests'
+      fullPath: '/ethereum/consensus/validator-requests'
+      preLoaderRoute: typeof EthereumConsensusValidatorRequestsRouteImport
+      parentRoute: typeof EthereumConsensusRoute
+    }
     '/ethereum/consensus/overview': {
       id: '/ethereum/consensus/overview'
       path: '/overview'
@@ -2183,6 +2203,7 @@ interface EthereumConsensusRouteChildren {
   EthereumConsensusBuildersRoute: typeof EthereumConsensusBuildersRoute
   EthereumConsensusEpochBoundaryRoute: typeof EthereumConsensusEpochBoundaryRoute
   EthereumConsensusOverviewRoute: typeof EthereumConsensusOverviewRoute
+  EthereumConsensusValidatorRequestsRoute: typeof EthereumConsensusValidatorRequestsRoute
   EthereumConsensusIndexRoute: typeof EthereumConsensusIndexRoute
 }
 
@@ -2190,6 +2211,8 @@ const EthereumConsensusRouteChildren: EthereumConsensusRouteChildren = {
   EthereumConsensusBuildersRoute: EthereumConsensusBuildersRoute,
   EthereumConsensusEpochBoundaryRoute: EthereumConsensusEpochBoundaryRoute,
   EthereumConsensusOverviewRoute: EthereumConsensusOverviewRoute,
+  EthereumConsensusValidatorRequestsRoute:
+    EthereumConsensusValidatorRequestsRoute,
   EthereumConsensusIndexRoute: EthereumConsensusIndexRoute,
 }
 
