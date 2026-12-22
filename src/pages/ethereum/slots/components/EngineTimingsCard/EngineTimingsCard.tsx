@@ -13,8 +13,8 @@ export interface EngineTimingsCardProps {
   hasBlobsInSlot: boolean;
   /** Slot number for expandable row feature */
   slot?: number;
-  /** Whether the timings are the EIP-7870 reference nodes', rather than general Xatu nodes' */
-  referenceNodes: boolean;
+  /** Whether each call's timings are the EIP-7870 reference nodes', rather than general Xatu nodes' */
+  referenceNodes: { newPayload: boolean; getBlobs: boolean };
 }
 
 /**
@@ -102,7 +102,7 @@ export function EngineTimingsCard({
   const showGetBlobsSection = hasBlobsInSlot || hasGetBlobsData;
   const showBothSections = hasNewPayloadData && showGetBlobsSection;
 
-  const nodesInfo = referenceNodes && (
+  const nodesInfo = (
     <button
       onClick={() => setShowRefNodeInfo(true)}
       className="rounded-xs p-1 text-muted transition-colors hover:text-foreground"
@@ -111,13 +111,18 @@ export function EngineTimingsCard({
       <InformationCircleIcon className="size-5" />
     </button>
   );
-  const nodes = referenceNodes ? '' : ', on general Xatu nodes rather than reference hardware';
+  const nodes = (reference: boolean): string =>
+    reference ? '' : ', on general Xatu nodes rather than reference hardware';
 
   return (
     <div className={clsx('grid gap-6', showBothSections ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1')}>
       {/* newPayload Section */}
       {hasNewPayloadData && (
-        <Card title="engine_newPayload" subtitle={`Block validation timing${nodes}`} actions={nodesInfo}>
+        <Card
+          title="engine_newPayload"
+          subtitle={`Block validation timing${nodes(referenceNodes.newPayload)}`}
+          actions={referenceNodes.newPayload && nodesInfo}
+        >
           {/* Summary Stats */}
           <div className="mb-6 grid grid-cols-2 gap-4">
             <MiniStat label="Median" value={`${newPayloadMedian.toFixed(0)} ms`} />
@@ -132,7 +137,7 @@ export function EngineTimingsCard({
               hideObservations
               hideRange
               hideActive
-              expandable={referenceNodes}
+              expandable={referenceNodes.newPayload}
               slot={slot}
               durationStatusFilter="VALID"
             />
@@ -142,7 +147,11 @@ export function EngineTimingsCard({
 
       {/* getBlobs Section - show if there's timing data or if slot has blobs */}
       {showGetBlobsSection && (
-        <Card title="engine_getBlobs" subtitle={`Blob retrieval timing${nodes}`} actions={nodesInfo}>
+        <Card
+          title="engine_getBlobs"
+          subtitle={`Blob retrieval timing${nodes(referenceNodes.getBlobs)}`}
+          actions={referenceNodes.getBlobs && nodesInfo}
+        >
           {hasGetBlobsData ? (
             <>
               {/* Summary Stats */}

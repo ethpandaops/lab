@@ -32,8 +32,8 @@ export interface UseSlotEngineTimingsOptions {
 
 export interface UseSlotEngineTimingsResult {
   data: SlotEngineTimingsData | null;
-  /** Whether the timings are the EIP-7870 reference nodes', rather than general Xatu nodes' */
-  referenceNodes: boolean;
+  /** Whether each call's timings are the EIP-7870 reference nodes', rather than general Xatu nodes' */
+  referenceNodes: { newPayload: boolean; getBlobs: boolean };
   isLoading: boolean;
   error: Error | null;
 }
@@ -41,7 +41,7 @@ export interface UseSlotEngineTimingsResult {
 /**
  * Hook to fetch engine API timing data for a specific slot.
  * Fetches both newPayload and getBlobs timing data along with per-client breakdowns. Reads the EIP-7870 reference
- * nodes, whose hardware is alike, or general Xatu nodes for a slot no reference node timed, as on the testnets.
+ * nodes, whose hardware is alike, or general Xatu nodes for a call no reference node timed, as on the testnets.
  *
  * @param options - The slot number
  * @returns Object containing engine timing data, loading state, and error state
@@ -96,7 +96,7 @@ export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): Use
   if (isLoading || error) {
     return {
       data: null,
-      referenceNodes: false,
+      referenceNodes: { newPayload: false, getBlobs: false },
       isLoading,
       error,
     };
@@ -109,14 +109,19 @@ export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): Use
     getBlobsByClient: queries[3].data?.fct_engine_get_blobs_by_el_client ?? [],
   };
   const isReference = (row: { node_class?: string }): boolean => row.node_class === REFERENCE_NODE_CLASS;
-  const referenceNodes = all.newPayloadByStatus.some(isReference);
-  const ofNodes = <T extends { node_class?: string }>(rows: T[]): T[] =>
-    rows.filter(row => isReference(row) === referenceNodes);
+  const newPayload = all.newPayloadByStatus.some(isReference);
+  const referenceNodes = {
+    newPayload,
+    // Without rows of its own, the call follows the nodes newPayload was timed on
+    getBlobs: all.getBlobsByStatus.length ? all.getBlobsByStatus.some(isReference) : newPayload,
+  };
+  const ofNodes = <T extends { node_class?: string }>(rows: T[], reference: boolean): T[] =>
+    rows.filter(row => isReference(row) === reference);
   const data: SlotEngineTimingsData = {
-    newPayloadByStatus: ofNodes(all.newPayloadByStatus),
-    newPayloadByClient: ofNodes(all.newPayloadByClient),
-    getBlobsByStatus: ofNodes(all.getBlobsByStatus),
-    getBlobsByClient: ofNodes(all.getBlobsByClient),
+    newPayloadByStatus: ofNodes(all.newPayloadByStatus, referenceNodes.newPayload),
+    newPayloadByClient: ofNodes(all.newPayloadByClient, referenceNodes.newPayload),
+    getBlobsByStatus: ofNodes(all.getBlobsByStatus, referenceNodes.getBlobs),
+    getBlobsByClient: ofNodes(all.getBlobsByClient, referenceNodes.getBlobs),
   };
 
   return {

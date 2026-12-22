@@ -176,6 +176,29 @@ describe('SlotExecution', () => {
     expect(screen.queryByText(/general Xatu nodes/)).not.toBeInTheDocument();
   });
 
+  it('picks the nodes for each call on its own', async () => {
+    const blobs = {
+      ...timing,
+      node_class: 'eip7870-block-builder',
+      status: 'SUCCESS',
+      meta_execution_version: '3.0.0',
+    };
+    server.use(
+      ...tables({
+        ...processed,
+        fct_engine_get_blobs_by_slot: [blobs],
+        fct_engine_get_blobs_by_el_client: [blobs],
+      })
+    );
+    show();
+    expect(await screen.findByText('Blob retrieval timing')).toBeInTheDocument();
+    expect(screen.getByText('3.0.0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Block validation timing, on general Xatu nodes rather than reference hardware')
+    ).toBeInTheDocument();
+    expect(screen.getByText('2.12.1')).toBeInTheDocument();
+  });
+
   it('shows a new block from the head, and says the rest is still to come', async () => {
     server.use(
       ...tables({
