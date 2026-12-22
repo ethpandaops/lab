@@ -11,3 +11,7 @@ peerDependencyRules:
   allowedVersions:
     # echarts-gl 2 declares echarts ^5; Lab runs it on echarts 6.
     echarts-gl>echarts: '6'
+
+# A chart that unmounts while it initialises left an unhandled rejection. Drop the patch once a release checks for it.
+patchedDependencies:
+  echarts-for-react@3.0.6: patches/echarts-for-react@3.0.6.patch
