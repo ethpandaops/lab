@@ -7,6 +7,7 @@ import {
 } from '@/api/@tanstack/react-query.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { REFERENCE_NODE_CLASS } from '@/pages/ethereum/clients/constants';
+import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 import type {
   FctEngineNewPayloadBySlot,
   FctEngineNewPayloadByElClient,
@@ -59,6 +60,7 @@ export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): Use
           },
         }),
         enabled: !!currentNetwork && slot > 0,
+        retry: GLAMSTERDAM_RETRY,
       },
       // newPayload per-EL-client for this slot
       {
@@ -68,6 +70,7 @@ export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): Use
           },
         }),
         enabled: !!currentNetwork && slot > 0,
+        retry: GLAMSTERDAM_RETRY,
       },
       // getBlobs timing for this slot
       {
@@ -77,6 +80,7 @@ export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): Use
           },
         }),
         enabled: !!currentNetwork && slot > 0,
+        retry: GLAMSTERDAM_RETRY,
       },
       // getBlobs per-EL-client for this slot
       {
@@ -86,6 +90,7 @@ export function useSlotEngineTimings({ slot }: UseSlotEngineTimingsOptions): Use
           },
         }),
         enabled: !!currentNetwork && slot > 0,
+        retry: GLAMSTERDAM_RETRY,
       },
     ],
   });

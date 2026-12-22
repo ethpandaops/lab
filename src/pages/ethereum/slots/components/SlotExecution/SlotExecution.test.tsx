@@ -275,6 +275,16 @@ describe('SlotExecution', () => {
     expect(screen.getByText('45% full')).toBeInTheDocument();
   });
 
+  it('says when client timings fail, under the retries the app uses, and keeps the rest', async () => {
+    server.use(
+      http.get('*/fct_engine_*', () => new HttpResponse(null, { status: 500 })),
+      ...tables(processed)
+    );
+    render(<Harness />, { wrapper, client: createQueryClient({ retryDelay: 0 }) });
+    expect(await screen.findByText('Could not load client timings')).toBeInTheDocument();
+    expect(await screen.findByText('45% full')).toBeInTheDocument();
+  });
+
   it('holds the place of cards that are loading', async () => {
     server.use(
       http.get('*/int_block_access_list_parallelism', () => new Promise<never>(() => {})),
