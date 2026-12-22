@@ -243,6 +243,12 @@ function PerformanceSections({
   const usePerSlotTrend = PER_SLOT_CHART_RANGES.includes(timeRange);
 
   const clients = useMemo(() => (rollup ? clientPerformance(rollup) : null), [rollup]);
+  // A resource whose share barely varies between blocks has no heaviest and lightest blocks to compare
+  const sensitivityResources = RESOURCES.filter(r => clients?.some(c => c.sensitivity.has(r.key)));
+  // Block traces can lag a short range; a network without them never gets shares
+  const { data: resourceGasBounds } = useTableBounds('int_block_resource_gas');
+  const sharesLate = rollup?.shares.length === 0 && resourceGasBounds !== undefined;
+  const showSensitivity = sensitivityResources.length > 0 || sharesLate;
   // Resource shares wait for block traces, so their window can end, or start, inside the range
   const shareWindowNote =
     shareWindow && (shareWindow.start > start || shareWindow.end < end)
@@ -457,7 +463,7 @@ function PerformanceSections({
               </PopoutCard>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <div className={clsx('grid grid-cols-1 gap-6', showSensitivity && 'xl:grid-cols-2')}>
               {/* Distribution */}
               <PopoutCard
                 title="Throughput Distribution"
@@ -486,25 +492,27 @@ function PerformanceSections({
               </PopoutCard>
 
               {/* Workload sensitivity */}
-              <PopoutCard
-                title="Workload Sensitivity"
-                subtitle={
-                  shareWindowNote
-                    ? `Throughput on blocks heaviest in each gas resource vs blocks lightest in it, ${shareWindowNote}`
-                    : 'Throughput on blocks heaviest in each gas resource vs blocks lightest in it'
-                }
-                headerActions={<MethodologyButton onClick={() => openMethodology('workload')} />}
-                anchorId="workload-sensitivity"
-                modalSize="full"
-              >
-                {rollup?.shares.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-muted">
-                    No resource gas breakdown for these blocks yet.
-                  </p>
-                ) : (
-                  <WorkloadSensitivity clients={clients} />
-                )}
-              </PopoutCard>
+              {showSensitivity && (
+                <PopoutCard
+                  title="Workload Sensitivity"
+                  subtitle={
+                    shareWindowNote
+                      ? `Throughput on blocks heaviest in each gas resource vs blocks lightest in it, ${shareWindowNote}`
+                      : 'Throughput on blocks heaviest in each gas resource vs blocks lightest in it'
+                  }
+                  headerActions={<MethodologyButton onClick={() => openMethodology('workload')} />}
+                  anchorId="workload-sensitivity"
+                  modalSize="full"
+                >
+                  {sharesLate ? (
+                    <p className="py-12 text-center text-sm text-muted">
+                      No resource gas breakdown for these blocks yet.
+                    </p>
+                  ) : (
+                    <WorkloadSensitivity clients={clients} resources={sensitivityResources} />
+                  )}
+                </PopoutCard>
+              )}
             </div>
           </>
         )}
@@ -769,9 +777,13 @@ function ScalingCurve({
 }
 
 /** Client × resource grid of throughput change on resource-heavy blocks */
-function WorkloadSensitivity({ clients }: { clients: ClientPerformance[] }): JSX.Element {
-  // A resource whose share barely varies between blocks has no heaviest and lightest blocks to compare
-  const resources = RESOURCES.filter(r => clients.some(c => c.sensitivity.has(r.key)));
+function WorkloadSensitivity({
+  clients,
+  resources,
+}: {
+  clients: ClientPerformance[];
+  resources: (typeof RESOURCES)[number][];
+}): JSX.Element {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-1 text-sm">
