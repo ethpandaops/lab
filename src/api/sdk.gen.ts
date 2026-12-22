@@ -513,6 +513,12 @@ import type {
   FctBlockDataColumnSidecarFirstSeenServiceListData,
   FctBlockDataColumnSidecarFirstSeenServiceListErrors,
   FctBlockDataColumnSidecarFirstSeenServiceListResponses,
+  FctBlockFirstSeenAtEpochStartServiceGetData,
+  FctBlockFirstSeenAtEpochStartServiceGetErrors,
+  FctBlockFirstSeenAtEpochStartServiceGetResponses,
+  FctBlockFirstSeenAtEpochStartServiceListData,
+  FctBlockFirstSeenAtEpochStartServiceListErrors,
+  FctBlockFirstSeenAtEpochStartServiceListResponses,
   FctBlockFirstSeenByNetworkDailyServiceGetData,
   FctBlockFirstSeenByNetworkDailyServiceGetErrors,
   FctBlockFirstSeenByNetworkDailyServiceGetResponses,
@@ -561,6 +567,12 @@ import type {
   FctBlockFirstSeenBySlotInEpochDailyServiceListData,
   FctBlockFirstSeenBySlotInEpochDailyServiceListErrors,
   FctBlockFirstSeenBySlotInEpochDailyServiceListResponses,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetErrors,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponses,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListErrors,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponses,
   FctBlockGraffitiClientByEntityDailyServiceGetData,
   FctBlockGraffitiClientByEntityDailyServiceGetErrors,
   FctBlockGraffitiClientByEntityDailyServiceGetResponses,
@@ -693,6 +705,12 @@ import type {
   FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData,
   FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListErrors,
   FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponses,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetErrors,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponses,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListErrors,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponses,
   FctBlockPayloadPtcVoteHeadServiceGetData,
   FctBlockPayloadPtcVoteHeadServiceGetErrors,
   FctBlockPayloadPtcVoteHeadServiceGetResponses,
@@ -3519,6 +3537,10 @@ import {
   zFctBlockDataColumnSidecarFirstSeenServiceGetResponse,
   zFctBlockDataColumnSidecarFirstSeenServiceListData,
   zFctBlockDataColumnSidecarFirstSeenServiceListResponse,
+  zFctBlockFirstSeenAtEpochStartServiceGetData,
+  zFctBlockFirstSeenAtEpochStartServiceGetResponse,
+  zFctBlockFirstSeenAtEpochStartServiceListData,
+  zFctBlockFirstSeenAtEpochStartServiceListResponse,
   zFctBlockFirstSeenByNetworkDailyServiceGetData,
   zFctBlockFirstSeenByNetworkDailyServiceGetResponse,
   zFctBlockFirstSeenByNetworkDailyServiceListData,
@@ -3551,6 +3573,10 @@ import {
   zFctBlockFirstSeenBySlotInEpochDailyServiceGetResponse,
   zFctBlockFirstSeenBySlotInEpochDailyServiceListData,
   zFctBlockFirstSeenBySlotInEpochDailyServiceListResponse,
+  zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData,
+  zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponse,
+  zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData,
+  zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponse,
   zFctBlockGraffitiClientByEntityDailyServiceGetData,
   zFctBlockGraffitiClientByEntityDailyServiceGetResponse,
   zFctBlockGraffitiClientByEntityDailyServiceListData,
@@ -3639,6 +3665,10 @@ import {
   zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse,
   zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData,
   zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse,
+  zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData,
+  zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponse,
+  zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData,
+  zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponse,
   zFctBlockPayloadPtcVoteHeadServiceGetData,
   zFctBlockPayloadPtcVoteHeadServiceGetResponse,
   zFctBlockPayloadPtcVoteHeadServiceListData,
@@ -8521,6 +8551,44 @@ export const fctBlockDataColumnSidecarFirstSeenByNodeWeeklyServiceGet = <ThrowOn
 /**
  * List records
  *
+ * When the block at the first slot of each epoch reached beacon nodes, for canonical and orphaned blocks that at least one node first saw through block_gossip, with who proposed it. fct_block_first_seen_histogram_by_slot_in_epoch_daily counts the same times by day. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctBlockFirstSeenAtEpochStartServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockFirstSeenAtEpochStartServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockFirstSeenAtEpochStartServiceListResponses,
+    FctBlockFirstSeenAtEpochStartServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockFirstSeenAtEpochStartServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctBlockFirstSeenAtEpochStartServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_first_seen_at_epoch_start',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockFirstSeenAtEpochStartServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockFirstSeenAtEpochStartServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockFirstSeenAtEpochStartServiceGetResponses,
+    FctBlockFirstSeenAtEpochStartServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockFirstSeenAtEpochStartServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctBlockFirstSeenAtEpochStartServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_first_seen_at_epoch_start/{slot_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Daily block arrival across every Xatu node: the spread of the per-node medians in fct_block_first_seen_by_node_daily, one row per day
  */
 export const fctBlockFirstSeenByNetworkDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -8819,6 +8887,46 @@ export const fctBlockFirstSeenBySlotInEpochDailyServiceGet = <ThrowOnError exten
     requestValidator: async data => await zFctBlockFirstSeenBySlotInEpochDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctBlockFirstSeenBySlotInEpochDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_first_seen_by_slot_in_epoch_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Daily counts of canonical and orphaned blocks by when they reached beacon nodes, in 100 ms buckets, at slot 0, slot 1 and slots 2-31 of the epoch. A block's time is its median across the nodes whose first event for it was block_gossip. Counts add up over any range of days, unlike the percentiles in fct_block_first_seen_by_slot_in_epoch_daily. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export const fctBlockFirstSeenHistogramBySlotInEpochDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponses,
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_first_seen_histogram_by_slot_in_epoch_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponses,
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_first_seen_histogram_by_slot_in_epoch_daily/{day_start_date}',
     ...options,
   });
 
@@ -9666,6 +9774,48 @@ export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet = <ThrowOnErro
     responseValidator: async data =>
       await zFctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_block_payload_first_seen_by_slot_in_epoch_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): daily counts of canonical blocks by winning builder and by when their payload envelope reached beacon nodes, in 100 ms buckets, at slot 0, slot 1 and slots 2-31 of the epoch. A payload's time is its median across the nodes that reported it. Summing every bucket gives a builder's canonical blocks. Empty before Gloas. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export const fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponses,
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data =>
+      await zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_block_payload_first_seen_histogram_by_builder_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponses,
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data =>
+      await zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_block_payload_first_seen_histogram_by_builder_daily/{day_start_date}',
     ...options,
   });
 
@@ -19422,7 +19572,7 @@ export const fctValidatorTopNByAttributionDailyServiceGet = <ThrowOnError extend
 /**
  * List records
  *
- * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
+ * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 21,313,920, where int_verifier_precompile_call starts
  */
 export const fctVerifierCallDailyServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctVerifierCallDailyServiceListData, ThrowOnError>
@@ -20672,7 +20822,7 @@ export const intBlockPayloadPtcVoteCanonicalServiceGet = <ThrowOnError extends b
 /**
  * List records
  *
- * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 21,313,920 only: earlier blocks are missing, not zero
  */
 export const intBlockPrecompileCallServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<IntBlockPrecompileCallServiceListData, ThrowOnError>
@@ -25212,7 +25362,7 @@ export const intValidatorAttributionStakalyticsServiceGet = <ThrowOnError extend
 /**
  * List records
  *
- * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 21,313,920 only: earlier blocks are missing, not zero
  */
 export const intVerifierPrecompileCallServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<IntVerifierPrecompileCallServiceListData, ThrowOnError>

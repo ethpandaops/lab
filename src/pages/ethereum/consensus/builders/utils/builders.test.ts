@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DimBuilder, FctBuilderPerformanceDaily } from '@/api/types.gen';
-import { builderLedger, dailyShares, effectiveBuilders, operatorSlots, operatorsOf, weiToEth } from './builders';
+import type {
+  DimBuilder,
+  FctBlockPayloadFirstSeenHistogramByBuilderDaily,
+  FctBuilderPerformanceDaily,
+} from '@/api/types.gen';
+import {
+  builderLedger,
+  dailyShares,
+  effectiveBuilders,
+  operatorSlots,
+  operatorsOf,
+  payloadArrivals,
+  payloadSenders,
+  selfBuiltByOperator,
+  weiToEth,
+} from './builders';
 
 const GWEI = 1_000_000_000n;
 const eth = (value: number): string => (BigInt(Math.round(value * 1e9)) * GWEI).toString();
@@ -246,5 +260,98 @@ describe('effectiveBuilders', () => {
   it('counts indexes without dim_builder', () => {
     // Dec 8: 20, 10 and 10 blocks on three indexes, so HHI 0.375 and 2.67 builders
     expect(effectiveBuilders(rows, days, byIndex)).toEqual([1.6, 2.67, null]);
+  });
+});
+
+describe('selfBuiltByOperator', () => {
+  it("counts an operator's blocks no builder won as self-built, and puts the rest in one last row", () => {
+    const proposers = [
+      { operator_organisation: 'operator-a' },
+      { operator_organisation: 'operator-a' },
+      { operator_organisation: 'operator-b' },
+    ];
+    const proposals = [
+      { operator_organisation: 'operator-a', organisation: 'operator-a', block_count: 100, mev_block_count: 95 },
+      { operator_organisation: 'operator-a', organisation: 'etherfi', block_count: 10, mev_block_count: 9 },
+      { operator_organisation: 'operator-b', block_count: 4, mev_block_count: 0 },
+    ];
+    expect(selfBuiltByOperator(proposers, proposals, { empty: 3, blocks: 50 })).toEqual([
+      { operator: 'operator-a', empty: 2, blocks: 6 },
+      { operator: 'operator-b', empty: 1, blocks: 4 },
+      { operator: null, empty: 0, blocks: 40 },
+    ]);
+    expect(selfBuiltByOperator(proposers, proposals, { empty: 3, blocks: 50 }, 1).at(-1)).toEqual({
+      operator: null,
+      empty: 1,
+      blocks: 44,
+    });
+  });
+});
+
+describe('payload arrivals', () => {
+  const arrival = (
+    overrides: Partial<FctBlockPayloadFirstSeenHistogramByBuilderDaily>
+  ): FctBlockPayloadFirstSeenHistogramByBuilderDaily => ({
+    day_start_date: '2026-12-16',
+    slot_in_epoch_group: '2-31',
+    is_self_build: false,
+    builder_index: 0,
+    payload_outcome: 'full',
+    is_seen: true,
+    bucket_lower_ms: 1000,
+    block_count: 1,
+    ...overrides,
+  });
+  // Builders 0 and 3 are one operator, and builder 0 is not a self-build
+  const operatorOf = operatorsOf(
+    [
+      { builder_index: 0, execution_address: '0xaa', operator: 'north', deposit_epoch: 0 },
+      { builder_index: 3, execution_address: '0xaa', operator: 'north', deposit_epoch: 0 },
+      { builder_index: 7, execution_address: '0xbb', operator: 'south', deposit_epoch: 0 },
+    ],
+    0
+  );
+  const rows = [
+    arrival({ block_count: 40 }),
+    arrival({ builder_index: 3, block_count: 10, bucket_lower_ms: 5000 }),
+    arrival({
+      builder_index: 3,
+      slot_in_epoch_group: '0',
+      payload_outcome: 'empty',
+      is_seen: false,
+      bucket_lower_ms: 0,
+      block_count: 2,
+    }),
+    arrival({
+      builder_index: 3,
+      slot_in_epoch_group: '0',
+      payload_outcome: 'empty',
+      bucket_lower_ms: 6100,
+      block_count: 3,
+    }),
+    arrival({ builder_index: 3, slot_in_epoch_group: '1', block_count: 5 }),
+    arrival({ builder_index: 7, slot_in_epoch_group: '0', block_count: 9 }),
+    arrival({ is_self_build: true, payload_outcome: 'empty', is_seen: false, bucket_lower_ms: 0, block_count: 4 }),
+  ];
+
+  it("sums an operator's builders, keeps slot 1 out of slots 2–31, and self-builds apart from builder 0", () => {
+    const senders = payloadSenders(rows, operatorOf);
+    expect(senders.find(s => s.sender?.name === 'north')).toMatchObject({
+      slot0: { empty: 5, blocks: 5 },
+      rest: { empty: 0, blocks: 50 },
+      all: { empty: 5, blocks: 60 },
+      slot0EmptySeen: 3,
+    });
+    expect(senders.find(s => s.sender === null)).toMatchObject({ rest: { empty: 4, blocks: 4 }, slot0EmptySeen: 0 });
+  });
+
+  it('counts a payload no node saw among the blocks but not among the arrivals, and leaves self-builds out', () => {
+    const slot0 = payloadArrivals(rows, operatorOf, group => group === '0');
+    expect(slot0.map(b => [b.operator.name, b.blocks])).toEqual([
+      ['south', 9],
+      ['north', 5],
+    ]);
+    expect([...slot0[1]!.seen]).toEqual([[6100, 3]]);
+    expect(payloadArrivals(rows, operatorOf, group => group !== '0', 1).map(b => b.blocks)).toEqual([55]);
   });
 });

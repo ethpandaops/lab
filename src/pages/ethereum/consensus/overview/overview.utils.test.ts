@@ -112,7 +112,7 @@ describe('buildProposalStatusChartConfig', () => {
       ['Missed', [null, null, 1], 'known'],
       ['Orphaned', [null, null, 2], 'known'],
       ['Missed or orphaned', [2, 5, null], 'unknown'],
-      ['Moving Avg', [1.5, 2.5, 3.5], null],
+      ['Missed or orphaned, moving avg', [1.5, 2.5, 3.5], null],
     ]);
   });
 

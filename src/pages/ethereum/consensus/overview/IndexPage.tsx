@@ -812,7 +812,7 @@ export function IndexPage(): JSX.Element {
         ...(missedRate?.moving_avg_missed_rate != null
           ? [
               {
-                title: 'WITHOUT A CANONICAL BLOCK',
+                title: 'MISSED OR ORPHANED',
                 items: [
                   {
                     color: DATA_COLORS.cyan,

@@ -46,6 +46,9 @@ function lastValue(data: unknown[]): number | null {
   return null;
 }
 
+/** Below this chart width a tooltip fits on neither side of the pointer, so it stays inside the chart instead */
+const CONFINED_TOOLTIP_WIDTH = 480;
+
 /** Pixel gap end labels need between them (11px text plus breathing room) */
 const END_LABEL_GAP_PX = 18;
 
@@ -317,6 +320,19 @@ export function MultiLineChart({
       }
     };
   }, [syncGroup, crosshairsContext]);
+
+  // A finger never leaves the chart the way a pointer does, so a tap elsewhere closes the tooltip it opened
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent): void => {
+      const chart = chartInstanceRef.current;
+      if (event.pointerType !== 'touch' || !chart || chart.isDisposed()) return;
+      if (chart.getDom().contains(event.target as Node)) return;
+      chart.dispatchAction({ type: 'hideTip' });
+      chart.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' });
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, []);
 
   // Store wrapper ref for click handling
   const chartRef = useCallback((node: ReactEChartsCore | null) => {
@@ -938,10 +954,10 @@ export function MultiLineChart({
                           show: visibleMarkLabels.has(index),
                           formatter: mergedMarkLabel([...(mergedMarkLabels.get(index) ?? []), ml.label ?? '']),
                           position: ml.labelPosition ?? 'end',
-                          rotate: -90,
-                          align: 'left',
+                          rotate: ml.labelOrientation === 'horizontal' ? 0 : -90,
+                          align: ml.labelOrientation === 'horizontal' ? 'center' : 'left',
                           // Start a little below the plot's top edge, clear of series running along the maximum
-                          offset: ml.distance ?? [10, -2],
+                          offset: ml.distance ?? (ml.labelOrientation === 'horizontal' ? [0, 0] : [10, -2]),
                           color: hexToRgba(ml.color ?? themeColors.muted, 0.9),
                           fontSize: 11,
                           // Vertical labels run down from the plot top; a long merged label would
@@ -1154,6 +1170,7 @@ export function MultiLineChart({
         ? (params: unknown) => (tooltipFormatter || defaultTooltipFormatter)?.(toXyParams(params)) ?? ''
         : tooltipFormatter || defaultTooltipFormatter,
       appendToBody: true, // Render tooltip in document body to prevent container clipping
+      confine: chartWidth > 0 && chartWidth < CONFINED_TOOLTIP_WIDTH,
     };
 
     return {
@@ -1303,7 +1320,7 @@ export function MultiLineChart({
                   key={s.name}
                   onClick={() => toggleSeries(s.name)}
                   aria-pressed={isVisible}
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-xs px-1.5 py-0.5 text-xs/5 transition-colors hover:bg-muted-10 ${
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-xs px-1.5 py-0.5 text-xs/5 transition-colors hover:bg-muted-10 focus-visible:ring-2 focus-visible:ring-primary-50 ${
                     isVisible ? 'text-foreground' : 'text-muted-60'
                   }`}
                 >

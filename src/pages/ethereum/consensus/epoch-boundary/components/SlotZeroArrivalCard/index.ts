@@ -1,0 +1,1 @@
+export { SlotZeroArrivalCard } from './SlotZeroArrivalCard';

@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { IndexPage } from '@/pages/ethereum/consensus/builders';
-import { glamsterdamSearchSchema } from '@/utils/glamsterdam-search';
+import { buildersSearchSchema } from '@/pages/ethereum/consensus/builders/constants';
 
 export const Route = createFileRoute('/ethereum/consensus/builders')({
   component: IndexPage,
-  validateSearch: glamsterdamSearchSchema,
+  validateSearch: buildersSearchSchema,
   beforeLoad: () => ({
     getBreadcrumb: () => ({ label: 'Builders' }),
   }),

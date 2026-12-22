@@ -78,7 +78,7 @@ export function ForkSlotOutcomes({ epoch }: ForkSlotOutcomesProps): JSX.Element 
       title="Slot outcomes at the fork"
       subtitle={
         state === 'ready' && epochs > 0
-          ? `${epochs} complete ${epochs === 1 ? 'epoch' : 'epochs'} on each side of Gloas. Orphaned proposals count as missed.`
+          ? `${epochs} complete ${epochs === 1 ? 'epoch' : 'epochs'} on each side of Gloas. Orphaned proposals count as missed. An empty block landed without its payload.`
           : undefined
       }
       allowContentOverflow

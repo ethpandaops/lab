@@ -64,7 +64,7 @@ const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
   },
   {
     id: 'empty',
-    header: 'Empty slots',
+    header: 'Empty blocks',
     accessorKey: 'emptySlots',
     cell: ({ row }) => count(row.original.emptySlots, true),
     sortDescFirst: true,
@@ -128,11 +128,7 @@ export function BuilderLedgerTable({
   rangeLabel: string;
 }): JSX.Element {
   return (
-    <Card
-      title={`Builder ledger, ${rangeLabel}`}
-      subtitle="Empty slots are won blocks whose payload never made it on chain, which EIP-7732 calls Empty"
-      allowContentOverflow
-    >
+    <Card title={`Builder ledger, ${rangeLabel}`} allowContentOverflow>
       <DataTable
         data={rows}
         columns={columns(byOperator)}

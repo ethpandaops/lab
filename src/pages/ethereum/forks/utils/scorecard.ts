@@ -1,7 +1,10 @@
 import type {
+  FctAttestationVoteCorrectnessByClientDaily,
   FctBlobCountDaily,
   FctBlockAccessListDaily,
+  FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockProposalByClientDaily,
+  FctBlockProposalStatusDaily,
   FctBuilderPerformanceDaily,
   FctContractDeploymentSizeDaily,
   FctExecutionBlockSizeDaily,
@@ -9,7 +12,7 @@ import type {
   FctExecutionGasLimitDaily,
   FctExecutionGasUsedDaily,
   FctExecutionTransactionsDaily,
-  FctMissedSlotRateDaily,
+  FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
 import { splitBlocks } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
 import { formatShare } from '@/utils';
@@ -59,7 +62,10 @@ export interface ScorecardRows {
   gasUsed: FctExecutionGasUsedDaily[];
   gasLimit: FctExecutionGasLimitDaily[];
   transactions: FctExecutionTransactionsDaily[];
-  missedSlots: FctMissedSlotRateDaily[];
+  proposalStatus: FctBlockProposalStatusDaily[];
+  outcomes: FctSlotPayloadOutcomeBySlotInEpochDaily[];
+  votes: FctAttestationVoteCorrectnessByClientDaily[];
+  firstSeen: FctBlockFirstSeenBySlotInEpochDaily[];
   blobs: FctBlobCountDaily[];
   blockSize: FctExecutionBlockSizeDaily[];
   proposals: FctBlockProposalByClientDaily[];
@@ -74,7 +80,10 @@ export const SCORECARD_TABLES: Record<keyof ScorecardRows, string> = {
   gasUsed: 'fct_execution_gas_used_daily',
   gasLimit: 'fct_execution_gas_limit_daily',
   transactions: 'fct_execution_transactions_daily',
-  missedSlots: 'fct_missed_slot_rate_daily',
+  proposalStatus: 'fct_block_proposal_status_daily',
+  outcomes: 'fct_slot_payload_outcome_by_slot_in_epoch_daily',
+  votes: 'fct_attestation_vote_correctness_by_client_daily',
+  firstSeen: 'fct_block_first_seen_by_slot_in_epoch_daily',
   blobs: 'fct_blob_count_daily',
   blockSize: 'fct_execution_block_size_daily',
   proposals: 'fct_block_proposal_by_client_daily',
@@ -101,8 +110,18 @@ function ratio<T extends { day_start_date?: string }>(
   return total ? sum(inSpan, part) / total : null;
 }
 
+/** A status's share of the span's slots */
+const statusShare = (status: string) => (rows: ScorecardRows, span: DaySpan) =>
+  ratio(
+    rows.proposalStatus,
+    span,
+    r => (r.status === status ? r.slot_count : 0),
+    r => r.slot_count
+  );
+
 /** The page that explains a measure */
 type ScorecardLink =
+  | '/ethereum/consensus/epoch-boundary'
   | '/ethereum/consensus/builders'
   | '/ethereum/execution/gas-dimensions'
   | '/ethereum/execution/parallelism';
@@ -244,33 +263,82 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
   {
     id: 'missed',
     label: 'Missed slots',
-    note: 'Slots without a beacon block; a block whose payload never arrived counts as filled',
+    note: 'No block seen',
     existsBeforeFork: true,
-    sources: ['missedSlots'],
+    sources: ['proposalStatus'],
+    value: statusShare('missed'),
+    format: percent,
+  },
+  {
+    id: 'failed',
+    label: 'Orphaned or empty slots',
+    note: 'A block was seen, but it was orphaned or landed without its payload',
+    existsBeforeFork: true,
+    link: '/ethereum/consensus/epoch-boundary',
+    sources: ['outcomes'],
     value: (rows, span) =>
       ratio(
-        rows.missedSlots,
+        rows.outcomes,
         span,
-        r => r.missed_count,
+        r => (r.orphaned_block_count ?? 0) + (r.empty_payload_count ?? 0),
         r => r.slot_count
+      ),
+    format: value => formatShare(value, 2),
+  },
+  {
+    id: 'orphaned',
+    label: 'Orphaned slots',
+    existsBeforeFork: true,
+    sources: ['proposalStatus'],
+    value: statusShare('orphaned'),
+    format: value => formatShare(value, 2),
+  },
+  {
+    id: 'empty-slots',
+    label: 'Empty blocks',
+    note: "Slots whose block landed without its payload (EIP-7732's Empty)",
+    existsBeforeFork: false,
+    link: '/ethereum/consensus/builders',
+    sources: ['builders', 'proposalStatus'],
+    value: (rows, span) => {
+      const builders = within(rows.builders, span);
+      const slots = sum(within(rows.proposalStatus, span), r => r.slot_count);
+      return builders.length && slots ? sum(builders, r => r.withheld_count) / slots : null;
+    },
+    format: value => formatShare(value, 2),
+  },
+  {
+    id: 'head-votes',
+    label: 'Votes for the right head',
+    note: 'Of votes included on chain',
+    existsBeforeFork: true,
+    sources: ['votes'],
+    value: (rows, span) =>
+      ratio(
+        rows.votes,
+        span,
+        r => r.head_correct_count,
+        r => r.attested_count
       ),
     format: percent,
   },
   {
-    id: 'empty-slots',
-    label: 'Empty slots',
-    note: "Beacon blocks whose payload never made it on chain (EIP-7732's Empty)",
-    existsBeforeFork: false,
-    link: '/ethereum/consensus/builders',
-    sources: ['builders'],
-    value: (rows, span) =>
-      ratio(
-        rows.builders,
+    id: 'first-seen',
+    label: 'Block first seen, 90th percentile',
+    note: "Average of each day's, at slots 2–31 of the epoch",
+    existsBeforeFork: true,
+    link: '/ethereum/consensus/epoch-boundary',
+    sources: ['firstSeen'],
+    value: (rows, span) => {
+      const blocks = rows.firstSeen.filter(r => r.proposal_status === 'canonical' && r.slot_in_epoch_group === '2-31');
+      return ratio(
+        blocks,
         span,
-        r => r.withheld_count,
-        r => r.blocks_won
-      ),
-    format: value => formatShare(value, 2),
+        r => (r.first_seen_p90_ms ?? 0) * (r.block_count ?? 0),
+        r => r.block_count
+      );
+    },
+    format: value => `${(value / 1000).toFixed(2)} s`,
   },
   {
     id: 'self-built',

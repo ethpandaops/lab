@@ -1,26 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
+  FctBlockFirstSeenHistogramBySlotInEpochDaily,
+  FctBlockPayloadFirstSeenHistogramByBuilderDaily,
   FctBlockImportBySlotInEpochDaily,
+  FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
-  FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
 import {
+  arrivalBand,
+  arrivalCounts,
+  arrivedBy,
   clientOutcomes,
   dailyPoints,
-  entityOutcomes,
   failures,
   firstSeenSummary,
   formatRatio,
   importByClient,
-  largestFailingEntity,
+  onSide,
+  operatorOutcomes,
   slot0FailuresBySource,
+  splitForkDay,
   sumByPosition,
   sumGroup,
   timingStages,
-  topOperatorByClient,
   type TimingStage,
 } from './epoch-boundary';
 
@@ -68,12 +73,6 @@ describe('outcome sums', () => {
     expect(sumGroup(rows, '0').missed).toBe(10);
   });
 
-  it('limits a sum to the given days, for the split at Gloas', () => {
-    const before = sumGroup(rows, '0', d => d < '2026-12-15');
-    expect(before.slots).toBe(225);
-    expect(failures(before)).toBe(3);
-  });
-
   it('sums each position across days', () => {
     const positions = sumByPosition(rows);
     expect(positions).toHaveLength(32);
@@ -114,26 +113,127 @@ function entity(
   };
 }
 
-describe('entities', () => {
+describe('operators', () => {
   const rows = [
-    entity('2026-12-14', '0', 'upbit', { slots: 4, orphaned: 3 }),
-    entity('2026-12-15', '0', 'upbit', { slots: 3, orphaned: 2 }),
-    entity('2026-12-14', '2-31', 'upbit', { slots: 120 }),
-    entity('2026-12-14', '0', 'coinbase', { slots: 30, orphaned: 1, empty: 1 }),
-    entity('2026-12-14', '2-31', 'coinbase', { slots: 900, orphaned: 1 }),
-    entity('2026-12-14', '1', 'coinbase', { slots: 30, orphaned: 30 }),
+    entity('2026-12-14', '0', 'operator-a', { slots: 4, orphaned: 3 }),
+    entity('2026-12-15', '0', 'operator-a', { slots: 3, orphaned: 2 }),
+    entity('2026-12-14', '2-31', 'operator-a', { slots: 120 }),
+    entity('2026-12-14', '0', 'operator-b', { slots: 30, orphaned: 1, empty: 9 }),
+    entity('2026-12-14', '2-31', 'operator-b', { slots: 900, orphaned: 1 }),
+    entity('2026-12-14', '1', 'operator-b', { slots: 30, orphaned: 30 }),
     entity('2026-12-14', '0', 'unknown', { slots: 60, orphaned: 9 }),
   ];
 
-  it('orders entities by slot-0 failures and leaves slot 1 out', () => {
-    const list = entityOutcomes(rows);
-    expect(list.map(e => e.operatorOrganisation)).toEqual(['unknown', 'upbit', 'coinbase']);
-    expect(list.find(e => e.operatorOrganisation === 'coinbase')?.rest.orphaned).toBe(1);
-    expect(list.find(e => e.operatorOrganisation === 'upbit')?.slot0.slots).toBe(7);
+  it('orders operators by orphaned slot-0 blocks, whatever their empty payloads, and leaves slot 1 out', () => {
+    const list = operatorOutcomes(rows);
+    expect(list.map(o => o.operator)).toEqual(['unknown', 'operator-a', 'operator-b']);
+    expect(list.find(o => o.operator === 'operator-b')?.rest.orphaned).toBe(1);
+    expect(list.find(o => o.operator === 'operator-a')?.slot0.slots).toBe(7);
+  });
+});
+
+describe('the fork day', () => {
+  const FORK = Date.parse('2026-12-15T19:12:24Z') / 1000;
+  const slot = (n: number, afterFork: number, status: string, outcome: string): FctSlotPayloadOutcome => ({
+    slot: n,
+    slot_in_epoch: n % 32,
+    slot_start_date_time: FORK + afterFork,
+    proposal_status: status,
+    payload_outcome: outcome,
+  });
+  const fork = splitForkDay(
+    '2026-12-15',
+    FORK,
+    [
+      slot(4595680, -384, 'orphaned', 'missed'),
+      slot(4595711, -12, 'canonical', 'full'),
+      slot(4595712, 0, 'canonical', 'empty'),
+      slot(4595713, 12, 'missed', 'missed'),
+      slot(4595714, 24, 'canonical', 'full'),
+    ],
+    n => (n === 4595680 ? { operator: 'operator-a', client: 'prysm', clientSource: 'graffiti' } : {})
+  );
+  const days = [
+    position('2026-12-14', 0, { slots: 225, orphaned: 3 }),
+    position('2026-12-15', 0, { slots: 225, orphaned: 5, empty: 7 }),
+    position('2026-12-16', 0, { slots: 225, orphaned: 11, empty: 13 }),
+  ];
+
+  it('counts the first Gloas slot since the fork, and the slot before it before the fork', () => {
+    const since = sumGroup(onSide([], fork, 'since'), '0');
+    expect(since).toMatchObject({ slots: 1, blocks: 1, empty: 1, orphaned: 0 });
+    expect(sumGroup(onSide([], fork, 'before'), '0')).toMatchObject({ slots: 1, orphaned: 1, empty: 0 });
+    expect(sumGroup(onSide([], fork, 'before'), '2-31')).toMatchObject({ slots: 1, full: 1 });
   });
 
-  it('names the largest failing entity among attributed ones only', () => {
-    expect(largestFailingEntity(entityOutcomes(rows))?.operatorOrganisation).toBe('upbit');
+  it("replaces the fork day's mixed rollup row with its slots", () => {
+    expect(sumGroup(onSide(days, fork, 'since'), '0')).toMatchObject({ slots: 226, orphaned: 11, empty: 14 });
+    expect(sumGroup(onSide(days, fork, 'before'), '0')).toMatchObject({ slots: 226, orphaned: 4, empty: 0 });
+  });
+
+  it('keeps every day when the window holds no fork', () => {
+    expect(sumGroup(onSide(days, undefined, 'since'), '0').slots).toBe(675);
+  });
+
+  it('gives each slot its proposer, and leaves one without attribution unknown', () => {
+    expect(operatorOutcomes(fork.before)[0]).toMatchObject({ operator: 'operator-a', slot0: { orphaned: 1 } });
+    expect(clientOutcomes(fork.before)[0]?.client).toBe('prysm');
+    expect(operatorOutcomes(fork.since).map(o => o.operator)).toEqual(['unknown']);
+  });
+});
+
+describe('slot-0 arrivals', () => {
+  const bucket = (
+    day: string,
+    group: string,
+    status: string,
+    lowerMs: number,
+    blocks: number
+  ): FctBlockFirstSeenHistogramBySlotInEpochDaily => ({
+    day_start_date: day,
+    slot_in_epoch_group: group,
+    proposal_status: status,
+    bucket_lower_ms: lowerMs,
+    block_count: blocks,
+  });
+
+  it('adds orphaned blocks to canonical ones and keeps the slot groups and days apart', () => {
+    const rows = [
+      bucket('2026-12-16', '0', 'canonical', 100, 3),
+      bucket('2026-12-16', '0', 'orphaned', 100, 1),
+      bucket('2026-12-16', '2-31', 'canonical', 100, 50),
+      bucket('2026-12-14', '0', 'canonical', 100, 9),
+    ];
+    expect([...arrivalCounts(rows, '0', d => d > '2026-12-15')]).toEqual([[100, 4]]);
+  });
+
+  it('counts a bucket as arrived at its upper edge, and never reaches 100% when some blocks never arrived', () => {
+    const counts = new Map([
+      [0, 1],
+      [200, 2],
+    ]);
+    expect(arrivedBy(counts, 300)).toEqual([
+      [0, 0],
+      [0.1, (1 / 3) * 100],
+      [0.2, (1 / 3) * 100],
+      [0.3, 100],
+    ]);
+    expect(arrivedBy(counts, 300, 6).at(-1)).toEqual([0.3, 50]);
+    expect(arrivedBy(new Map(), 300)).toEqual([]);
+  });
+
+  it("reads each day's percentiles from all its slot-0 blocks, and leaves out a day with too few", () => {
+    const rows = [
+      bucket('2026-12-16', '0', 'canonical', 1000, 80),
+      bucket('2026-12-16', '0', 'orphaned', 4000, 20),
+      bucket('2026-12-16', '2-31', 'canonical', 0, 900),
+      bucket('2026-12-17', '0', 'canonical', 1000, 19),
+    ];
+    // The 10th of 80 blocks in the first bucket, and the 10th of 20 in the second
+    expect(arrivalBand(rows, ['2026-12-16', '2026-12-17'])).toEqual([
+      { day: '2026-12-16', p10: 1012.5, p90: 4050 },
+      { day: '2026-12-17', p10: null, p90: null },
+    ]);
   });
 });
 
@@ -195,39 +295,15 @@ describe('clients', () => {
     expect(clientOutcomes(rows).map(c => c.client)).toEqual(['prysm', 'teku', 'unknown']);
   });
 
-  it('counts slot-0 coverage by proposals and leaves slot 1 out', () => {
+  it('sums graffiti and inferred proposals of a client and leaves slot 1 out', () => {
     const prysm = clientOutcomes(rows)[0];
-    expect(prysm?.slot0Sources).toEqual({ graffiti: 60, inferred: 20, none: 0 });
+    expect(prysm?.slot0.slots).toBe(80);
     expect(failures(prysm!.slot0)).toBe(6);
     expect(prysm?.rest.slots).toBe(2400);
   });
 
   it('splits slot-0 failures by where their client came from', () => {
     expect(slot0FailuresBySource(rows)).toEqual({ graffiti: 3, inferred: 4, none: 20 });
-  });
-
-  it("names each client's attributed operator with the most slot-0 failures, never the unattributed one", () => {
-    const pair = (
-      group: string,
-      name: string,
-      operator: string,
-      slots: number,
-      orphaned: number
-    ): FctSlotPayloadOutcomeByClientEntityDaily =>
-      ({
-        ...entity('2026-12-14', group, operator, { slots, orphaned }),
-        consensus_client: name,
-      }) as FctSlotPayloadOutcomeByClientEntityDaily;
-    const top = topOperatorByClient([
-      pair('0', 'prysm', 'unknown', 50, 9),
-      pair('0', 'prysm', 'kiln', 20, 3),
-      pair('0', 'prysm', 'figment', 30, 2),
-      pair('2-31', 'prysm', 'kiln', 600, 1),
-      pair('0', 'teku', 'kiln', 10, 0),
-    ]);
-    expect(top.get('prysm')?.operator).toBe('kiln');
-    expect(top.get('prysm')?.rest.slots).toBe(600);
-    expect(top.has('teku')).toBe(false);
   });
 });
 
@@ -296,6 +372,39 @@ describe('timing', () => {
       ms: 1900,
       n: 200,
     });
+  });
+
+  it("pools every day's delivered builder payloads before reading a percentile", () => {
+    const payload = (
+      day: string,
+      lowerMs: number,
+      count: number,
+      row: Partial<FctBlockPayloadFirstSeenHistogramByBuilderDaily> = {}
+    ): FctBlockPayloadFirstSeenHistogramByBuilderDaily => ({
+      day_start_date: day,
+      slot_in_epoch_group: '0',
+      is_self_build: false,
+      builder_index: 1,
+      payload_outcome: 'full',
+      is_seen: true,
+      bucket_lower_ms: lowerMs,
+      block_count: count,
+      ...row,
+    });
+    const payloads = [
+      payload('2026-12-16', 1000, 90),
+      payload('2026-12-17', 1000, 10, { builder_index: 2 }),
+      payload('2026-12-17', 5000, 10),
+      payload('2026-12-17', 5000, 70, { is_self_build: true, builder_index: 0 }),
+      payload('2026-12-17', 5000, 70, { payload_outcome: 'empty' }),
+      payload('2026-12-17', 0, 70, { is_seen: false }),
+      payload('2026-12-15', 5000, 70),
+    ];
+    const stages = timingStages([], [], payloads, d => d > '2026-12-15');
+    // The 99th of 110 payloads is the 99th of the 100 in the first bucket; averaging the days' own p90s gives 1,815
+    expect(stages.find(s => s.id === 'payload-seen-p90')?.byGroup['0']).toEqual({ ms: 1099, n: 110 });
+    expect(stages.find(s => s.id === 'payload-seen')?.byGroup['0']).toEqual({ ms: 1055, n: 110 });
+    expect(stages.find(s => s.id === 'payload-seen')?.byGroup['2-31']).toEqual({ ms: null, n: 0 });
   });
 
   it('splits block to head by receiving client, most observed first', () => {

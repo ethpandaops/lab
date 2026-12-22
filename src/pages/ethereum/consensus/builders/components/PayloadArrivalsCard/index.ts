@@ -1,0 +1,1 @@
+export { PayloadArrivalsCard } from './PayloadArrivalsCard';

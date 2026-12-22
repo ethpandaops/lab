@@ -174,6 +174,8 @@ import {
   fctBlockDataColumnSidecarFirstSeenByNodeWeeklyServiceList,
   fctBlockDataColumnSidecarFirstSeenServiceGet,
   fctBlockDataColumnSidecarFirstSeenServiceList,
+  fctBlockFirstSeenAtEpochStartServiceGet,
+  fctBlockFirstSeenAtEpochStartServiceList,
   fctBlockFirstSeenByNetworkDailyServiceGet,
   fctBlockFirstSeenByNetworkDailyServiceList,
   fctBlockFirstSeenByNetworkHourlyServiceGet,
@@ -190,6 +192,8 @@ import {
   fctBlockFirstSeenByNodeWeeklyServiceList,
   fctBlockFirstSeenBySlotInEpochDailyServiceGet,
   fctBlockFirstSeenBySlotInEpochDailyServiceList,
+  fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGet,
+  fctBlockFirstSeenHistogramBySlotInEpochDailyServiceList,
   fctBlockGraffitiClientByEntityDailyServiceGet,
   fctBlockGraffitiClientByEntityDailyServiceList,
   fctBlockGraffitiClientByEntityHourlyServiceGet,
@@ -234,6 +238,8 @@ import {
   fctBlockPayloadFirstSeenByNodeServiceList,
   fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGet,
   fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList,
+  fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGet,
+  fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceList,
   fctBlockPayloadPtcVoteHeadServiceGet,
   fctBlockPayloadPtcVoteHeadServiceList,
   fctBlockPayloadPtcVoteServiceGet,
@@ -1575,6 +1581,12 @@ import type {
   FctBlockDataColumnSidecarFirstSeenServiceListData,
   FctBlockDataColumnSidecarFirstSeenServiceListError,
   FctBlockDataColumnSidecarFirstSeenServiceListResponse,
+  FctBlockFirstSeenAtEpochStartServiceGetData,
+  FctBlockFirstSeenAtEpochStartServiceGetError,
+  FctBlockFirstSeenAtEpochStartServiceGetResponse,
+  FctBlockFirstSeenAtEpochStartServiceListData,
+  FctBlockFirstSeenAtEpochStartServiceListError,
+  FctBlockFirstSeenAtEpochStartServiceListResponse,
   FctBlockFirstSeenByNetworkDailyServiceGetData,
   FctBlockFirstSeenByNetworkDailyServiceGetError,
   FctBlockFirstSeenByNetworkDailyServiceGetResponse,
@@ -1623,6 +1635,12 @@ import type {
   FctBlockFirstSeenBySlotInEpochDailyServiceListData,
   FctBlockFirstSeenBySlotInEpochDailyServiceListError,
   FctBlockFirstSeenBySlotInEpochDailyServiceListResponse,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetError,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponse,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListError,
+  FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponse,
   FctBlockGraffitiClientByEntityDailyServiceGetData,
   FctBlockGraffitiClientByEntityDailyServiceGetError,
   FctBlockGraffitiClientByEntityDailyServiceGetResponse,
@@ -1755,6 +1773,12 @@ import type {
   FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListData,
   FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListError,
   FctBlockPayloadFirstSeenBySlotInEpochDailyServiceListResponse,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetError,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponse,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListError,
+  FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponse,
   FctBlockPayloadPtcVoteHeadServiceGetData,
   FctBlockPayloadPtcVoteHeadServiceGetError,
   FctBlockPayloadPtcVoteHeadServiceGetResponse,
@@ -9215,6 +9239,66 @@ export const fctBlockDataColumnSidecarFirstSeenByNodeWeeklyServiceGetOptions = (
     queryKey: fctBlockDataColumnSidecarFirstSeenByNodeWeeklyServiceGetQueryKey(options),
   });
 
+export const fctBlockFirstSeenAtEpochStartServiceListQueryKey = (
+  options?: Options<FctBlockFirstSeenAtEpochStartServiceListData>
+) => createQueryKey('fctBlockFirstSeenAtEpochStartServiceList', options);
+
+/**
+ * List records
+ *
+ * When the block at the first slot of each epoch reached beacon nodes, for canonical and orphaned blocks that at least one node first saw through block_gossip, with who proposed it. fct_block_first_seen_histogram_by_slot_in_epoch_daily counts the same times by day. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctBlockFirstSeenAtEpochStartServiceListOptions = (
+  options?: Options<FctBlockFirstSeenAtEpochStartServiceListData>
+) =>
+  queryOptions<
+    FctBlockFirstSeenAtEpochStartServiceListResponse,
+    FctBlockFirstSeenAtEpochStartServiceListError,
+    FctBlockFirstSeenAtEpochStartServiceListResponse,
+    ReturnType<typeof fctBlockFirstSeenAtEpochStartServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockFirstSeenAtEpochStartServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockFirstSeenAtEpochStartServiceListQueryKey(options),
+  });
+
+export const fctBlockFirstSeenAtEpochStartServiceGetQueryKey = (
+  options: Options<FctBlockFirstSeenAtEpochStartServiceGetData>
+) => createQueryKey('fctBlockFirstSeenAtEpochStartServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctBlockFirstSeenAtEpochStartServiceGetOptions = (
+  options: Options<FctBlockFirstSeenAtEpochStartServiceGetData>
+) =>
+  queryOptions<
+    FctBlockFirstSeenAtEpochStartServiceGetResponse,
+    FctBlockFirstSeenAtEpochStartServiceGetError,
+    FctBlockFirstSeenAtEpochStartServiceGetResponse,
+    ReturnType<typeof fctBlockFirstSeenAtEpochStartServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockFirstSeenAtEpochStartServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockFirstSeenAtEpochStartServiceGetQueryKey(options),
+  });
+
 export const fctBlockFirstSeenByNetworkDailyServiceListQueryKey = (
   options?: Options<FctBlockFirstSeenByNetworkDailyServiceListData>
 ) => createQueryKey('fctBlockFirstSeenByNetworkDailyServiceList', options);
@@ -9687,6 +9771,66 @@ export const fctBlockFirstSeenBySlotInEpochDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockFirstSeenBySlotInEpochDailyServiceGetQueryKey(options),
+  });
+
+export const fctBlockFirstSeenHistogramBySlotInEpochDailyServiceListQueryKey = (
+  options?: Options<FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData>
+) => createQueryKey('fctBlockFirstSeenHistogramBySlotInEpochDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Daily counts of canonical and orphaned blocks by when they reached beacon nodes, in 100 ms buckets, at slot 0, slot 1 and slots 2-31 of the epoch. A block's time is its median across the nodes whose first event for it was block_gossip. Counts add up over any range of days, unlike the percentiles in fct_block_first_seen_by_slot_in_epoch_daily. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export const fctBlockFirstSeenHistogramBySlotInEpochDailyServiceListOptions = (
+  options?: Options<FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListData>
+) =>
+  queryOptions<
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponse,
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListError,
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceListResponse,
+    ReturnType<typeof fctBlockFirstSeenHistogramBySlotInEpochDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockFirstSeenHistogramBySlotInEpochDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockFirstSeenHistogramBySlotInEpochDailyServiceListQueryKey(options),
+  });
+
+export const fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetQueryKey = (
+  options: Options<FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData>
+) => createQueryKey('fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetOptions = (
+  options: Options<FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponse,
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetError,
+    FctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetResponse,
+    ReturnType<typeof fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockFirstSeenHistogramBySlotInEpochDailyServiceGetQueryKey(options),
   });
 
 export const fctBlockGraffitiServiceListQueryKey = (options?: Options<FctBlockGraffitiServiceListData>) =>
@@ -11025,6 +11169,66 @@ export const fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctBlockPayloadFirstSeenBySlotInEpochDailyServiceGetQueryKey(options),
+  });
+
+export const fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListQueryKey = (
+  options?: Options<FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData>
+) => createQueryKey('fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Gloas (ePBS): daily counts of canonical blocks by winning builder and by when their payload envelope reached beacon nodes, in 100 ms buckets, at slot 0, slot 1 and slots 2-31 of the epoch. A payload's time is its median across the nodes that reported it. Summing every bucket gives a builder's canonical blocks. Empty before Gloas. A key that no longer has blocks on a day keeps a row of zeros
+ */
+export const fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListOptions = (
+  options?: Options<FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListData>
+) =>
+  queryOptions<
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponse,
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListError,
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListResponse,
+    ReturnType<typeof fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceListQueryKey(options),
+  });
+
+export const fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetQueryKey = (
+  options: Options<FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData>
+) => createQueryKey('fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetOptions = (
+  options: Options<FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetData>
+) =>
+  queryOptions<
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponse,
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetError,
+    FctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetResponse,
+    ReturnType<typeof fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctBlockPayloadFirstSeenHistogramByBuilderDailyServiceGetQueryKey(options),
   });
 
 export const fctBlockPayloadPtcVoteServiceListQueryKey = (options?: Options<FctBlockPayloadPtcVoteServiceListData>) =>
@@ -26036,7 +26240,7 @@ export const fctVerifierCallDailyServiceListQueryKey = (options?: Options<FctVer
 /**
  * List records
  *
- * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 23,272,871, where int_verifier_precompile_call starts
+ * Calls into verifiers per day, with the bridge they serve and the precompiles they used. On mainnet from block 21,313,920, where int_verifier_precompile_call starts
  */
 export const fctVerifierCallDailyServiceListOptions = (options?: Options<FctVerifierCallDailyServiceListData>) =>
   queryOptions<
@@ -27903,7 +28107,7 @@ export const intBlockPrecompileCallServiceListQueryKey = (options?: Options<IntB
 /**
  * List records
  *
- * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ * Calls to precompiles per block, precompile, execution context and calling code, including calls made inside a transaction. On mainnet from block 21,313,920 only: earlier blocks are missing, not zero
  */
 export const intBlockPrecompileCallServiceListOptions = (options?: Options<IntBlockPrecompileCallServiceListData>) =>
   queryOptions<
@@ -34822,7 +35026,7 @@ export const intVerifierPrecompileCallServiceListQueryKey = (
 /**
  * List records
  *
- * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 23,272,871 only: earlier blocks are missing, not zero
+ * Calls into verifiers, contracts that call BN254 (0x06-0x08), KZG point evaluation (0x0a) or EIP-2537 (0x0b-0x11) precompiles, one row per call with every precompile it used, its caller and the call path above it. A verifier called several times in a transaction has several rows. On mainnet from block 21,313,920 only: earlier blocks are missing, not zero
  */
 export const intVerifierPrecompileCallServiceListOptions = (
   options?: Options<IntVerifierPrecompileCallServiceListData>
