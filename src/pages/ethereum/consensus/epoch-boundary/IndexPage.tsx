@@ -99,6 +99,8 @@ export function IndexPage(): JSX.Element {
     return days.find(d => covered.has(d));
   }, [days, outcomes]);
   const hasBothSides = !!fork && !!firstCovered && firstCovered < fork.day;
+  // The window alone says whether it reaches both sides, so the control holds its place while the rows load
+  const offersSides = data.isLoading ? !!activation && days.slice(1).includes(activation.day) : hasBothSides;
   const side: ForkSide = hasBothSides && search.side === 'before' ? 'before' : 'since';
   // Whether the slots on show can have empty payloads
   const showsGloas = gloasActive && side === 'since' && !!activation && lastDay >= activation.day;
@@ -246,10 +248,10 @@ export function IndexPage(): JSX.Element {
           ariaLabel="Time window"
           className={CONTROL_CLASS}
         />
-        {hasBothSides && (
+        {offersSides && (
           <SegmentedControl
             options={SIDES}
-            value={side}
+            value={search.side ?? 'since'}
             onChange={value => choose({ side: value === 'before' ? value : undefined })}
             ariaLabel="Side of the Gloas fork"
             className={CONTROL_CLASS}

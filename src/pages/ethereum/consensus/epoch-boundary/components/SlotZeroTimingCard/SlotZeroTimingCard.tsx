@@ -162,7 +162,7 @@ export function SlotZeroTimingCard({
       {error ? (
         <Alert variant="error" title="Could not load the timing rollups" description={error.message} />
       ) : isLoading ? (
-        <LoadingContainer className="h-64" />
+        <LoadingContainer className="h-114 lg:h-97" />
       ) : stages.length === 0 ? (
         <p className="text-sm text-muted">No timing data for these days yet.</p>
       ) : (

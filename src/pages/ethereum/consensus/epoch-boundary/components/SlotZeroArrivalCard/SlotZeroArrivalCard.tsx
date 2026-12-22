@@ -85,7 +85,7 @@ export function SlotZeroArrivalCard({
       ) : error ? (
         <Alert variant="error" title="Could not load block arrivals" description={error.message} />
       ) : isLoading || !data ? (
-        <LoadingContainer className="h-65" />
+        <LoadingContainer className="h-82" />
       ) : data.histogram.length === 0 ? (
         <p className="text-sm text-muted">No block arrivals for these days yet.</p>
       ) : view === 'blocks' && operator ? (
