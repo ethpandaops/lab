@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import type { BlockSimulation } from '@/lab-api';
@@ -113,6 +113,51 @@ describe('SimulatePage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
 
     expect(await screen.findByText(/cross the Glamsterdam fork/)).toBeInTheDocument();
+    expect(simulated).toHaveLength(0);
+  });
+
+  it('simulates blocks that end right before the fork', async () => {
+    block = AFTER - 10;
+    render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toBeEnabled());
+    fireEvent.click(preset());
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
+
+    await allBlocksSimulated();
+    expect(simulated).toHaveLength(10);
+    expect(simulated.at(-1)).toMatchObject({ blockNumber: AFTER - 1 });
+  });
+
+  it('waits for the prices of the last block', async () => {
+    block = BEFORE;
+    server.use(
+      http.get('*/api/v1/gas-profiler/hoodi/gas-schedule', async ({ request }) => {
+        if (new URL(request.url).searchParams.get('block') !== String(BEFORE)) await delay('infinite');
+        return HttpResponse.json({ parameters: { TX_BASE: parameter(21_000) } });
+      })
+    );
+    render(<SimulatePage />, { wrapper: Wrapper });
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Configure' })).toBeEnabled());
+    expect(preset()).toBeDisabled();
+    expect(screen.getByText('Simulate', { selector: 'button' })).toBeDisabled();
+  });
+
+  it('refuses to simulate when the prices of the last block fail to load', async () => {
+    block = BEFORE;
+    server.use(
+      http.get('*/api/v1/gas-profiler/hoodi/gas-schedule', ({ request }) =>
+        new URL(request.url).searchParams.get('block') === String(BEFORE)
+          ? HttpResponse.json({ parameters: { TX_BASE: parameter(21_000) } })
+          : HttpResponse.json({ code: 503, message: 'unavailable' }, { status: 503 })
+      )
+    );
+    render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toBeEnabled());
+    fireEvent.click(preset());
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
+
+    expect(await screen.findByText(/Couldn’t load the gas prices/)).toBeInTheDocument();
     expect(simulated).toHaveLength(0);
   });
 

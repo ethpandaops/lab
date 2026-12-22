@@ -286,17 +286,19 @@ export function SimulatePage(): JSX.Element {
     data: gasScheduleDefaults,
     isLoading: defaultsLoading,
     error: defaultsError,
+    refetch: refetchDefaults,
   } = useGasSchedule({ blockNumber: startBlockNumber });
   const defaultsErrorMessage = apiErrorMessage(defaultsError);
 
   // Only the fork's own schedule prices state by the byte (EIP-8037)
   const isGlamsterdamBlock = gasScheduleDefaults?.parameters.STATE_BYTE !== undefined;
 
-  const { data: lastBlockDefaults } = useGasSchedule({
-    blockNumber: startBlockNumber === null ? null : startBlockNumber + blockCount - 1,
-  });
-  const crossesFork =
-    !!lastBlockDefaults && (lastBlockDefaults.parameters.STATE_BYTE !== undefined) !== isGlamsterdamBlock;
+  // One set of prices only fits a range whose last block is on the same side of the fork
+  const {
+    data: lastBlockDefaults,
+    isLoading: lastBlockLoading,
+    refetch: refetchLastBlock,
+  } = useGasSchedule({ blockNumber: startBlockNumber === null ? null : startBlockNumber + blockCount - 1 });
 
   // Prices chosen for blocks on one side of the fork mean something else on the other
   const gasSchedule = chosenPrices.isGlamsterdam === isGlamsterdamBlock ? chosenPrices.schedule : NO_OVERRIDES;
@@ -522,7 +524,14 @@ export function SimulatePage(): JSX.Element {
         return;
       }
 
-      if (crossesFork) {
+      if (!gasScheduleDefaults || !lastBlockDefaults) {
+        setInputError('Couldn’t load the gas prices of these blocks. Loading them again, so retry in a moment.');
+        void refetchDefaults();
+        void refetchLastBlock();
+        return;
+      }
+
+      if ((lastBlockDefaults.parameters.STATE_BYTE !== undefined) !== isGlamsterdamBlock) {
         setInputError('These blocks cross the Glamsterdam fork. Pick blocks on one side of it.');
         return;
       }
@@ -533,6 +542,7 @@ export function SimulatePage(): JSX.Element {
         return;
       }
 
+      setInputError(null);
       setGasWarning(false);
       cancelledRef.current = false;
       setSelectedBlockIndex(null);
@@ -592,7 +602,16 @@ export function SimulatePage(): JSX.Element {
         currentBlock: null,
       }));
     },
-    [startBlockNumber, blockCount, crossesFork, simulateSingleBlock, gasScheduleDefaults]
+    [
+      startBlockNumber,
+      blockCount,
+      lastBlockDefaults,
+      refetchDefaults,
+      refetchLastBlock,
+      isGlamsterdamBlock,
+      simulateSingleBlock,
+      gasScheduleDefaults,
+    ]
   );
 
   const handleSimulate = useCallback(() => runSimulation(gasSchedule), [runSimulation, gasSchedule]);
@@ -735,13 +754,14 @@ export function SimulatePage(): JSX.Element {
               <button
                 type="button"
                 onClick={() => setPresetModalOpen(true)}
-                disabled={!gasScheduleDefaults || isRunning || isGlamsterdamBlock}
+                disabled={!gasScheduleDefaults || lastBlockLoading || isRunning || isGlamsterdamBlock}
                 className={clsx(
                   'flex items-center gap-1.5 rounded-xs border px-3 py-2 text-sm font-medium transition-colors',
                   isGlamsterdamApplied
                     ? 'border-primary-30 bg-primary-10 text-primary'
                     : 'border-border bg-surface text-muted hover:border-primary-30 hover:bg-primary-10 hover:text-primary',
-                  (!gasScheduleDefaults || isRunning || isGlamsterdamBlock) && 'cursor-not-allowed opacity-50'
+                  (!gasScheduleDefaults || lastBlockLoading || isRunning || isGlamsterdamBlock) &&
+                    'cursor-not-allowed opacity-50'
                 )}
                 title={
                   isGlamsterdamBlock
@@ -778,7 +798,11 @@ export function SimulatePage(): JSX.Element {
             <label className="mb-1.5 block text-xs text-muted">&nbsp;</label>
             <div className="flex gap-2">
               {!isRunning ? (
-                <Button size="lg" onClick={handleSimulate} disabled={!startBlock || defaultsLoading}>
+                <Button
+                  size="lg"
+                  onClick={handleSimulate}
+                  disabled={!startBlock || defaultsLoading || lastBlockLoading}
+                >
                   <PlayIcon className="mr-1.5 size-4" />
                   Simulate
                 </Button>
@@ -828,7 +852,7 @@ export function SimulatePage(): JSX.Element {
             onDismiss={() => setInputError(null)}
           />
         )}
-        {defaultsLoading && startBlockNumber !== null && (
+        {(defaultsLoading || lastBlockLoading) && startBlockNumber !== null && (
           <div className="mt-3 flex items-center gap-2 text-xs text-muted">
             <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             Loading gas parameters...
