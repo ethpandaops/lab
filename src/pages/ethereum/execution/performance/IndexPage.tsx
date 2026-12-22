@@ -245,6 +245,10 @@ function PerformanceSections({
   const clients = useMemo(() => (rollup ? clientPerformance(rollup) : null), [rollup]);
   // A resource whose share barely varies between blocks has no heaviest and lightest blocks to compare
   const sensitivityResources = RESOURCES.filter(r => clients?.some(c => c.sensitivity.has(r.key)));
+  // Block traces can lag a short range; a network without them never gets shares
+  const { data: resourceGasBounds } = useTableBounds('int_block_resource_gas');
+  const sharesLate = rollup?.shares.length === 0 && resourceGasBounds !== undefined;
+  const showSensitivity = sensitivityResources.length > 0 || sharesLate;
   // Resource shares wait for block traces, so their window can end, or start, inside the range
   const shareWindowNote =
     shareWindow && (shareWindow.start > start || shareWindow.end < end)
@@ -459,7 +463,7 @@ function PerformanceSections({
               </PopoutCard>
             </div>
 
-            <div className={clsx('grid grid-cols-1 gap-6', sensitivityResources.length > 0 && 'xl:grid-cols-2')}>
+            <div className={clsx('grid grid-cols-1 gap-6', showSensitivity && 'xl:grid-cols-2')}>
               {/* Distribution */}
               <PopoutCard
                 title="Throughput Distribution"
@@ -488,7 +492,7 @@ function PerformanceSections({
               </PopoutCard>
 
               {/* Workload sensitivity */}
-              {sensitivityResources.length > 0 && (
+              {showSensitivity && (
                 <PopoutCard
                   title="Workload Sensitivity"
                   subtitle={
@@ -500,7 +504,13 @@ function PerformanceSections({
                   anchorId="workload-sensitivity"
                   modalSize="full"
                 >
-                  <WorkloadSensitivity clients={clients} resources={sensitivityResources} />
+                  {sharesLate ? (
+                    <p className="py-12 text-center text-sm text-muted">
+                      No resource gas breakdown for these blocks yet.
+                    </p>
+                  ) : (
+                    <WorkloadSensitivity clients={clients} resources={sensitivityResources} />
+                  )}
                 </PopoutCard>
               )}
             </div>
