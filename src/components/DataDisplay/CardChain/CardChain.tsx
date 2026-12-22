@@ -3,12 +3,23 @@ import { ChevronLeftIcon, ChevronRightIcon, ArrowRightIcon, ArrowPathIcon } from
 import clsx from 'clsx';
 import type { CardChainItem, CardChainProps } from './CardChain.types';
 
+/** Classes for a card's place in the chain: narrow screens drop the oldest cards and give their room to the rest */
+const cardSlot = (index: number, count: number): string => {
+  const fromEnd = count - 1 - index;
+  return clsx(
+    'flex-1',
+    fromEnd >= 4 && 'hidden xl:block',
+    fromEnd === 3 && 'hidden lg:block',
+    (fromEnd === 1 || fromEnd === 2) && 'hidden sm:block'
+  );
+};
+
 /**
  * Skeleton loading state for a single card
  */
-function CardSkeleton(): JSX.Element {
+function CardSkeleton({ className }: { className: string }): JSX.Element {
   return (
-    <div className="relative flex-1">
+    <div className={clsx('relative', className)}>
       <div className="relative">
         {/* 3D top face */}
         <div className="absolute inset-x-1 -top-2 h-3 rounded-t-xs bg-border-30" />
@@ -95,14 +106,9 @@ function ChainCard({
 
           {/* Stats */}
           {item.stats && item.stats.length > 0 && (
-            <div
-              className={clsx(
-                'grid gap-x-3 border-t border-border-50 pt-3',
-                item.stats.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
-              )}
-            >
+            <div className="flex gap-2 border-t border-border-50 pt-3">
               {item.stats.map(stat => (
-                <div key={stat.label}>
+                <div key={stat.label} className="flex-1">
                   <div className="text-2xs text-muted">{stat.label}</div>
                   <div className="font-mono text-sm font-semibold text-foreground">
                     {typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}
@@ -274,7 +280,7 @@ export function CardChain({
             ? // Loading skeleton
               Array.from({ length: skeletonCount }).map((_, index) => (
                 // eslint-disable-next-line @eslint-react/no-array-index-key -- placeholders carry no data and never reorder
-                <CardSkeleton key={index} />
+                <CardSkeleton key={index} className={cardSlot(index, skeletonCount)} />
               ))
             : // Actual items
               items.map((item, index) => {
@@ -297,14 +303,14 @@ export function CardChain({
                 return (
                   <div
                     key={`${item.id}-${animationKey}`}
-                    className="flex-1"
+                    className={cardSlot(index, items.length)}
                     style={animStyle}
-                    onAnimationEnd={
-                      // Clear direction after the last card finishes
-                      index === (slideDirection === 'left' ? 0 : items.length - 1)
-                        ? () => setSlideDirection(null)
-                        : undefined
-                    }
+                    onAnimationEnd={event => {
+                      // Clear direction after the last visible card finishes
+                      const { previousElementSibling, nextElementSibling } = event.currentTarget;
+                      const later = slideDirection === 'left' ? previousElementSibling : nextElementSibling;
+                      if (!later?.clientWidth) setSlideDirection(null);
+                    }}
                   >
                     {wrapItem(item, index, cardElement)}
                   </div>
