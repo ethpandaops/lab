@@ -18,11 +18,11 @@ const MICROS = 1_000_000;
 const REQUEST_BLOCKS = 250;
 
 /**
- * About SAMPLE_BLOCKS blocks at one fixed interval across `span`, each with its access list's figures. The interval
- * runs between the first and last blocks the table has in the span, so a network whose data stops early still gets a
- * whole sample, and the same data always gives the same blocks. The table is keyed by block number: each block takes
- * at least one slot, so the span's first block is no further below the latest one than the slots since the span began.
- * Disabled without a span or bounds.
+ * At least SAMPLE_BLOCKS blocks, where the span has them, at one fixed interval, each with its access list's figures.
+ * The interval runs between the first and last blocks the table has in the span, so a network whose data stops early
+ * still gets a whole sample, and the same data always gives the same blocks. The table is keyed by block number: each
+ * block takes at least one slot, so the span's first block is no further below the latest one than the slots since the
+ * span began. Disabled without a span or bounds.
  */
 export function useBlockSample(span: BucketSpan | null): {
   blocks: Block[];

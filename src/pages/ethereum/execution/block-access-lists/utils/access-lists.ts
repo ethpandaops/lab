@@ -114,11 +114,12 @@ export function ceilingByFullness(blocks: IntBlockAccessListParallelism[]): Full
 }
 
 /**
- * About `count` whole numbers at one fixed interval from `first` to `last`, or all of them when there are fewer. They
- * are multiples of the interval, so a range that moves on by a few blocks keeps the numbers it shares with the last one.
+ * At least `count` whole numbers, and fewer than twice as many, at one fixed interval from `first` to `last`; all of
+ * them when there are fewer than `count`. They are multiples of the interval, so a range that moves on by a few blocks
+ * keeps the numbers it shares with the last one.
  */
 export function atInterval(first: number, last: number, count: number): number[] {
-  const interval = Math.max(1, Math.ceil((last - first + 1) / count));
+  const interval = Math.max(1, Math.floor((last - first + 1) / count));
   const start = Math.ceil(first / interval) * interval;
   return Array.from({ length: Math.max(0, Math.floor((last - start) / interval) + 1) }, (_, i) => start + i * interval);
 }

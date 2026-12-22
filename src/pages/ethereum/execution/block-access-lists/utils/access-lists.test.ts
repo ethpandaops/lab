@@ -89,6 +89,12 @@ describe('access list helpers', () => {
     expect(atInterval(12, 10, 5)).toEqual([]);
   });
 
+  it('never samples fewer blocks than asked for when the range has them', () => {
+    expect(atInterval(1, 11, 5)).toEqual([2, 4, 6, 8, 10]);
+    expect(atInterval(1, 1001, 1000)).toHaveLength(1001);
+    expect(atInterval(1, 2001, 1000)).toHaveLength(1000);
+  });
+
   it('stops an axis short of far outliers only', () => {
     const typical = Array.from({ length: 199 }, (_, i) => (i % 47) + 1);
     expect(outlierCutoff([...typical, 173])).toBe(50);
