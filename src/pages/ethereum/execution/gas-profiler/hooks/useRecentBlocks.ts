@@ -139,7 +139,7 @@ export function useRecentBlocks({
 
     const headers = new Map<number, { gasUsed: number | null; gasLimit: number | null }>();
     for (const row of headerData ?? []) {
-      if (row.execution_payload_block_number === undefined) continue;
+      if (row.execution_payload_block_number == null) continue;
       headers.set(row.execution_payload_block_number, {
         gasUsed: row.execution_payload_gas_used ?? null,
         gasLimit: row.execution_payload_gas_limit ?? null,

@@ -3570,7 +3570,7 @@ export type FctBlock = {
   /**
    * The block number of the execution payload
    */
-  execution_payload_block_number?: number;
+  execution_payload_block_number?: number | null;
   /**
    * Excess gas used for blobs in execution payload
    */
@@ -5818,7 +5818,7 @@ export type FctBlockHead = {
   /**
    * The block number of the execution payload
    */
-  execution_payload_block_number?: number;
+  execution_payload_block_number?: number | null;
   /**
    * Excess gas used for blobs in execution payload
    */
@@ -5942,7 +5942,7 @@ export type FctBlockMev = {
   /**
    * The block number of the proposer payload
    */
-  block_number?: number;
+  block_number?: number | null;
   /**
    * The root hash of the beacon block
    */
@@ -5970,7 +5970,7 @@ export type FctBlockMev = {
   /**
    * The gas used of the proposer payload
    */
-  gas_used?: number;
+  gas_used?: number | null;
   /**
    * The parent hash of the proposer payload
    */
@@ -6002,7 +6002,7 @@ export type FctBlockMev = {
   /**
    * The number of transactions in the proposer payload
    */
-  transaction_count?: number;
+  transaction_count?: number | null;
   /**
    * Timestamp when the record was last updated
    */
@@ -6024,7 +6024,7 @@ export type FctBlockMevHead = {
   /**
    * The block number of the proposer payload
    */
-  block_number?: number;
+  block_number?: number | null;
   /**
    * The root hash of the beacon block
    */
@@ -6052,7 +6052,7 @@ export type FctBlockMevHead = {
   /**
    * The gas used of the proposer payload
    */
-  gas_used?: number;
+  gas_used?: number | null;
   /**
    * The parent hash of the proposer payload
    */
@@ -6080,7 +6080,7 @@ export type FctBlockMevHead = {
   /**
    * The number of transactions in the proposer payload
    */
-  transaction_count?: number;
+  transaction_count?: number | null;
   /**
    * Timestamp when the record was last updated
    */
@@ -26031,7 +26031,7 @@ export type IntBlockCanonical = {
   /**
    * The block number of the execution payload
    */
-  execution_payload_block_number?: number;
+  execution_payload_block_number?: number | null;
   /**
    * Excess gas used for blobs in execution payload
    */
@@ -26307,7 +26307,7 @@ export type IntBlockMevCanonical = {
   /**
    * The block number of the proposer payload
    */
-  block_number?: number;
+  block_number?: number | null;
   /**
    * The root hash of the beacon block
    */
@@ -26335,7 +26335,7 @@ export type IntBlockMevCanonical = {
   /**
    * The gas used of the proposer payload
    */
-  gas_used?: number;
+  gas_used?: number | null;
   /**
    * The parent hash of the proposer payload
    */
@@ -26363,7 +26363,7 @@ export type IntBlockMevCanonical = {
   /**
    * The number of transactions in the proposer payload
    */
-  transaction_count?: number;
+  transaction_count?: number | null;
   /**
    * Timestamp when the record was last updated
    */

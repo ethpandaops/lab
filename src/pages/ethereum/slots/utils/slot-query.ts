@@ -266,7 +266,7 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
       // A finalized slot can hold an orphaned block beside the canonical one; the canonical block wins
       if (table === 'final' && row.status !== 'canonical' && entry.block) break;
       const blobGas = num(row.execution_payload_blob_gas_used);
-      // A block without a payload is number 0 here, and its transaction count can be 0 rather than null
+      // A block without a payload has null here, or in older rows number 0, whose transaction count can be 0 too
       const hasPayload = row.execution_payload_block_number !== 0;
       entry.block = {
         number: hasPayload ? num(row.execution_payload_block_number) : null,

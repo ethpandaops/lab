@@ -336,13 +336,13 @@ describe('fetchSlotsPage', () => {
       fetchSlotsPage({ ...args(filters), cursor: undefined }, 0, true, undefined, finalTo, starts);
 
     beforeEach(() => {
-      // The block's own row has no payload, and zeros where the column can't be null
+      // The block's own row has no payload: null in newer rows, zeros for the number and transactions in older ones
       tables.fct_block_head = (tables.fct_block_head ?? []).map(row => ({
         ...row,
-        execution_payload_block_number: 0,
+        execution_payload_block_number: row.slot === LAST - 1 ? null : 0,
         execution_payload_gas_used: null,
         execution_payload_blob_gas_used: null,
-        execution_payload_transactions_count: 0,
+        execution_payload_transactions_count: row.slot === LAST - 1 ? null : 0,
       }));
       tables.fct_block_graffiti = (tables.fct_block_graffiti ?? []).filter(row => row.slot <= finalTo);
       tables.fct_block_graffiti_head = [LAST, LAST - 1].map(slot => ({
@@ -383,7 +383,13 @@ describe('fetchSlotsPage', () => {
         { slot: LAST, slot_start_date_time: LAST * 12, updated_date_time: 1, payload_outcome: 'empty' },
       ];
       const { rows } = await load({}, { fct_slot_payload_outcome: 0 });
-      expect(rows[0]).toMatchObject({ outcome: 'empty', gasUsed: null, txCount: null, blobCount: null });
+      expect(rows[0]).toMatchObject({
+        outcome: 'empty',
+        blockNumber: null,
+        gasUsed: null,
+        txCount: null,
+        blobCount: null,
+      });
     });
 
     it('matches a client filter against the same clients it shows', async () => {
