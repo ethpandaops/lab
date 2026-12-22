@@ -31,8 +31,10 @@ export interface CallTreeSectionProps {
   isLoadingOpcodes?: boolean;
   /** Whether this is a contract creation transaction */
   isContractCreation?: boolean;
-  /** Code deposit gas for CREATE transactions (bytecode_length * 200) */
+  /** Code deposit gas for CREATE transactions, and from Glamsterdam the gas for the contract's account too */
   codeDepositGas?: number;
+  /** Whether the transaction was charged Glamsterdam's gas prices */
+  isGlamsterdam?: boolean;
 }
 
 /**
@@ -56,6 +58,7 @@ export function CallTreeSection({
   isLoadingOpcodes = false,
   isContractCreation = false,
   codeDepositGas,
+  isGlamsterdam = false,
 }: CallTreeSectionProps): JSX.Element {
   // Wrap the callback to handle type conversion from FlameGraphNode to CallTreeNode
   const handleNodeClick = useCallback(
@@ -75,8 +78,9 @@ export function CallTreeSection({
     if (!showOpcodes || !opcodeMap) return callTree;
     return addOpcodesToCallTree(callTree, opcodeMap, {
       codeDepositGas: isContractCreation ? codeDepositGas : undefined,
+      isGlamsterdam,
     });
-  }, [callTree, showOpcodes, opcodeMap, isContractCreation, codeDepositGas]);
+  }, [callTree, showOpcodes, opcodeMap, isContractCreation, codeDepositGas, isGlamsterdam]);
 
   // Toggle button for opcodes
   const legendExtra = onShowOpcodesChange ? (
@@ -124,7 +128,11 @@ export function CallTreeSection({
             <Alert
               variant="info"
               title="Contract Creation"
-              description='The "Code Deposit" bar represents the cost of storing deployed bytecode (200 gas per byte). This is charged when the constructor returns, not during opcode execution.'
+              description={
+                isGlamsterdam
+                  ? 'The "Account and Code" bar is what the transaction pays outside its opcodes: 183,600 gas for the contract\'s new account, and 1,530 per byte of deployed bytecode plus 6 per 32-byte word.'
+                  : 'The "Code Deposit" bar represents the cost of storing deployed bytecode (200 gas per byte). This is charged when the constructor returns, not during opcode execution.'
+              }
               className="mt-3"
             />
           )}

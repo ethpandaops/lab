@@ -1,0 +1,96 @@
+import type { JSX, ReactNode } from 'react';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NetworkContext } from '@/contexts/NetworkContext';
+import type { BlockSimulation } from '@/lab-api';
+import { fireEvent, render, screen, server, waitFor } from '@/test-utils';
+import { gloasNetwork } from '@/test-utils/handlers';
+import { SimulatePage } from './SimulatePage';
+
+const BEFORE = 4_219_716;
+const AFTER = 4_219_717;
+
+// jsdom has no canvas for the charts to draw on
+vi.mock('echarts-for-react/lib/core', () => ({ default: () => null }));
+
+let block = BEFORE;
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useSearch: () => ({ block }),
+}));
+
+const parameter = (value: number): { value: number; description: string } => ({ value, description: '' });
+
+const simulated: unknown[] = [];
+const simulation = (blockNumber: number): BlockSimulation => {
+  const gas =
+    blockNumber >= AFTER
+      ? { gasUsed: 9_000_000, executionGasUsed: 4_000_000, stateGasUsed: 9_000_000 }
+      : { gasUsed: 5_000_000 };
+  const summary = { ...gas, gasLimit: 60_000_000, wouldExceedLimit: false };
+  return { blockNumber, original: summary, simulated: summary, transactions: [], opcodeBreakdown: {} };
+};
+
+function Wrapper({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <NetworkContext
+      value={{ currentNetwork: gloasNetwork, setCurrentNetwork: vi.fn(), networks: [gloasNetwork], isLoading: false }}
+    >
+      {children}
+    </NetworkContext>
+  );
+}
+
+beforeEach(() => {
+  simulated.length = 0;
+  Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
+  server.use(
+    http.get('*/api/v1/gas-profiler/hoodi/gas-schedule', ({ request }) => {
+      const after = Number(new URL(request.url).searchParams.get('block')) >= AFTER;
+      const parameters = after
+        ? { TX_BASE: parameter(12_000), TX_CALL: parameter(3_000), STATE_BYTE: parameter(1_530) }
+        : { TX_BASE: parameter(21_000), TX_CALL: parameter(0), SSTORE_SET: parameter(20_000) };
+      return HttpResponse.json({ parameters });
+    }),
+    http.post('*/api/v1/gas-profiler/hoodi/simulate-block', async ({ request }) => {
+      const body = (await request.json()) as { blockNumber: number };
+      simulated.push(body);
+      return HttpResponse.json(simulation(body.blockNumber));
+    })
+  );
+});
+
+const preset = (): HTMLElement => screen.getByRole('button', { name: 'Glamsterdam' });
+
+describe('SimulatePage', () => {
+  it('simulates a block from before the fork at Glamsterdam’s prices', async () => {
+    block = BEFORE;
+    render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toBeEnabled());
+
+    fireEvent.click(preset());
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
+
+    await waitFor(() => expect(simulated).not.toHaveLength(0));
+    // A plain transfer still costs 21,000, now as base + call + value
+    expect(simulated[0]).toMatchObject({
+      blockNumber: BEFORE,
+      gasSchedule: { overrides: { TX_BASE: 12_000, TX_CALL: 3_000, TX_VALUE: 6_000, SSTORE_SET: 108_020 } },
+    });
+  });
+
+  it('offers no preset for a block that already has Glamsterdam’s prices, and shows its state gas', async () => {
+    block = AFTER;
+    render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toHaveAttribute('title', expect.stringContaining('already')));
+    expect(preset()).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configure' }));
+    const [firstPrice] = await screen.findAllByRole('spinbutton');
+    fireEvent.change(firstPrice!, { target: { value: '1000' } });
+    fireEvent.click(screen.getByText('Simulate', { selector: 'button' }));
+
+    expect(await screen.findByRole('row', { name: 'State 9,000,000 9,000,000', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Execution 4,000,000 4,000,000', hidden: true })).toBeInTheDocument();
+  });
+});

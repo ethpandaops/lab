@@ -238,7 +238,18 @@ export type BlockSimulation = {
 };
 
 export type BlockGasSummary = {
+  /**
+   * From Glamsterdam, the larger of executionGasUsed and stateGasUsed.
+   */
   gasUsed: number;
+  /**
+   * Only on blocks from Glamsterdam on.
+   */
+  executionGasUsed?: number;
+  /**
+   * Only on blocks from Glamsterdam on that used state gas (EIP-8037).
+   */
+  stateGasUsed?: number;
   gasLimit: number;
   wouldExceedLimit: boolean;
 };

@@ -257,6 +257,50 @@ function ErrorCard({
 // GAS COMPARISON SECTION
 // ============================================================================
 
+/** Execution and state gas of a block from Glamsterdam on; its gas is the larger of the two (EIP-8037) */
+function GasDimensions({ result: { original, simulated } }: { result: BlockSimulationResult }): JSX.Element | null {
+  if (original.executionGasUsed === undefined && simulated.executionGasUsed === undefined) return null;
+
+  const rows = [
+    { label: 'Execution', original: original.executionGasUsed, simulated: simulated.executionGasUsed },
+    { label: 'State', original: original.stateGasUsed, simulated: simulated.stateGasUsed },
+  ];
+
+  return (
+    <div className="border-t border-border-30 pt-2">
+      <table className="w-full text-right text-xs">
+        <caption className="pb-1 text-left text-muted">
+          The block uses the larger of its execution and state gas
+        </caption>
+        <thead>
+          <tr className="text-muted">
+            <th scope="col" className="text-left font-medium">
+              Gas
+            </th>
+            <th scope="col" className="font-medium">
+              Original
+            </th>
+            <th scope="col" className="font-medium">
+              Simulated
+            </th>
+          </tr>
+        </thead>
+        <tbody className="font-mono text-foreground tabular-nums">
+          {rows.map(row => (
+            <tr key={row.label}>
+              <th scope="row" className="text-left font-sans font-medium text-muted">
+                {row.label}
+              </th>
+              <td>{formatGas(row.original ?? 0)}</td>
+              <td>{formatGas(row.simulated ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function GasComparisonSection({
   result,
   overallDelta,
@@ -333,6 +377,8 @@ function GasComparisonSection({
         </div>
         <div className="w-8 shrink-0 text-right font-mono text-xs text-muted tabular-nums">{Math.round(simPct)}%</div>
       </Tooltip>
+
+      <GasDimensions result={result} />
 
       {/* Footer: delta + limit status */}
       <div className="flex items-center justify-between border-t border-border-30 pt-2">

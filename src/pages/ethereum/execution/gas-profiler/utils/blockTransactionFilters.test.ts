@@ -45,6 +45,16 @@ describe('filterBlockTransactions', () => {
     ]);
   });
 
+  it('counts the account a transfer creates from Glamsterdam as part of the transfer', () => {
+    const list = [
+      tx({ transactionIndex: 0, totalGasUsed: 12_000, intrinsicGas: 12_000 }),
+      tx({ transactionIndex: 1, totalGasUsed: 204_600, intrinsicGas: 21_000 }),
+      tx({ transactionIndex: 2, totalGasUsed: 204_601, intrinsicGas: 21_000 }),
+      tx({ transactionIndex: 3, totalGasUsed: 207_600, intrinsicGas: 24_000, rootCallType: 'CREATE' }),
+    ];
+    expect(filterBlockTransactions(list, { type: 'Transfer' }).map(t => t.transactionIndex)).toEqual([0, 1]);
+  });
+
   it('treats range bounds as inclusive and combines filters with AND', () => {
     expect(hashes(filterBlockTransactions(all, { gasMin: 50_000, gasMax: 180_000 }))).toEqual([
       swap.transactionHash,

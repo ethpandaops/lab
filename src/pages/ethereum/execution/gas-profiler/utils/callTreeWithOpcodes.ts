@@ -11,6 +11,8 @@ import { getOpcodeCategory } from './opcodeUtils';
 export interface AddOpcodesToCallTreeOptions {
   /** Code deposit gas for CREATE transactions (added as synthetic node to root frame) */
   codeDepositGas?: number;
+  /** Whether codeDepositGas also holds the gas for the contract's account, as it does from Glamsterdam */
+  isGlamsterdam?: boolean;
 }
 
 /**
@@ -20,7 +22,8 @@ export interface AddOpcodesToCallTreeOptions {
  * This allows the flame graph to show detailed opcode-level gas breakdown.
  *
  * For CREATE transactions, a synthetic "Code Deposit" node is added to represent
- * the gas cost of storing the deployed bytecode (200 gas per byte).
+ * the gas cost of storing the deployed bytecode. From Glamsterdam it is "Account and Code",
+ * since creating the contract's account is charged outside the opcodes too.
  *
  * @param tree - The original call tree (call frames only)
  * @param opcodeMap - Map of call_frame_id to opcode data
@@ -61,7 +64,11 @@ function addOpcodesToNode(
 
   // For root frame of CREATE transactions, add synthetic code deposit node
   if (isRoot && options?.codeDepositGas && options.codeDepositGas > 0) {
-    const codeDepositNode = createCodeDepositNode(frameId, options.codeDepositGas);
+    const codeDepositNode = createCodeDepositNode(
+      frameId,
+      options.codeDepositGas,
+      options.isGlamsterdam ? 'Account and Code' : 'Code Deposit'
+    );
     opcodeChildren.push(codeDepositNode);
   }
 
@@ -99,13 +106,12 @@ function createOpcodeChildren(opcodes: CallFrameOpcodeData[], parentFrameId: num
 }
 
 /**
- * Create a synthetic "Code Deposit" node for CREATE transactions.
- * This represents the gas cost of storing deployed bytecode (200 gas per byte).
+ * Create a synthetic node for the gas a CREATE transaction pays outside its opcodes.
  */
-function createCodeDepositNode(parentFrameId: number, gas: number): CallTreeNode {
+function createCodeDepositNode(parentFrameId: number, gas: number, label: string): CallTreeNode {
   return {
     id: `${parentFrameId}-code-deposit`,
-    label: 'Code Deposit',
+    label,
     value: gas,
     selfValue: gas,
     category: 'Contract', // Use contract category color

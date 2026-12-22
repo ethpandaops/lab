@@ -293,6 +293,9 @@ export function SimulatePage(): JSX.Element {
     [gasSchedule, gasScheduleDefaults]
   );
 
+  // Only the fork's own schedule prices state by the byte (EIP-8037)
+  const isGlamsterdamBlock = gasScheduleDefaults?.parameters.STATE_BYTE !== undefined;
+
   // Check if Glamsterdam preset is currently applied
   const isGlamsterdamApplied = useMemo(
     () => Object.entries(GLAMSTERDAM_PRESET).every(([key, value]) => gasSchedule[key] === value),
@@ -706,15 +709,19 @@ export function SimulatePage(): JSX.Element {
               <button
                 type="button"
                 onClick={() => setPresetModalOpen(true)}
-                disabled={!gasScheduleDefaults || isRunning}
+                disabled={!gasScheduleDefaults || isRunning || isGlamsterdamBlock}
                 className={clsx(
                   'flex items-center gap-1.5 rounded-xs border px-3 py-2 text-sm font-medium transition-colors',
                   isGlamsterdamApplied
                     ? 'border-primary-30 bg-primary-10 text-primary'
                     : 'border-border bg-surface text-muted hover:border-primary-30 hover:bg-primary-10 hover:text-primary',
-                  (!gasScheduleDefaults || isRunning) && 'cursor-not-allowed opacity-50'
+                  (!gasScheduleDefaults || isRunning || isGlamsterdamBlock) && 'cursor-not-allowed opacity-50'
                 )}
-                title="Apply Glamsterdam (EIP-8007) gas schedule preset"
+                title={
+                  isGlamsterdamBlock
+                    ? 'This block already has Glamsterdam’s gas prices'
+                    : 'Apply Glamsterdam (EIP-8007) gas schedule preset'
+                }
               >
                 <BeakerIcon className="size-4" />
                 Glamsterdam

@@ -1,5 +1,6 @@
 import type { TransactionSummary } from '@/pages/ethereum/execution/gas-profiler/hooks/useBlockTransactions';
 import type { TransactionOpcodeProfile } from '@/pages/ethereum/execution/gas-profiler/hooks/useBlockTransactionOpcodes';
+import { NEW_ACCOUNT_STATE_GAS } from '@/pages/ethereum/execution/gas-profiler/constants';
 
 /**
  * Numeric columns the block transaction table can sort by.
@@ -74,7 +75,9 @@ export interface BlockTxFilterContext {
 
 /** Whether a transaction is a plain value transfer (no EVM execution beyond intrinsic gas) */
 function isSimpleTransfer(tx: TransactionSummary): boolean {
-  return tx.intrinsicGas !== null && tx.totalGasUsed === tx.intrinsicGas;
+  if (tx.intrinsicGas === null) return false;
+  const createsAccount = tx.rootCallType !== 'CREATE' && getEvmGas(tx) === NEW_ACCOUNT_STATE_GAS;
+  return tx.totalGasUsed === tx.intrinsicGas || createsAccount;
 }
 
 /** Type label shown for a transaction: `Transfer` or its root call type */

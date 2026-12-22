@@ -34,11 +34,12 @@ export function GasTooltip({
   className,
   capPercent,
   isContractCreation,
+  isGlamsterdam,
 }: GasTooltipProps): JSX.Element {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const explanations = getGasExplanations(context);
+  const explanations = getGasExplanations(context, isGlamsterdam);
 
   // Get base explanation and override based on context
   let explanation = explanations[type];
@@ -51,8 +52,7 @@ export function GasTooltip({
   if (type === 'intrinsic' && isContractCreation) {
     explanation = {
       ...explanation,
-      description:
-        'Base transaction cost charged before execution. Includes: 21,000 base + 32,000 contract creation + calldata cost (4 gas per zero byte, 16 per non-zero) + access list cost. For failed transactions, this may be unavailable.',
+      description: `Base transaction cost charged before execution. Includes: ${isGlamsterdam ? '12,000 base + 12,000' : '21,000 base + 32,000'} contract creation + calldata cost (4 gas per zero byte, 16 per non-zero) + access list cost. For failed transactions, this may be unavailable.`,
     };
   }
 
