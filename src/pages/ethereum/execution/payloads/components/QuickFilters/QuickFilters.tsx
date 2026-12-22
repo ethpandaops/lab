@@ -15,6 +15,7 @@ type QuickFilterPreset = {
   description?: string;
   icon: JSX.Element;
   filters: Partial<FilterValues>;
+  disabled?: boolean;
 };
 
 /**
@@ -52,39 +53,47 @@ function isPresetActive(preset: QuickFilterPreset, currentFilters: FilterValues)
   return true;
 }
 
-const PRESETS: QuickFilterPreset[] = [
-  {
-    id: 'slow-500ms',
-    label: '500ms+',
-    icon: <ClockIcon className="size-4 text-warning" />,
-    filters: { durationMin: 500 },
-  },
-  {
-    id: 'slow-1s',
-    label: '1s+',
-    icon: <ClockIcon className="size-4 text-danger" />,
-    filters: { durationMin: 1000 },
-  },
-  {
-    id: 'failures',
-    label: 'Failures',
-    description: 'INVALID or ERROR status only',
-    icon: <XCircleIcon className="size-4 text-danger" />,
-    filters: { status: 'INVALID,ERROR' },
-  },
-  {
-    id: 'high-gas',
-    label: '50M+ Gas',
-    icon: <FireIcon className="size-4 text-muted" />,
-    filters: { gasUsedMin: 50_000_000 },
-  },
-  {
-    id: 'many-txs',
-    label: '300+ Txs',
-    icon: <QueueListIcon className="size-4 text-muted" />,
-    filters: { txCountMin: 300 },
-  },
-];
+/** Share of the gas limit from which a block counts as high gas */
+const HIGH_GAS_SHARE = 5 / 6;
+
+/** The gas preset is disabled until the gas limit is known */
+const quickFilterPresets = (gasLimit?: number, gasLimitUnavailable?: boolean): QuickFilterPreset[] => {
+  const highGasM = gasLimit && Math.round((gasLimit * HIGH_GAS_SHARE) / 1_000_000);
+  return [
+    {
+      id: 'slow-500ms',
+      label: '500ms+',
+      icon: <ClockIcon className="size-4 text-warning" />,
+      filters: { durationMin: 500 },
+    },
+    {
+      id: 'slow-1s',
+      label: '1s+',
+      icon: <ClockIcon className="size-4 text-danger" />,
+      filters: { durationMin: 1000 },
+    },
+    {
+      id: 'failures',
+      label: 'Failures',
+      description: 'INVALID or ERROR status only',
+      icon: <XCircleIcon className="size-4 text-danger" />,
+      filters: { status: 'INVALID,ERROR' },
+    },
+    {
+      id: 'high-gas',
+      label: highGasM ? `${highGasM}M+ Gas` : gasLimitUnavailable ? 'Gas limit unavailable' : 'High Gas',
+      icon: <FireIcon className="size-4 text-muted" />,
+      filters: { gasUsedMin: highGasM && highGasM * 1_000_000 },
+      disabled: !highGasM,
+    },
+    {
+      id: 'many-txs',
+      label: '300+ Txs',
+      icon: <QueueListIcon className="size-4 text-muted" />,
+      filters: { txCountMin: 300 },
+    },
+  ];
+};
 
 const ORDERS: { id: PayloadsOrder; label: string }[] = [
   { id: 'newest', label: 'Newest' },
@@ -120,6 +129,10 @@ type QuickFiltersProps = {
   /** The active view, or none while a column sort is applied */
   order?: PayloadsOrder;
   onOrderChange: (order: PayloadsOrder) => void;
+  /** The network's gas limit, which sets the high gas preset */
+  gasLimit?: number;
+  /** The gas limit could not be read, so the high gas preset says so */
+  gasLimitUnavailable?: boolean;
   /** Rendered at the end of the toolbar, such as the filter panel's button */
   children?: ReactNode;
 };
@@ -134,6 +147,8 @@ export function QuickFilters({
   onClearFilters,
   order,
   onOrderChange,
+  gasLimit,
+  gasLimitUnavailable,
   children,
 }: QuickFiltersProps): JSX.Element {
   const handlePresetClick = (preset: QuickFilterPreset): void => {
@@ -185,13 +200,17 @@ export function QuickFilters({
       </ButtonGroup>
 
       <Separator />
-      {PRESETS.map(preset => (
+      {quickFilterPresets(gasLimit, gasLimitUnavailable).map(preset => (
         <button
           key={preset.id}
           type="button"
           onClick={() => handlePresetClick(preset)}
           title={preset.description}
-          className={chipClassName(isPresetActive(preset, currentFilters))}
+          disabled={preset.disabled}
+          className={clsx(
+            chipClassName(!preset.disabled && isPresetActive(preset, currentFilters)),
+            'disabled:cursor-not-allowed disabled:opacity-50'
+          )}
         >
           {preset.icon}
           <span>{preset.label}</span>

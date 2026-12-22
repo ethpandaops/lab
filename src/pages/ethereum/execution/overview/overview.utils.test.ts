@@ -19,7 +19,9 @@ describe('getChunkIndex', () => {
     expect(getChunkLabel(getChunkIndex(36_000_000))).toBe('36–44M');
     expect(getChunkLabel(getChunkIndex(30_000_000))).toBe('30–35M');
     expect(getChunkLabel(getChunkIndex(29_000_000))).toBe('<30M');
-    expect(getChunkLabel(getChunkIndex(75_000_000))).toBe('≥75M');
+    expect(getChunkLabel(getChunkIndex(75_000_000))).toBe('75–99M');
+    expect(getChunkLabel(getChunkIndex(100_000_000))).toBe('100–199M');
+    expect(getChunkLabel(getChunkIndex(200_000_000))).toBe('≥200M');
   });
 });
 

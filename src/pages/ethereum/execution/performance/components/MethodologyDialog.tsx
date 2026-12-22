@@ -82,7 +82,7 @@ export function MethodologyDialog({
           <p>
             Fitted by least squares to every block in the range, per client. Typical Xatu node uses each block&apos;s
             median duration across reference Xatu nodes, slow Xatu node its 95th percentile. The dots are the mean of
-            each 5 Mgas bucket.
+            each 5 Mgas bucket. Full block is the fit at the network&apos;s current gas limit.
           </p>
           <Formula>ceiling = (budget − overhead) ÷ marginal cost</Formula>
           <p>

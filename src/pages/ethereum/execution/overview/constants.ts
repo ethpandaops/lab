@@ -26,7 +26,7 @@ export const TIME_RANGE_CONFIG = {
  * Gas limit signalling bands. Each band is half-open, [previous max, max), so a round target
  * such as 60M falls in the band that starts at it. Signalled limits are rounded up to whole
  * millions, so the labels list the inclusive range of values each band holds.
- * Colors go from cool (blue) to hot (red)
+ * Colors go from cool (blue) to hot (red and pink), then slate for the last
  */
 export const GAS_BANDS = [
   { max: 30_000_000, label: '<30M', color: DATA_COLORS.blue },
@@ -34,7 +34,9 @@ export const GAS_BANDS = [
   { max: 45_000_000, label: '36–44M', color: DATA_COLORS.green },
   { max: 60_000_000, label: '45–59M', color: DATA_COLORS.orange },
   { max: 75_000_000, label: '60–74M', color: DATA_COLORS.red },
-  { max: Infinity, label: '≥75M', color: DATA_COLORS.rose },
+  { max: 100_000_000, label: '75–99M', color: DATA_COLORS.pink },
+  { max: 200_000_000, label: '100–199M', color: DATA_COLORS.fuchsia },
+  { max: Infinity, label: '≥200M', color: DATA_COLORS.slate },
 ] as const;
 
 /** Time period selector options for UI rendering */
