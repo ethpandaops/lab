@@ -44,3 +44,12 @@ export function balanceChange(days: FctEigenlayerDaily[]): number | null {
   if (!before) return null;
   return ((latest.restaked_balance_gwei ?? 0) - (before.restaked_balance_gwei ?? 0)) / 1e9;
 }
+
+/**
+ * Whether the daily table reaches yesterday or today. A build that ran before its sources caught up ends early, and
+ * its totals would read as current.
+ */
+export function isCurrent(days: FctEigenlayerDaily[], nowMs: number): boolean {
+  const last = days.at(-1)?.day_start_date;
+  return last !== undefined && last >= toUtcDate(Math.floor(nowMs / 1000) - 86_400);
+}
