@@ -2,7 +2,17 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { getGasScheduleOptions } from '@/lab-api/@tanstack/react-query.gen';
 import type { GetGasScheduleError } from '@/lab-api';
 import { useNetwork } from '@/hooks/useNetwork';
+import { apiErrorMessage } from '@/utils/api-error';
 import type { GasScheduleDefaults } from '@/pages/ethereum/execution/gas-profiler/SimulatePage.types';
+
+const BLOCKED_RECHECK_MS = 5 * 60 * 1000;
+
+/** Whether the network's nodes refuse the simulator's calls, as thrown or as a simulation's error message. */
+export function isSimulatorBlocked(error: unknown): boolean {
+  const message = typeof error === 'string' ? error : apiErrorMessage(error);
+
+  return message?.includes('method not supported') ?? false;
+}
 
 /**
  * Parameters for useGasSchedule hook
@@ -38,5 +48,6 @@ export function useGasSchedule({
     staleTime: 1000 * 60 * 60, // 1 hour - gas schedule for a block never changes
     gcTime: 1000 * 60 * 60 * 24, // 24 hours
     retry: false, // Don't retry on error - show error immediately
+    refetchInterval: query => (isSimulatorBlocked(query.state.error) ? BLOCKED_RECHECK_MS : false),
   });
 }

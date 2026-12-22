@@ -43,7 +43,7 @@ import { apiErrorMessage } from '@/utils/api-error';
 import { GasScheduleDrawer } from './components/GasScheduleDrawer';
 import { BlockSimulationResultsV2 } from './components/BlockSimulationResultsV2';
 import { GlamsterdamPresetModal } from './components/GlamsterdamPresetModal';
-import { useGasSchedule } from './hooks/useGasSchedule';
+import { isSimulatorBlocked, useGasSchedule } from './hooks/useGasSchedule';
 import type { GasSchedule, GasScheduleDefaults, BlockSimulationResult } from './SimulatePage.types';
 import { GLAMSTERDAM_PRESET } from './SimulatePage.types';
 import { ECHARTS_THEME } from '@/utils/echarts-theme';
@@ -297,8 +297,11 @@ export function SimulatePage(): JSX.Element {
   const {
     data: lastBlockDefaults,
     isLoading: lastBlockLoading,
+    error: lastBlockError,
     refetch: refetchLastBlock,
   } = useGasSchedule({ blockNumber: startBlockNumber === null ? null : startBlockNumber + blockCount - 1 });
+
+  const isUnavailable = isSimulatorBlocked(defaultsError) || isSimulatorBlocked(lastBlockError);
 
   // Prices chosen for blocks on one side of the fork mean something else on the other
   const gasSchedule = chosenPrices.isGlamsterdam === isGlamsterdamBlock ? chosenPrices.schedule : NO_OVERRIDES;
@@ -801,7 +804,7 @@ export function SimulatePage(): JSX.Element {
                 <Button
                   size="lg"
                   onClick={handleSimulate}
-                  disabled={!startBlock || defaultsLoading || lastBlockLoading}
+                  disabled={!startBlock || defaultsLoading || lastBlockLoading || isUnavailable}
                 >
                   <PlayIcon className="mr-1.5 size-4" />
                   Simulate
@@ -858,7 +861,16 @@ export function SimulatePage(): JSX.Element {
             Loading gas parameters...
           </div>
         )}
+        {isUnavailable && (
+          <Alert
+            variant="warning"
+            description="Simulate is unavailable right now. This page checks again every few minutes."
+            accentBorder
+            className="mt-3"
+          />
+        )}
         {defaultsError &&
+          !isUnavailable &&
           (isSyncingError(defaultsError) ? (
             <div className="mt-3 overflow-hidden rounded-sm border border-warning-30" role="status" aria-live="polite">
               <div className="flex items-start gap-3 bg-warning-5 p-3.5">
@@ -1008,7 +1020,15 @@ export function SimulatePage(): JSX.Element {
               </div>
             </Card>
           ) : (
-            <Alert variant="error" title="Simulation failed" description={simState.error ?? 'Unknown error'} />
+            <Alert
+              variant="error"
+              title="Simulation failed"
+              description={
+                isSimulatorBlocked(simState.error)
+                  ? 'Simulate is unavailable right now.'
+                  : (simState.error ?? 'Unknown error')
+              }
+            />
           )}
         </div>
       )}
@@ -1293,7 +1313,7 @@ export function SimulatePage(): JSX.Element {
       )}
 
       {/* Empty State */}
-      {!hasResults && !isRunning && (
+      {!hasResults && !isRunning && !isUnavailable && (
         <Card className="p-8">
           <div className="flex flex-col items-center justify-center gap-4 text-center">
             <BeakerIcon className="size-12 text-muted" />

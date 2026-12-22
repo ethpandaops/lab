@@ -161,6 +161,30 @@ describe('SimulatePage', () => {
     expect(simulated).toHaveLength(0);
   });
 
+  it('says Simulate is unavailable while its calls are blocked, and recovers by itself', async () => {
+    block = BEFORE;
+    let blocked = true;
+    server.use(
+      http.get('*/api/v1/gas-profiler/hoodi/gas-schedule', () =>
+        blocked
+          ? HttpResponse.json({ error: 'method not supported: xatu_getGasSchedule' }, { status: 400 })
+          : HttpResponse.json({ parameters: { TX_BASE: parameter(21_000) } })
+      )
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<SimulatePage />, { wrapper: Wrapper });
+
+    expect(await screen.findByText(/Simulate is unavailable right now/)).toBeInTheDocument();
+    expect(screen.queryByText(/method not supported|retry|Ready to Simulate/)).not.toBeInTheDocument();
+    expect(screen.getByText('Simulate', { selector: 'button' })).toBeDisabled();
+
+    blocked = false;
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    await waitFor(() => expect(preset()).toBeEnabled());
+    expect(screen.queryByText(/Simulate is unavailable/)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it('offers no preset for a block that already has Glamsterdam’s prices, and shows its state gas', async () => {
     block = AFTER;
     render(<SimulatePage />, { wrapper: Wrapper });
