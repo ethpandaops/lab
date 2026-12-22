@@ -14,6 +14,7 @@ import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import type { IntEngineNewPayload } from '@/api/types.gen';
 import { FilterPanel } from '@/pages/ethereum/execution/payloads/components/FilterPanel';
 import { QuickFilters } from '@/pages/ethereum/execution/payloads/components/QuickFilters';
+import { useGasLimit } from '@/pages/ethereum/execution/payloads/hooks/useGasLimit';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import type { FilterValues, PayloadsOrder } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 import { DEFAULT_DURATION_MIN } from '@/pages/ethereum/execution/payloads/IndexPage.types';
@@ -383,6 +384,8 @@ export function PayloadsView({
     [onFilterClick, tracoorUrl, handleClusterClick]
   );
 
+  const gasLimit = useGasLimit();
+
   // Handle apply preset from QuickFilters
   const handleApplyPreset = (presetFilters: Partial<FilterValues>): void => {
     onFiltersChange({
@@ -417,8 +420,14 @@ export function PayloadsView({
           onClearFilters={onClearFilters}
           order={order}
           onOrderChange={onOrderChange}
+          gasLimit={gasLimit}
         >
-          <FilterPanel filters={filters} onFiltersChange={onFiltersChange} onClearAll={onClearFilters} />
+          <FilterPanel
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+            onClearAll={onClearFilters}
+            gasLimit={gasLimit}
+          />
         </QuickFilters>
       </div>
 

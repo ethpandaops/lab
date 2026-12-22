@@ -265,7 +265,7 @@ function PerformanceSections({
       ? chainDemand(hourly.gasUsedHourly)
       : 0;
   // The gas limit at the end of the range (hourly rows are newest first)
-  const gasLimitM = (hourly?.perClientHourly.find(r => r.avg_gas_limit)?.avg_gas_limit ?? 60e6) / 1e6;
+  const gasLimitM = (hourly?.perClientHourly.find(r => r.avg_gas_limit)?.avg_gas_limit ?? 0) / 1e6;
 
   const trend = useMemo(() => {
     if (usePerSlotTrend) {
@@ -288,7 +288,7 @@ function PerformanceSections({
   }
 
   const slowest = rangeClients.at(-1);
-  if (!slowest) {
+  if (!slowest || !gasLimitM) {
     return (
       <Alert
         variant="info"
@@ -448,7 +448,7 @@ function PerformanceSections({
                 anchorId="cost-model"
                 modalSize="full"
               >
-                {({ inModal }) => <CostModel clients={clients} inModal={inModal} />}
+                {({ inModal }) => <CostModel clients={clients} inModal={inModal} gasLimitM={gasLimitM} />}
               </PopoutCard>
 
               {/* Scaling curve */}
@@ -680,7 +680,15 @@ function GasCeiling({
 }
 
 /** Scatter of each gas bucket's mean duration with each client's fitted line and a summary table */
-function CostModel({ clients, inModal }: { clients: ClientPerformance[]; inModal: boolean }): JSX.Element {
+function CostModel({
+  clients,
+  inModal,
+  gasLimitM,
+}: {
+  clients: ClientPerformance[];
+  inModal: boolean;
+  gasLimitM: number;
+}): JSX.Element {
   const maxGas = Math.max(...clients.flatMap(c => c.points.map(p => p[0])), 1);
   const xMax = Math.ceil(maxGas / 10) * 10;
   const scatter = clients.map(c => ({
@@ -733,7 +741,7 @@ function CostModel({ clients, inModal }: { clients: ClientPerformance[]; inModal
                 <td className="py-1.5 pl-2 text-right tabular-nums">{Math.max(0, c.fitP50.intercept).toFixed(1)} ms</td>
                 <td className="py-1.5 pl-2 text-right tabular-nums">{c.fitP50.slope.toFixed(2)} ms</td>
                 <td className="py-1.5 pl-2 text-right tabular-nums">
-                  {(Math.max(0, c.fitP50.intercept) + c.fitP50.slope * 60).toFixed(0)} ms
+                  {(Math.max(0, c.fitP50.intercept) + c.fitP50.slope * gasLimitM).toFixed(0)} ms
                 </td>
                 <td className="py-1.5 pl-2 text-right text-muted tabular-nums">{c.fitP50.r2.toFixed(2)}</td>
               </tr>
