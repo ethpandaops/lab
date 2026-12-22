@@ -74,25 +74,25 @@ export function BlockAccessListsIcon({ className }: PageIconProps): JSX.Element 
 }
 
 /**
- * Sprout growing out of a disk: new leaves in the state trie. Pairs with StateExpiryIcon
+ * Two layers of state with a plus above them: a layer added. Pairs with StateExpiryIcon
  */
 export function StateGrowthIcon({ className }: PageIconProps): JSX.Element {
   return (
     <OutlineIcon
       className={className}
-      d="M6 15.75h12a2.25 2.25 0 0 1 0 4.5H6a2.25 2.25 0 0 1 0-4.5ZM17.25 18h.008M12 15.75V10.5M12 10.5c0-3.75 2.625-6.75 6.75-6.75 0 4.125-2.625 6.75-6.75 6.75ZM12 12.75c0-3-2.25-5.25-6-5.25 0 3.375 2.25 5.25 6 5.25Z"
+      d="M4.5 9.75h15a2.25 2.25 0 0 1 0 4.5h-15a2.25 2.25 0 0 1 0-4.5ZM4.5 17.25h15a2.25 2.25 0 0 1 0 4.5h-15a2.25 2.25 0 0 1 0-4.5ZM12 1.5v5.25M9.375 4.125h5.25M18.75 12h.008M18.75 19.5h.008"
     />
   );
 }
 
 /**
- * The same disk with its stem wilted over: state left untouched long enough to expire. Pairs with StateGrowthIcon
+ * The same two layers under a dashed one: a layer gone. Pairs with StateGrowthIcon
  */
 export function StateExpiryIcon({ className }: PageIconProps): JSX.Element {
   return (
     <OutlineIcon
       className={className}
-      d="M6 15.75h12a2.25 2.25 0 0 1 0 4.5H6a2.25 2.25 0 0 1 0-4.5ZM17.25 18h.008M7.5 15.75V6.75a4.125 4.125 0 0 1 8.25 0M15.75 6.75c-2.625 1.875-2.625 4.5 0 6.375 2.625-1.875 2.625-4.5 0-6.375Z"
+      d="M4.5 9.75h15a2.25 2.25 0 0 1 0 4.5h-15a2.25 2.25 0 0 1 0-4.5ZM4.5 17.25h15a2.25 2.25 0 0 1 0 4.5h-15a2.25 2.25 0 0 1 0-4.5ZM18.75 12h.008M18.75 19.5h.008M4.5 2.25a2.25 2.25 0 0 0 0 4.5M8.25 2.25h1.5M8.25 6.75h1.5M14.25 2.25h1.5M14.25 6.75h1.5M19.5 2.25a2.25 2.25 0 0 1 0 4.5"
     />
   );
 }
