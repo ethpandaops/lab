@@ -115,11 +115,7 @@ export function BlobFees({
               ? `The ${listed.length} largest senders posted ${formatShare(listedBlobs / blobs, 0)} of blobs`
               : `${listed.length} ${listed.length === 1 ? 'sender' : 'senders'} posted every blob`
         }
-        subtitle={
-          span && senders.length > 0 && senderDays.length < fees.length
-            ? `${senderDays.length} days spread over ${span}`
-            : span
-        }
+        subtitle={span && senderDays.length < fees.length ? `${senderDays.length} days spread over ${span}` : span}
       >
         {sendersError ? (
           <Alert variant="error" title="Could not load blob senders" description={sendersError.message} />
