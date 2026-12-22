@@ -266,18 +266,18 @@ describe('effectiveBuilders', () => {
 describe('selfBuiltByOperator', () => {
   it("counts an operator's blocks no builder won as self-built, and puts the rest in one last row", () => {
     const proposers = [
-      { operator_organisation: 'lido' },
-      { operator_organisation: 'lido' },
-      { operator_organisation: 'grandine' },
+      { operator_organisation: 'operator-a' },
+      { operator_organisation: 'operator-a' },
+      { operator_organisation: 'operator-b' },
     ];
     const proposals = [
-      { operator_organisation: 'lido', organisation: 'lido', block_count: 100, mev_block_count: 95 },
-      { operator_organisation: 'lido', organisation: 'etherfi', block_count: 10, mev_block_count: 9 },
-      { operator_organisation: 'grandine', block_count: 4, mev_block_count: 0 },
+      { operator_organisation: 'operator-a', organisation: 'operator-a', block_count: 100, mev_block_count: 95 },
+      { operator_organisation: 'operator-a', organisation: 'etherfi', block_count: 10, mev_block_count: 9 },
+      { operator_organisation: 'operator-b', block_count: 4, mev_block_count: 0 },
     ];
     expect(selfBuiltByOperator(proposers, proposals, { empty: 3, blocks: 50 })).toEqual([
-      { operator: 'lido', empty: 2, blocks: 6 },
-      { operator: 'grandine', empty: 1, blocks: 4 },
+      { operator: 'operator-a', empty: 2, blocks: 6 },
+      { operator: 'operator-b', empty: 1, blocks: 4 },
       { operator: null, empty: 0, blocks: 40 },
     ]);
     expect(selfBuiltByOperator(proposers, proposals, { empty: 3, blocks: 50 }, 1).at(-1)).toEqual({

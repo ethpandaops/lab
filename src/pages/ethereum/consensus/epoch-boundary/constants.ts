@@ -35,7 +35,6 @@ export const PROPOSER_TABLE = 'fct_block_proposer_by_entity';
 export const PROPOSER_CLIENT_TABLE = 'int_slot_proposer_client';
 export const EPOCH_START_TABLE = 'fct_block_first_seen_at_epoch_start';
 export const ARRIVAL_HISTOGRAM_TABLE = 'fct_block_first_seen_histogram_by_slot_in_epoch_daily';
-export const CLIENT_ENTITY_TABLE = 'fct_slot_payload_outcome_by_client_entity_daily';
 
 /**
  * How often a canonical block's client inferred from its proposer's earlier graffiti matched the client its own graffiti

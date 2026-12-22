@@ -1,16 +1,13 @@
 import type {
-  FctBlockFirstSeenAtEpochStart,
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockFirstSeenHistogramBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
   FctBlockPayloadFirstSeenHistogramByBuilderDaily,
   FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
-  FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
-import { toUtcDate } from '@/utils/time';
 
 /** Slot positions the page compares: slot 0 starts the epoch, slot 1 decides on a late slot 0, slots 2–31 are the baseline */
 export type SlotGroup = '0' | '1' | '2-31';
@@ -59,8 +56,7 @@ function add(a: OutcomeCounts, b: OutcomeCounts): OutcomeCounts {
 /** A row of any outcome rollup: every rollup counts the same outcomes under its own keys */
 export type OutcomeRow = FctSlotPayloadOutcomeBySlotInEpochDaily &
   FctSlotPayloadOutcomeByEntityDaily &
-  FctSlotPayloadOutcomeByClientDaily &
-  FctSlotPayloadOutcomeByClientEntityDaily;
+  FctSlotPayloadOutcomeByClientDaily;
 
 /** A side of the Gloas fork */
 export type ForkSide = 'before' | 'since';
@@ -191,17 +187,6 @@ export function dailyPoints(rows: OutcomeRow[]): DayPoint[] {
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** One operator's slot-0 counts per day */
-export function operatorSlot0ByDay(rows: OutcomeRow[], operator: string): Map<string, OutcomeCounts> {
-  const days = new Map<string, OutcomeCounts>();
-  for (const r of rows) {
-    if (r.slot_in_epoch_group !== '0' || r.operator_organisation !== operator) continue;
-    const day = r.day_start_date ?? '';
-    days.set(day, add(days.get(day) ?? NO_OUTCOMES, rowCounts(r)));
-  }
-  return days;
-}
-
 /** An operator's slot 0 and slots 2–31 counts */
 export interface OperatorOutcomes {
   operator: string;
@@ -224,24 +209,6 @@ export function operatorOutcomes(rows: OutcomeRow[]): OperatorOutcomes[] {
     (a, b) =>
       b.slot0.orphaned - a.slot0.orphaned || b.slot0.slots - a.slot0.slots || a.operator.localeCompare(b.operator)
   );
-}
-
-/** The attributed operator with the most orphaned slot-0 blocks, if one has any */
-export function topOrphanOperator(operators: OperatorOutcomes[]): OperatorOutcomes | undefined {
-  return operators.find(o => o.operator !== 'unknown' && o.slot0.orphaned > 0);
-}
-
-/** Counts with an operator's proposals taken out */
-export function without(total: OutcomeCounts, part: OutcomeCounts): OutcomeCounts {
-  return {
-    slots: total.slots - part.slots,
-    blocks: total.blocks - part.blocks,
-    orphaned: total.orphaned - part.orphaned,
-    missed: total.missed - part.missed,
-    full: total.full - part.full,
-    empty: total.empty - part.empty,
-    unknown: total.unknown - part.unknown,
-  };
 }
 
 /** First-seen times of one slot group over the window */
@@ -335,34 +302,6 @@ export function slot0FailuresBySource(rows: OutcomeRow[]): Record<ClientSource, 
     out[source] = (out[source] ?? 0) + failures(rowCounts(r));
   }
   return out;
-}
-
-/** A client's operator with the most slot-0 failures, with that operator's own counts under the client */
-export interface ClientTopOperator {
-  operator: string;
-  slot0: OutcomeCounts;
-  rest: OutcomeCounts;
-}
-
-/** Per client, the attributed operator with the most slot-0 failures, when it has any */
-export function topOperatorByClient(rows: OutcomeRow[]): Map<string, ClientTopOperator> {
-  const pairs = new Map<string, ClientTopOperator & { client: string }>();
-  for (const r of rows) {
-    const operator = r.operator_organisation ?? 'unknown';
-    if (operator === 'unknown' || r.slot_in_epoch_group === '1') continue;
-    const client = r.consensus_client ?? 'unknown';
-    const key = `${client}\u0000${operator}`;
-    const pair = pairs.get(key) ?? { client, operator, slot0: NO_OUTCOMES, rest: NO_OUTCOMES };
-    if (r.slot_in_epoch_group === '0') pair.slot0 = add(pair.slot0, rowCounts(r));
-    else pair.rest = add(pair.rest, rowCounts(r));
-    pairs.set(key, pair);
-  }
-  const top = new Map<string, ClientTopOperator>();
-  for (const { client, ...pair } of pairs.values()) {
-    const best = top.get(client);
-    if (failures(pair.slot0) > 0 && (!best || failures(pair.slot0) > failures(best.slot0))) top.set(client, pair);
-  }
-  return top;
 }
 
 /** Daily medians averaged over days, each weighted by its sample count; `ms` is null without samples */
@@ -541,13 +480,6 @@ export function importByClient(
 /** Milliseconds one bucket of an arrival histogram covers */
 const ARRIVAL_BUCKET_MS = 100;
 
-/** The last bucket, which holds every later arrival */
-const LAST_ARRIVAL_BUCKET_MS = 12_000;
-
-/** The histogram bucket a time falls in */
-const arrivalBucket = (ms: number): number =>
-  Math.min(Math.floor(ms / ARRIVAL_BUCKET_MS) * ARRIVAL_BUCKET_MS, LAST_ARRIVAL_BUCKET_MS);
-
 /** Blocks by the lower edge of their arrival bucket, in milliseconds */
 export type ArrivalCounts = Map<number, number>;
 
@@ -601,26 +533,10 @@ export interface ArrivalBand {
   p90: number | null;
 }
 
-/** When slot-0 blocks other than `own` arrived, day by day: the day's histogram with those blocks taken out */
-export function arrivalBandWithout(
-  rows: FctBlockFirstSeenHistogramBySlotInEpochDaily[],
-  own: FctBlockFirstSeenAtEpochStart[],
-  days: string[]
-): ArrivalBand[] {
-  const byDay = new Map<string, ArrivalCounts>();
-  const move = (day: string, bucket: number, by: number): void => {
-    const counts = byDay.get(day) ?? new Map<number, number>();
-    counts.set(bucket, Math.max(0, (counts.get(bucket) ?? 0) + by));
-    byDay.set(day, counts);
-  };
-  for (const r of rows) {
-    if (r.slot_in_epoch_group === '0') move(r.day_start_date ?? '', r.bucket_lower_ms ?? 0, r.block_count ?? 0);
-  }
-  for (const block of own) {
-    move(toUtcDate(block.slot_start_date_time ?? 0), arrivalBucket(block.first_seen_p50_ms ?? 0), -1);
-  }
+/** When slot-0 blocks arrived, day by day; null on a day below the sample floor */
+export function arrivalBand(rows: FctBlockFirstSeenHistogramBySlotInEpochDaily[], days: string[]): ArrivalBand[] {
   return days.map(day => {
-    const counts = byDay.get(day) ?? new Map<number, number>();
+    const counts = arrivalCounts(rows, '0', d => d === day);
     if (countOf(counts) < MIN_SAMPLE) return { day, p10: null, p90: null };
     return { day, p10: arrivalQuantile(counts, 0.1), p90: arrivalQuantile(counts, 0.9) };
   });

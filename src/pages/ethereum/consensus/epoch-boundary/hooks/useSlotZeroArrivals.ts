@@ -19,42 +19,40 @@ const DAY_SECONDS = 86_400;
 const DAYS_PER_REQUEST = 40;
 
 export interface SlotZeroArrivals {
-  /** Slot-0 blocks the operator proposed */
-  blocks: FctBlockFirstSeenAtEpochStart[];
+  orphans: FctBlockFirstSeenAtEpochStart[];
   /** Blocks at slot 0 and slots 2–31 by when they reached beacon nodes, per day */
   histogram: FctBlockFirstSeenHistogramBySlotInEpochDaily[];
 }
 
-/** When the window's blocks reached beacon nodes: one operator's slot-0 blocks one by one, and every block by day */
-export function useSlotZeroArrivals(
-  days: string[],
-  operator: string | undefined
-): { data: SlotZeroArrivals | undefined; isLoading: boolean; error: Error | null } {
+/** When the window's blocks reached beacon nodes: each orphaned slot-0 block, and every block by day */
+export function useSlotZeroArrivals(days: string[]): {
+  data: SlotZeroArrivals | undefined;
+  isLoading: boolean;
+  error: Error | null;
+} {
   const network = useNetwork().currentNetwork?.name;
   const { data, isLoading, error } = useQuery({
-    queryKey: ['epoch-boundary', network, 'slot-zero-arrivals', days[0], days.at(-1), operator],
+    queryKey: ['epoch-boundary', network, 'slot-zero-arrivals', days[0], days.at(-1)],
     queryFn: async ({ signal }): Promise<SlotZeroArrivals> => {
       const start = (day: string | undefined): number => Date.parse(`${day}T00:00:00Z`) / 1000;
       const chunks = Array.from({ length: Math.ceil(days.length / DAYS_PER_REQUEST) }, (_, i) =>
         days.slice(i * DAYS_PER_REQUEST, (i + 1) * DAYS_PER_REQUEST)
       );
-      const [blocks, histogram] = await Promise.all([
-        operator
-          ? fetchAllPages<FctBlockFirstSeenAtEpochStart>(
-              fctBlockFirstSeenAtEpochStartServiceList,
-              {
-                query: {
-                  slot_start_date_time_gte: start(days[0]),
-                  slot_start_date_time_lt: start(days.at(-1)) + DAY_SECONDS,
-                  operator_organisation_eq: operator,
-                  order_by: 'slot_start_date_time asc, block_root asc',
-                  page_size: PAGE_SIZE,
-                },
-              },
-              EPOCH_START_TABLE,
-              signal
-            )
-          : [],
+      const [orphans, histogram] = await Promise.all([
+        fetchAllPages<FctBlockFirstSeenAtEpochStart>(
+          fctBlockFirstSeenAtEpochStartServiceList,
+          {
+            query: {
+              slot_start_date_time_gte: start(days[0]),
+              slot_start_date_time_lt: start(days.at(-1)) + DAY_SECONDS,
+              proposal_status_eq: 'orphaned',
+              order_by: 'slot_start_date_time asc, block_root asc',
+              page_size: PAGE_SIZE,
+            },
+          },
+          EPOCH_START_TABLE,
+          signal
+        ),
         Promise.all(
           chunks.map(chunk =>
             fetchAllPages<FctBlockFirstSeenHistogramBySlotInEpochDaily>(
@@ -74,7 +72,7 @@ export function useSlotZeroArrivals(
           )
         ),
       ]);
-      return { blocks, histogram: histogram.flat() };
+      return { orphans, histogram: histogram.flat() };
     },
     enabled: !!network && days.length > 0,
     retry: GLAMSTERDAM_RETRY,

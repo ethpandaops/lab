@@ -17,20 +17,15 @@ import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidator
 import { formatShare } from '@/utils';
 import { spanLabel } from '@/utils/glamsterdam';
 
-/** The operator of Lido's blocks where Lab doesn't know which node operator proposed them */
-const LIDO = 'Lido';
-
 interface SelfBuiltEmptiesCardProps {
   /** The complete UTC days the card covers, oldest first */
   days: string[];
-  /** Names the network in the note on Lido */
-  networkName: string;
   /** Every payload sender's blocks over those days; undefined until they have loaded */
   senders: PayloadSender[] | undefined;
 }
 
 /** Self-built blocks that landed without their payload, by the operator that proposed them */
-export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEmptiesCardProps): JSX.Element | null {
+export function SelfBuiltEmptiesCard({ days, senders }: SelfBuiltEmptiesCardProps): JSX.Element | null {
   const { data, isLoading, error } = useSelfBuiltEmpties(days);
   const total = (selfBuilt: boolean): EmptyCount =>
     (senders ?? [])
@@ -116,11 +111,7 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
               },
             ]}
           />
-          {rows.some(row => row.operator === LIDO) && (
-            <p className="text-xs/5 text-muted">
-              Lido is several node operators. Lab can&apos;t tell them apart on {networkName} yet.
-            </p>
-          )}
+          <p className="text-xs/5 text-muted">One name can cover several node operators.</p>
           <StakalyticsCredit />
         </div>
       )}

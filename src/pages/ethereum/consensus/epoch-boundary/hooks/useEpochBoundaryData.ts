@@ -12,7 +12,6 @@ import {
   fctBlockImportBySlotInEpochDailyServiceList,
   fctBlockProposerByEntityServiceList,
   fctSlotPayloadOutcomeByClientDailyServiceList,
-  fctSlotPayloadOutcomeByClientEntityDailyServiceList,
   fctSlotPayloadOutcomeByEntityDailyServiceList,
   fctSlotPayloadOutcomeBySlotInEpochDailyServiceList,
   fctSlotPayloadOutcomeServiceList,
@@ -23,7 +22,6 @@ import { fetchAllPages } from '@/utils/api-pagination';
 import { GLAMSTERDAM_RETRY, glamsterdamActivation } from '@/utils/glamsterdam';
 import { completeUtcDays } from '@/utils/time';
 import {
-  CLIENT_ENTITY_TABLE,
   CLIENT_TABLE,
   ENTITY_TABLE,
   FIRST_SEEN_TABLE,
@@ -40,7 +38,6 @@ import {
   onSide,
   operatorOutcomes,
   splitForkDay,
-  topOperatorByClient,
   type ForkDay,
   type ForkSide,
   type OutcomeRow,
@@ -69,8 +66,6 @@ export interface EpochBoundaryData {
   timingError: Error | null;
   /** Approximate per-client rows at slot 0 and slots 2–31, one per client, client source and day */
   clientRows: OutcomeRow[];
-  /** Per client and operator: every slot-0 row, and slots 2–31 of each client's largest failing operator */
-  clientOperatorRows: OutcomeRow[];
   /** The per-client rollups load apart too */
   clientLoading: boolean;
   clientError: Error | null;
@@ -196,41 +191,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     slot_count_gt: 0,
     order_by: 'day_start_date asc, slot_in_epoch_group asc, consensus_client asc, client_source asc',
   });
-  // Like the operator table: every slot-0 row, then slots 2–31 only for each client's largest failing operator
-  const clientOperatorQuery = {
-    ...dayFilter,
-    slot_count_gt: 0,
-    order_by: 'day_start_date asc, consensus_client asc, operator_organisation asc',
-  };
-  const clientSlot0 = useRows<OutcomeRow>(CLIENT_ENTITY_TABLE, fctSlotPayloadOutcomeByClientEntityDailyServiceList, {
-    ...clientOperatorQuery,
-    slot_in_epoch_group_eq: '0',
-  });
   const clientForkPending = forkPending || (!!forkDay && proposerClients.isLoading);
-  const clientOperators = useMemo(() => {
-    if (!clientSlot0.data || clientForkPending) return [];
-    return [
-      ...new Set(
-        SIDES.flatMap(side =>
-          [...topOperatorByClient(onSide(clientSlot0.data, fork, side)).values()].map(top => top.operator)
-        )
-      ),
-    ].sort();
-  }, [clientSlot0.data, fork, clientForkPending]);
-  const clientRest = useRows<OutcomeRow>(
-    CLIENT_ENTITY_TABLE,
-    fctSlotPayloadOutcomeByClientEntityDailyServiceList,
-    {
-      ...clientOperatorQuery,
-      slot_in_epoch_group_eq: '2-31',
-      operator_organisation_in_values: clientOperators.join(','),
-    },
-    clientOperators.length > 0
-  );
-  const clientOperatorRows = useMemo(
-    () => [...(clientSlot0.data ?? []), ...(clientRest.data ?? [])],
-    [clientSlot0.data, clientRest.data]
-  );
 
   return {
     days,
@@ -246,8 +207,7 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     timingLoading: imports.isLoading,
     timingError: imports.error,
     clientRows: clients.data ?? [],
-    clientOperatorRows,
-    clientLoading: clients.isLoading || clientSlot0.isLoading || clientRest.isLoading || clientForkPending,
-    clientError: clients.error ?? clientSlot0.error ?? clientRest.error ?? proposerClients.error,
+    clientLoading: clients.isLoading || clientForkPending,
+    clientError: clients.error ?? proposerClients.error,
   };
 }

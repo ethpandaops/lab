@@ -166,7 +166,6 @@ export function IndexPage(): JSX.Element {
           {!payloads.error && (
             <SelfBuiltEmptiesCard
               days={wholeDays}
-              networkName={network?.display_name ?? 'this network'}
               senders={
                 payloads.isLoading
                   ? undefined
