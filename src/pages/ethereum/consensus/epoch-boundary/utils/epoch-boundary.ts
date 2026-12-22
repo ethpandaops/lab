@@ -532,7 +532,7 @@ export function importByClient(
 }
 
 /** Milliseconds one bucket of an arrival histogram covers */
-export const ARRIVAL_BUCKET_MS = 100;
+const ARRIVAL_BUCKET_MS = 100;
 
 /** The last bucket, which holds every later arrival */
 const LAST_ARRIVAL_BUCKET_MS = 12_000;
