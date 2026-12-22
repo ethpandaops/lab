@@ -116,10 +116,7 @@ export function IndexPage(): JSX.Element {
 
   return (
     <Container>
-      <Header
-        title="Execution Performance"
-        description="How much gas each execution client runs per second, and what slows it down"
-      />
+      <Header title="Execution Performance" description="Execution throughput, cost and opcode pricing per client" />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
