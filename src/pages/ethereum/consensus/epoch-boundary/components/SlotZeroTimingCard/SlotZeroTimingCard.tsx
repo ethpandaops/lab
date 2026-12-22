@@ -10,13 +10,14 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Alert } from '@/components/Feedback/Alert';
 import { Badge, type BadgeColor } from '@/components/Elements/Badge';
 import { Table } from '@/components/Lists/Table';
-import { ClientLogo } from '@/components/Ethereum/ClientLogo';
+import { Disclosure } from '@/components/Layout/Disclosure';
+import { ClientImportRange } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientImportRange';
+import { SlotRace, type RaceLane } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotRace';
 import {
   MIN_SAMPLE,
-  emptyPayloads,
   importByClient,
   timingStages,
-  type ClientImport,
+  type SlotGroup,
   type TimingStage,
   type TimingValue,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
@@ -58,7 +59,41 @@ const STAGES: Record<TimingStage['id'], { name: string; detail: string; layer: s
     layer: 'Builder',
     color: 'purple',
   },
+  'payload-seen-p90': {
+    name: 'Payload envelope, 90th percentile',
+    detail: 'From slot start, when nine in ten of those payloads were in',
+    layer: 'Builder',
+    color: 'purple',
+  },
 };
+
+const LANES: { group: SlotGroup; label: string; tone: RaceLane['tone'] }[] = [
+  { group: '0', label: 'Slot 0', tone: 'primary' },
+  { group: '2-31', label: 'Slots 2–31', tone: 'muted' },
+];
+
+/** The points of the slot each lane passes, from the stages with enough samples */
+function raceLanes(stages: TimingStage[]): RaceLane[] {
+  const time = (id: TimingStage['id'], group: SlotGroup): number | null => {
+    const value = stages.find(s => s.id === id)?.byGroup[group];
+    return value && enough(value) ? value.ms : null;
+  };
+  return LANES.flatMap(({ group, label, tone }) => {
+    const seen = time('first-seen', group);
+    if (seen === null) return [];
+    const toHead = time('block-to-head', group);
+    return [
+      {
+        label,
+        tone,
+        seen,
+        head: toHead === null ? null : seen + toHead,
+        payload: time('payload-seen', group),
+        payloadP90: time('payload-seen-p90', group),
+      },
+    ];
+  });
+}
 
 const ms = (v: number): string => `${v.toLocaleString()} ms`;
 
@@ -89,19 +124,22 @@ interface SlotZeroTimingCardProps {
   payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[];
   /** Keeps the days the card covers */
   include: (day: string) => boolean;
-  /** Names the days the card covers when they are not the whole window, such as "Since Gloas on 15 Dec" */
+  /** Names the days the card covers when they are not the whole window */
   scope?: string;
+  /** What is due when in the slots the card covers */
+  deadlines: { label: string; ms: number }[];
   isLoading: boolean;
   error: Error | null;
 }
 
-/** Where canonical slot-0 blocks spend more time than blocks at slots 2–31, stage by stage */
+/** Where canonical slot-0 blocks spend more time than blocks at slots 2–31 */
 export function SlotZeroTimingCard({
   firstSeen,
   imports,
   payloads,
   include,
   scope,
+  deadlines,
   isLoading,
   error,
 }: SlotZeroTimingCardProps): JSX.Element {
@@ -113,13 +151,12 @@ export function SlotZeroTimingCard({
     [firstSeen, imports, payloads, include]
   );
   const clients = useMemo(() => importByClient(imports, include), [imports, include]);
-  const empty0 = emptyPayloads(payloads, '0', include);
-  const emptyRest = emptyPayloads(payloads, '2-31', include);
+  const lanes = useMemo(() => raceLanes(stages), [stages]);
 
   return (
     <Card
       title="Where slot 0 loses time"
-      subtitle={`${scope ? `${scope}. ` : ''}Each time is an average of daily medians, weighted by each day's count. n counts blocks for first-seen times and node observations for the rest.`}
+      subtitle={`Median times across beacon nodes, in seconds from slot start${scope ? `. ${scope}.` : ''}`}
     >
       {error ? (
         <Alert variant="error" title="Could not load the timing rollups" description={error.message} />
@@ -129,93 +166,84 @@ export function SlotZeroTimingCard({
         <p className="text-sm text-muted">No timing data for these days yet.</p>
       ) : (
         <div className="flex flex-col gap-6">
-          <Table<TimingStage>
-            variant="nested"
-            data={stages}
-            getRowKey={row => row.id}
-            columns={[
-              {
-                header: 'Stage',
-                accessor: row => (
-                  <span className="flex flex-col gap-0.5">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
-                      {STAGES[row.id].name}
-                      <Badge size="small" color={STAGES[row.id].color}>
-                        {STAGES[row.id].layer}
-                      </Badge>
-                    </span>
-                    <span className="hidden text-xs text-muted sm:block">{STAGES[row.id].detail}</span>
-                  </span>
-                ),
-                cellClassName: 'whitespace-normal',
-              },
-              { header: 'Slot 0', accessor: row => <TimeValue value={row.byGroup['0']} /> },
-              {
-                header: 'Slot 1',
-                accessor: row => <TimeValue value={row.byGroup['1']} />,
-                cellClassName: 'hidden sm:table-cell',
-                headerClassName: 'hidden sm:table-cell',
-              },
-              { header: 'Slots 2–31', accessor: row => <TimeValue value={row.byGroup['2-31']} /> },
-              {
-                header: 'Difference',
-                accessor: row => difference(row.byGroup['0'], row.byGroup['2-31']),
-                cellClassName: 'hidden text-right font-semibold text-foreground tabular-nums sm:table-cell',
-                headerClassName: 'hidden text-right sm:table-cell',
-              },
-            ]}
-          />
-
-          {clients.length > 0 && (
-            <div>
-              <h4 className="text-sm/6 font-semibold text-foreground">
-                Block to head by receiving client{' '}
-                <span className="font-normal text-muted">on Xatu&apos;s own beacon nodes</span>
-              </h4>
-              <Table<ClientImport>
-                variant="nested"
-                data={clients}
-                getRowKey={row => row.client}
-                columns={[
-                  {
-                    header: 'Client',
-                    accessor: row => (
-                      <span className="flex items-center gap-2 text-sm text-foreground capitalize">
-                        <ClientLogo client={row.client} size={16} noLink />
-                        {row.client}
-                      </span>
-                    ),
-                  },
-                  { header: 'Slot 0', accessor: row => <TimeValue value={row.slot0} /> },
-                  { header: 'Slots 2–31', accessor: row => <TimeValue value={row.rest} /> },
-                  {
-                    header: 'Difference',
-                    accessor: row => difference(row.slot0, row.rest),
-                    cellClassName: 'text-right font-semibold text-foreground tabular-nums',
-                    headerClassName: 'text-right',
-                  },
-                ]}
-              />
+          <div className="grid gap-6 *:min-w-0 lg:grid-cols-5 lg:gap-8">
+            <div className="flex flex-col gap-4 lg:col-span-3">
+              <RaceLegend lanes={lanes} />
+              {lanes.length > 0 && <SlotRace lanes={lanes} deadlines={deadlines} />}
             </div>
-          )}
-
-          <div className="flex flex-col gap-1 border-t border-border pt-4 text-xs text-muted">
-            {empty0.empty + emptyRest.empty > 0 && (
-              <p>
-                Empty payloads: {empty0.empty.toLocaleString()} at slot 0, of which nodes saw{' '}
-                {empty0.seen.toLocaleString()}, and {emptyRest.empty.toLocaleString()} at slots 2–31, of which nodes saw{' '}
-                {emptyRest.seen.toLocaleString()}. Payload times cover delivered payloads only.
-              </p>
+            {clients.length > 0 && (
+              <div className="lg:col-span-2">
+                <h4 className="mb-4 text-sm/6 font-semibold text-foreground">Block to head, by receiving client</h4>
+                <ClientImportRange clients={clients} />
+              </div>
             )}
-            <p>
-              Import times are left out for grandine and silver, whose block_gossip event fires at or after import. For
-              Gloas blocks, they are also left out for teku, whose head event waits for the payload, and lighthouse,
-              whose slot-0 head event comes seconds after the block. Before Gloas, newPayload sits between arrival and
-              head. From Gloas on, it runs on the payload after head, so the split rows cover pre-Gloas blocks only.
-            </p>
           </div>
+
+          <Disclosure title="Every stage" panelClassName="">
+            <Table<TimingStage>
+              variant="nested"
+              data={stages}
+              getRowKey={row => row.id}
+              columns={[
+                {
+                  header: 'Stage',
+                  accessor: row => (
+                    <span className="flex flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
+                        {STAGES[row.id].name}
+                        <Badge size="small" color={STAGES[row.id].color}>
+                          {STAGES[row.id].layer}
+                        </Badge>
+                      </span>
+                      <span className="hidden text-xs text-muted sm:block">{STAGES[row.id].detail}</span>
+                    </span>
+                  ),
+                  cellClassName: 'whitespace-normal',
+                },
+                { header: 'Slot 0', accessor: row => <TimeValue value={row.byGroup['0']} /> },
+                {
+                  header: 'Slot 1',
+                  accessor: row => <TimeValue value={row.byGroup['1']} />,
+                  cellClassName: 'hidden sm:table-cell',
+                  headerClassName: 'hidden sm:table-cell',
+                },
+                { header: 'Slots 2–31', accessor: row => <TimeValue value={row.byGroup['2-31']} /> },
+                {
+                  header: 'Difference',
+                  accessor: row => difference(row.byGroup['0'], row.byGroup['2-31']),
+                  cellClassName: 'hidden text-right font-semibold text-foreground tabular-nums sm:table-cell',
+                  headerClassName: 'hidden text-right sm:table-cell',
+                },
+              ]}
+            />
+          </Disclosure>
         </div>
       )}
     </Card>
+  );
+}
+
+/** What each mark of the race stands for */
+function RaceLegend({ lanes }: { lanes: RaceLane[] }): JSX.Element {
+  const marks = [
+    { name: 'Block seen', className: 'rounded-full border-2 border-foreground', shown: true },
+    { name: 'Block is head', className: 'rounded-full bg-foreground', shown: lanes.some(l => l.head !== null) },
+    {
+      name: 'Payload seen, dotted to when 90% are',
+      className: 'rounded-2xs bg-foreground',
+      shown: lanes.some(l => l.payload !== null),
+    },
+  ];
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      {marks
+        .filter(m => m.shown)
+        .map(m => (
+          <li key={m.name} className="flex items-center gap-1.5">
+            <span aria-hidden className={clsx('size-2.5', m.className)} />
+            {m.name}
+          </li>
+        ))}
+    </ul>
   );
 }

@@ -12,13 +12,15 @@ export type EpochBoundaryWindow = (typeof WINDOWS)[number]['value'];
 
 export const epochBoundarySearchSchema = z.object({
   t: z.enum(['7d', '30d', '90d', '1y']).optional(),
+  /** The side of Gloas a window that holds the fork shows; the side since it when absent */
+  side: z.enum(['before']).optional(),
 });
 
 /** Default window */
 export const DEFAULT_WINDOW: EpochBoundaryWindow = '30d';
 
-/** Entities the entity table lists, by slot-0 failures */
-export const ENTITY_ROWS = 8;
+/** Rows the operator and sender tables list */
+export const TABLE_ROWS = 6;
 
 export const PAGE_SIZE = 10_000;
 
@@ -29,6 +31,11 @@ export const FIRST_SEEN_TABLE = 'fct_block_first_seen_by_slot_in_epoch_daily';
 export const IMPORT_TABLE = 'fct_block_import_by_slot_in_epoch_daily';
 export const PAYLOAD_SEEN_TABLE = 'fct_block_payload_first_seen_by_slot_in_epoch_daily';
 export const CLIENT_TABLE = 'fct_slot_payload_outcome_by_client_daily';
+export const SLOT_TABLE = 'fct_slot_payload_outcome';
+export const PROPOSER_TABLE = 'fct_block_proposer_by_entity';
+export const PROPOSER_CLIENT_TABLE = 'int_slot_proposer_client';
+export const BUILDER_DAYS_TABLE = 'fct_builder_performance_daily';
+export const BUILDER_TABLE = 'dim_builder';
 export const CLIENT_ENTITY_TABLE = 'fct_slot_payload_outcome_by_client_entity_daily';
 
 /**

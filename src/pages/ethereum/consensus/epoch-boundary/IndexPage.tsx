@@ -4,28 +4,32 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { Card } from '@/components/Layout/Card';
+import { Disclosure } from '@/components/Layout/Disclosure';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Alert } from '@/components/Feedback/Alert';
-import { Stats } from '@/components/DataDisplay/Stats';
-import { Table } from '@/components/Lists/Table';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { Toggle } from '@/components/Forms/Toggle';
 import { MultiLineChart, createForkMarkLines } from '@/components/Charts/MultiLine';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useForks } from '@/hooks/useForks';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
+import { firstForkDay, glamsterdamActivation, shiftDay } from '@/utils/glamsterdam';
 import { formatDayLabel } from '@/utils/time';
 import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
-import { EpochBoundarySkeleton } from '@/pages/ethereum/consensus/epoch-boundary/components/EpochBoundarySkeleton';
-import { SlotZeroTimingCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroTimingCard';
+import { operatorName } from '@/pages/ethereum/consensus/builders/utils/builders';
 import { ClientOutcomesCard } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientOutcomesCard';
+import { EpochBoundarySkeleton } from '@/pages/ethereum/consensus/epoch-boundary/components/EpochBoundarySkeleton';
+import { ShareValue } from '@/pages/ethereum/consensus/epoch-boundary/components/ShareValue';
+import { SlotComparisonCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotComparisonCard';
+import { SlotZeroShareTable } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroShareTable';
+import { SlotZeroTimingCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroTimingCard';
 import { useEpochBoundaryData } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useEpochBoundaryData';
+import { usePayloadSenders } from '@/pages/ethereum/consensus/epoch-boundary/hooks/usePayloadSenders';
 import {
   DEFAULT_WINDOW,
   INFERENCE_AGREEMENT,
+  TABLE_ROWS,
   WINDOWS,
   type EpochBoundaryWindow,
 } from '@/pages/ethereum/consensus/epoch-boundary/constants';
@@ -33,253 +37,186 @@ import {
   MIN_SAMPLE,
   dailyFirstSeenMedians,
   dailyPoints,
-  entityOutcomes,
+  emptyPayloads,
   failures,
   firstSeenSummary,
-  formatRate,
-  formatRatio,
-  largestFailingEntity,
-  sumByPosition,
-  sumGroup,
+  isWholeDayOnSide,
+  onSide,
+  shareAxisFormatter,
+  operatorOutcomes,
+  operatorSlot0ByDay,
+  topOperatorByClient,
+  topOrphanOperator,
   without,
-  type EntityOutcomes,
+  type ClientTopOperator,
+  type ForkSide,
   type OutcomeCounts,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
-type Metric = 'failed' | 'missed';
+type Outcome = 'failed' | 'orphaned' | 'empty' | 'missed';
 
-const METRICS = [
-  { value: 'failed', label: 'Orphaned or empty' },
-  { value: 'missed', label: 'Missed' },
-] as const;
+const OUTCOMES: { value: Outcome; label: string; count: (c: OutcomeCounts) => number }[] = [
+  { value: 'failed', label: 'Both', count: failures },
+  { value: 'orphaned', label: 'Orphaned', count: c => c.orphaned },
+  { value: 'empty', label: 'Empty', count: c => c.empty },
+  { value: 'missed', label: 'Missed', count: c => c.missed },
+];
 
-/** Headline counts over the window or one side of the Gloas split, with and without the entity that fails slot 0 most */
-interface HeadlinePart {
-  title: string | undefined;
-  slot0: OutcomeCounts;
-  rest: OutcomeCounts;
-  withoutTop: { failures: number; slot0: OutcomeCounts; rest: OutcomeCounts } | undefined;
-}
+const TREND_SUBTITLES: Record<Outcome, string> = {
+  failed: 'Share of each UTC day’s proposals orphaned or left with an empty payload',
+  orphaned: 'Share of each UTC day’s proposals orphaned',
+  empty: 'Share of each UTC day’s proposals left with an empty payload',
+  missed: 'Share of each UTC day’s proposals with no block seen',
+};
 
-/** "1.2%" or "n/a" */
-const rate = (num: number, den: number): string => formatRate(num, den) ?? 'n/a';
+const SIDES: { value: ForkSide; label: string }[] = [
+  { value: 'since', label: 'Since Gloas' },
+  { value: 'before', label: 'Before Gloas' },
+];
 
-/** A share over its counts, or the counts alone below the sample floor */
-function ShareValue({ num, den }: { num: number; den: number }): JSX.Element {
-  return (
-    <span className="flex flex-col">
-      <span className={clsx('text-xs sm:text-sm', den < MIN_SAMPLE ? 'text-muted' : 'font-semibold text-foreground')}>
-        {den < MIN_SAMPLE ? 'too few' : rate(num, den)}
-      </span>
-      <span className="text-xs text-muted tabular-nums">
-        {num.toLocaleString()} of {den.toLocaleString()}
-      </span>
-    </span>
-  );
-}
+const NO_TOP_OPERATORS = new Map<string, ClientTopOperator>();
 
-/** Headline figures for slot 0 against slots 2–31 */
-function HeadlineStats({
-  slot0,
-  rest,
-  title,
-}: {
-  slot0: OutcomeCounts;
-  rest: OutcomeCounts;
-  title?: string;
-}): JSX.Element {
-  return (
-    <Stats
-      title={title}
-      gridClassName="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
-      stats={[
-        {
-          id: 'slot0',
-          name: 'Slot 0 orphaned or empty',
-          value: rate(failures(slot0), slot0.slots),
-          subtitle: `${failures(slot0).toLocaleString()} of ${slot0.slots.toLocaleString()} proposals`,
-        },
-        {
-          id: 'rest',
-          name: 'Slots 2–31 orphaned or empty',
-          value: rate(failures(rest), rest.slots),
-          subtitle: `${failures(rest).toLocaleString()} of ${rest.slots.toLocaleString()} proposals`,
-        },
-        {
-          id: 'ratio',
-          name: 'Slot 0 against slots 2–31',
-          value: formatRatio(failures(slot0) / slot0.slots, failures(rest) / rest.slots) ?? 'n/a',
-          valueClassName: 'text-danger',
-          subtitle: 'as often orphaned or empty',
-        },
-        {
-          id: 'missed',
-          name: 'Slot 0 missed',
-          value: rate(slot0.missed, slot0.slots),
-          subtitle: `${rate(rest.missed, rest.slots)} at slots 2–31`,
-        },
-      ]}
-    />
-  );
-}
+/** "19:12 UTC" */
+const utcTime = (seconds: number): string => `${new Date(seconds * 1000).toISOString().slice(11, 16)} UTC`;
 
 /**
- * Epoch Boundary page: how often the first slot of an epoch is missed, orphaned or left with an empty payload against
- * slots 2–31, and how late its blocks are first seen.
+ * Epoch Boundary page: how often the first slot of an epoch fails against slots 2–31, where it loses time, and whose
+ * slots they are. A window that holds the Gloas fork shows one side of it at a time, counted from the fork itself.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/consensus/epoch-boundary' });
-  const { t } = useSearch({ from: '/ethereum/consensus/epoch-boundary' });
-  const window: EpochBoundaryWindow = t ?? DEFAULT_WINDOW;
+  const search = useSearch({ from: '/ethereum/consensus/epoch-boundary' });
+  const window: EpochBoundaryWindow = search.t ?? DEFAULT_WINDOW;
   const windowDays = WINDOWS.find(w => w.value === window)?.days ?? 30;
-  const [metric, setMetric] = useState<Metric>('failed');
-  const [showForks, setShowForks] = useState(true);
+  const [outcome, setOutcome] = useState<Outcome>('failed');
 
   const { currentNetwork } = useNetwork();
   const { allForks } = useForks();
   const themeColors = useThemeColors();
-  const {
-    days,
-    outcomes,
-    firstSeen,
-    entities,
-    entityRows,
-    imports,
-    payloads,
-    isLoading,
-    error,
-    timingLoading,
-    timingError,
-    clientRows,
-    clientTopOperators,
-    clientLoading,
-    clientError,
-  } = useEpochBoundaryData(windowDays);
-  const labelledOperators = useMemo(
-    () => [
-      ...new Set([
-        ...entities.map(e => e.operatorOrganisation),
-        ...[...clientTopOperators.values()].map(t => t.operator),
-      ]),
-    ],
-    [entities, clientTopOperators]
-  );
-  const { labels: entityLabels } = useValidatorLabels('operator_organisation', labelledOperators);
+  const data = useEpochBoundaryData(windowDays);
+  const { days, fork, outcomes, firstSeen, operatorRows, clientRows, clientOperatorRows } = data;
+  const networkLabel = currentNetwork?.display_name ?? 'this network';
 
   const activation = useMemo(() => glamsterdamActivation(currentNetwork), [currentNetwork]);
-  const gloasDay = activation?.day;
   const gloasActive = !!allForks.find(f => f.name === 'gloas')?.isActive;
+  const lastDay = days[days.length - 1] ?? '';
+  const firstCovered = useMemo(() => {
+    const covered = new Set(outcomes.map(r => r.day_start_date ?? ''));
+    return days.find(d => covered.has(d));
+  }, [days, outcomes]);
+  const hasBothSides = !!fork && !!firstCovered && firstCovered < fork.day;
+  const side: ForkSide = hasBothSides && search.side === 'before' ? 'before' : 'since';
+  // Whether the slots on show can have empty payloads
+  const showsGloas = gloasActive && side === 'since' && !!activation && lastDay >= activation.day;
 
-  const coveredDays = useMemo(() => new Set(outcomes.map(r => r.day_start_date ?? '')), [outcomes]);
-  const firstCovered = days.find(d => coveredDays.has(d));
-  const splitsAtGloas =
-    gloasActive && !!gloasDay && !!firstCovered && gloasDay > firstCovered && gloasDay <= days[days.length - 1]!;
+  const sideRows = useMemo(() => onSide(outcomes, fork, side), [outcomes, fork, side]);
+  const beforeRows = useMemo(
+    () => (hasBothSides && side === 'since' ? onSide(outcomes, fork, 'before') : undefined),
+    [hasBothSides, side, outcomes, fork]
+  );
+  const operators = useMemo(() => operatorOutcomes(onSide(operatorRows, fork, side)), [operatorRows, fork, side]);
+  const top = topOrphanOperator(operators);
+  const topBefore = useMemo(
+    () =>
+      top && beforeRows
+        ? operatorOutcomes(onSide(operatorRows, fork, 'before')).find(o => o.operator === top.operator)?.slot0
+        : undefined,
+    [top, beforeRows, operatorRows, fork]
+  );
+  const clientTopOperators = useMemo(
+    () => (data.clientLoading ? NO_TOP_OPERATORS : topOperatorByClient(onSide(clientOperatorRows, fork, side))),
+    [data.clientLoading, clientOperatorRows, fork, side]
+  );
+  const sideClientRows = useMemo(() => onSide(clientRows, fork, side), [clientRows, fork, side]);
+  const listedOperators = operators.filter(o => o.slot0.orphaned > 0).slice(0, TABLE_ROWS);
+  const { labels } = useValidatorLabels('operator_organisation', [
+    ...new Set([...listedOperators.map(o => o.operator), ...[...clientTopOperators.values()].map(t => t.operator)]),
+  ]);
+  const topName = top && labelName(labels, top.operator);
+  const senders = usePayloadSenders(days, showsGloas);
 
-  const top = largestFailingEntity(entities);
-  const headline = useMemo(() => {
-    const part = (title: string | undefined, include: (day: string) => boolean = () => true): HeadlinePart => {
-      const slot0 = sumGroup(outcomes, '0', include);
-      const rest = sumGroup(outcomes, '2-31', include);
-      const topPart =
-        top &&
-        entityOutcomes(entityRows.filter(r => include(r.day_start_date ?? ''))).find(
-          e => e.operatorOrganisation === top.operatorOrganisation
-        );
-      const withoutTop = topPart && {
-        failures: failures(topPart.slot0),
-        slot0: without(slot0, topPart.slot0),
-        rest: without(rest, topPart.rest),
-      };
-      return { title, slot0, rest, withoutTop };
-    };
-    if (!splitsAtGloas || !gloasDay) return [part(undefined)];
-    return [
-      part('Before Gloas', d => d < gloasDay),
-      part(`Since Gloas on ${formatDayLabel(gloasDay)}`, d => d >= gloasDay),
-    ];
-  }, [outcomes, entityRows, top, splitsAtGloas, gloasDay]);
-
-  const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
-  // Timing compares one regime: from the first whole Gloas day when the window holds the fork day, as import events
-  // change at the fork and the fork day still holds pre-Gloas blocks
-  const timingFrom =
-    firstGloasDay && gloasDay && gloasDay >= days[0]! && gloasDay <= days[days.length - 1]! ? firstGloasDay : undefined;
-  const includeTiming = useCallback((day: string) => !timingFrom || day >= timingFrom, [timingFrom]);
+  // Timing rollups hold a median per day, so they can't split the fork day and leave it out
+  const forkDay = fork?.day;
+  const includeDay = useCallback((day: string) => isWholeDayOnSide(day, forkDay, side), [forkDay, side]);
+  const wholeDayScope = !forkDay
+    ? undefined
+    : side === 'since'
+      ? `From ${formatDayLabel(shiftDay(forkDay, 1))}, the first whole day after the fork`
+      : `To ${formatDayLabel(shiftDay(forkDay, -1))}, the last whole day before the fork`;
+  const forkLabel = activation && `${formatDayLabel(activation.day)} ${utcTime(activation.timestamp)}`;
+  const scope = !firstCovered
+    ? ''
+    : !fork
+      ? `${formatDayLabel(firstCovered)} to ${formatDayLabel(lastDay)}`
+      : side === 'since'
+        ? `From the fork, ${forkLabel}, to ${formatDayLabel(lastDay)}`
+        : `${formatDayLabel(firstCovered)} to the fork, ${forkLabel}`;
 
   const points = useMemo(() => dailyPoints(outcomes), [outcomes]);
-  const labels = useMemo(() => points.map(p => formatDayLabel(p.day)), [points]);
+  const labelsByDay = useMemo(() => points.map(p => formatDayLabel(p.day)), [points]);
   // Marks name the consensus fork (Gloas), as the page's copy does, not the combined upgrade (Glamsterdam)
   const forkMarkLines = useMemo(
     () =>
-      showForks && currentNetwork
+      currentNetwork
         ? createForkMarkLines({
-            forks: allForks.map(fork => ({ ...fork, combinedName: undefined })),
-            labels,
+            forks: allForks.map(f => ({ ...f, combinedName: undefined })),
+            labels: labelsByDay,
             genesisTime: currentNetwork.genesis_time,
             isDaily: true,
           })
         : [],
-    [showForks, currentNetwork, allForks, labels]
+    [currentNetwork, allForks, labelsByDay]
+  );
+  const topByDay = useMemo(
+    () => (top ? operatorSlot0ByDay(operatorRows, top.operator) : undefined),
+    [operatorRows, top]
   );
 
-  const share = (count: number, slots: number): number | null => (slots > 0 ? (count / slots) * 100 : null);
+  const trendOutcomes = gloasActive ? OUTCOMES : OUTCOMES.filter(o => o.value !== 'failed' && o.value !== 'empty');
+  const shownOutcome = trendOutcomes.find(o => o.value === outcome) ?? trendOutcomes[0]!;
+  const trend = (countsOf: (p: (typeof points)[number]) => OutcomeCounts): (number | null)[] =>
+    points.map(p => {
+      const counts = countsOf(p);
+      const beforeGloas = shownOutcome.value === 'empty' && (!activation || p.day < activation.day);
+      return counts.slots > 0 && !beforeGloas ? (shownOutcome.count(counts) / counts.slots) * 100 : null;
+    });
   const trendSeries = [
-    {
-      name: 'Slot 0',
-      color: themeColors.primary,
-      lineWidth: 2,
-      data: points.map(p => share(metric === 'failed' ? failures(p.slot0) : p.slot0.missed, p.slot0.slots)),
-    },
-    {
-      name: 'Slots 2–31',
-      color: themeColors.muted,
-      data: points.map(p => share(metric === 'failed' ? failures(p.rest) : p.rest.missed, p.rest.slots)),
-    },
+    { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: trend(p => p.slot0) },
+    ...(topByDay && topName
+      ? [
+          {
+            name: `Slot 0 without ${topName}`,
+            color: themeColors.primary,
+            lineStyle: 'dashed' as const,
+            showEndLabel: false,
+            data: trend(p => {
+              const part = topByDay.get(p.day);
+              return part ? without(p.slot0, part) : p.slot0;
+            }),
+          },
+        ]
+      : []),
+    { name: 'Slots 2–31', color: themeColors.muted, data: trend(p => p.rest) },
   ];
 
   const medians0 = useMemo(() => dailyFirstSeenMedians(firstSeen, '0'), [firstSeen]);
   const mediansRest = useMemo(() => dailyFirstSeenMedians(firstSeen, '2-31'), [firstSeen]);
-  const firstSeenSeries = [
-    {
-      name: 'Slot 0',
-      color: themeColors.primary,
-      lineWidth: 2,
-      data: points.map(p => {
-        const m = medians0.get(p.day);
-        return m && m.blocks >= MIN_SAMPLE ? m.median / 1000 : null;
-      }),
-    },
-    {
-      name: 'Slots 2–31',
-      color: themeColors.muted,
-      data: points.map(p => {
-        const m = mediansRest.get(p.day);
-        return m ? m.median / 1000 : null;
-      }),
-    },
-  ];
-  const late0 = firstSeenSummary(firstSeen, '0', firstGloasDay);
-  const lateRest = firstSeenSummary(firstSeen, '2-31', firstGloasDay);
+  const medianSeconds = (medians: typeof medians0): (number | null)[] =>
+    points.map(p => {
+      const m = medians.get(p.day);
+      return m && m.blocks >= MIN_SAMPLE ? m.median / 1000 : null;
+    });
+  const sideFirstSeen = firstSeen.filter(r => includeDay(r.day_start_date ?? ''));
+  const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
+  const late0 = firstSeenSummary(sideFirstSeen, '0', firstGloasDay);
+  const lateRest = firstSeenSummary(sideFirstSeen, '2-31', firstGloasDay);
+  const unseen = emptyPayloads(data.payloads, '0', includeDay);
 
-  const positions = useMemo(() => sumByPosition(outcomes), [outcomes]);
-  const positionSeries = [
-    { name: 'Empty', color: themeColors.warning, key: (c: OutcomeCounts) => c.empty },
-    { name: 'Orphaned', color: themeColors.accent, key: (c: OutcomeCounts) => c.orphaned },
-    { name: 'Missed', color: themeColors.danger, key: (c: OutcomeCounts) => c.missed },
-  ].map(s => ({
-    name: s.name,
-    color: s.color,
-    seriesType: 'bar' as const,
-    stack: 'outcome',
-    data: positions.map(c => share(s.key(c), c.slots)),
-  }));
-  const slot0Position = positions[0];
-
-  if (error) {
+  if (data.error) {
     return (
       <Container>
         <Header title="Epoch Boundary" />
-        <Alert variant="error" title="Could not load the epoch boundary rollups" description={error.message} />
+        <Alert variant="error" title="Could not load the epoch boundary rollups" description={data.error.message} />
       </Container>
     );
   }
@@ -288,36 +225,46 @@ export function IndexPage(): JSX.Element {
     <Container>
       <Header
         title="Epoch Boundary"
-        description="How often the first slot of an epoch is missed, orphaned or left with an empty payload, against slots 2–31, and how late its blocks are first seen."
+        description="How often the first slot of an epoch fails, where it loses time, and whose slots they are"
       />
 
-      <div className="mb-6 flex flex-wrap items-center gap-6">
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         <SegmentedControl
           options={WINDOWS}
           value={window}
-          onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true })}
+          onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
           ariaLabel="Time window"
         />
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted">Forks</span>
-          <Toggle checked={showForks} onChange={setShowForks} size="small" />
-        </div>
+        {hasBothSides && (
+          <SegmentedControl
+            options={SIDES}
+            value={side}
+            onChange={value =>
+              navigate({
+                search: prev => ({ ...prev, side: value === 'before' ? value : undefined }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+            ariaLabel="Side of the Gloas fork"
+          />
+        )}
       </div>
 
-      {isLoading && outcomes.length === 0 ? (
+      {data.isLoading ? (
         <EpochBoundarySkeleton />
       ) : outcomes.length === 0 ? (
         <Alert
           variant="info"
           title="No proposals in this range"
-          description={`Lab has no slot outcomes for ${currentNetwork?.display_name ?? 'this network'} over the last ${windowDays} days yet.`}
+          description={`Lab has no slot outcomes for ${networkLabel} over the last ${windowDays} days yet.`}
         />
       ) : (
         <div className="flex flex-col gap-4">
           {!gloasActive && (
             <Alert
               variant="info"
-              description={`Gloas isn't active on ${currentNetwork?.display_name ?? 'this network'} yet, so every canonical block is full and empty payloads read n/a. Once it activates the charts mark it and the figures split before and after it.`}
+              description={`Gloas isn't active on ${networkLabel} yet, so no block can lose its payload and empty payloads read n/a.`}
             />
           )}
           {firstCovered && firstCovered > days[0]! && (
@@ -326,38 +273,28 @@ export function IndexPage(): JSX.Element {
             </p>
           )}
 
-          {headline.map(part => (
-            <div key={part.title ?? 'all'} className="flex flex-col gap-4">
-              <HeadlineStats title={part.title} slot0={part.slot0} rest={part.rest} />
-              {top && part.withoutTop && (
-                <p className="text-sm text-muted">
-                  Without {labelName(entityLabels, top.operatorOrganisation)}, the entity with the most slot-0 failures
-                  ({part.withoutTop.failures.toLocaleString()} of {failures(part.slot0).toLocaleString()}), slot 0 is
-                  orphaned or empty {rate(failures(part.withoutTop.slot0), part.withoutTop.slot0.slots)} of the time
-                  against {rate(failures(part.withoutTop.rest), part.withoutTop.rest.slots)} at slots 2–31:{' '}
-                  {formatRatio(
-                    failures(part.withoutTop.slot0) / part.withoutTop.slot0.slots,
-                    failures(part.withoutTop.rest) / part.withoutTop.rest.slots
-                  ) ?? 'n/a'}{' '}
-                  as often.
-                </p>
-              )}
-            </div>
-          ))}
-
-          <Card
-            title="Slot 0 against slots 2–31"
-            subtitle={
-              metric === 'failed'
-                ? 'Daily share of proposals orphaned or left with an empty payload. Empty payloads start at Gloas.'
-                : 'Daily share of proposals missed, with no block seen at all.'
+          <SlotComparisonCard
+            rows={sideRows}
+            scope={scope}
+            beforeRows={beforeRows}
+            gloas={showsGloas}
+            topOperator={
+              top && topName && !data.operatorsLoading ? { name: topName, now: top, before: topBefore } : undefined
             }
-            actions={<SegmentedControl options={METRICS} value={metric} onChange={setMetric} ariaLabel="Outcome" />}
-          >
+          />
+
+          <Card title="Day by day" subtitle={TREND_SUBTITLES[shownOutcome.value]}>
+            <SegmentedControl
+              options={trendOutcomes}
+              value={shownOutcome.value}
+              onChange={setOutcome}
+              ariaLabel="Outcome"
+              className="mb-4"
+            />
             <MultiLineChart
               series={trendSeries}
-              xAxis={{ type: 'category', labels }}
-              yAxis={{ name: 'Proposals (%)', min: 0, formatter: v => `${v.toFixed(1)}%` }}
+              xAxis={{ type: 'category', labels: labelsByDay }}
+              yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter(trendSeries) }}
               height={260}
               showLegend
               legendPosition="top"
@@ -366,13 +303,34 @@ export function IndexPage(): JSX.Element {
             />
           </Card>
 
+          <SlotZeroTimingCard
+            firstSeen={firstSeen}
+            imports={data.imports}
+            payloads={data.payloads}
+            include={includeDay}
+            scope={wholeDayScope}
+            deadlines={
+              showsGloas
+                ? [
+                    { label: 'Votes due', ms: 3000 },
+                    { label: 'Payload due', ms: 6000 },
+                  ]
+                : [{ label: 'Votes due', ms: 4000 }]
+            }
+            isLoading={data.timingLoading}
+            error={data.timingError}
+          />
+
           <Card
             title="When blocks are first seen"
-            subtitle="Daily median of each canonical block's median arrival across beacon nodes, from block_gossip events. Days with fewer than 20 slot-0 blocks are left out."
+            subtitle="Daily median of each canonical block's median arrival across beacon nodes"
           >
             <MultiLineChart
-              series={firstSeenSeries}
-              xAxis={{ type: 'category', labels }}
+              series={[
+                { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: medianSeconds(medians0) },
+                { name: 'Slots 2–31', color: themeColors.muted, data: medianSeconds(mediansRest) },
+              ]}
+              xAxis={{ type: 'category', labels: labelsByDay }}
               yAxis={{ name: 'Seconds from slot start', min: 0, formatter: v => `${v.toFixed(1)} s` }}
               height={240}
               showLegend
@@ -382,145 +340,123 @@ export function IndexPage(): JSX.Element {
             />
             <div className="mt-4 border-t border-border pt-4">
               <h4 className="text-sm/6 font-semibold text-foreground">
-                First seen after the attestation deadline{' '}
-                <span className="font-normal text-muted">4 s before Gloas, 3 s after</span>
+                First seen after votes were due{' '}
+                <span className="font-normal text-muted">
+                  {showsGloas ? '3 s' : '4 s'} into the slot{wholeDayScope ? `. ${wholeDayScope}.` : ''}
+                </span>
               </h4>
               <dl className="mt-2 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs text-muted">Orphaned slot-0 blocks</dt>
-                  <dd>
-                    <ShareValue num={late0.orphanedLate} den={late0.orphaned} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Canonical slot-0 blocks</dt>
-                  <dd>
-                    <ShareValue num={late0.canonicalLate} den={late0.canonical} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Canonical blocks at slots 2–31</dt>
-                  <dd>
-                    <ShareValue num={lateRest.canonicalLate} den={lateRest.canonical} />
-                  </dd>
-                </div>
+                {[
+                  { term: 'Orphaned slot-0 blocks', num: late0.orphanedLate, den: late0.orphaned },
+                  { term: 'Canonical slot-0 blocks', num: late0.canonicalLate, den: late0.canonical },
+                  { term: 'Canonical blocks at slots 2–31', num: lateRest.canonicalLate, den: lateRest.canonical },
+                ].map(({ term, num, den }) => (
+                  <div key={term}>
+                    <dt className="text-xs text-muted">{term}</dt>
+                    <dd>
+                      <ShareValue num={num} den={den} />
+                    </dd>
+                  </div>
+                ))}
               </dl>
             </div>
           </Card>
 
-          <SlotZeroTimingCard
-            firstSeen={firstSeen}
-            imports={imports}
-            payloads={payloads}
-            include={includeTiming}
-            scope={timingFrom ? `Since Gloas, from ${formatDayLabel(timingFrom)}` : undefined}
-            isLoading={timingLoading}
-            error={timingError}
-          />
-
-          <Card
-            title="Outcomes by position in the epoch"
-            subtitle="Share of proposals at each slot of the epoch over the window that were missed, orphaned or empty."
-          >
-            <MultiLineChart
-              series={positionSeries}
-              xAxis={{ type: 'category', labels: positions.map((_, i) => String(i)), name: 'Slot in epoch' }}
-              yAxis={{ name: 'Proposals (%)', min: 0, formatter: v => `${v.toFixed(1)}%` }}
-              height={240}
-              showLegend
-              legendPosition="top"
-            />
-            {slot0Position && (
-              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-5">
-                <div>
-                  <dt className="text-xs text-muted">Slot 0 proposals</dt>
-                  <dd className="font-semibold text-foreground tabular-nums">{slot0Position.slots.toLocaleString()}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Full</dt>
-                  <dd className="font-semibold text-foreground tabular-nums">
-                    {rate(slot0Position.full, slot0Position.slots)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Empty</dt>
-                  <dd className="font-semibold text-foreground tabular-nums">
-                    {gloasActive ? rate(slot0Position.empty, slot0Position.slots) : 'n/a before Gloas'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Orphaned</dt>
-                  <dd className="font-semibold text-foreground tabular-nums">
-                    {rate(slot0Position.orphaned, slot0Position.slots)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Missed</dt>
-                  <dd className="font-semibold text-foreground tabular-nums">
-                    {rate(slot0Position.missed, slot0Position.slots)}
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </Card>
-
-          <Card
-            title="By entity"
-            subtitle="The operators with the most orphaned or empty slot-0 proposals over the window, from validator attribution, against their own slots 2–31."
-          >
-            {isLoading && entities.length === 0 ? (
-              <LoadingContainer className="h-80" />
-            ) : (
-              <Table<EntityOutcomes>
-                variant="nested"
-                data={entities}
-                getRowKey={row => row.operatorOrganisation}
-                columns={[
-                  {
-                    header: 'Entity',
-                    accessor: row => (
+          <div className={clsx('grid gap-4 *:min-w-0', showsGloas && 'lg:grid-cols-2')}>
+            <Card title="Orphaned slot-0 blocks, by operator" subtitle="Who proposed them">
+              {data.operatorsLoading ? (
+                <LoadingContainer className="h-80" />
+              ) : listedOperators.length === 0 ? (
+                <p className="text-sm text-muted">No slot-0 block was orphaned in this range.</p>
+              ) : (
+                <SlotZeroShareTable
+                  nameHeader="Operator"
+                  tone="accent"
+                  rows={listedOperators.map(o => ({
+                    id: o.operator,
+                    name: (
                       <EntityName
-                        id={row.operatorOrganisation}
+                        id={o.operator}
                         group="operator"
-                        labels={entityLabels}
-                        className={row.operatorOrganisation === 'unknown' ? 'text-muted' : 'text-foreground'}
+                        labels={labels}
+                        className={o.operator === 'unknown' ? 'text-muted' : 'text-foreground'}
                       />
                     ),
-                  },
-                  {
-                    header: 'Slot 0',
-                    accessor: row => <ShareValue num={failures(row.slot0)} den={row.slot0.slots} />,
-                    cellClassName: 'tabular-nums',
-                  },
-                  {
-                    header: 'Slots 2–31',
-                    accessor: row => <ShareValue num={failures(row.rest)} den={row.rest.slots} />,
-                    cellClassName: 'tabular-nums',
-                  },
-                  {
-                    header: '×',
-                    accessor: row =>
-                      row.slot0.slots < MIN_SAMPLE || row.rest.slots < MIN_SAMPLE
-                        ? '–'
-                        : (formatRatio(failures(row.slot0) / row.slot0.slots, failures(row.rest) / row.rest.slots) ??
-                          '–'),
-                    cellClassName: 'text-right tabular-nums',
-                    headerClassName: 'text-right',
-                  },
-                ]}
-              />
+                    slot0: { num: o.slot0.orphaned, den: o.slot0.slots },
+                    rest: { num: o.rest.orphaned, den: o.rest.slots },
+                  }))}
+                />
+              )}
+            </Card>
+            {showsGloas && (
+              <Card title="Empty slot-0 payloads, by sender" subtitle="Who had to publish them">
+                {senders.error ? (
+                  <Alert variant="error" title="Could not load payload senders" description={senders.error.message} />
+                ) : senders.isLoading ? (
+                  <LoadingContainer className="h-80" />
+                ) : senders.senders.length === 0 ? (
+                  <p className="text-sm text-muted">No slot-0 payload was left empty in this range.</p>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    <SlotZeroShareTable
+                      nameHeader="Sender"
+                      tone="warning"
+                      rows={senders.senders.slice(0, TABLE_ROWS).map(s => ({
+                        id: s.sender?.key ?? 'self-built',
+                        name: s.sender ? operatorName(s.sender) : 'Self-built, by the proposer',
+                        slot0: { num: s.slot0.empty, den: s.slot0.blocks },
+                        rest: { num: s.rest.empty, den: s.rest.blocks },
+                      }))}
+                    />
+                    {unseen.empty > 0 && (
+                      <p className="text-xs text-muted">
+                        Beacon nodes saw {unseen.seen.toLocaleString()} of {unseen.empty.toLocaleString()} empty builder
+                        payloads at slot 0{wholeDayScope ? ` (${wholeDayScope.replace(/^From/, 'from')})` : ''}. The
+                        rest never reached them.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </Card>
             )}
-          </Card>
+          </div>
 
           <ClientOutcomesCard
-            rows={clientRows}
+            rows={sideClientRows}
             topOperators={clientTopOperators}
-            operatorLabels={entityLabels}
-            networkLabel={currentNetwork?.display_name ?? 'this network'}
+            operatorLabels={labels}
+            networkLabel={networkLabel}
             agreement={currentNetwork ? INFERENCE_AGREEMENT[currentNetwork.name] : undefined}
-            isLoading={clientLoading}
-            error={clientError}
+            isLoading={data.clientLoading}
+            error={data.clientError}
           />
+
+          <Disclosure title="How this is measured">
+            <dl className="grid gap-3 text-sm text-muted *:max-w-3xl">
+              {[
+                ['Orphaned', "A block was seen but isn't on the finalized chain."],
+                ['Empty', 'The block is canonical, but the next one was built without its payload. Starts at Gloas.'],
+                ['Missed', 'No block was seen.'],
+                [
+                  'Slots 2–31',
+                  'The baseline leaves slot 1 out, because its proposer decides whether a late slot-0 block is orphaned.',
+                ],
+                [
+                  'Median times',
+                  "Averages of daily medians, weighted by each day's count. The fork day holds slots from both sides, so times leave it out.",
+                ],
+                [
+                  'Block to head',
+                  "From a node's block_gossip event to its head event, on Xatu's own nodes. Grandine and Silver are left out because that event fires at or after import. For Gloas blocks, so are Teku, whose head event waits for the payload, and Lighthouse, whose slot-0 head event comes seconds after the block.",
+                ],
+              ].map(([term, text]) => (
+                <div key={term}>
+                  <dt className="font-semibold text-foreground">{term}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </Disclosure>
         </div>
       )}
     </Container>

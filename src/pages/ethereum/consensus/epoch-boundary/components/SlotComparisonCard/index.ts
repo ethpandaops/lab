@@ -1,0 +1,1 @@
+export { SlotComparisonCard } from './SlotComparisonCard';

@@ -4,7 +4,7 @@ import { IndexPage } from '@/pages/ethereum/consensus/epoch-boundary';
 import { epochBoundarySearchSchema } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 
 const DESCRIPTION =
-  'How often the first slot of an Ethereum epoch is missed, orphaned or left with an empty payload against the rest of the epoch, how late its blocks are first seen, and which entities account for it.';
+  'How often the first slot of an Ethereum epoch is missed, orphaned or left with an empty payload against the rest of the epoch, where it loses time, and which operators and builders account for it.';
 
 export const Route = createFileRoute('/ethereum/consensus/epoch-boundary')({
   component: IndexPage,

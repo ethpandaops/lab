@@ -2,11 +2,15 @@ import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
   FctBlockPayloadFirstSeenBySlotInEpochDaily,
+  FctBuilderPerformanceDaily,
+  FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
   FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
+import type { BuilderOperator, OperatorOf } from '@/pages/ethereum/consensus/builders/utils/builders';
+import { toUtcDate } from '@/utils/time';
 
 /** Slot positions the page compares: slot 0 starts the epoch, slot 1 decides on a late slot 0, slots 2–31 are the baseline */
 export type SlotGroup = '0' | '1' | '2-31';
@@ -52,14 +56,86 @@ function add(a: OutcomeCounts, b: OutcomeCounts): OutcomeCounts {
   };
 }
 
+/** A row of any outcome rollup: every rollup counts the same outcomes under its own keys */
+export type OutcomeRow = FctSlotPayloadOutcomeBySlotInEpochDaily &
+  FctSlotPayloadOutcomeByEntityDaily &
+  FctSlotPayloadOutcomeByClientDaily &
+  FctSlotPayloadOutcomeByClientEntityDaily;
+
+/** A side of the Gloas fork */
+export type ForkSide = 'before' | 'since';
+
+/** The fork day, whose rollup rows mix both sides, with its slots counted one by one on the side they fall */
+export interface ForkDay {
+  day: string;
+  before: OutcomeRow[];
+  since: OutcomeRow[];
+}
+
+/** Who proposed a slot, for the rollups keyed by operator and client */
+export interface SlotProposer {
+  operator?: string;
+  client?: string;
+  clientSource?: string;
+}
+
+/** Each slot's newest row, as a table keeps a slot's older versions until ClickHouse merges them away */
+export function newestBySlot<T extends { slot?: number; updated_date_time?: number }>(rows: T[]): Map<number, T> {
+  const newest = new Map<number, T>();
+  for (const row of rows) {
+    if (row.slot === undefined) continue;
+    const prior = newest.get(row.slot);
+    if (!prior || (row.updated_date_time ?? 0) >= (prior.updated_date_time ?? 0)) newest.set(row.slot, row);
+  }
+  return newest;
+}
+
+/** Splits the fork day's slots at the fork (Unix seconds), each slot as a rollup row of its own */
+export function splitForkDay(
+  day: string,
+  forkTime: number,
+  slots: FctSlotPayloadOutcome[],
+  proposerOf: (slot: number) => SlotProposer
+): ForkDay {
+  const split: ForkDay = { day, before: [], since: [] };
+  for (const s of slots) {
+    const canonical = s.proposal_status === 'canonical';
+    const proposer = proposerOf(s.slot ?? -1);
+    const slotInEpoch = s.slot_in_epoch ?? 0;
+    split[(s.slot_start_date_time ?? 0) >= forkTime ? 'since' : 'before'].push({
+      day_start_date: day,
+      slot_in_epoch: slotInEpoch,
+      slot_in_epoch_group: slotGroupOf(slotInEpoch),
+      organisation: proposer.operator ?? 'unknown',
+      operator_organisation: proposer.operator ?? 'unknown',
+      consensus_client: proposer.client ?? 'unknown',
+      client_source: proposer.clientSource ?? 'none',
+      slot_count: 1,
+      block_count: Number(canonical),
+      orphaned_block_count: Number(s.proposal_status === 'orphaned'),
+      missed_slot_count: Number(s.proposal_status === 'missed'),
+      full_payload_count: Number(canonical && s.payload_outcome === 'full'),
+      empty_payload_count: Number(canonical && s.payload_outcome === 'empty'),
+      unknown_payload_count: Number(canonical && s.payload_outcome === 'unknown'),
+    });
+  }
+  return split;
+}
+
+/** The rows on one side of the fork: whole days from the rollup, and the fork day from its own slots */
+export function onSide(rows: OutcomeRow[], fork: ForkDay | undefined, side: ForkSide): OutcomeRow[] {
+  if (!fork) return rows;
+  return [...rows.filter(r => isWholeDayOnSide(r.day_start_date ?? '', fork.day, side)), ...fork[side]];
+}
+
+/** Whether a day lies wholly on a side of the fork; every day does without a fork day */
+export function isWholeDayOnSide(day: string, forkDay: string | undefined, side: ForkSide): boolean {
+  if (!forkDay) return true;
+  return side === 'since' ? day > forkDay : day < forkDay;
+}
+
 /** The outcome counts of one row of an outcome rollup */
-function rowCounts(
-  row:
-    | FctSlotPayloadOutcomeBySlotInEpochDaily
-    | FctSlotPayloadOutcomeByEntityDaily
-    | FctSlotPayloadOutcomeByClientDaily
-    | FctSlotPayloadOutcomeByClientEntityDaily
-): OutcomeCounts {
+function rowCounts(row: OutcomeRow): OutcomeCounts {
   return {
     slots: row.slot_count ?? 0,
     blocks: row.block_count ?? 0,
@@ -76,19 +152,15 @@ export function failures(c: OutcomeCounts): number {
   return c.orphaned + c.empty;
 }
 
-/** Sums the rows of the given days whose slot position matches the group */
-export function sumGroup(
-  rows: FctSlotPayloadOutcomeBySlotInEpochDaily[],
-  group: SlotGroup,
-  include: (day: string) => boolean = () => true
-): OutcomeCounts {
+/** Sums the rows whose slot position matches the group */
+export function sumGroup(rows: OutcomeRow[], group: SlotGroup): OutcomeCounts {
   return rows
-    .filter(r => slotGroupOf(r.slot_in_epoch ?? 0) === group && include(r.day_start_date ?? ''))
+    .filter(r => slotGroupOf(r.slot_in_epoch ?? 0) === group)
     .reduce((acc, r) => add(acc, rowCounts(r)), NO_OUTCOMES);
 }
 
 /** Outcome counts at each of the 32 slot positions over the given rows */
-export function sumByPosition(rows: FctSlotPayloadOutcomeBySlotInEpochDaily[]): OutcomeCounts[] {
+export function sumByPosition(rows: OutcomeRow[]): OutcomeCounts[] {
   const positions = Array.from({ length: 32 }, () => NO_OUTCOMES);
   for (const r of rows) {
     const i = r.slot_in_epoch ?? 0;
@@ -105,7 +177,7 @@ export interface DayPoint {
 }
 
 /** Per-day slot 0 and slots 2–31 counts, oldest first */
-export function dailyPoints(rows: FctSlotPayloadOutcomeBySlotInEpochDaily[]): DayPoint[] {
+export function dailyPoints(rows: OutcomeRow[]): DayPoint[] {
   const days = new Map<string, DayPoint>();
   for (const r of rows) {
     const day = r.day_start_date ?? '';
@@ -119,41 +191,101 @@ export function dailyPoints(rows: FctSlotPayloadOutcomeBySlotInEpochDaily[]): Da
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** An entity's slot 0 and slots 2–31 counts over the window */
-export interface EntityOutcomes {
-  organisation: string;
-  operatorOrganisation: string;
+/** One operator's slot-0 counts per day */
+export function operatorSlot0ByDay(rows: OutcomeRow[], operator: string): Map<string, OutcomeCounts> {
+  const days = new Map<string, OutcomeCounts>();
+  for (const r of rows) {
+    if (r.slot_in_epoch_group !== '0' || r.operator_organisation !== operator) continue;
+    const day = r.day_start_date ?? '';
+    days.set(day, add(days.get(day) ?? NO_OUTCOMES, rowCounts(r)));
+  }
+  return days;
+}
+
+/** An operator's slot 0 and slots 2–31 counts */
+export interface OperatorOutcomes {
+  operator: string;
   slot0: OutcomeCounts;
   rest: OutcomeCounts;
 }
 
-/** Entities (organisation and operator organisation) with their slot 0 and slots 2–31 counts, most slot-0 failures first */
-export function entityOutcomes(rows: FctSlotPayloadOutcomeByEntityDaily[]): EntityOutcomes[] {
-  const entities = new Map<string, EntityOutcomes>();
+/** Operators with their slot 0 and slots 2–31 counts, the most orphaned slot-0 blocks first */
+export function operatorOutcomes(rows: OutcomeRow[]): OperatorOutcomes[] {
+  const operators = new Map<string, OperatorOutcomes>();
   for (const r of rows) {
     if (r.slot_in_epoch_group === '1') continue;
-    const organisation = r.organisation ?? 'unknown';
-    const operatorOrganisation = r.operator_organisation ?? 'unknown';
-    const key = `${organisation}\u0000${operatorOrganisation}`;
-    const entity = entities.get(key) ?? { organisation, operatorOrganisation, slot0: NO_OUTCOMES, rest: NO_OUTCOMES };
-    if (r.slot_in_epoch_group === '0') entity.slot0 = add(entity.slot0, rowCounts(r));
-    else entity.rest = add(entity.rest, rowCounts(r));
-    entities.set(key, entity);
+    const operator = r.operator_organisation ?? 'unknown';
+    const entry = operators.get(operator) ?? { operator, slot0: NO_OUTCOMES, rest: NO_OUTCOMES };
+    if (r.slot_in_epoch_group === '0') entry.slot0 = add(entry.slot0, rowCounts(r));
+    else entry.rest = add(entry.rest, rowCounts(r));
+    operators.set(operator, entry);
   }
-  return [...entities.values()].sort((a, b) => failures(b.slot0) - failures(a.slot0) || b.slot0.slots - a.slot0.slots);
-}
-
-/** The named entity with the most slot-0 failures, if it has any */
-export function largestFailingEntity(entities: EntityOutcomes[]): EntityOutcomes | undefined {
-  const named = entities.filter(e => e.organisation !== 'unknown' || e.operatorOrganisation !== 'unknown');
-  const top = named.reduce<EntityOutcomes | undefined>(
-    (best, e) => (!best || failures(e.slot0) > failures(best.slot0) ? e : best),
-    undefined
+  return [...operators.values()].sort(
+    (a, b) =>
+      b.slot0.orphaned - a.slot0.orphaned || b.slot0.slots - a.slot0.slots || a.operator.localeCompare(b.operator)
   );
-  return top && failures(top.slot0) > 0 ? top : undefined;
 }
 
-/** Counts with an entity's proposals taken out */
+/** The attributed operator with the most orphaned slot-0 blocks, if one has any */
+export function topOrphanOperator(operators: OperatorOutcomes[]): OperatorOutcomes | undefined {
+  return operators.find(o => o.operator !== 'unknown' && o.slot0.orphaned > 0);
+}
+
+/** Canonical blocks whose payload one sender had to publish, and those left empty, at slot 0 and slots 2–31 */
+export interface PayloadSender {
+  /** The builder's operator, or null for proposers that built their own */
+  sender: BuilderOperator | null;
+  slot0: { empty: number; blocks: number };
+  rest: { empty: number; blocks: number };
+}
+
+/**
+ * Payload senders with an empty slot-0 payload, the most first. `builderDays` counts every slot of a day, so slots 0
+ * and 1 (`firstSlots`, canonical blocks only) are taken out of it for slots 2–31. Days without builder rows are left
+ * out of both.
+ */
+export function payloadSenders(
+  firstSlots: FctSlotPayloadOutcome[],
+  builderDays: FctBuilderPerformanceDaily[],
+  operatorOf: OperatorOf
+): PayloadSender[] {
+  const senders = new Map<string | null, PayloadSender>();
+  const entryOf = (sender: BuilderOperator | null): PayloadSender => {
+    const key = sender?.key ?? null;
+    const entry = senders.get(key) ?? { sender, slot0: { empty: 0, blocks: 0 }, rest: { empty: 0, blocks: 0 } };
+    senders.set(key, entry);
+    return entry;
+  };
+  for (const r of builderDays) {
+    const { rest } = entryOf(operatorOf(r));
+    rest.blocks += r.blocks_won ?? 0;
+    rest.empty += r.withheld_count ?? 0;
+  }
+  const covered = new Set(builderDays.map(r => r.day_start_date));
+  for (const s of firstSlots) {
+    const day = toUtcDate(s.slot_start_date_time ?? 0);
+    if (!covered.has(day) || (s.builder_index == null && !s.is_self_build)) continue;
+    const { slot0, rest } = entryOf(
+      operatorOf({
+        day_start_date: day,
+        builder_index: s.builder_index ?? undefined,
+        is_self_build: s.is_self_build ?? undefined,
+      })
+    );
+    const empty = Number(s.payload_outcome === 'empty');
+    rest.blocks -= 1;
+    rest.empty -= empty;
+    if (s.slot_in_epoch) continue;
+    slot0.blocks += 1;
+    slot0.empty += empty;
+  }
+  return [...senders.values()]
+    .filter(s => s.slot0.empty > 0)
+    .map(s => ({ ...s, rest: { empty: Math.max(0, s.rest.empty), blocks: Math.max(0, s.rest.blocks) } }))
+    .sort((a, b) => b.slot0.empty - a.slot0.empty || b.slot0.blocks - a.slot0.blocks);
+}
+
+/** Counts with an operator's proposals taken out */
 export function without(total: OutcomeCounts, part: OutcomeCounts): OutcomeCounts {
   return {
     slots: total.slots - part.slots,
@@ -219,39 +351,27 @@ export function dailyFirstSeenMedians(
 /** Where a proposal's client comes from: its own graffiti, the proposer's earlier graffiti, or nowhere */
 export type ClientSource = 'graffiti' | 'inferred' | 'none';
 
-/** A client's slot 0 and slots 2–31 counts over the window, with where its slot-0 clients came from */
+/** A client's slot 0 and slots 2–31 counts */
 export interface ClientOutcomes {
   /** `unknown` for proposals whose client no graffiti names */
   client: string;
   slot0: OutcomeCounts;
   rest: OutcomeCounts;
-  /** Slot-0 proposals by client source */
-  slot0Sources: Record<ClientSource, number>;
 }
 
 /** Clients with their counts, most slot-0 failures first, and the proposals without a client last */
-export function clientOutcomes(rows: FctSlotPayloadOutcomeByClientDaily[]): ClientOutcomes[] {
+export function clientOutcomes(rows: OutcomeRow[]): ClientOutcomes[] {
   const clients = new Map<string, ClientOutcomes>();
   for (const r of rows) {
     if (r.slot_in_epoch_group === '1') continue;
     const client = r.consensus_client ?? 'unknown';
-    const entry = clients.get(client) ?? {
-      client,
-      slot0: NO_OUTCOMES,
-      rest: NO_OUTCOMES,
-      slot0Sources: { graffiti: 0, inferred: 0, none: 0 },
-    };
-    if (r.slot_in_epoch_group === '0') {
-      entry.slot0 = add(entry.slot0, rowCounts(r));
-      const source = (r.client_source ?? 'none') as ClientSource;
-      entry.slot0Sources = { ...entry.slot0Sources, [source]: (entry.slot0Sources[source] ?? 0) + (r.slot_count ?? 0) };
-    } else {
-      entry.rest = add(entry.rest, rowCounts(r));
-    }
+    const entry = clients.get(client) ?? { client, slot0: NO_OUTCOMES, rest: NO_OUTCOMES };
+    if (r.slot_in_epoch_group === '0') entry.slot0 = add(entry.slot0, rowCounts(r));
+    else entry.rest = add(entry.rest, rowCounts(r));
     clients.set(client, entry);
   }
   return [...clients.values()]
-    .filter(c => c.slot0.slots > 0 || c.rest.slots > 0)
+    .filter(c => c.slot0.slots > 0)
     .sort(
       (a, b) =>
         Number(a.client === 'unknown') - Number(b.client === 'unknown') ||
@@ -261,7 +381,7 @@ export function clientOutcomes(rows: FctSlotPayloadOutcomeByClientDaily[]): Clie
 }
 
 /** Orphaned or empty slot-0 proposals by client source */
-export function slot0FailuresBySource(rows: FctSlotPayloadOutcomeByClientDaily[]): Record<ClientSource, number> {
+export function slot0FailuresBySource(rows: OutcomeRow[]): Record<ClientSource, number> {
   const out: Record<ClientSource, number> = { graffiti: 0, inferred: 0, none: 0 };
   for (const r of rows) {
     if (r.slot_in_epoch_group !== '0') continue;
@@ -279,7 +399,7 @@ export interface ClientTopOperator {
 }
 
 /** Per client, the attributed operator with the most slot-0 failures, when it has any */
-export function topOperatorByClient(rows: FctSlotPayloadOutcomeByClientEntityDaily[]): Map<string, ClientTopOperator> {
+export function topOperatorByClient(rows: OutcomeRow[]): Map<string, ClientTopOperator> {
   const pairs = new Map<string, ClientTopOperator & { client: string }>();
   for (const r of rows) {
     const operator = r.operator_organisation ?? 'unknown';
@@ -329,6 +449,7 @@ export interface TimingStage {
   id:
     | 'first-seen'
     | 'payload-seen'
+    | 'payload-seen-p90'
     | 'block-to-head'
     | 'arrival-to-new-payload'
     | 'new-payload'
@@ -425,6 +546,15 @@ export function timingStages(
         r => r.payload_count
       ),
     },
+    {
+      id: 'payload-seen-p90',
+      byGroup: byGroup(
+        payloads,
+        include,
+        r => r.first_seen_p90_ms,
+        r => r.payload_count
+      ),
+    },
   ];
 }
 
@@ -483,4 +613,10 @@ export function formatRatio(a: number, b: number): string | undefined {
   if (b <= 0 || a / b >= 100) return '>100×';
   const r = a / b;
   return `${r.toFixed(r >= 10 ? 0 : 1)}×`;
+}
+
+/** Axis labels for shares in percent, with enough decimals to tell the ticks of a chart under 1% apart */
+export function shareAxisFormatter(series: { data: (number | null)[] }[]): (value: number) => string {
+  const max = Math.max(0, ...series.flatMap(s => s.data.map(v => v ?? 0)));
+  return value => `${value.toFixed(max < 1 ? 2 : 1)}%`;
 }
