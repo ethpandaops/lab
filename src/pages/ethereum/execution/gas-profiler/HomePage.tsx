@@ -261,7 +261,7 @@ export function HomePage(): JSX.Element {
         value: String(block.blockNumber),
         stats: [
           { label: 'Gas', value: block.gasUsed !== null ? formatCompact(block.gasUsed) : '-' },
-          { label: 'Opcodes', value: formatCompact(block.opcodeCount) },
+          { label: 'Opcodes', value: block.opcodeCount !== null ? formatCompact(block.opcodeCount) : '-' },
         ],
         fillPercentage: gasPercentage,
         isHighlighted: isActuallyLatest,
