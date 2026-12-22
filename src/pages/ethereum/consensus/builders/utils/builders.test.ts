@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DimBuilder, FctBuilderPerformanceDaily } from '@/api/types.gen';
-import { builderLedger, dailyShares, effectiveBuilders, operatorSlots, operatorsOf, weiToEth } from './builders';
+import {
+  builderLedger,
+  dailyShares,
+  effectiveBuilders,
+  operatorSlots,
+  operatorsOf,
+  selfBuiltByOperator,
+  weiToEth,
+} from './builders';
 
 const GWEI = 1_000_000_000n;
 const eth = (value: number): string => (BigInt(Math.round(value * 1e9)) * GWEI).toString();
@@ -246,5 +254,30 @@ describe('effectiveBuilders', () => {
   it('counts indexes without dim_builder', () => {
     // Dec 8: 20, 10 and 10 blocks on three indexes, so HHI 0.375 and 2.67 builders
     expect(effectiveBuilders(rows, days, byIndex)).toEqual([1.6, 2.67, null]);
+  });
+});
+
+describe('selfBuiltByOperator', () => {
+  it("counts an operator's blocks no builder won as self-built, and puts the rest in one last row", () => {
+    const proposers = [
+      { operator_organisation: 'lido' },
+      { operator_organisation: 'lido' },
+      { operator_organisation: 'grandine' },
+    ];
+    const proposals = [
+      { operator_organisation: 'lido', organisation: 'lido', block_count: 100, mev_block_count: 95 },
+      { operator_organisation: 'lido', organisation: 'etherfi', block_count: 10, mev_block_count: 9 },
+      { operator_organisation: 'grandine', block_count: 4, mev_block_count: 0 },
+    ];
+    expect(selfBuiltByOperator(proposers, proposals, { empty: 3, blocks: 50 })).toEqual([
+      { operator: 'lido', empty: 2, blocks: 6 },
+      { operator: 'grandine', empty: 1, blocks: 4 },
+      { operator: null, empty: 0, blocks: 40 },
+    ]);
+    expect(selfBuiltByOperator(proposers, proposals, { empty: 3, blocks: 50 }, 1).at(-1)).toEqual({
+      operator: null,
+      empty: 1,
+      blocks: 44,
+    });
   });
 });

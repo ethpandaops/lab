@@ -11,11 +11,20 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
-import { bucketAxis, rowBucket, spanBuckets, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
+import {
+  bucketAxis,
+  firstForkDay,
+  rowBucket,
+  spanBuckets,
+  spanLabel,
+  type GlamsterdamWindow,
+} from '@/utils/glamsterdam';
+import { currentUtcDate } from '@/utils/time';
 import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { BuilderLedgerTable } from './components/BuilderLedgerTable';
 import { BuildersSkeleton } from './components/BuildersSkeleton';
+import { SelfBuiltEmptiesCard } from './components/SelfBuiltEmptiesCard';
 import { BUILDERS_TABLES } from './constants';
 import { useBuilderDays } from './hooks/useBuilderDays';
 import { builderLedger, dailyShares, effectiveBuilders, operatorSlots, operatorsOf, weiToEth } from './utils/builders';
@@ -34,7 +43,7 @@ export function IndexPage(): JSX.Element {
 
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
-  const { network, activation, grain, status, span } = useGlamsterdam(BUILDERS_TABLES, window);
+  const { network, activation, grain, status, span, nowMs } = useGlamsterdam(BUILDERS_TABLES, window);
 
   const { performance, registry, builders, isLoading, error } = useBuilderDays(span);
   const operatorOf = operatorsOf(builders, network?.genesis_time ?? 0);
@@ -45,6 +54,10 @@ export function IndexPage(): JSX.Element {
   const shares = dailyShares(performance, dayList, operatorOf);
   const ledger = builderLedger(performance, operatorOf);
   const effective = effectiveBuilders(performance, dayList, operatorOf);
+  // Operators' proposals are counted by the day, so by the hour only whole days after the fork's can be split by them
+  const wholeDays = [...new Set(dayList.map(bucket => bucket.slice(0, 10)))].filter(
+    day => activation && day >= firstForkDay(activation) && day < currentUtcDate(nowMs)
+  );
   const byDay = (field: (d: string) => number | null): (number | null)[] => dayList.map(field);
   const sumDay = (day: string, f: (r: (typeof performance)[number]) => number): number | null => {
     const rows = performance.filter(r => rowBucket(r) === day);
@@ -125,6 +138,8 @@ export function IndexPage(): JSX.Element {
               />
             )}
           </PopoutCard>
+
+          <SelfBuiltEmptiesCard days={wholeDays} performance={performance} />
 
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard

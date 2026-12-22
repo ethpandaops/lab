@@ -1,4 +1,10 @@
-import type { DimBuilder, FctBuilderPerformanceDaily, FctBuilderPerformanceHourly } from '@/api/types.gen';
+import type {
+  DimBuilder,
+  FctBlockProposalByEntityDaily,
+  FctBlockProposerByEntity,
+  FctBuilderPerformanceDaily,
+  FctBuilderPerformanceHourly,
+} from '@/api/types.gen';
 import { epochToTimestamp } from '@/utils/beacon';
 import { truncateAddress } from '@/utils/ethereum';
 import { rowBucket } from '@/utils/glamsterdam';
@@ -247,4 +253,43 @@ export function effectiveBuilders(rows: BuilderRecord[], days: string[], operato
     const hhi = blocks.reduce((a, b) => a + (b / total) ** 2, 0);
     return Number((1 / hhi).toFixed(2));
   });
+}
+
+/** Self-built blocks of one operator, or of everyone the table doesn't name, and those left empty */
+export interface SelfBuiltRow {
+  /** The operator organisation; null for everyone else */
+  operator: string | null;
+  empty: number;
+  blocks: number;
+}
+
+/**
+ * Self-built blocks left empty by who proposed them, the most first: the `top` operators, then everyone else.
+ * `proposals` counts the operators' externally built blocks, so the rest are self-built; `total` is every self-built
+ * block and every empty one over the same days.
+ */
+export function selfBuiltByOperator(
+  proposers: FctBlockProposerByEntity[],
+  proposals: FctBlockProposalByEntityDaily[],
+  total: { empty: number; blocks: number },
+  top = 6
+): SelfBuiltRow[] {
+  const rows = new Map<string, SelfBuiltRow>();
+  for (const p of proposers) {
+    const operator = p.operator_organisation ?? 'unknown';
+    const row = rows.get(operator) ?? { operator, empty: 0, blocks: 0 };
+    row.empty += 1;
+    rows.set(operator, row);
+  }
+  for (const p of proposals) {
+    const row = rows.get(p.operator_organisation ?? 'unknown');
+    if (row) row.blocks += (p.block_count ?? 0) - (p.mev_block_count ?? 0);
+  }
+  const named = [...rows.values()].sort((a, b) => b.empty - a.empty || b.blocks - a.blocks).slice(0, top);
+  const rest = {
+    operator: null,
+    empty: Math.max(0, total.empty - named.reduce((a, r) => a + r.empty, 0)),
+    blocks: Math.max(0, total.blocks - named.reduce((a, r) => a + r.blocks, 0)),
+  };
+  return rest.blocks > 0 ? [...named, rest] : named;
 }
