@@ -60,6 +60,8 @@ beforeEach(() => {
   );
 });
 
+const allBlocksSimulated = (): Promise<HTMLElement> =>
+  screen.findByText('New', { selector: 'button' }, { timeout: 4_000 });
 const preset = (): HTMLElement => screen.getByRole('button', { name: 'Glamsterdam' });
 
 describe('SimulatePage', () => {
@@ -71,7 +73,7 @@ describe('SimulatePage', () => {
     fireEvent.click(preset());
     fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
 
-    await waitFor(() => expect(simulated).not.toHaveLength(0));
+    await allBlocksSimulated();
     // A plain transfer still costs 21,000, now as base + call + value
     expect(simulated[0]).toMatchObject({
       blockNumber: BEFORE,
@@ -90,7 +92,8 @@ describe('SimulatePage', () => {
     fireEvent.change(firstPrice!, { target: { value: '1000' } });
     fireEvent.click(screen.getByText('Simulate', { selector: 'button' }));
 
-    expect(await screen.findByRole('row', { name: 'State 9,000,000 9,000,000', hidden: true })).toBeInTheDocument();
+    await allBlocksSimulated();
+    expect(screen.getByRole('row', { name: 'State 9,000,000 9,000,000', hidden: true })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Execution 4,000,000 4,000,000', hidden: true })).toBeInTheDocument();
   });
 });
