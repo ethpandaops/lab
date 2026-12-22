@@ -317,7 +317,8 @@ function BlockDetails({
         <div>
           <div className="text-xs text-muted">Block Number</div>
           <div className="text-sm text-foreground">
-            {block.execution_payload_block_number?.toLocaleString() || 'N/A'}
+            {/* 0 when the payload was not collected */}
+            {block.execution_payload_block_number ? block.execution_payload_block_number.toLocaleString() : 'N/A'}
           </div>
         </div>
 
@@ -334,19 +335,27 @@ function BlockDetails({
 
         <div>
           <div className="text-xs text-muted">Transactions</div>
-          <div className="text-sm text-foreground">{block.execution_payload_transactions_count || 0}</div>
-          <div className="text-xs text-muted">{formatBytes(block.execution_payload_transactions_total_bytes)}</div>
+          <div className="text-sm text-foreground">{block.execution_payload_transactions_count ?? 'N/A'}</div>
+          {block.execution_payload_transactions_total_bytes != null && (
+            <div className="text-xs text-muted">{formatBytes(block.execution_payload_transactions_total_bytes)}</div>
+          )}
         </div>
 
         <div>
           <div className="text-xs text-muted">Gas Used / Limit</div>
-          <div className="text-sm text-foreground">
-            {block.execution_payload_gas_used?.toLocaleString() || 0} /{' '}
-            {block.execution_payload_gas_limit?.toLocaleString() || 0}
-          </div>
-          <div className="text-xs text-muted">
-            {formatPercent(block.execution_payload_gas_used, block.execution_payload_gas_limit)} used
-          </div>
+          {block.execution_payload_gas_used == null || block.execution_payload_gas_limit == null ? (
+            <div className="text-sm text-foreground">N/A</div>
+          ) : (
+            <>
+              <div className="text-sm text-foreground">
+                {block.execution_payload_gas_used.toLocaleString()} /{' '}
+                {block.execution_payload_gas_limit.toLocaleString()}
+              </div>
+              <div className="text-xs text-muted">
+                {formatPercent(block.execution_payload_gas_used, block.execution_payload_gas_limit)} used
+              </div>
+            </>
+          )}
         </div>
       </div>
 

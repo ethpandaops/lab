@@ -34,9 +34,8 @@ function calculateRewardWei(block: FctPreparedBlock | PreparedBlocksComparisonCh
  * versus the actually proposed block. Highlights which execution client would have been optimal
  * and calculates the missed opportunity (delta) if any.
  *
- * Filters prepared blocks by timestamp:
- * - If `winningBidMicros` is provided: shows blocks prepared before MEV bid (MEV boost scenario)
- * - Otherwise uses `slotStartTime`: shows blocks prepared before slot start (local building scenario)
+ * Leaves out blocks prepared after the proposer chose: when the winning bid arrived, or the slot start when that is
+ * later or there is no bid. From Gloas on, builders send most winning bids before the slot starts.
  *
  * Blocks with no value and no transactions are left out: they come from a builder that is not building (every geth
  * prepared block reads that way), not from an empty mempool.
@@ -66,24 +65,24 @@ export function PreparedBlocksComparisonChart({
   const themeColors = useThemeColors();
 
   // Process blocks and calculate rewards
-  const { processedBlocks, stats, filteredCount } = useMemo((): {
+  const { processedBlocks, stats, filteredCount, bidIsCutoff } = useMemo((): {
     processedBlocks: ProcessedBlock[];
     stats: ChartStats;
     filteredCount: number;
+    bidIsCutoff: boolean;
   } => {
     // A builder that is not building reports no value and no transactions; that is not a block worth 0
     const builtBlocks = preparedBlocks.filter(
       block => (block.execution_payload_value ?? '0') !== '0' || (block.execution_payload_transactions_count ?? 0) > 0
     );
 
-    // Filter prepared blocks to only show those created before or at the cutoff time
-    // If winningBidMicros is available, use it (MEV boost scenario)
-    // Otherwise, fall back to slotStartTime (local building scenario)
     let filteredPreparedBlocks = builtBlocks;
     const originalCount = builtBlocks.length;
 
     // event_date_time is in seconds; the winning bid time is in microseconds
-    const cutoffTime = winningBidMicros ? winningBidMicros / 1e6 : slotStartTime;
+    const bidTime = winningBidMicros ? winningBidMicros / 1e6 : undefined;
+    const bidIsCutoff = bidTime !== undefined && bidTime > (slotStartTime ?? 0);
+    const cutoffTime = bidIsCutoff ? bidTime : slotStartTime;
 
     if (cutoffTime !== undefined && cutoffTime !== null) {
       filteredPreparedBlocks = builtBlocks.filter(block => {
@@ -157,6 +156,7 @@ export function PreparedBlocksComparisonChart({
       processedBlocks: processed,
       stats: chartStats,
       filteredCount: originalCount - filteredPreparedBlocks.length,
+      bidIsCutoff,
     };
   }, [preparedBlocks, proposedBlock, winningBidMicros, slotStartTime]);
 
@@ -225,7 +225,7 @@ export function PreparedBlocksComparisonChart({
           {filteredCount > 0 && (
             <div className="text-sm text-muted">
               {filteredCount} {filteredCount === 1 ? 'block' : 'blocks'} prepared after the{' '}
-              {winningBidMicros ? 'winning bid' : 'slot start'} left out
+              {bidIsCutoff ? 'winning bid' : 'slot start'} left out
             </div>
           )}
 
