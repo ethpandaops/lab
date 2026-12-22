@@ -3568,7 +3568,7 @@ export type FctBlock = {
    */
   execution_payload_block_hash?: string;
   /**
-   * The block number of the execution payload
+   * The block number of the execution payload, NULL for a block without one
    */
   execution_payload_block_number?: number | null;
   /**
@@ -5816,7 +5816,7 @@ export type FctBlockHead = {
    */
   execution_payload_block_hash?: string;
   /**
-   * The block number of the execution payload
+   * The block number of the execution payload, NULL for a block without one
    */
   execution_payload_block_number?: number | null;
   /**
@@ -5940,7 +5940,7 @@ export type FctBlockMev = {
    */
   block_hash?: string;
   /**
-   * The block number of the proposer payload
+   * The block number of the proposer payload, NULL for a block without one
    */
   block_number?: number | null;
   /**
@@ -5968,7 +5968,7 @@ export type FctBlockMev = {
    */
   gas_limit?: number;
   /**
-   * The gas used of the proposer payload
+   * The gas used of the proposer payload, NULL for a block without one
    */
   gas_used?: number | null;
   /**
@@ -6000,7 +6000,7 @@ export type FctBlockMev = {
    */
   status?: string;
   /**
-   * The number of transactions in the proposer payload
+   * The number of transactions in the proposer payload, NULL for a block without one
    */
   transaction_count?: number | null;
   /**
@@ -6022,7 +6022,7 @@ export type FctBlockMevHead = {
    */
   block_hash?: string;
   /**
-   * The block number of the proposer payload
+   * The block number of the proposer payload, NULL for a block without one
    */
   block_number?: number | null;
   /**
@@ -6050,7 +6050,7 @@ export type FctBlockMevHead = {
    */
   gas_limit?: number;
   /**
-   * The gas used of the proposer payload
+   * The gas used of the proposer payload, NULL for a block without one
    */
   gas_used?: number | null;
   /**
@@ -6078,7 +6078,7 @@ export type FctBlockMevHead = {
    */
   slot_start_date_time?: number;
   /**
-   * The number of transactions in the proposer payload
+   * The number of transactions in the proposer payload, NULL for a block without one
    */
   transaction_count?: number | null;
   /**
@@ -18762,7 +18762,7 @@ export type FctTransactionAccessListDaily = {
    */
   day_start_date?: string;
   /**
-   * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge
+   * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038)
    */
   eip2930_gas?: number;
   /**
@@ -20234,6 +20234,44 @@ export type FctValidatorEvent = {
 };
 
 /**
+ * Validators that started to exit each day and their stake, by organisation and operator organisation, split by how the exit was started. Consolidation sources and slashed validators are not counted. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export type FctValidatorExitByEntityDaily = {
+  /**
+   * The day (UTC) of the blocks that included the exits
+   */
+  day_start_date?: string;
+  /**
+   * Validators whose exit a request from their withdrawal address started
+   */
+  exit_request_count?: number;
+  /**
+   * Their effective balance in Gwei in the epoch of the block
+   */
+  exit_request_effective_balance?: number;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
+   */
+  organisation?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Validators whose exit a signed voluntary exit started
+   */
+  voluntary_exit_count?: number;
+  /**
+   * Their effective balance in Gwei in the epoch of the block
+   */
+  voluntary_exit_effective_balance?: number;
+};
+
+/**
  * Daily counts and amounts of validator operations that took effect
  */
 export type FctValidatorOperationDaily = {
@@ -20373,6 +20411,100 @@ export type FctValidatorPerformanceByEntityRolling = {
    * Timestamp when the record was last updated
    */
   updated_date_time?: number;
+};
+
+/**
+ * Stake waiting in the validator queues by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian): validators waiting to exit, queued consolidations by source and by target, and pending deposits. A pending deposit for a pubkey with no validator yet takes each role that every active validator at its withdrawal address shares. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that leaves the queues later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export type FctValidatorQueueByWithdrawalAddressDaily = {
+  /**
+   * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable
+   */
+  active_consolidation_source_count?: number;
+  /**
+   * Effective balance of the sources that are still active and unslashed in Gwei
+   */
+  active_consolidation_source_effective_balance?: number;
+  /**
+   * Staking product or protocol module that chose the operator, as organisation
+   */
+  allocator?: string;
+  /**
+   * Queued consolidations whose source has this attribution at the address
+   */
+  consolidation_source_count?: number;
+  /**
+   * Effective balance of those sources in Gwei
+   */
+  consolidation_source_effective_balance?: number;
+  /**
+   * Queued consolidations whose target has this attribution at the address
+   */
+  consolidation_target_count?: number;
+  /**
+   * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive
+   */
+  consolidation_target_effective_balance?: number;
+  /**
+   * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only
+   */
+  custodian?: string;
+  /**
+   * The day (UTC) of the snapshot
+   */
+  day_start_date?: string;
+  /**
+   * Their amount in Gwei
+   */
+  deposit_amount?: number;
+  /**
+   * Pending deposits, for new validators and top-ups
+   */
+  deposit_count?: number;
+  /**
+   * Epoch of the latest validator snapshot of the day
+   */
+  epoch?: number;
+  /**
+   * Wall clock time when the snapshot epoch started
+   */
+  epoch_start_date_time?: number;
+  /**
+   * Active, unslashed validators waiting to exit, without the sources of queued consolidations
+   */
+  exit_count?: number;
+  /**
+   * Their effective balance in Gwei
+   */
+  exit_effective_balance?: number;
+  /**
+   * Effective balance in Gwei of each of them with 512 ETH or more, largest first
+   */
+  exit_large_effective_balances?: Array<number>;
+  /**
+   * The single operator running the keys, as organisation
+   */
+  operator?: string;
+  /**
+   * Organisation behind the operator, as organisation
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none
+   */
+  organisation?: string;
+  /**
+   * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only
+   */
+  principal?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00
+   */
+  withdrawal_address?: string;
 };
 
 /**
@@ -23493,6 +23625,13 @@ export type GetFctValidatorEventResponse = {
 };
 
 /**
+ * Response for getting a single fct_validator_exit_by_entity_daily record
+ */
+export type GetFctValidatorExitByEntityDailyResponse = {
+  item?: FctValidatorExitByEntityDaily;
+};
+
+/**
  * Response for getting a single fct_validator_operation_daily record
  */
 export type GetFctValidatorOperationDailyResponse = {
@@ -23511,6 +23650,13 @@ export type GetFctValidatorOperationWeeklyResponse = {
  */
 export type GetFctValidatorPerformanceByEntityRollingResponse = {
   item?: FctValidatorPerformanceByEntityRolling;
+};
+
+/**
+ * Response for getting a single fct_validator_queue_by_withdrawal_address_daily record
+ */
+export type GetFctValidatorQueueByWithdrawalAddressDailyResponse = {
+  item?: FctValidatorQueueByWithdrawalAddressDaily;
 };
 
 /**
@@ -26029,7 +26175,7 @@ export type IntBlockCanonical = {
    */
   execution_payload_block_hash?: string;
   /**
-   * The block number of the execution payload
+   * The block number of the execution payload, NULL for a block without one
    */
   execution_payload_block_number?: number | null;
   /**
@@ -26305,7 +26451,7 @@ export type IntBlockMevCanonical = {
    */
   block_hash?: string;
   /**
-   * The block number of the proposer payload
+   * The block number of the proposer payload, NULL for a block without one
    */
   block_number?: number | null;
   /**
@@ -26333,7 +26479,7 @@ export type IntBlockMevCanonical = {
    */
   gas_limit?: number;
   /**
-   * The gas used of the proposer payload
+   * The gas used of the proposer payload, NULL for a block without one
    */
   gas_used?: number | null;
   /**
@@ -26361,7 +26507,7 @@ export type IntBlockMevCanonical = {
    */
   slot_start_date_time?: number;
   /**
-   * The number of transactions in the proposer payload
+   * The number of transactions in the proposer payload, NULL for a block without one
    */
   transaction_count?: number | null;
   /**
@@ -32107,7 +32253,7 @@ export type IntTransactionCallFrame = {
    */
   call_type?: string;
   /**
-   * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before
+   * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before
    */
   calldata_floor_gas?: number | null;
   /**
@@ -32135,7 +32281,7 @@ export type IntTransactionCallFrame = {
    */
   gas_refund?: number | null;
   /**
-   * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0).
+   * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0).
    */
   intrinsic_gas?: number | null;
   /**
@@ -32150,6 +32296,10 @@ export type IntTransactionCallFrame = {
    * Actual gas used from transaction receipt. Only populated for root frame (call_frame_id=0). Source of truth for total gas display.
    */
   receipt_gas_used?: number | null;
+  /**
+   * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam
+   */
+  state_gas?: number | null;
   /**
    * Contract address being called (hex encoded with 0x prefix)
    */
@@ -32228,6 +32378,10 @@ export type IntTransactionCallFrameOpcodeGas = {
    * The EVM opcode name (e.g., SLOAD, ADD, CALL)
    */
   opcode?: string;
+  /**
+   * The state gas (EIP-8037) in gas. NULL before Glamsterdam
+   */
+  state_gas?: number | null;
   /**
    * The transaction hash (hex encoded with 0x prefix)
    */
@@ -38001,6 +38155,20 @@ export type ListFctValidatorEventResponse = {
 };
 
 /**
+ * Response for listing fct_validator_exit_by_entity_daily records
+ */
+export type ListFctValidatorExitByEntityDailyResponse = {
+  /**
+   * The list of fct_validator_exit_by_entity_daily.
+   */
+  fct_validator_exit_by_entity_daily?: Array<FctValidatorExitByEntityDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_validator_operation_daily records
  */
 export type ListFctValidatorOperationDailyResponse = {
@@ -38036,6 +38204,20 @@ export type ListFctValidatorPerformanceByEntityRollingResponse = {
    * The list of fct_validator_performance_by_entity_rolling.
    */
   fct_validator_performance_by_entity_rolling?: Array<FctValidatorPerformanceByEntityRolling>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_validator_queue_by_withdrawal_address_daily records
+ */
+export type ListFctValidatorQueueByWithdrawalAddressDailyResponse = {
+  /**
+   * The list of fct_validator_queue_by_withdrawal_address_daily.
+   */
+  fct_validator_queue_by_withdrawal_address_daily?: Array<FctValidatorQueueByWithdrawalAddressDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -40354,180 +40536,6 @@ export type Status = {
    * A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
    */
   message?: string;
-};
-
-/**
- * Validators that started to exit each day and their stake, by organisation and operator organisation, split by how the exit was started. Consolidation sources and slashed validators are not counted. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0), changed and combined with other sources
- */
-export type FctValidatorExitByEntityDaily = {
-  /**
-   * The day (UTC) of the blocks that included the exits
-   */
-  day_start_date?: string;
-  /**
-   * Validators whose exit a request from their withdrawal address started
-   */
-  exit_request_count?: number;
-  /**
-   * Their effective balance in Gwei in the epoch of the block
-   */
-  exit_request_effective_balance?: number;
-  /**
-   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed
-   */
-  operator_organisation?: string;
-  /**
-   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed
-   */
-  organisation?: string;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-  /**
-   * Validators whose exit a signed voluntary exit started
-   */
-  voluntary_exit_count?: number;
-  /**
-   * Their effective balance in Gwei in the epoch of the block
-   */
-  voluntary_exit_effective_balance?: number;
-};
-
-/**
- * Stake waiting in the validator queues by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian): validators waiting to exit, queued consolidations by source and by target, and pending deposits. A pending deposit for a pubkey with no validator yet takes the attribution that holds most stake at its withdrawal address. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that leaves the queues later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0), changed and combined with other sources
- */
-export type FctValidatorQueueByWithdrawalAddressDaily = {
-  /**
-   * Those sources that are still active. The others have exited and wait to be withdrawable
-   */
-  active_consolidation_source_count?: number;
-  /**
-   * Effective balance of the sources that are still active in Gwei
-   */
-  active_consolidation_source_effective_balance?: number;
-  /**
-   * Staking product or protocol module that chose the operator, as organisation
-   */
-  allocator?: string;
-  /**
-   * Queued consolidations whose source has this attribution at the address
-   */
-  consolidation_source_count?: number;
-  /**
-   * Effective balance of those sources in Gwei
-   */
-  consolidation_source_effective_balance?: number;
-  /**
-   * Queued consolidations whose target has this attribution at the address
-   */
-  consolidation_target_count?: number;
-  /**
-   * Effective balance of their sources in Gwei, the stake those targets are due to receive
-   */
-  consolidation_target_effective_balance?: number;
-  /**
-   * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only
-   */
-  custodian?: string;
-  /**
-   * The day (UTC) of the snapshot
-   */
-  day_start_date?: string;
-  /**
-   * Their amount in Gwei
-   */
-  deposit_amount?: number;
-  /**
-   * Pending deposits, for new validators and top-ups
-   */
-  deposit_count?: number;
-  /**
-   * Epoch of the latest validator snapshot of the day
-   */
-  epoch?: number;
-  /**
-   * Wall clock time when the snapshot epoch started
-   */
-  epoch_start_date_time?: number;
-  /**
-   * Active, unslashed validators waiting to exit, without the sources of queued consolidations
-   */
-  exit_count?: number;
-  /**
-   * Their effective balance in Gwei
-   */
-  exit_effective_balance?: number;
-  /**
-   * Effective balance in Gwei of each of them with 512 ETH or more, largest first
-   */
-  exit_large_effective_balances?: Array<number>;
-  /**
-   * The single operator running the keys, as organisation
-   */
-  operator?: string;
-  /**
-   * Organisation behind the operator, as organisation
-   */
-  operator_organisation?: string;
-  /**
-   * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none
-   */
-  organisation?: string;
-  /**
-   * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only
-   */
-  principal?: string;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-  /**
-   * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00
-   */
-  withdrawal_address?: string;
-};
-
-/**
- * Response for getting a single fct_validator_exit_by_entity_daily record
- */
-export type GetFctValidatorExitByEntityDailyResponse = {
-  item?: FctValidatorExitByEntityDaily;
-};
-
-/**
- * Response for getting a single fct_validator_queue_by_withdrawal_address_daily record
- */
-export type GetFctValidatorQueueByWithdrawalAddressDailyResponse = {
-  item?: FctValidatorQueueByWithdrawalAddressDaily;
-};
-
-/**
- * Response for listing fct_validator_exit_by_entity_daily records
- */
-export type ListFctValidatorExitByEntityDailyResponse = {
-  /**
-   * The list of fct_validator_exit_by_entity_daily.
-   */
-  fct_validator_exit_by_entity_daily?: Array<FctValidatorExitByEntityDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
-};
-
-/**
- * Response for listing fct_validator_queue_by_withdrawal_address_daily records
- */
-export type ListFctValidatorQueueByWithdrawalAddressDailyResponse = {
-  /**
-   * The list of fct_validator_queue_by_withdrawal_address_daily.
-   */
-  fct_validator_queue_by_withdrawal_address_daily?: Array<FctValidatorQueueByWithdrawalAddressDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
 };
 
 export type AdminCbtIncrementalServiceListData = {
@@ -72690,43 +72698,43 @@ export type FctBlockServiceListData = {
      */
     execution_payload_block_hash_not_in_values?: string;
     /**
-     * The block number of the execution payload (filter: eq)
+     * The block number of the execution payload, NULL for a block without one (filter: eq)
      */
     execution_payload_block_number_eq?: number;
     /**
-     * The block number of the execution payload (filter: ne)
+     * The block number of the execution payload, NULL for a block without one (filter: ne)
      */
     execution_payload_block_number_ne?: number;
     /**
-     * The block number of the execution payload (filter: lt)
+     * The block number of the execution payload, NULL for a block without one (filter: lt)
      */
     execution_payload_block_number_lt?: number;
     /**
-     * The block number of the execution payload (filter: lte)
+     * The block number of the execution payload, NULL for a block without one (filter: lte)
      */
     execution_payload_block_number_lte?: number;
     /**
-     * The block number of the execution payload (filter: gt)
+     * The block number of the execution payload, NULL for a block without one (filter: gt)
      */
     execution_payload_block_number_gt?: number;
     /**
-     * The block number of the execution payload (filter: gte)
+     * The block number of the execution payload, NULL for a block without one (filter: gte)
      */
     execution_payload_block_number_gte?: number;
     /**
-     * The block number of the execution payload (filter: between_min)
+     * The block number of the execution payload, NULL for a block without one (filter: between_min)
      */
     execution_payload_block_number_between_min?: number;
     /**
-     * The block number of the execution payload (filter: between_max_value)
+     * The block number of the execution payload, NULL for a block without one (filter: between_max_value)
      */
     execution_payload_block_number_between_max_value?: number;
     /**
-     * The block number of the execution payload (filter: in_values) (comma-separated list)
+     * The block number of the execution payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     execution_payload_block_number_in_values?: string;
     /**
-     * The block number of the execution payload (filter: not_in_values) (comma-separated list)
+     * The block number of the execution payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     execution_payload_block_number_not_in_values?: string;
     /**
@@ -93452,43 +93460,43 @@ export type FctBlockHeadServiceListData = {
      */
     execution_payload_block_hash_not_in_values?: string;
     /**
-     * The block number of the execution payload (filter: eq)
+     * The block number of the execution payload, NULL for a block without one (filter: eq)
      */
     execution_payload_block_number_eq?: number;
     /**
-     * The block number of the execution payload (filter: ne)
+     * The block number of the execution payload, NULL for a block without one (filter: ne)
      */
     execution_payload_block_number_ne?: number;
     /**
-     * The block number of the execution payload (filter: lt)
+     * The block number of the execution payload, NULL for a block without one (filter: lt)
      */
     execution_payload_block_number_lt?: number;
     /**
-     * The block number of the execution payload (filter: lte)
+     * The block number of the execution payload, NULL for a block without one (filter: lte)
      */
     execution_payload_block_number_lte?: number;
     /**
-     * The block number of the execution payload (filter: gt)
+     * The block number of the execution payload, NULL for a block without one (filter: gt)
      */
     execution_payload_block_number_gt?: number;
     /**
-     * The block number of the execution payload (filter: gte)
+     * The block number of the execution payload, NULL for a block without one (filter: gte)
      */
     execution_payload_block_number_gte?: number;
     /**
-     * The block number of the execution payload (filter: between_min)
+     * The block number of the execution payload, NULL for a block without one (filter: between_min)
      */
     execution_payload_block_number_between_min?: number;
     /**
-     * The block number of the execution payload (filter: between_max_value)
+     * The block number of the execution payload, NULL for a block without one (filter: between_max_value)
      */
     execution_payload_block_number_between_max_value?: number;
     /**
-     * The block number of the execution payload (filter: in_values) (comma-separated list)
+     * The block number of the execution payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     execution_payload_block_number_in_values?: string;
     /**
-     * The block number of the execution payload (filter: not_in_values) (comma-separated list)
+     * The block number of the execution payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     execution_payload_block_number_not_in_values?: string;
     /**
@@ -94828,43 +94836,43 @@ export type FctBlockMevServiceListData = {
      */
     parent_hash_not_in_values?: string;
     /**
-     * The block number of the proposer payload (filter: eq)
+     * The block number of the proposer payload, NULL for a block without one (filter: eq)
      */
     block_number_eq?: number;
     /**
-     * The block number of the proposer payload (filter: ne)
+     * The block number of the proposer payload, NULL for a block without one (filter: ne)
      */
     block_number_ne?: number;
     /**
-     * The block number of the proposer payload (filter: lt)
+     * The block number of the proposer payload, NULL for a block without one (filter: lt)
      */
     block_number_lt?: number;
     /**
-     * The block number of the proposer payload (filter: lte)
+     * The block number of the proposer payload, NULL for a block without one (filter: lte)
      */
     block_number_lte?: number;
     /**
-     * The block number of the proposer payload (filter: gt)
+     * The block number of the proposer payload, NULL for a block without one (filter: gt)
      */
     block_number_gt?: number;
     /**
-     * The block number of the proposer payload (filter: gte)
+     * The block number of the proposer payload, NULL for a block without one (filter: gte)
      */
     block_number_gte?: number;
     /**
-     * The block number of the proposer payload (filter: between_min)
+     * The block number of the proposer payload, NULL for a block without one (filter: between_min)
      */
     block_number_between_min?: number;
     /**
-     * The block number of the proposer payload (filter: between_max_value)
+     * The block number of the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     block_number_between_max_value?: number;
     /**
-     * The block number of the proposer payload (filter: in_values) (comma-separated list)
+     * The block number of the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     block_number_in_values?: string;
     /**
-     * The block number of the proposer payload (filter: not_in_values) (comma-separated list)
+     * The block number of the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     block_number_not_in_values?: string;
     /**
@@ -95052,43 +95060,43 @@ export type FctBlockMevServiceListData = {
      */
     gas_limit_not_in_values?: string;
     /**
-     * The gas used of the proposer payload (filter: eq)
+     * The gas used of the proposer payload, NULL for a block without one (filter: eq)
      */
     gas_used_eq?: number;
     /**
-     * The gas used of the proposer payload (filter: ne)
+     * The gas used of the proposer payload, NULL for a block without one (filter: ne)
      */
     gas_used_ne?: number;
     /**
-     * The gas used of the proposer payload (filter: lt)
+     * The gas used of the proposer payload, NULL for a block without one (filter: lt)
      */
     gas_used_lt?: number;
     /**
-     * The gas used of the proposer payload (filter: lte)
+     * The gas used of the proposer payload, NULL for a block without one (filter: lte)
      */
     gas_used_lte?: number;
     /**
-     * The gas used of the proposer payload (filter: gt)
+     * The gas used of the proposer payload, NULL for a block without one (filter: gt)
      */
     gas_used_gt?: number;
     /**
-     * The gas used of the proposer payload (filter: gte)
+     * The gas used of the proposer payload, NULL for a block without one (filter: gte)
      */
     gas_used_gte?: number;
     /**
-     * The gas used of the proposer payload (filter: between_min)
+     * The gas used of the proposer payload, NULL for a block without one (filter: between_min)
      */
     gas_used_between_min?: number;
     /**
-     * The gas used of the proposer payload (filter: between_max_value)
+     * The gas used of the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     gas_used_between_max_value?: number;
     /**
-     * The gas used of the proposer payload (filter: in_values) (comma-separated list)
+     * The gas used of the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     gas_used_in_values?: string;
     /**
-     * The gas used of the proposer payload (filter: not_in_values) (comma-separated list)
+     * The gas used of the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     gas_used_not_in_values?: string;
     /**
@@ -95128,43 +95136,43 @@ export type FctBlockMevServiceListData = {
      */
     value_not_in_values?: string;
     /**
-     * The number of transactions in the proposer payload (filter: eq)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: eq)
      */
     transaction_count_eq?: number;
     /**
-     * The number of transactions in the proposer payload (filter: ne)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: ne)
      */
     transaction_count_ne?: number;
     /**
-     * The number of transactions in the proposer payload (filter: lt)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: lt)
      */
     transaction_count_lt?: number;
     /**
-     * The number of transactions in the proposer payload (filter: lte)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: lte)
      */
     transaction_count_lte?: number;
     /**
-     * The number of transactions in the proposer payload (filter: gt)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: gt)
      */
     transaction_count_gt?: number;
     /**
-     * The number of transactions in the proposer payload (filter: gte)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: gte)
      */
     transaction_count_gte?: number;
     /**
-     * The number of transactions in the proposer payload (filter: between_min)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: between_min)
      */
     transaction_count_between_min?: number;
     /**
-     * The number of transactions in the proposer payload (filter: between_max_value)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     transaction_count_between_max_value?: number;
     /**
-     * The number of transactions in the proposer payload (filter: in_values) (comma-separated list)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     transaction_count_in_values?: string;
     /**
-     * The number of transactions in the proposer payload (filter: not_in_values) (comma-separated list)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     transaction_count_not_in_values?: string;
     /**
@@ -95616,43 +95624,43 @@ export type FctBlockMevHeadServiceListData = {
      */
     parent_hash_not_in_values?: string;
     /**
-     * The block number of the proposer payload (filter: eq)
+     * The block number of the proposer payload, NULL for a block without one (filter: eq)
      */
     block_number_eq?: number;
     /**
-     * The block number of the proposer payload (filter: ne)
+     * The block number of the proposer payload, NULL for a block without one (filter: ne)
      */
     block_number_ne?: number;
     /**
-     * The block number of the proposer payload (filter: lt)
+     * The block number of the proposer payload, NULL for a block without one (filter: lt)
      */
     block_number_lt?: number;
     /**
-     * The block number of the proposer payload (filter: lte)
+     * The block number of the proposer payload, NULL for a block without one (filter: lte)
      */
     block_number_lte?: number;
     /**
-     * The block number of the proposer payload (filter: gt)
+     * The block number of the proposer payload, NULL for a block without one (filter: gt)
      */
     block_number_gt?: number;
     /**
-     * The block number of the proposer payload (filter: gte)
+     * The block number of the proposer payload, NULL for a block without one (filter: gte)
      */
     block_number_gte?: number;
     /**
-     * The block number of the proposer payload (filter: between_min)
+     * The block number of the proposer payload, NULL for a block without one (filter: between_min)
      */
     block_number_between_min?: number;
     /**
-     * The block number of the proposer payload (filter: between_max_value)
+     * The block number of the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     block_number_between_max_value?: number;
     /**
-     * The block number of the proposer payload (filter: in_values) (comma-separated list)
+     * The block number of the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     block_number_in_values?: string;
     /**
-     * The block number of the proposer payload (filter: not_in_values) (comma-separated list)
+     * The block number of the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     block_number_not_in_values?: string;
     /**
@@ -95840,43 +95848,43 @@ export type FctBlockMevHeadServiceListData = {
      */
     gas_limit_not_in_values?: string;
     /**
-     * The gas used of the proposer payload (filter: eq)
+     * The gas used of the proposer payload, NULL for a block without one (filter: eq)
      */
     gas_used_eq?: number;
     /**
-     * The gas used of the proposer payload (filter: ne)
+     * The gas used of the proposer payload, NULL for a block without one (filter: ne)
      */
     gas_used_ne?: number;
     /**
-     * The gas used of the proposer payload (filter: lt)
+     * The gas used of the proposer payload, NULL for a block without one (filter: lt)
      */
     gas_used_lt?: number;
     /**
-     * The gas used of the proposer payload (filter: lte)
+     * The gas used of the proposer payload, NULL for a block without one (filter: lte)
      */
     gas_used_lte?: number;
     /**
-     * The gas used of the proposer payload (filter: gt)
+     * The gas used of the proposer payload, NULL for a block without one (filter: gt)
      */
     gas_used_gt?: number;
     /**
-     * The gas used of the proposer payload (filter: gte)
+     * The gas used of the proposer payload, NULL for a block without one (filter: gte)
      */
     gas_used_gte?: number;
     /**
-     * The gas used of the proposer payload (filter: between_min)
+     * The gas used of the proposer payload, NULL for a block without one (filter: between_min)
      */
     gas_used_between_min?: number;
     /**
-     * The gas used of the proposer payload (filter: between_max_value)
+     * The gas used of the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     gas_used_between_max_value?: number;
     /**
-     * The gas used of the proposer payload (filter: in_values) (comma-separated list)
+     * The gas used of the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     gas_used_in_values?: string;
     /**
-     * The gas used of the proposer payload (filter: not_in_values) (comma-separated list)
+     * The gas used of the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     gas_used_not_in_values?: string;
     /**
@@ -95916,43 +95924,43 @@ export type FctBlockMevHeadServiceListData = {
      */
     value_not_in_values?: string;
     /**
-     * The number of transactions in the proposer payload (filter: eq)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: eq)
      */
     transaction_count_eq?: number;
     /**
-     * The number of transactions in the proposer payload (filter: ne)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: ne)
      */
     transaction_count_ne?: number;
     /**
-     * The number of transactions in the proposer payload (filter: lt)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: lt)
      */
     transaction_count_lt?: number;
     /**
-     * The number of transactions in the proposer payload (filter: lte)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: lte)
      */
     transaction_count_lte?: number;
     /**
-     * The number of transactions in the proposer payload (filter: gt)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: gt)
      */
     transaction_count_gt?: number;
     /**
-     * The number of transactions in the proposer payload (filter: gte)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: gte)
      */
     transaction_count_gte?: number;
     /**
-     * The number of transactions in the proposer payload (filter: between_min)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: between_min)
      */
     transaction_count_between_min?: number;
     /**
-     * The number of transactions in the proposer payload (filter: between_max_value)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     transaction_count_between_max_value?: number;
     /**
-     * The number of transactions in the proposer payload (filter: in_values) (comma-separated list)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     transaction_count_in_values?: string;
     /**
-     * The number of transactions in the proposer payload (filter: not_in_values) (comma-separated list)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     transaction_count_not_in_values?: string;
     /**
@@ -211532,43 +211540,43 @@ export type FctTransactionAccessListDailyServiceListData = {
      */
     max_storage_key_count_not_in_values?: string;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: eq)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: eq)
      */
     eip2930_gas_eq?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: ne)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: ne)
      */
     eip2930_gas_ne?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: lt)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: lt)
      */
     eip2930_gas_lt?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: lte)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: lte)
      */
     eip2930_gas_lte?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: gt)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: gt)
      */
     eip2930_gas_gt?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: gte)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: gte)
      */
     eip2930_gas_gte?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: between_min)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: between_min)
      */
     eip2930_gas_between_min?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: between_max_value)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: between_max_value)
      */
     eip2930_gas_between_max_value?: number;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: in_values) (comma-separated list)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: in_values) (comma-separated list)
      */
     eip2930_gas_in_values?: string;
     /**
-     * 2,400 per address plus 1,900 per key, the EIP-2930 warming charge (filter: not_in_values) (comma-separated list)
+     * The warming charge: 2,400 per address plus 1,900 per key (EIP-2930), and from Glamsterdam 2,900 plus 2,000 (EIP-8038) (filter: not_in_values) (comma-separated list)
      */
     eip2930_gas_not_in_values?: string;
     /**
@@ -225007,6 +225015,386 @@ export type FctValidatorEventServiceGetResponses = {
 export type FctValidatorEventServiceGetResponse =
   FctValidatorEventServiceGetResponses[keyof FctValidatorEventServiceGetResponses];
 
+export type FctValidatorExitByEntityDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) of the blocks that included the exits (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: eq)
+     */
+    voluntary_exit_count_eq?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: ne)
+     */
+    voluntary_exit_count_ne?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: lt)
+     */
+    voluntary_exit_count_lt?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: lte)
+     */
+    voluntary_exit_count_lte?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: gt)
+     */
+    voluntary_exit_count_gt?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: gte)
+     */
+    voluntary_exit_count_gte?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: between_min)
+     */
+    voluntary_exit_count_between_min?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: between_max_value)
+     */
+    voluntary_exit_count_between_max_value?: number;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: in_values) (comma-separated list)
+     */
+    voluntary_exit_count_in_values?: string;
+    /**
+     * Validators whose exit a signed voluntary exit started (filter: not_in_values) (comma-separated list)
+     */
+    voluntary_exit_count_not_in_values?: string;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: eq)
+     */
+    voluntary_exit_effective_balance_eq?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: ne)
+     */
+    voluntary_exit_effective_balance_ne?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: lt)
+     */
+    voluntary_exit_effective_balance_lt?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: lte)
+     */
+    voluntary_exit_effective_balance_lte?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: gt)
+     */
+    voluntary_exit_effective_balance_gt?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: gte)
+     */
+    voluntary_exit_effective_balance_gte?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: between_min)
+     */
+    voluntary_exit_effective_balance_between_min?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: between_max_value)
+     */
+    voluntary_exit_effective_balance_between_max_value?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: in_values) (comma-separated list)
+     */
+    voluntary_exit_effective_balance_in_values?: string;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: not_in_values) (comma-separated list)
+     */
+    voluntary_exit_effective_balance_not_in_values?: string;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: eq)
+     */
+    exit_request_count_eq?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: ne)
+     */
+    exit_request_count_ne?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: lt)
+     */
+    exit_request_count_lt?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: lte)
+     */
+    exit_request_count_lte?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: gt)
+     */
+    exit_request_count_gt?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: gte)
+     */
+    exit_request_count_gte?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: between_min)
+     */
+    exit_request_count_between_min?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: between_max_value)
+     */
+    exit_request_count_between_max_value?: number;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: in_values) (comma-separated list)
+     */
+    exit_request_count_in_values?: string;
+    /**
+     * Validators whose exit a request from their withdrawal address started (filter: not_in_values) (comma-separated list)
+     */
+    exit_request_count_not_in_values?: string;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: eq)
+     */
+    exit_request_effective_balance_eq?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: ne)
+     */
+    exit_request_effective_balance_ne?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: lt)
+     */
+    exit_request_effective_balance_lt?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: lte)
+     */
+    exit_request_effective_balance_lte?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: gt)
+     */
+    exit_request_effective_balance_gt?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: gte)
+     */
+    exit_request_effective_balance_gte?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: between_min)
+     */
+    exit_request_effective_balance_between_min?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: between_max_value)
+     */
+    exit_request_effective_balance_between_max_value?: number;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: in_values) (comma-separated list)
+     */
+    exit_request_effective_balance_in_values?: string;
+    /**
+     * Their effective balance in Gwei in the epoch of the block (filter: not_in_values) (comma-separated list)
+     */
+    exit_request_effective_balance_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_exit_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorExitByEntityDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_exit_by_entity_daily';
+};
+
+export type FctValidatorExitByEntityDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorExitByEntityDailyServiceListError =
+  FctValidatorExitByEntityDailyServiceListErrors[keyof FctValidatorExitByEntityDailyServiceListErrors];
+
+export type FctValidatorExitByEntityDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorExitByEntityDailyResponse;
+};
+
+export type FctValidatorExitByEntityDailyServiceListResponse =
+  FctValidatorExitByEntityDailyServiceListResponses[keyof FctValidatorExitByEntityDailyServiceListResponses];
+
+export type FctValidatorExitByEntityDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC) of the blocks that included the exits
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_exit_by_entity_daily/{day_start_date}';
+};
+
+export type FctValidatorExitByEntityDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorExitByEntityDailyServiceGetError =
+  FctValidatorExitByEntityDailyServiceGetErrors[keyof FctValidatorExitByEntityDailyServiceGetErrors];
+
+export type FctValidatorExitByEntityDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorExitByEntityDailyResponse;
+};
+
+export type FctValidatorExitByEntityDailyServiceGetResponse =
+  FctValidatorExitByEntityDailyServiceGetResponses[keyof FctValidatorExitByEntityDailyServiceGetResponses];
+
 export type FctValidatorOperationDailyServiceListData = {
   body?: never;
   path?: never;
@@ -226358,6 +226746,918 @@ export type FctValidatorPerformanceByEntityRollingServiceGetResponses = {
 
 export type FctValidatorPerformanceByEntityRollingServiceGetResponse =
   FctValidatorPerformanceByEntityRollingServiceGetResponses[keyof FctValidatorPerformanceByEntityRollingServiceGetResponses];
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) of the snapshot (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: eq)
+     */
+    withdrawal_address_eq?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: ne)
+     */
+    withdrawal_address_ne?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: contains)
+     */
+    withdrawal_address_contains?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: starts_with)
+     */
+    withdrawal_address_starts_with?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: ends_with)
+     */
+    withdrawal_address_ends_with?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: like)
+     */
+    withdrawal_address_like?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: not_like)
+     */
+    withdrawal_address_not_like?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: in_values) (comma-separated list)
+     */
+    withdrawal_address_in_values?: string;
+    /**
+     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_address_not_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, as organisation (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation behind the operator, as organisation (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The single operator running the keys, as organisation (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: eq)
+     */
+    principal_eq?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: ne)
+     */
+    principal_ne?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: contains)
+     */
+    principal_contains?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: starts_with)
+     */
+    principal_starts_with?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: ends_with)
+     */
+    principal_ends_with?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: like)
+     */
+    principal_like?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: not_like)
+     */
+    principal_not_like?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: in_values) (comma-separated list)
+     */
+    principal_in_values?: string;
+    /**
+     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: not_in_values) (comma-separated list)
+     */
+    principal_not_in_values?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: eq)
+     */
+    custodian_eq?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: ne)
+     */
+    custodian_ne?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: contains)
+     */
+    custodian_contains?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: starts_with)
+     */
+    custodian_starts_with?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: ends_with)
+     */
+    custodian_ends_with?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: like)
+     */
+    custodian_like?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: not_like)
+     */
+    custodian_not_like?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: in_values) (comma-separated list)
+     */
+    custodian_in_values?: string;
+    /**
+     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: not_in_values) (comma-separated list)
+     */
+    custodian_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: eq)
+     */
+    exit_count_eq?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: ne)
+     */
+    exit_count_ne?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: lt)
+     */
+    exit_count_lt?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: lte)
+     */
+    exit_count_lte?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: gt)
+     */
+    exit_count_gt?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: gte)
+     */
+    exit_count_gte?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: between_min)
+     */
+    exit_count_between_min?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: between_max_value)
+     */
+    exit_count_between_max_value?: number;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: in_values) (comma-separated list)
+     */
+    exit_count_in_values?: string;
+    /**
+     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: not_in_values) (comma-separated list)
+     */
+    exit_count_not_in_values?: string;
+    /**
+     * Their effective balance in Gwei (filter: eq)
+     */
+    exit_effective_balance_eq?: number;
+    /**
+     * Their effective balance in Gwei (filter: ne)
+     */
+    exit_effective_balance_ne?: number;
+    /**
+     * Their effective balance in Gwei (filter: lt)
+     */
+    exit_effective_balance_lt?: number;
+    /**
+     * Their effective balance in Gwei (filter: lte)
+     */
+    exit_effective_balance_lte?: number;
+    /**
+     * Their effective balance in Gwei (filter: gt)
+     */
+    exit_effective_balance_gt?: number;
+    /**
+     * Their effective balance in Gwei (filter: gte)
+     */
+    exit_effective_balance_gte?: number;
+    /**
+     * Their effective balance in Gwei (filter: between_min)
+     */
+    exit_effective_balance_between_min?: number;
+    /**
+     * Their effective balance in Gwei (filter: between_max_value)
+     */
+    exit_effective_balance_between_max_value?: number;
+    /**
+     * Their effective balance in Gwei (filter: in_values) (comma-separated list)
+     */
+    exit_effective_balance_in_values?: string;
+    /**
+     * Their effective balance in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    exit_effective_balance_not_in_values?: string;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: has)
+     */
+    exit_large_effective_balances_has?: number;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: has_all_values)
+     */
+    exit_large_effective_balances_has_all_values?: Array<number>;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: has_any_values)
+     */
+    exit_large_effective_balances_has_any_values?: Array<number>;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_eq)
+     */
+    exit_large_effective_balances_length_eq?: number;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_gt)
+     */
+    exit_large_effective_balances_length_gt?: number;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_gte)
+     */
+    exit_large_effective_balances_length_gte?: number;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_lt)
+     */
+    exit_large_effective_balances_length_lt?: number;
+    /**
+     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_lte)
+     */
+    exit_large_effective_balances_length_lte?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: eq)
+     */
+    consolidation_source_count_eq?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: ne)
+     */
+    consolidation_source_count_ne?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: lt)
+     */
+    consolidation_source_count_lt?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: lte)
+     */
+    consolidation_source_count_lte?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: gt)
+     */
+    consolidation_source_count_gt?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: gte)
+     */
+    consolidation_source_count_gte?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: between_min)
+     */
+    consolidation_source_count_between_min?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: between_max_value)
+     */
+    consolidation_source_count_between_max_value?: number;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: in_values) (comma-separated list)
+     */
+    consolidation_source_count_in_values?: string;
+    /**
+     * Queued consolidations whose source has this attribution at the address (filter: not_in_values) (comma-separated list)
+     */
+    consolidation_source_count_not_in_values?: string;
+    /**
+     * Effective balance of those sources in Gwei (filter: eq)
+     */
+    consolidation_source_effective_balance_eq?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: ne)
+     */
+    consolidation_source_effective_balance_ne?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: lt)
+     */
+    consolidation_source_effective_balance_lt?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: lte)
+     */
+    consolidation_source_effective_balance_lte?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: gt)
+     */
+    consolidation_source_effective_balance_gt?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: gte)
+     */
+    consolidation_source_effective_balance_gte?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: between_min)
+     */
+    consolidation_source_effective_balance_between_min?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: between_max_value)
+     */
+    consolidation_source_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance of those sources in Gwei (filter: in_values) (comma-separated list)
+     */
+    consolidation_source_effective_balance_in_values?: string;
+    /**
+     * Effective balance of those sources in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    consolidation_source_effective_balance_not_in_values?: string;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: eq)
+     */
+    active_consolidation_source_count_eq?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: ne)
+     */
+    active_consolidation_source_count_ne?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: lt)
+     */
+    active_consolidation_source_count_lt?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: lte)
+     */
+    active_consolidation_source_count_lte?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: gt)
+     */
+    active_consolidation_source_count_gt?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: gte)
+     */
+    active_consolidation_source_count_gte?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: between_min)
+     */
+    active_consolidation_source_count_between_min?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: between_max_value)
+     */
+    active_consolidation_source_count_between_max_value?: number;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: in_values) (comma-separated list)
+     */
+    active_consolidation_source_count_in_values?: string;
+    /**
+     * Those sources that are still active and unslashed. The others have exited and wait to be withdrawable (filter: not_in_values) (comma-separated list)
+     */
+    active_consolidation_source_count_not_in_values?: string;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: eq)
+     */
+    active_consolidation_source_effective_balance_eq?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: ne)
+     */
+    active_consolidation_source_effective_balance_ne?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: lt)
+     */
+    active_consolidation_source_effective_balance_lt?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: lte)
+     */
+    active_consolidation_source_effective_balance_lte?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: gt)
+     */
+    active_consolidation_source_effective_balance_gt?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: gte)
+     */
+    active_consolidation_source_effective_balance_gte?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: between_min)
+     */
+    active_consolidation_source_effective_balance_between_min?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: between_max_value)
+     */
+    active_consolidation_source_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: in_values) (comma-separated list)
+     */
+    active_consolidation_source_effective_balance_in_values?: string;
+    /**
+     * Effective balance of the sources that are still active and unslashed in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    active_consolidation_source_effective_balance_not_in_values?: string;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: eq)
+     */
+    consolidation_target_count_eq?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: ne)
+     */
+    consolidation_target_count_ne?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: lt)
+     */
+    consolidation_target_count_lt?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: lte)
+     */
+    consolidation_target_count_lte?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: gt)
+     */
+    consolidation_target_count_gt?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: gte)
+     */
+    consolidation_target_count_gte?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: between_min)
+     */
+    consolidation_target_count_between_min?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: between_max_value)
+     */
+    consolidation_target_count_between_max_value?: number;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: in_values) (comma-separated list)
+     */
+    consolidation_target_count_in_values?: string;
+    /**
+     * Queued consolidations whose target has this attribution at the address (filter: not_in_values) (comma-separated list)
+     */
+    consolidation_target_count_not_in_values?: string;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: eq)
+     */
+    consolidation_target_effective_balance_eq?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: ne)
+     */
+    consolidation_target_effective_balance_ne?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: lt)
+     */
+    consolidation_target_effective_balance_lt?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: lte)
+     */
+    consolidation_target_effective_balance_lte?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: gt)
+     */
+    consolidation_target_effective_balance_gt?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: gte)
+     */
+    consolidation_target_effective_balance_gte?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: between_min)
+     */
+    consolidation_target_effective_balance_between_min?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: between_max_value)
+     */
+    consolidation_target_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: in_values) (comma-separated list)
+     */
+    consolidation_target_effective_balance_in_values?: string;
+    /**
+     * Effective balance of their unslashed sources in Gwei, the stake those targets are due to receive (filter: not_in_values) (comma-separated list)
+     */
+    consolidation_target_effective_balance_not_in_values?: string;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: eq)
+     */
+    deposit_count_eq?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: ne)
+     */
+    deposit_count_ne?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: lt)
+     */
+    deposit_count_lt?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: lte)
+     */
+    deposit_count_lte?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: gt)
+     */
+    deposit_count_gt?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: gte)
+     */
+    deposit_count_gte?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: between_min)
+     */
+    deposit_count_between_min?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: between_max_value)
+     */
+    deposit_count_between_max_value?: number;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: in_values) (comma-separated list)
+     */
+    deposit_count_in_values?: string;
+    /**
+     * Pending deposits, for new validators and top-ups (filter: not_in_values) (comma-separated list)
+     */
+    deposit_count_not_in_values?: string;
+    /**
+     * Their amount in Gwei (filter: eq)
+     */
+    deposit_amount_eq?: number;
+    /**
+     * Their amount in Gwei (filter: ne)
+     */
+    deposit_amount_ne?: number;
+    /**
+     * Their amount in Gwei (filter: lt)
+     */
+    deposit_amount_lt?: number;
+    /**
+     * Their amount in Gwei (filter: lte)
+     */
+    deposit_amount_lte?: number;
+    /**
+     * Their amount in Gwei (filter: gt)
+     */
+    deposit_amount_gt?: number;
+    /**
+     * Their amount in Gwei (filter: gte)
+     */
+    deposit_amount_gte?: number;
+    /**
+     * Their amount in Gwei (filter: between_min)
+     */
+    deposit_amount_between_min?: number;
+    /**
+     * Their amount in Gwei (filter: between_max_value)
+     */
+    deposit_amount_between_max_value?: number;
+    /**
+     * Their amount in Gwei (filter: in_values) (comma-separated list)
+     */
+    deposit_amount_in_values?: string;
+    /**
+     * Their amount in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    deposit_amount_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_queue_by_withdrawal_address_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorQueueByWithdrawalAddressDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_queue_by_withdrawal_address_daily';
+};
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceListError =
+  FctValidatorQueueByWithdrawalAddressDailyServiceListErrors[keyof FctValidatorQueueByWithdrawalAddressDailyServiceListErrors];
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorQueueByWithdrawalAddressDailyResponse;
+};
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceListResponse =
+  FctValidatorQueueByWithdrawalAddressDailyServiceListResponses[keyof FctValidatorQueueByWithdrawalAddressDailyServiceListResponses];
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC) of the snapshot
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_queue_by_withdrawal_address_daily/{day_start_date}';
+};
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceGetError =
+  FctValidatorQueueByWithdrawalAddressDailyServiceGetErrors[keyof FctValidatorQueueByWithdrawalAddressDailyServiceGetErrors];
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorQueueByWithdrawalAddressDailyResponse;
+};
+
+export type FctValidatorQueueByWithdrawalAddressDailyServiceGetResponse =
+  FctValidatorQueueByWithdrawalAddressDailyServiceGetResponses[keyof FctValidatorQueueByWithdrawalAddressDailyServiceGetResponses];
 
 export type FctValidatorQueueDailyServiceListData = {
   body?: never;
@@ -245044,43 +246344,43 @@ export type IntBlockCanonicalServiceListData = {
      */
     execution_payload_block_hash_not_in_values?: string;
     /**
-     * The block number of the execution payload (filter: eq)
+     * The block number of the execution payload, NULL for a block without one (filter: eq)
      */
     execution_payload_block_number_eq?: number;
     /**
-     * The block number of the execution payload (filter: ne)
+     * The block number of the execution payload, NULL for a block without one (filter: ne)
      */
     execution_payload_block_number_ne?: number;
     /**
-     * The block number of the execution payload (filter: lt)
+     * The block number of the execution payload, NULL for a block without one (filter: lt)
      */
     execution_payload_block_number_lt?: number;
     /**
-     * The block number of the execution payload (filter: lte)
+     * The block number of the execution payload, NULL for a block without one (filter: lte)
      */
     execution_payload_block_number_lte?: number;
     /**
-     * The block number of the execution payload (filter: gt)
+     * The block number of the execution payload, NULL for a block without one (filter: gt)
      */
     execution_payload_block_number_gt?: number;
     /**
-     * The block number of the execution payload (filter: gte)
+     * The block number of the execution payload, NULL for a block without one (filter: gte)
      */
     execution_payload_block_number_gte?: number;
     /**
-     * The block number of the execution payload (filter: between_min)
+     * The block number of the execution payload, NULL for a block without one (filter: between_min)
      */
     execution_payload_block_number_between_min?: number;
     /**
-     * The block number of the execution payload (filter: between_max_value)
+     * The block number of the execution payload, NULL for a block without one (filter: between_max_value)
      */
     execution_payload_block_number_between_max_value?: number;
     /**
-     * The block number of the execution payload (filter: in_values) (comma-separated list)
+     * The block number of the execution payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     execution_payload_block_number_in_values?: string;
     /**
-     * The block number of the execution payload (filter: not_in_values) (comma-separated list)
+     * The block number of the execution payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     execution_payload_block_number_not_in_values?: string;
     /**
@@ -247764,43 +249064,43 @@ export type IntBlockMevCanonicalServiceListData = {
      */
     parent_hash_not_in_values?: string;
     /**
-     * The block number of the proposer payload (filter: eq)
+     * The block number of the proposer payload, NULL for a block without one (filter: eq)
      */
     block_number_eq?: number;
     /**
-     * The block number of the proposer payload (filter: ne)
+     * The block number of the proposer payload, NULL for a block without one (filter: ne)
      */
     block_number_ne?: number;
     /**
-     * The block number of the proposer payload (filter: lt)
+     * The block number of the proposer payload, NULL for a block without one (filter: lt)
      */
     block_number_lt?: number;
     /**
-     * The block number of the proposer payload (filter: lte)
+     * The block number of the proposer payload, NULL for a block without one (filter: lte)
      */
     block_number_lte?: number;
     /**
-     * The block number of the proposer payload (filter: gt)
+     * The block number of the proposer payload, NULL for a block without one (filter: gt)
      */
     block_number_gt?: number;
     /**
-     * The block number of the proposer payload (filter: gte)
+     * The block number of the proposer payload, NULL for a block without one (filter: gte)
      */
     block_number_gte?: number;
     /**
-     * The block number of the proposer payload (filter: between_min)
+     * The block number of the proposer payload, NULL for a block without one (filter: between_min)
      */
     block_number_between_min?: number;
     /**
-     * The block number of the proposer payload (filter: between_max_value)
+     * The block number of the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     block_number_between_max_value?: number;
     /**
-     * The block number of the proposer payload (filter: in_values) (comma-separated list)
+     * The block number of the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     block_number_in_values?: string;
     /**
-     * The block number of the proposer payload (filter: not_in_values) (comma-separated list)
+     * The block number of the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     block_number_not_in_values?: string;
     /**
@@ -247988,43 +249288,43 @@ export type IntBlockMevCanonicalServiceListData = {
      */
     gas_limit_not_in_values?: string;
     /**
-     * The gas used of the proposer payload (filter: eq)
+     * The gas used of the proposer payload, NULL for a block without one (filter: eq)
      */
     gas_used_eq?: number;
     /**
-     * The gas used of the proposer payload (filter: ne)
+     * The gas used of the proposer payload, NULL for a block without one (filter: ne)
      */
     gas_used_ne?: number;
     /**
-     * The gas used of the proposer payload (filter: lt)
+     * The gas used of the proposer payload, NULL for a block without one (filter: lt)
      */
     gas_used_lt?: number;
     /**
-     * The gas used of the proposer payload (filter: lte)
+     * The gas used of the proposer payload, NULL for a block without one (filter: lte)
      */
     gas_used_lte?: number;
     /**
-     * The gas used of the proposer payload (filter: gt)
+     * The gas used of the proposer payload, NULL for a block without one (filter: gt)
      */
     gas_used_gt?: number;
     /**
-     * The gas used of the proposer payload (filter: gte)
+     * The gas used of the proposer payload, NULL for a block without one (filter: gte)
      */
     gas_used_gte?: number;
     /**
-     * The gas used of the proposer payload (filter: between_min)
+     * The gas used of the proposer payload, NULL for a block without one (filter: between_min)
      */
     gas_used_between_min?: number;
     /**
-     * The gas used of the proposer payload (filter: between_max_value)
+     * The gas used of the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     gas_used_between_max_value?: number;
     /**
-     * The gas used of the proposer payload (filter: in_values) (comma-separated list)
+     * The gas used of the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     gas_used_in_values?: string;
     /**
-     * The gas used of the proposer payload (filter: not_in_values) (comma-separated list)
+     * The gas used of the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     gas_used_not_in_values?: string;
     /**
@@ -248064,43 +249364,43 @@ export type IntBlockMevCanonicalServiceListData = {
      */
     value_not_in_values?: string;
     /**
-     * The number of transactions in the proposer payload (filter: eq)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: eq)
      */
     transaction_count_eq?: number;
     /**
-     * The number of transactions in the proposer payload (filter: ne)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: ne)
      */
     transaction_count_ne?: number;
     /**
-     * The number of transactions in the proposer payload (filter: lt)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: lt)
      */
     transaction_count_lt?: number;
     /**
-     * The number of transactions in the proposer payload (filter: lte)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: lte)
      */
     transaction_count_lte?: number;
     /**
-     * The number of transactions in the proposer payload (filter: gt)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: gt)
      */
     transaction_count_gt?: number;
     /**
-     * The number of transactions in the proposer payload (filter: gte)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: gte)
      */
     transaction_count_gte?: number;
     /**
-     * The number of transactions in the proposer payload (filter: between_min)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: between_min)
      */
     transaction_count_between_min?: number;
     /**
-     * The number of transactions in the proposer payload (filter: between_max_value)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: between_max_value)
      */
     transaction_count_between_max_value?: number;
     /**
-     * The number of transactions in the proposer payload (filter: in_values) (comma-separated list)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: in_values) (comma-separated list)
      */
     transaction_count_in_values?: string;
     /**
-     * The number of transactions in the proposer payload (filter: not_in_values) (comma-separated list)
+     * The number of transactions in the proposer payload, NULL for a block without one (filter: not_in_values) (comma-separated list)
      */
     transaction_count_not_in_values?: string;
     /**
@@ -303425,43 +304725,43 @@ export type IntTransactionCallFrameServiceListData = {
      */
     gas_refund_not_in_values?: string;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: eq)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: eq)
      */
     intrinsic_gas_eq?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: ne)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: ne)
      */
     intrinsic_gas_ne?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: lt)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: lt)
      */
     intrinsic_gas_lt?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: lte)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: lte)
      */
     intrinsic_gas_lte?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: gt)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: gt)
      */
     intrinsic_gas_gt?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: gte)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: gte)
      */
     intrinsic_gas_gte?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: between_min)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: between_min)
      */
     intrinsic_gas_between_min?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: between_max_value)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: between_max_value)
      */
     intrinsic_gas_between_max_value?: number;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: in_values) (comma-separated list)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: in_values) (comma-separated list)
      */
     intrinsic_gas_in_values?: string;
     /**
-     * Intrinsic tx cost from the transaction: 21000 (53000 for a creation) + calldata + initcode words + access list + EIP-7702 authorizations. Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: not_in_values) (comma-separated list)
+     * Intrinsic tx cost from the transaction, at the prices of its block's fork: base cost + calldata + initcode words + access list + EIP-7702 authorizations. The base is 21000 (53000 for a creation), and from Glamsterdam 12000 to 24000 by what the transaction does (EIP-2780). Excludes refunds and the calldata floor. Only populated for root frame (call_frame_id=0). (filter: not_in_values) (comma-separated list)
      */
     intrinsic_gas_not_in_values?: string;
     /**
@@ -303505,45 +304805,85 @@ export type IntTransactionCallFrameServiceListData = {
      */
     receipt_gas_used_not_in_values?: string;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: eq)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: eq)
      */
     calldata_floor_gas_eq?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: ne)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: ne)
      */
     calldata_floor_gas_ne?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: lt)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: lt)
      */
     calldata_floor_gas_lt?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: lte)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: lte)
      */
     calldata_floor_gas_lte?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: gt)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: gt)
      */
     calldata_floor_gas_gt?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: gte)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: gte)
      */
     calldata_floor_gas_gte?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: between_min)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: between_min)
      */
     calldata_floor_gas_between_min?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: between_max_value)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: between_max_value)
      */
     calldata_floor_gas_between_max_value?: number;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: in_values) (comma-separated list)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: in_values) (comma-separated list)
      */
     calldata_floor_gas_in_values?: string;
     /**
-     * EIP-7623 calldata floor, 21000 + 10 * (zero input bytes + 4 * non-zero input bytes). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: not_in_values) (comma-separated list)
+     * Calldata floor. Before Glamsterdam 21000 + 10 * (zero input bytes + 4 * non-zero input bytes) (EIP-7623). From Glamsterdam 12000 for a transaction to its sender, 15000 to another account, 21000 with value or 24000 for a creation, + 64 * input bytes + 1280 * access list addresses + 2048 * storage keys (EIP-2780, EIP-7976, EIP-7981). The receipt is max(intrinsic_gas + gas_cumulative - min(gas_refund, (intrinsic_gas + gas_cumulative) / 5), calldata_floor_gas). Only populated for root frame (call_frame_id=0) from Prague, NULL before (filter: not_in_values) (comma-separated list)
      */
     calldata_floor_gas_not_in_values?: string;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: eq)
+     */
+    state_gas_eq?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: ne)
+     */
+    state_gas_ne?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: lt)
+     */
+    state_gas_lt?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: lte)
+     */
+    state_gas_lte?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: gt)
+     */
+    state_gas_gt?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: gte)
+     */
+    state_gas_gte?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: between_min)
+     */
+    state_gas_between_min?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: between_max_value)
+     */
+    state_gas_between_max_value?: number;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: in_values) (comma-separated list)
+     */
+    state_gas_in_values?: string;
+    /**
+     * The state gas (EIP-8037) in gas. From Glamsterdam the root frame also holds what the transaction pays outside its opcodes: its authorizations, the account it creates, loading a delegated recipient's code, its code deposit, and a precompile it calls directly. NULL before Glamsterdam (filter: not_in_values) (comma-separated list)
+     */
+    state_gas_not_in_values?: string;
     /**
      * The maximum number of int_transaction_call_frame to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
      */
@@ -304284,6 +305624,46 @@ export type IntTransactionCallFrameOpcodeGasServiceListData = {
      * Number of times this opcode resulted in an error in this frame (filter: not_in_values) (comma-separated list)
      */
     error_count_not_in_values?: string;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: eq)
+     */
+    state_gas_eq?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: ne)
+     */
+    state_gas_ne?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: lt)
+     */
+    state_gas_lt?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: lte)
+     */
+    state_gas_lte?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: gt)
+     */
+    state_gas_gt?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: gte)
+     */
+    state_gas_gte?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: between_min)
+     */
+    state_gas_between_min?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: between_max_value)
+     */
+    state_gas_between_max_value?: number;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: in_values) (comma-separated list)
+     */
+    state_gas_in_values?: string;
+    /**
+     * The state gas (EIP-8037) in gas. NULL before Glamsterdam (filter: not_in_values) (comma-separated list)
+     */
+    state_gas_not_in_values?: string;
     /**
      * The maximum number of int_transaction_call_frame_opcode_gas to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
      */
@@ -310651,1295 +312031,3 @@ export type IntWatchlistEthOutflowServiceGetResponses = {
 
 export type IntWatchlistEthOutflowServiceGetResponse =
   IntWatchlistEthOutflowServiceGetResponses[keyof IntWatchlistEthOutflowServiceGetResponses];
-
-export type FctValidatorExitByEntityDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * The day (UTC) of the blocks that included the exits (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
-     */
-    organisation_eq?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
-     */
-    organisation_ne?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
-     */
-    organisation_contains?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
-     */
-    organisation_starts_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
-     */
-    organisation_ends_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
-     */
-    organisation_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
-     */
-    organisation_not_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
-     */
-    organisation_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
-     */
-    organisation_not_in_values?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: eq)
-     */
-    operator_organisation_eq?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ne)
-     */
-    operator_organisation_ne?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: contains)
-     */
-    operator_organisation_contains?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: starts_with)
-     */
-    operator_organisation_starts_with?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: ends_with)
-     */
-    operator_organisation_ends_with?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: like)
-     */
-    operator_organisation_like?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_like)
-     */
-    operator_organisation_not_like?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: in_values) (comma-separated list)
-     */
-    operator_organisation_in_values?: string;
-    /**
-     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, unknown when not attributed (filter: not_in_values) (comma-separated list)
-     */
-    operator_organisation_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: eq)
-     */
-    voluntary_exit_count_eq?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: ne)
-     */
-    voluntary_exit_count_ne?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: lt)
-     */
-    voluntary_exit_count_lt?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: lte)
-     */
-    voluntary_exit_count_lte?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: gt)
-     */
-    voluntary_exit_count_gt?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: gte)
-     */
-    voluntary_exit_count_gte?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: between_min)
-     */
-    voluntary_exit_count_between_min?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: between_max_value)
-     */
-    voluntary_exit_count_between_max_value?: number;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: in_values) (comma-separated list)
-     */
-    voluntary_exit_count_in_values?: string;
-    /**
-     * Validators whose exit a signed voluntary exit started (filter: not_in_values) (comma-separated list)
-     */
-    voluntary_exit_count_not_in_values?: string;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: eq)
-     */
-    voluntary_exit_effective_balance_eq?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: ne)
-     */
-    voluntary_exit_effective_balance_ne?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: lt)
-     */
-    voluntary_exit_effective_balance_lt?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: lte)
-     */
-    voluntary_exit_effective_balance_lte?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: gt)
-     */
-    voluntary_exit_effective_balance_gt?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: gte)
-     */
-    voluntary_exit_effective_balance_gte?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: between_min)
-     */
-    voluntary_exit_effective_balance_between_min?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: between_max_value)
-     */
-    voluntary_exit_effective_balance_between_max_value?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: in_values) (comma-separated list)
-     */
-    voluntary_exit_effective_balance_in_values?: string;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: not_in_values) (comma-separated list)
-     */
-    voluntary_exit_effective_balance_not_in_values?: string;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: eq)
-     */
-    exit_request_count_eq?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: ne)
-     */
-    exit_request_count_ne?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: lt)
-     */
-    exit_request_count_lt?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: lte)
-     */
-    exit_request_count_lte?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: gt)
-     */
-    exit_request_count_gt?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: gte)
-     */
-    exit_request_count_gte?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: between_min)
-     */
-    exit_request_count_between_min?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: between_max_value)
-     */
-    exit_request_count_between_max_value?: number;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: in_values) (comma-separated list)
-     */
-    exit_request_count_in_values?: string;
-    /**
-     * Validators whose exit a request from their withdrawal address started (filter: not_in_values) (comma-separated list)
-     */
-    exit_request_count_not_in_values?: string;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: eq)
-     */
-    exit_request_effective_balance_eq?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: ne)
-     */
-    exit_request_effective_balance_ne?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: lt)
-     */
-    exit_request_effective_balance_lt?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: lte)
-     */
-    exit_request_effective_balance_lte?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: gt)
-     */
-    exit_request_effective_balance_gt?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: gte)
-     */
-    exit_request_effective_balance_gte?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: between_min)
-     */
-    exit_request_effective_balance_between_min?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: between_max_value)
-     */
-    exit_request_effective_balance_between_max_value?: number;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: in_values) (comma-separated list)
-     */
-    exit_request_effective_balance_in_values?: string;
-    /**
-     * Their effective balance in Gwei in the epoch of the block (filter: not_in_values) (comma-separated list)
-     */
-    exit_request_effective_balance_not_in_values?: string;
-    /**
-     * The maximum number of fct_validator_exit_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctValidatorExitByEntityDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_validator_exit_by_entity_daily';
-};
-
-export type FctValidatorExitByEntityDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorExitByEntityDailyServiceListError =
-  FctValidatorExitByEntityDailyServiceListErrors[keyof FctValidatorExitByEntityDailyServiceListErrors];
-
-export type FctValidatorExitByEntityDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctValidatorExitByEntityDailyResponse;
-};
-
-export type FctValidatorExitByEntityDailyServiceListResponse =
-  FctValidatorExitByEntityDailyServiceListResponses[keyof FctValidatorExitByEntityDailyServiceListResponses];
-
-export type FctValidatorExitByEntityDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * The day (UTC) of the blocks that included the exits
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_validator_exit_by_entity_daily/{day_start_date}';
-};
-
-export type FctValidatorExitByEntityDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorExitByEntityDailyServiceGetError =
-  FctValidatorExitByEntityDailyServiceGetErrors[keyof FctValidatorExitByEntityDailyServiceGetErrors];
-
-export type FctValidatorExitByEntityDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctValidatorExitByEntityDailyResponse;
-};
-
-export type FctValidatorExitByEntityDailyServiceGetResponse =
-  FctValidatorExitByEntityDailyServiceGetResponses[keyof FctValidatorExitByEntityDailyServiceGetResponses];
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * The day (UTC) of the snapshot (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * The day (UTC) of the snapshot (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: eq)
-     */
-    withdrawal_address_eq?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: ne)
-     */
-    withdrawal_address_ne?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: contains)
-     */
-    withdrawal_address_contains?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: starts_with)
-     */
-    withdrawal_address_starts_with?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: ends_with)
-     */
-    withdrawal_address_ends_with?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: like)
-     */
-    withdrawal_address_like?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: not_like)
-     */
-    withdrawal_address_not_like?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: in_values) (comma-separated list)
-     */
-    withdrawal_address_in_values?: string;
-    /**
-     * Withdrawal address of 0x01 and 0x02 credentials, empty for 0x00 (filter: not_in_values) (comma-separated list)
-     */
-    withdrawal_address_not_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: eq)
-     */
-    organisation_eq?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: ne)
-     */
-    organisation_ne?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: contains)
-     */
-    organisation_contains?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: starts_with)
-     */
-    organisation_starts_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: ends_with)
-     */
-    organisation_ends_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: like)
-     */
-    organisation_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: not_like)
-     */
-    organisation_not_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: in_values) (comma-separated list)
-     */
-    organisation_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: not_in_values) (comma-separated list)
-     */
-    organisation_not_in_values?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: eq)
-     */
-    allocator_eq?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: ne)
-     */
-    allocator_ne?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: contains)
-     */
-    allocator_contains?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: starts_with)
-     */
-    allocator_starts_with?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: ends_with)
-     */
-    allocator_ends_with?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: like)
-     */
-    allocator_like?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: not_like)
-     */
-    allocator_not_like?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: in_values) (comma-separated list)
-     */
-    allocator_in_values?: string;
-    /**
-     * Staking product or protocol module that chose the operator, as organisation (filter: not_in_values) (comma-separated list)
-     */
-    allocator_not_in_values?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: eq)
-     */
-    operator_organisation_eq?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: ne)
-     */
-    operator_organisation_ne?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: contains)
-     */
-    operator_organisation_contains?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: starts_with)
-     */
-    operator_organisation_starts_with?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: ends_with)
-     */
-    operator_organisation_ends_with?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: like)
-     */
-    operator_organisation_like?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: not_like)
-     */
-    operator_organisation_not_like?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: in_values) (comma-separated list)
-     */
-    operator_organisation_in_values?: string;
-    /**
-     * Organisation behind the operator, as organisation (filter: not_in_values) (comma-separated list)
-     */
-    operator_organisation_not_in_values?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: eq)
-     */
-    operator_eq?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: ne)
-     */
-    operator_ne?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: contains)
-     */
-    operator_contains?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: starts_with)
-     */
-    operator_starts_with?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: ends_with)
-     */
-    operator_ends_with?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: like)
-     */
-    operator_like?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: not_like)
-     */
-    operator_not_like?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: in_values) (comma-separated list)
-     */
-    operator_in_values?: string;
-    /**
-     * The single operator running the keys, as organisation (filter: not_in_values) (comma-separated list)
-     */
-    operator_not_in_values?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: eq)
-     */
-    principal_eq?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: ne)
-     */
-    principal_ne?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: contains)
-     */
-    principal_contains?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: starts_with)
-     */
-    principal_starts_with?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: ends_with)
-     */
-    principal_ends_with?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: like)
-     */
-    principal_like?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: not_like)
-     */
-    principal_not_like?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: in_values) (comma-separated list)
-     */
-    principal_in_values?: string;
-    /**
-     * Whose ETH it is, where Stakalytics establishes that it differs from the allocator, as organisation. Current rows of the attribution only (filter: not_in_values) (comma-separated list)
-     */
-    principal_not_in_values?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: eq)
-     */
-    custodian_eq?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: ne)
-     */
-    custodian_ne?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: contains)
-     */
-    custodian_contains?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: starts_with)
-     */
-    custodian_starts_with?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: ends_with)
-     */
-    custodian_ends_with?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: like)
-     */
-    custodian_like?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: not_like)
-     */
-    custodian_not_like?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: in_values) (comma-separated list)
-     */
-    custodian_in_values?: string;
-    /**
-     * Who holds the withdrawal address for another, where Stakalytics establishes it, as organisation. Current rows of the attribution only (filter: not_in_values) (comma-separated list)
-     */
-    custodian_not_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: eq)
-     */
-    updated_date_time_eq?: number;
-    /**
-     * Timestamp when the record was last updated (filter: ne)
-     */
-    updated_date_time_ne?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lt)
-     */
-    updated_date_time_lt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: lte)
-     */
-    updated_date_time_lte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gt)
-     */
-    updated_date_time_gt?: number;
-    /**
-     * Timestamp when the record was last updated (filter: gte)
-     */
-    updated_date_time_gte?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_min)
-     */
-    updated_date_time_between_min?: number;
-    /**
-     * Timestamp when the record was last updated (filter: between_max_value)
-     */
-    updated_date_time_between_max_value?: number;
-    /**
-     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
-     */
-    updated_date_time_in_values?: string;
-    /**
-     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
-     */
-    updated_date_time_not_in_values?: string;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: eq)
-     */
-    epoch_eq?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: ne)
-     */
-    epoch_ne?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: lt)
-     */
-    epoch_lt?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: lte)
-     */
-    epoch_lte?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: gt)
-     */
-    epoch_gt?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: gte)
-     */
-    epoch_gte?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: between_min)
-     */
-    epoch_between_min?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: between_max_value)
-     */
-    epoch_between_max_value?: number;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: in_values) (comma-separated list)
-     */
-    epoch_in_values?: string;
-    /**
-     * Epoch of the latest validator snapshot of the day (filter: not_in_values) (comma-separated list)
-     */
-    epoch_not_in_values?: string;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: eq)
-     */
-    epoch_start_date_time_eq?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: ne)
-     */
-    epoch_start_date_time_ne?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: lt)
-     */
-    epoch_start_date_time_lt?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: lte)
-     */
-    epoch_start_date_time_lte?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: gt)
-     */
-    epoch_start_date_time_gt?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: gte)
-     */
-    epoch_start_date_time_gte?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: between_min)
-     */
-    epoch_start_date_time_between_min?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: between_max_value)
-     */
-    epoch_start_date_time_between_max_value?: number;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: in_values) (comma-separated list)
-     */
-    epoch_start_date_time_in_values?: string;
-    /**
-     * Wall clock time when the snapshot epoch started (filter: not_in_values) (comma-separated list)
-     */
-    epoch_start_date_time_not_in_values?: string;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: eq)
-     */
-    exit_count_eq?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: ne)
-     */
-    exit_count_ne?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: lt)
-     */
-    exit_count_lt?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: lte)
-     */
-    exit_count_lte?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: gt)
-     */
-    exit_count_gt?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: gte)
-     */
-    exit_count_gte?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: between_min)
-     */
-    exit_count_between_min?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: between_max_value)
-     */
-    exit_count_between_max_value?: number;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: in_values) (comma-separated list)
-     */
-    exit_count_in_values?: string;
-    /**
-     * Active, unslashed validators waiting to exit, without the sources of queued consolidations (filter: not_in_values) (comma-separated list)
-     */
-    exit_count_not_in_values?: string;
-    /**
-     * Their effective balance in Gwei (filter: eq)
-     */
-    exit_effective_balance_eq?: number;
-    /**
-     * Their effective balance in Gwei (filter: ne)
-     */
-    exit_effective_balance_ne?: number;
-    /**
-     * Their effective balance in Gwei (filter: lt)
-     */
-    exit_effective_balance_lt?: number;
-    /**
-     * Their effective balance in Gwei (filter: lte)
-     */
-    exit_effective_balance_lte?: number;
-    /**
-     * Their effective balance in Gwei (filter: gt)
-     */
-    exit_effective_balance_gt?: number;
-    /**
-     * Their effective balance in Gwei (filter: gte)
-     */
-    exit_effective_balance_gte?: number;
-    /**
-     * Their effective balance in Gwei (filter: between_min)
-     */
-    exit_effective_balance_between_min?: number;
-    /**
-     * Their effective balance in Gwei (filter: between_max_value)
-     */
-    exit_effective_balance_between_max_value?: number;
-    /**
-     * Their effective balance in Gwei (filter: in_values) (comma-separated list)
-     */
-    exit_effective_balance_in_values?: string;
-    /**
-     * Their effective balance in Gwei (filter: not_in_values) (comma-separated list)
-     */
-    exit_effective_balance_not_in_values?: string;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: has)
-     */
-    exit_large_effective_balances_has?: number;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: has_all_values)
-     */
-    exit_large_effective_balances_has_all_values?: Array<number>;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: has_any_values)
-     */
-    exit_large_effective_balances_has_any_values?: Array<number>;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_eq)
-     */
-    exit_large_effective_balances_length_eq?: number;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_gt)
-     */
-    exit_large_effective_balances_length_gt?: number;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_gte)
-     */
-    exit_large_effective_balances_length_gte?: number;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_lt)
-     */
-    exit_large_effective_balances_length_lt?: number;
-    /**
-     * Effective balance in Gwei of each of them with 512 ETH or more, largest first (filter: length_lte)
-     */
-    exit_large_effective_balances_length_lte?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: eq)
-     */
-    consolidation_source_count_eq?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: ne)
-     */
-    consolidation_source_count_ne?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: lt)
-     */
-    consolidation_source_count_lt?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: lte)
-     */
-    consolidation_source_count_lte?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: gt)
-     */
-    consolidation_source_count_gt?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: gte)
-     */
-    consolidation_source_count_gte?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: between_min)
-     */
-    consolidation_source_count_between_min?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: between_max_value)
-     */
-    consolidation_source_count_between_max_value?: number;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: in_values) (comma-separated list)
-     */
-    consolidation_source_count_in_values?: string;
-    /**
-     * Queued consolidations whose source has this attribution at the address (filter: not_in_values) (comma-separated list)
-     */
-    consolidation_source_count_not_in_values?: string;
-    /**
-     * Effective balance of those sources in Gwei (filter: eq)
-     */
-    consolidation_source_effective_balance_eq?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: ne)
-     */
-    consolidation_source_effective_balance_ne?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: lt)
-     */
-    consolidation_source_effective_balance_lt?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: lte)
-     */
-    consolidation_source_effective_balance_lte?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: gt)
-     */
-    consolidation_source_effective_balance_gt?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: gte)
-     */
-    consolidation_source_effective_balance_gte?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: between_min)
-     */
-    consolidation_source_effective_balance_between_min?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: between_max_value)
-     */
-    consolidation_source_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance of those sources in Gwei (filter: in_values) (comma-separated list)
-     */
-    consolidation_source_effective_balance_in_values?: string;
-    /**
-     * Effective balance of those sources in Gwei (filter: not_in_values) (comma-separated list)
-     */
-    consolidation_source_effective_balance_not_in_values?: string;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: eq)
-     */
-    active_consolidation_source_count_eq?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: ne)
-     */
-    active_consolidation_source_count_ne?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: lt)
-     */
-    active_consolidation_source_count_lt?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: lte)
-     */
-    active_consolidation_source_count_lte?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: gt)
-     */
-    active_consolidation_source_count_gt?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: gte)
-     */
-    active_consolidation_source_count_gte?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: between_min)
-     */
-    active_consolidation_source_count_between_min?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: between_max_value)
-     */
-    active_consolidation_source_count_between_max_value?: number;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: in_values) (comma-separated list)
-     */
-    active_consolidation_source_count_in_values?: string;
-    /**
-     * Those sources that are still active. The others have exited and wait to be withdrawable (filter: not_in_values) (comma-separated list)
-     */
-    active_consolidation_source_count_not_in_values?: string;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: eq)
-     */
-    active_consolidation_source_effective_balance_eq?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: ne)
-     */
-    active_consolidation_source_effective_balance_ne?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: lt)
-     */
-    active_consolidation_source_effective_balance_lt?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: lte)
-     */
-    active_consolidation_source_effective_balance_lte?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: gt)
-     */
-    active_consolidation_source_effective_balance_gt?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: gte)
-     */
-    active_consolidation_source_effective_balance_gte?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: between_min)
-     */
-    active_consolidation_source_effective_balance_between_min?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: between_max_value)
-     */
-    active_consolidation_source_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: in_values) (comma-separated list)
-     */
-    active_consolidation_source_effective_balance_in_values?: string;
-    /**
-     * Effective balance of the sources that are still active in Gwei (filter: not_in_values) (comma-separated list)
-     */
-    active_consolidation_source_effective_balance_not_in_values?: string;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: eq)
-     */
-    consolidation_target_count_eq?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: ne)
-     */
-    consolidation_target_count_ne?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: lt)
-     */
-    consolidation_target_count_lt?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: lte)
-     */
-    consolidation_target_count_lte?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: gt)
-     */
-    consolidation_target_count_gt?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: gte)
-     */
-    consolidation_target_count_gte?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: between_min)
-     */
-    consolidation_target_count_between_min?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: between_max_value)
-     */
-    consolidation_target_count_between_max_value?: number;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: in_values) (comma-separated list)
-     */
-    consolidation_target_count_in_values?: string;
-    /**
-     * Queued consolidations whose target has this attribution at the address (filter: not_in_values) (comma-separated list)
-     */
-    consolidation_target_count_not_in_values?: string;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: eq)
-     */
-    consolidation_target_effective_balance_eq?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: ne)
-     */
-    consolidation_target_effective_balance_ne?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: lt)
-     */
-    consolidation_target_effective_balance_lt?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: lte)
-     */
-    consolidation_target_effective_balance_lte?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: gt)
-     */
-    consolidation_target_effective_balance_gt?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: gte)
-     */
-    consolidation_target_effective_balance_gte?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: between_min)
-     */
-    consolidation_target_effective_balance_between_min?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: between_max_value)
-     */
-    consolidation_target_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: in_values) (comma-separated list)
-     */
-    consolidation_target_effective_balance_in_values?: string;
-    /**
-     * Effective balance of their sources in Gwei, the stake those targets are due to receive (filter: not_in_values) (comma-separated list)
-     */
-    consolidation_target_effective_balance_not_in_values?: string;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: eq)
-     */
-    deposit_count_eq?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: ne)
-     */
-    deposit_count_ne?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: lt)
-     */
-    deposit_count_lt?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: lte)
-     */
-    deposit_count_lte?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: gt)
-     */
-    deposit_count_gt?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: gte)
-     */
-    deposit_count_gte?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: between_min)
-     */
-    deposit_count_between_min?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: between_max_value)
-     */
-    deposit_count_between_max_value?: number;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: in_values) (comma-separated list)
-     */
-    deposit_count_in_values?: string;
-    /**
-     * Pending deposits, for new validators and top-ups (filter: not_in_values) (comma-separated list)
-     */
-    deposit_count_not_in_values?: string;
-    /**
-     * Their amount in Gwei (filter: eq)
-     */
-    deposit_amount_eq?: number;
-    /**
-     * Their amount in Gwei (filter: ne)
-     */
-    deposit_amount_ne?: number;
-    /**
-     * Their amount in Gwei (filter: lt)
-     */
-    deposit_amount_lt?: number;
-    /**
-     * Their amount in Gwei (filter: lte)
-     */
-    deposit_amount_lte?: number;
-    /**
-     * Their amount in Gwei (filter: gt)
-     */
-    deposit_amount_gt?: number;
-    /**
-     * Their amount in Gwei (filter: gte)
-     */
-    deposit_amount_gte?: number;
-    /**
-     * Their amount in Gwei (filter: between_min)
-     */
-    deposit_amount_between_min?: number;
-    /**
-     * Their amount in Gwei (filter: between_max_value)
-     */
-    deposit_amount_between_max_value?: number;
-    /**
-     * Their amount in Gwei (filter: in_values) (comma-separated list)
-     */
-    deposit_amount_in_values?: string;
-    /**
-     * Their amount in Gwei (filter: not_in_values) (comma-separated list)
-     */
-    deposit_amount_not_in_values?: string;
-    /**
-     * The maximum number of fct_validator_queue_by_withdrawal_address_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctValidatorQueueByWithdrawalAddressDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_validator_queue_by_withdrawal_address_daily';
-};
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceListError =
-  FctValidatorQueueByWithdrawalAddressDailyServiceListErrors[keyof FctValidatorQueueByWithdrawalAddressDailyServiceListErrors];
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctValidatorQueueByWithdrawalAddressDailyResponse;
-};
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceListResponse =
-  FctValidatorQueueByWithdrawalAddressDailyServiceListResponses[keyof FctValidatorQueueByWithdrawalAddressDailyServiceListResponses];
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * The day (UTC) of the snapshot
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_validator_queue_by_withdrawal_address_daily/{day_start_date}';
-};
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceGetError =
-  FctValidatorQueueByWithdrawalAddressDailyServiceGetErrors[keyof FctValidatorQueueByWithdrawalAddressDailyServiceGetErrors];
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctValidatorQueueByWithdrawalAddressDailyResponse;
-};
-
-export type FctValidatorQueueByWithdrawalAddressDailyServiceGetResponse =
-  FctValidatorQueueByWithdrawalAddressDailyServiceGetResponses[keyof FctValidatorQueueByWithdrawalAddressDailyServiceGetResponses];

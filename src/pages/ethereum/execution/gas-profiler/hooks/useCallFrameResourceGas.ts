@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { intTransactionCallFrameOpcodeResourceGasServiceList } from '@/api/sdk.gen';
-import type { IntTransactionCallFrameOpcodeResourceGas } from '@/api/types.gen';
+import type { IntTransactionCallFrame, IntTransactionCallFrameOpcodeResourceGas } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import {
@@ -16,6 +16,8 @@ export interface UseCallFrameResourceGasOptions {
   blockNumber: number | null;
   /** Specific call frame ID. If null, fetches all frames. */
   callFrameId: number | null;
+  /** The transaction's call frames, whose gas outside opcodes `entries` then includes */
+  callFrames?: IntTransactionCallFrame[];
 }
 
 export interface UseCallFrameResourceGasResult {
@@ -42,6 +44,7 @@ export function useCallFrameResourceGas({
   transactionHash,
   blockNumber,
   callFrameId,
+  callFrames,
 }: UseCallFrameResourceGasOptions): UseCallFrameResourceGasResult {
   const { currentNetwork } = useNetwork();
 
@@ -78,7 +81,11 @@ export function useCallFrameResourceGas({
   });
 
   const records = useMemo(() => rawRecords ?? [], [rawRecords]);
-  const entries = useMemo(() => aggregateOpcodeResourceGas(records), [records]);
+  const entries = useMemo(() => {
+    const frames = callFrames?.filter(frame => callFrameId === null || frame.call_frame_id === callFrameId);
+
+    return aggregateOpcodeResourceGas(records, frames);
+  }, [records, callFrames, callFrameId]);
   const opcodeRows = useMemo(() => toOpcodeResourceRows(records), [records]);
 
   return {

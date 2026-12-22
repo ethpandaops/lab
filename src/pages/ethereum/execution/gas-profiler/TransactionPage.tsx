@@ -135,6 +135,7 @@ export function TransactionPage(): JSX.Element {
     transactionHash: txHash,
     blockNumber,
     callFrameId: null,
+    callFrames: txData?.callFrames,
   });
 
   // Fetch receipt size data for this transaction

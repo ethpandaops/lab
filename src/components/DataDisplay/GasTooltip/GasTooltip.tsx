@@ -11,6 +11,9 @@ const SIZE_CLASSES = {
   lg: 'size-5',
 };
 
+const WIDTH = 288;
+const SCREEN_MARGIN = 8;
+
 /**
  * GasTooltip - Informational tooltip explaining gas concepts
  *
@@ -37,7 +40,7 @@ export function GasTooltip({
   isGlamsterdam,
 }: GasTooltipProps): JSX.Element {
   const [isVisible, setIsVisible] = useState(false);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [position, setPosition] = useState({ top: 0, left: 0, arrow: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const explanations = getGasExplanations(context, isGlamsterdam);
 
@@ -65,9 +68,14 @@ export function GasTooltip({
   useEffect(() => {
     if (isVisible && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const rightmost = document.documentElement.clientWidth - WIDTH - SCREEN_MARGIN;
+      const left = Math.max(SCREEN_MARGIN, Math.min(center - WIDTH / 2, rightmost));
+
       setPosition({
         top: rect.top - 8, // 8px gap above the button
-        left: rect.left + rect.width / 2,
+        left,
+        arrow: center - left,
       });
     }
   }, [isVisible]);
@@ -76,8 +84,8 @@ export function GasTooltip({
     <div
       id={`gas-tooltip-${type}`}
       role="tooltip"
-      className="fixed z-9999 w-72 -translate-x-1/2 -translate-y-full rounded-sm border border-border bg-background p-3"
-      style={{ top: position.top, left: position.left }}
+      className="fixed z-9999 -translate-y-full rounded-sm border border-border bg-background p-3"
+      style={{ top: position.top, left: position.left, width: WIDTH }}
     >
       {customContent ?? (
         <>
@@ -86,7 +94,10 @@ export function GasTooltip({
         </>
       )}
       {/* Tooltip arrow */}
-      <div className="absolute -bottom-1 left-1/2 size-2 -translate-x-1/2 rotate-45 border-r border-b border-border bg-background" />
+      <div
+        className="absolute -bottom-1 size-2 -translate-x-1/2 rotate-45 border-r border-b border-border bg-background"
+        style={{ left: position.arrow }}
+      />
     </div>
   );
 
