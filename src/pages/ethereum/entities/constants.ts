@@ -48,9 +48,6 @@ export const ENTITIES_WINDOW_OPTIONS = [
   { value: 'all', label: 'All' },
 ] as const;
 
-/** Entities that bucket unrelated validators rather than name an operator; left out of concentration figures */
-export const AGGREGATE_ENTITIES = new Set(['unknown', 'solo_stakers']);
-
 /** Window the entity page reads its performance and validator history over */
 export type DetailWindow = '7d' | '30d' | '90d' | '1y' | 'all';
 

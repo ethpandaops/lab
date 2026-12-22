@@ -89,6 +89,25 @@ export interface CountView extends HolderView {
   splitBy: CountRole;
 }
 
+/** Hues holders are drawn in, slate left for the rest and red left for the Passes badges */
+export const ENTITY_HUES = [
+  'blue',
+  'orange',
+  'emerald',
+  'violet',
+  'yellow',
+  'cyan',
+  'pink',
+  'lime',
+  'indigo',
+  'teal',
+  'amber',
+  'sky',
+  'purple',
+  'fuchsia',
+  'green',
+] as const;
+
 /** Range the Today tab's change chart and change column cover; `all` starts at Electra */
 export type OrbitRange = '30d' | '90d' | '1y' | 'all';
 export const ORBIT_RANGE_DAYS: Record<OrbitRange, number | null> = { '30d': 30, '90d': 90, '1y': 365, all: null };

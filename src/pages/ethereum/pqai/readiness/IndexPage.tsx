@@ -10,7 +10,7 @@ import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
+import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/utils/labels';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { formatWaitEpochs } from '@/pages/ethereum/validators/utils/consolidations';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';

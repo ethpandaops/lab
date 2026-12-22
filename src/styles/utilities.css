@@ -267,3 +267,8 @@
 @utility flex-share-* {
   flex: calc(--value(integer) / 10);
 }
+
+/* A column of controls beside the results they drive. */
+@utility grid-cols-simulator {
+  grid-template-columns: --spacing(72) minmax(0, 1fr);
+}

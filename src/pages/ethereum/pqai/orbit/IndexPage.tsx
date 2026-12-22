@@ -26,6 +26,7 @@ import {
   DEFAULT_CORE_SIZE,
   DEFAULT_ORBIT_RANGE,
   DEFAULT_PACE,
+  ENTITY_HUES,
   HOLDERS_ANCHOR,
   MAGICIANS_POST_URL,
   ORBIT_RANGE_DAYS,
@@ -53,25 +54,6 @@ import {
   type HolderTotal,
 } from './utils/core';
 import { ROW_IDS, type CoreSpan } from './utils/proposals';
-
-/** Hues holders are drawn in, slate left for the rest and red left for the Passes badges */
-const ENTITY_HUES = [
-  'blue',
-  'orange',
-  'emerald',
-  'violet',
-  'yellow',
-  'cyan',
-  'pink',
-  'lime',
-  'indigo',
-  'teal',
-  'amber',
-  'sky',
-  'purple',
-  'fuchsia',
-  'green',
-] as const;
 
 /** Holders the Split control offers */
 const SPLITTABLE = 6;

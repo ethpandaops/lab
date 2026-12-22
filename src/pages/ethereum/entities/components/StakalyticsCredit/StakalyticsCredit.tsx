@@ -3,9 +3,10 @@ import type { JSX } from 'react';
 const linkClassName = 'text-primary hover:underline';
 
 /**
- * Attribution the Stakalytics entity labels are licensed under, for every page that shows them.
+ * Attribution the Stakalytics entity labels are licensed under, for every page that shows them. `changed` says the page
+ * shows them altered.
  */
-export function StakalyticsCredit(): JSX.Element {
+export function StakalyticsCredit({ changed = false }: { changed?: boolean }): JSX.Element {
   return (
     <p className="text-xs/5 text-muted">
       Entity labels from{' '}
@@ -21,6 +22,7 @@ export function StakalyticsCredit(): JSX.Element {
       >
         CC BY 4.0
       </a>
+      {changed && ', with changes'}
     </p>
   );
 }
