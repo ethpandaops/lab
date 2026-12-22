@@ -13,6 +13,10 @@ type FilterPanelProps = {
   filters: FilterValues;
   onFiltersChange: (filters: FilterValues) => void;
   onClearAll: () => void;
+  /** The network's gas limit, where the gas slider ends; the slider is disabled until it is known */
+  gasLimit?: number;
+  /** The gas limit could not be read, so the gas slider says so */
+  gasLimitUnavailable?: boolean;
 };
 
 /**
@@ -116,6 +120,7 @@ function SliderField({
   min,
   max,
   step,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -124,11 +129,12 @@ function SliderField({
   min: number;
   max: number;
   step: number;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }): JSX.Element {
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
         <label className="text-2xs font-medium text-muted">{label}</label>
         <span className="text-xs font-medium text-foreground">{displayValue}</span>
       </div>
@@ -138,14 +144,21 @@ function SliderField({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={e => onChange(Number(e.target.value))}
-        className="w-full cursor-pointer appearance-none rounded-sm bg-transparent focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:transition-colors [&::-moz-range-thumb]:hover:bg-primary-80 [&::-moz-range-track]:h-2 [&::-moz-range-track]:rounded-sm [&::-moz-range-track]:bg-border [&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:rounded-sm [&::-webkit-slider-runnable-track]:bg-border [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:transition-colors [&::-webkit-slider-thumb]:hover:bg-primary-80"
+        className="w-full cursor-pointer appearance-none rounded-sm bg-transparent focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:transition-colors [&::-moz-range-thumb]:hover:bg-primary-80 [&::-moz-range-track]:h-2 [&::-moz-range-track]:rounded-sm [&::-moz-range-track]:bg-border [&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:rounded-sm [&::-webkit-slider-runnable-track]:bg-border [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:transition-colors [&::-webkit-slider-thumb]:hover:bg-primary-80"
       />
     </div>
   );
 }
 
-export function FilterPanel({ filters, onFiltersChange, onClearAll }: FilterPanelProps): JSX.Element {
+export function FilterPanel({
+  filters,
+  onFiltersChange,
+  onClearAll,
+  gasLimit,
+  gasLimitUnavailable,
+}: FilterPanelProps): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<FilterValues>(filters);
 
@@ -321,10 +334,11 @@ export function FilterPanel({ filters, onFiltersChange, onClearAll }: FilterPane
               <SliderField
                 label="Gas Used"
                 value={draftFilters.gasUsedMin ?? 0}
-                displayValue={formatNumber(draftFilters.gasUsedMin ?? 0)}
+                displayValue={gasLimitUnavailable ? 'Unavailable' : formatNumber(draftFilters.gasUsedMin ?? 0)}
                 min={0}
-                max={60_000_000}
+                max={Math.ceil((gasLimit ?? 0) / 1_000_000) * 1_000_000}
                 step={1_000_000}
+                disabled={!gasLimit}
                 onChange={value => updateDraft('gasUsedMin', value || undefined)}
               />
               <SliderField

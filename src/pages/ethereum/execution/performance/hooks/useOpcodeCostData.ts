@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { fctOpcodeCostByElClientDailyServiceList, fctOpcodeCostByElClientWeeklyServiceList } from '@/api/sdk.gen';
 import type { FctOpcodeCostByElClientDaily, FctOpcodeCostByElClientWeekly } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
@@ -8,6 +8,7 @@ import { currentUtcWeek } from '@/utils/time';
 import { buildOpcodeCostModel, type OpcodeCostModel } from '@/pages/ethereum/execution/performance/utils/opcode-costs';
 import { rangeDays } from '@/pages/ethereum/execution/performance/utils/performance';
 import { generateDateRange } from '@/pages/ethereum/execution/timings/hooks/useEngineTimingsData';
+import { loadFailure, retryFailed } from './usePerformanceData';
 
 /** The opcode model is fitted only on reference nodes, which share hardware */
 const NODE_CLASS = 'eip7870-block-builder';
@@ -24,9 +25,12 @@ export function useOpcodeCostData(
 ): {
   model: OpcodeCostModel | null;
   isLoading: boolean;
-  error: Error | null;
+  /** Why the fits failed to load, or null */
+  failure: unknown;
+  retry: () => void;
 } {
   const { currentNetwork } = useNetwork();
+  const queryClient = useQueryClient();
 
   const { start, end } = useMemo(() => {
     const days = rangeDays(rangeStart, rangeEnd);
@@ -64,6 +68,7 @@ export function useOpcodeCostData(
   return {
     model,
     isLoading: daily.isLoading,
-    error: (daily.error as Error | null) ?? null,
+    failure: loadFailure(daily),
+    retry: () => retryFailed(queryClient, 'opcode-cost'),
   };
 }
