@@ -80,9 +80,14 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
       header: 'Entity',
       accessorKey: 'entity',
       cell: ({ row }) => (
-        <Entity entity={row.original.entity} label={labelName(labels, row.original.entity)} tab="compounding" />
+        <Entity
+          entity={row.original.entity}
+          label={labelName(labels, row.original.entity)}
+          tab="compounding"
+          className="block min-w-32 whitespace-normal"
+        />
       ),
-      meta: { cellClassName: 'text-foreground whitespace-nowrap' },
+      meta: { cellClassName: 'text-foreground' },
     },
     {
       id: 'status',
