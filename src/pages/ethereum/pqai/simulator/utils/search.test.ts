@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SCENARIO, type Scenario } from './scenario';
+import { DEFAULT_SCENARIO, isDefault, type Scenario } from './scenario';
 import { changedSearch, fromSearch, fullSearch, simulatorSearchSchema } from './search';
 
 describe('simulator links', () => {
@@ -30,7 +30,9 @@ describe('simulator links', () => {
       vs: expect.objectContaining({ who: [], rest: 100, core: 7168 }),
     });
     const parsed = simulatorSearchSchema.parse(search);
-    expect(fromSearch(parsed, 'organisation')).toMatchObject(DEFAULT_SCENARIO);
+    const opened = fromSearch(parsed, 'organisation');
+    expect(opened).toEqual(DEFAULT_SCENARIO);
+    expect(isDefault(opened)).toBe(true);
     expect(parsed.vs && fromSearch(parsed.vs, 'organisation')).toEqual(pinned);
   });
 

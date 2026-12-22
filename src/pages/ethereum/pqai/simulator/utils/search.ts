@@ -45,7 +45,7 @@ const KEYS = ['top', 'stake', 'rest', 'fork', 'consolidations', 'deposits', 'exi
 
 /** A scenario from the address bar, with the defaults for what it leaves out */
 export function fromSearch(search: z.infer<typeof scenarioSchema>, by: Scenario['by']): Scenario {
-  const set = Object.fromEntries(Object.entries(search).filter(([, v]) => v !== undefined));
+  const set = Object.fromEntries(KEYS.filter(k => search[k] !== undefined).map(k => [k, search[k]]));
   return { ...DEFAULT_SCENARIO, ...set, who: search.who ?? null, by };
 }
 
