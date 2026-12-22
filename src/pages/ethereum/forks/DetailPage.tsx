@@ -397,7 +397,7 @@ interface ForkHeroProps {
 const GLAMSTERDAM_PAGES = [
   { to: '/ethereum/consensus/builders', label: 'Builders' },
   { to: '/ethereum/consensus/epoch-boundary', label: 'Epoch Boundary' },
-  { to: '/ethereum/execution/parallelism', label: 'Parallelism' },
+  { to: '/ethereum/execution/block-access-lists', label: 'Block Access Lists' },
   { to: '/ethereum/execution/state-growth', label: 'State Growth' },
 ] as const;
 

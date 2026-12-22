@@ -116,7 +116,7 @@ export const isHourly = (bucket: BucketKey | BucketSpan): boolean =>
   (typeof bucket === 'string' ? bucket : bucket.from).length > 10;
 
 /** Unix seconds a bucket starts at */
-const bucketSeconds = (bucket: BucketKey): number =>
+export const bucketSeconds = (bucket: BucketKey): number =>
   Date.parse(isHourly(bucket) ? `${bucket}:00Z` : `${bucket}T00:00:00Z`) / 1000;
 
 /** The bucket of a daily or hourly rollup row */

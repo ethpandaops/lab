@@ -60,6 +60,7 @@ import type { PopoutCardProps } from './PopoutCard.types';
  */
 export function PopoutCard({
   title,
+  headline = false,
   subtitle,
   modalSubtitle,
   modalDescription,
@@ -259,7 +260,12 @@ export function PopoutCard({
             <div className="flex items-start gap-x-2">
               <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-3">
                 <div className="min-w-0 shrink grow basis-64">
-                  <h3 className="text-sm/6 font-semibold wrap-break-word text-foreground">
+                  <h3
+                    className={clsx(
+                      'font-semibold wrap-break-word text-foreground',
+                      headline ? 'text-lg/7 tracking-tight' : 'text-sm/6'
+                    )}
+                  >
                     {anchorId ? (
                       <ScrollAnchor id={anchorId} showLinkIcon={false} className="max-w-full">
                         {title}
@@ -343,7 +349,9 @@ export function PopoutCard({
           <div className="flex w-full items-start justify-between gap-x-2">
             {/* Header actions wrap below the title when there is no room beside it */}
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <span className="min-w-0 shrink grow basis-48 truncate">{title}</span>
+              <span className={clsx('min-w-0 shrink grow basis-48', headline ? 'wrap-break-word' : 'truncate')}>
+                {title}
+              </span>
               {headerActions && !showModalLogo && (
                 <div className="flex max-w-full items-center font-normal">{headerActions}</div>
               )}

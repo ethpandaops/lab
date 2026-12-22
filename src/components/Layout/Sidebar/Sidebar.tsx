@@ -290,7 +290,12 @@ const ethereumExecutionPages: NavItem[] = [
     icon: FireIcon,
     tables: ['int_block_opcode_gas'],
   },
-  { name: 'Parallelism', to: '/ethereum/execution/parallelism', icon: Squares2X2Icon },
+  {
+    name: 'Block Access Lists',
+    to: '/ethereum/execution/block-access-lists',
+    icon: Squares2X2Icon,
+    tables: ['fct_block_access_list_daily'],
+  },
   {
     name: 'State Growth',
     to: '/ethereum/execution/state-growth',

@@ -12,11 +12,6 @@ const GIB = 2 ** 30;
 /** A day's or an hour's gas split */
 export type GasDimensionRow = FctExecutionGasDimensionDaily | FctExecutionGasDimensionHourly;
 
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-
-/** Gas in the compact notation the chart axes use: 317415181590 is "317.4B" */
-export const formatGasCompact = (gas: number): string => compact.format(gas);
-
 /** New state the day's or hour's state gas paid for, at its rate for a year, in GiB; null without a gas split */
 export const pricedGrowthGib = (row: GasDimensionRow | undefined): number | null =>
   !splitBlocks(row) || row?.annualised_state_bytes === undefined

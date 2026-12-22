@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useRouter, useNavigate, useSearch } from '@tanstack/react-router';
 
+/** The network a URL without a network param is on */
+const DEFAULT_NETWORK = 'mainnet';
+
 /**
  * Hook that automatically redirects to a specified path when the network search parameter changes.
  *
@@ -40,8 +43,8 @@ export function useNetworkChangeRedirect(redirectPath?: string): void {
       // Extract network param from the location we're navigating to
       const currentNetwork = (event.toLocation.search as Record<string, unknown>)?.network as string | undefined;
 
-      // Check if network changed (including undefined → defined or defined → undefined)
-      if (currentNetwork !== previousNetworkRef.current) {
+      // The app drops ?network=mainnet from the URL, since no param already means mainnet
+      if ((currentNetwork ?? DEFAULT_NETWORK) !== (previousNetworkRef.current ?? DEFAULT_NETWORK)) {
         // Update ref for next comparison
         previousNetworkRef.current = currentNetwork;
 

@@ -108,6 +108,7 @@ export function SlotBasicInfoCard({
   data,
   isMissedSlot = false,
   dataStart,
+  executionBlockNumber,
 }: SlotBasicInfoCardProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   // Use canonical block head if available, otherwise fall back to orphaned block data
@@ -217,9 +218,7 @@ export function SlotBasicInfoCard({
     {
       type: 'etherscan' as const,
       url:
-        serviceUrls?.explorer && blockHead?.execution_payload_block_number
-          ? `${serviceUrls.explorer}/block/${blockHead.execution_payload_block_number}`
-          : null,
+        serviceUrls?.explorer && executionBlockNumber ? `${serviceUrls.explorer}/block/${executionBlockNumber}` : null,
       icon: EtherscanIcon,
       label: 'Etherscan',
     },
@@ -312,22 +311,20 @@ export function SlotBasicInfoCard({
                   </div>
                 )}
 
-                {/* Execution Block Number - zero means the CL row has no
-                    payload data (gloas blocks carry only the bid), so hide it */}
-                {!!blockHead?.execution_payload_block_number && (
+                {!!executionBlockNumber && (
                   <div>
                     <dt className="text-xs font-medium text-muted">Execution Block</dt>
                     <dd className="mt-1 text-base/7 font-semibold text-foreground">
                       {gasProfilerEnabled ? (
                         <Link
                           to="/ethereum/execution/gas-profiler/block/$blockNumber"
-                          params={{ blockNumber: String(blockHead.execution_payload_block_number) }}
+                          params={{ blockNumber: String(executionBlockNumber) }}
                           className="text-primary hover:underline"
                         >
-                          {blockHead.execution_payload_block_number}
+                          {executionBlockNumber}
                         </Link>
                       ) : (
-                        blockHead.execution_payload_block_number
+                        executionBlockNumber
                       )}
                     </dd>
                   </div>

@@ -329,6 +329,17 @@ export interface TimingValue {
   n: number;
 }
 
+/** Whether a time has the samples to be shown */
+export const hasEnoughSamples = (value: TimingValue): value is { ms: number; n: number } =>
+  value.ms !== null && value.n >= MIN_SAMPLE;
+
+/** "+441 ms": slot 0 minus slots 2–31, or a dash unless both have enough samples */
+export function timeDifference(slot0: TimingValue, rest: TimingValue): string {
+  if (!hasEnoughSamples(slot0) || !hasEnoughSamples(rest)) return '–';
+  const ms = slot0.ms - rest.ms;
+  return `${ms > 0 ? '+' : ms < 0 ? '−' : ''}${Math.abs(ms).toLocaleString()} ms`;
+}
+
 const SLOT_GROUPS: SlotGroup[] = ['0', '1', '2-31'];
 
 function averageOfMedians<T>(

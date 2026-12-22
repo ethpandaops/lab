@@ -2,18 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { FctExecutionStateSizeDaily } from '@/api/types.gen';
 
-import { formatGasCompact, measuredGrowthGib, pricedGrowthGib, targetGrowthGib } from './state-gas';
+import { measuredGrowthGib, pricedGrowthGib, targetGrowthGib } from './state-gas';
 
 const GIB = 2 ** 30;
 
 describe('state gas helpers', () => {
-  it('formats gas compactly', () => {
-    expect(formatGasCompact(317_415_181_590)).toBe('317.4B');
-    expect(formatGasCompact(14_072_866)).toBe('14.1M');
-    expect(formatGasCompact(21_000)).toBe('21K');
-    expect(formatGasCompact(512)).toBe('512');
-  });
-
   it('reads the annualised state bytes as GiB a year, and nothing for a day without a split', () => {
     expect(pricedGrowthGib({ block_count: 7_200, no_split_block_count: 0, annualised_state_bytes: 140 * GIB })).toBe(
       140
