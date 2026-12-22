@@ -31,6 +31,19 @@ describe('aggregateOpcodeResourceGas', () => {
     expect(split(opcodes, frames)).toEqual({ 'State Growth': 939_200, Compute: 1_080 });
   });
 
+  it('counts a precompile the transaction calls directly as Compute on both sides of the fork', () => {
+    const precompile = {
+      call_frame_id: 0,
+      call_type: '',
+      opcode_count: 0,
+      gas: 3_000,
+      target_address: `0x${'1'.padStart(40, '0')}`,
+    };
+
+    expect(split([], [{ ...precompile, state_gas: null }])).toEqual({ Compute: 3_000 });
+    expect(split([], [{ ...precompile, state_gas: 0 }])).toEqual({ Compute: 3_000 });
+  });
+
   it('counts hashing a new contract’s code as Compute from Glamsterdam', () => {
     const opcodes: Opcode[] = [{ call_frame_id: 0, gas: 30, gas_compute: 24, gas_memory: 6 }];
     const frames: IntTransactionCallFrame[] = [

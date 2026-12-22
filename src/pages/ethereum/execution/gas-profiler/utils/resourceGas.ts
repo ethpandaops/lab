@@ -119,8 +119,8 @@ export function aggregateOpcodeResourceGas(
 
     const own = records.filter(r => r.call_frame_id === 0);
     const outside = Math.max(0, (frame.gas ?? 0) - own.reduce((sum, r) => sum + (r.gas ?? 0), 0));
-    // Without state gas, as before Glamsterdam, the only gas outside opcodes is a new contract's code deposit
-    const stateGas = frame.state_gas ?? Infinity;
+    // Without state gas, as before Glamsterdam, only a new contract's code deposit is State Growth
+    const stateGas = frame.state_gas ?? (frame.call_type === 'CREATE' ? Infinity : 0);
     const outsideState = Math.max(0, stateGas - own.reduce((sum, r) => sum + (r.gas_state_growth ?? 0), 0));
     const stateGrowth = Math.min(outside, outsideState);
     const isCompute = frame.call_type === 'CREATE' || isPrecompileAddress(frame.target_address);
