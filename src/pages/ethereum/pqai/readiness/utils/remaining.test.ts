@@ -96,6 +96,26 @@ describe('entityRows', () => {
     ]);
   });
 
+  it('counts the validators still on 0x00 and 0x01', () => {
+    const [split] = entityRows(
+      [
+        {
+          ...entity('mixed', 64, 2_048),
+          byType: {
+            '0x00': { count: 7, stakeEth: 224 },
+            '0x01': { count: 2, stakeEth: 64 },
+            '0x02': { count: 1, stakeEth: 2_048 },
+          },
+        },
+      ],
+      new Map(),
+      AGGREGATES,
+      FROM,
+      TO
+    ).rows;
+    expect(split?.validators).toEqual({ '0x00': 7, '0x01': 2 });
+  });
+
   it('sums the aggregate buckets apart', () => {
     expect(aggregateEth).toBe(250);
   });

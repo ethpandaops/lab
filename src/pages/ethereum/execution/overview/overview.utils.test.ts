@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildFailureSeries,
+  buildStateSetSeries,
   buildWaitSeries,
   gasPerSplitBlock,
   getChunkIndex,
@@ -8,6 +9,7 @@ import {
   mostBlocksEmptyOrFull,
   opcodeOpsStats,
   periodTps,
+  splitGapWarning,
   timedRows,
   waitAxisMax,
 } from './overview.utils';
@@ -93,6 +95,55 @@ describe('mostBlocksEmptyOrFull', () => {
     expect(days(mainnet)).toBe(false);
     expect(days(hoodi, mainnet, mainnet)).toBe(false);
     expect(days()).toBe(false);
+  });
+});
+
+describe('buildStateSetSeries', () => {
+  it('counts only blocks with a gas split, and leaves a period before the fork empty', () => {
+    const rows = timedRows(
+      [
+        { hour_start_date_time: 1_797_354_000, block_count: 290, no_split_block_count: 290 },
+        {
+          hour_start_date_time: 1_797_357_600,
+          block_count: 250,
+          no_split_block_count: 50,
+          state_bottleneck_block_count: 30,
+        },
+      ],
+      3_600
+    );
+    expect(buildStateSetSeries(rows)[0]?.data).toEqual([
+      [1_797_354_000, null],
+      [1_797_357_600, 15],
+    ]);
+  });
+});
+
+describe('splitGapWarning', () => {
+  const FORK = 1_797_361_944;
+  const hour = (index: number, noSplit = 0, incomplete = 0, unreconciled = 0): Record<string, number> => ({
+    hour_start_date_time: 1_797_361_200 + index * 3_600,
+    block_count: 280,
+    no_split_block_count: noSplit,
+    incomplete_split_block_count: incomplete,
+    unreconciled_block_count: unreconciled,
+  });
+
+  it('stays quiet about blocks from before the fork, in its own hour too', () => {
+    expect(splitGapWarning(timedRows([hour(-1, 280), hour(0, 58), hour(1)], 3_600), FORK, 'hour')).toBeNull();
+  });
+
+  it('says how many blocks after the fork lack a usable split, and why', () => {
+    expect(splitGapWarning(timedRows([hour(0, 58), hour(1, 1)], 3_600), FORK, 'hour')).toEqual({
+      title: "1 block in this range doesn't have a usable gas split",
+      description: '1 block had no split from the tracing node. Execution and state gas may be off for those hours.',
+    });
+    expect(splitGapWarning(timedRows([hour(1, 1_200, 2), hour(2, 0, 0, 1)], 3_600), FORK, 'day')).toEqual({
+      title: "1,203 blocks in this range don't have a usable gas split",
+      description:
+        '1,200 blocks had no split from the tracing node, 2 blocks had a split for only some of their transactions and ' +
+        "1 block had a split whose larger side didn't match the block's gas used. Execution and state gas may be off for those days.",
+    });
   });
 });
 

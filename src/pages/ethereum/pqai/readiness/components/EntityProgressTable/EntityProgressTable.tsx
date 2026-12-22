@@ -124,6 +124,17 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
       sortDescFirst: true,
       meta: { cellClassName: 'text-foreground tabular-nums whitespace-nowrap' },
     },
+    ...(['0x00', '0x01'] as const).map(
+      (type): DataTableColumn<EntityRow> => ({
+        id: type,
+        header: type,
+        accessorFn: row => row.validators[type],
+        cell: ({ row }) =>
+          row.original.validators[type] === 0 ? DASH : row.original.validators[type].toLocaleString('en-US'),
+        sortDescFirst: true,
+        meta: { cellClassName: 'tabular-nums' },
+      })
+    ),
     {
       id: 'moved',
       header: `Moved, ${range}`,
@@ -162,7 +173,8 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
       }
       footer={
         <p className="text-xs/5 text-muted">
-          Moved counts consolidations and credential switches from the entity&apos;s validators, not new deposits.
+          0x00 and 0x01 count the validators still on each. Moved counts consolidations and credential switches from the
+          entity&apos;s validators, not new deposits.
           {unlistedEth !== undefined &&
             ` Solo stakers and unlabelled validators, with ${formatCompact(unlistedEth)} ETH off 0x02, aren't listed.`}
         </p>
@@ -174,6 +186,7 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
         pageSize={100}
         hideGlobalFilter
         hideColumnVisibility
+        scrollCue
         getRowId={row => row.entity}
         onRowClick={row =>
           navigate({
