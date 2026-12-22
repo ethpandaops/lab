@@ -21,6 +21,7 @@ import { OrbitSkeleton } from './components/OrbitSkeleton';
 import { Proposals } from './components/Proposals';
 import {
   CORE_SIZES,
+  CORE_SIZE_URL,
   DEFAULT_COUNT_ROLE,
   DEFAULT_CORE_SIZE,
   DEFAULT_ORBIT_RANGE,
@@ -178,8 +179,9 @@ export function IndexPage(): JSX.Element {
         title="Orbit"
         description={
           <>
-            Only the core, the validators with the most stake ({DEFAULT_CORE_SIZE.toLocaleString('en-US')} in the spec),
-            counts toward finality and the chain head ({link(SPEC_URL, 'spec')}, {link(MAGICIANS_POST_URL, 'proposal')})
+            Only the core, the validators with the most stake (
+            {link(CORE_SIZE_URL, `${DEFAULT_CORE_SIZE.toLocaleString('en-US')} in the Mainnet config`)}), counts toward
+            finality and the chain head ({link(SPEC_URL, 'spec')}, {link(MAGICIANS_POST_URL, 'proposal')})
           </>
         }
       />
