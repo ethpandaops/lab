@@ -576,13 +576,14 @@ export function useEngineTimingsData({
   );
 
   // Keep the last non-null data so the UI never flashes back to skeleton
-  // on time range changes (query key changes cause brief null data transitions)
-  const [lastData, setLastData] = useState<EngineTimingsData | null>(null);
-  if (freshData !== null && freshData !== lastData) {
-    setLastData(freshData);
+  // on time range changes (query key changes cause brief null data transitions), unless it is another network's
+  const network = currentNetwork?.name;
+  const [last, setLast] = useState<{ data: EngineTimingsData; network: string | undefined } | null>(null);
+  if (freshData !== null && (freshData !== last?.data || network !== last.network)) {
+    setLast({ data: freshData, network });
   }
 
-  const data = freshData ?? lastData;
+  const data = freshData ?? (last && last.network === network ? last.data : null);
 
   return { data, isLoading, isLoadingBlobs, error, startDay };
 }
