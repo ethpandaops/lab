@@ -10,7 +10,7 @@ import { fctEigenlayerDailyServiceList } from '@/api/sdk.gen';
 import { useNow } from '@/hooks/useNow';
 import { InspectSection } from '@/pages/ethereum/validators/components';
 import { getDataVizColors } from '@/utils';
-import { currentUtcDate, formatDayLabel } from '@/utils/time';
+import { completeUtcDays, currentUtcDate, formatDayLabel } from '@/utils/time';
 import { fitAxis } from '@/utils/axis';
 
 import { OperatorsTable, SlashingsTable } from './components/RestakingTables';
@@ -53,6 +53,7 @@ export function RestakingTab(): JSX.Element {
 
   const allDays = completeRows(restaking.days).filter(d => (d.day_start_date ?? '') >= EIGENLAYER_FIRST_DAY);
   const latest = allDays.at(-1);
+  const behind = (latest?.day_start_date ?? '') < (completeUtcDays(2, nowMs)[0] ?? '');
   const from = rangeStart(range, nowMs);
   const days = allDays.filter(d => (d.day_start_date ?? '') >= from);
   const first = days[0]?.day_start_date;
@@ -109,6 +110,12 @@ export function RestakingTab(): JSX.Element {
 
       {!error && !isLoading && complete && latest && (
         <div className="flex flex-col gap-10">
+          {behind && (
+            <Alert
+              variant="warning"
+              title={`Restaking totals are recorded up to ${formatDayLabel(latest.day_start_date ?? today)}`}
+            />
+          )}
           <InspectSection title="Latest" meta={formatDayLabel(latest.day_start_date ?? today)}>
             <Stats stats={latestStats} gridClassName={getStatsGridClass(latestStats.length)} />
           </InspectSection>
