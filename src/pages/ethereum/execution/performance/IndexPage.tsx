@@ -309,8 +309,9 @@ function PerformanceSections({
     );
   }
 
+  const fastest = rangeClients[0];
   const slowest = rangeClients.at(-1);
-  if (!slowest || !gasLimitM) {
+  if (!fastest || !slowest || !gasLimitM) {
     return (
       <Alert
         variant="info"
@@ -340,8 +341,20 @@ function PerformanceSections({
           <LoadError title="Could not load chain demand" error={failures.gasUsed} onRetry={retry} />
         ) : null}
         <Stats
-          gridClassName="grid grid-cols-1 sm:grid-cols-2"
+          gridClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
           stats={[
+            {
+              id: 'fastest',
+              name: 'Fastest client',
+              value: `${fmtMgas(fastest.throughput)} Mgas/s`,
+              subtitle: <ClientInline client={fastest.client} />,
+            },
+            {
+              id: 'slowest',
+              name: 'Slowest client',
+              value: `${fmtMgas(slowest.throughput)} Mgas/s`,
+              subtitle: <ClientInline client={slowest.client} />,
+            },
             {
               id: 'demand',
               name: 'Chain demand',
