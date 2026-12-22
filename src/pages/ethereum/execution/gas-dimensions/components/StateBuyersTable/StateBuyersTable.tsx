@@ -8,7 +8,7 @@ import { RecipientCell } from '@/components/Ethereum/RecipientCell';
 import { useContractOwners } from '@/pages/ethereum/execution/gas-profiler/hooks/useContractOwners';
 import { currentUtcDate, formatDayLabel } from '@/utils/time';
 import { formatBytes, formatShare } from '@/utils';
-import { formatGasCompact } from '@/pages/ethereum/execution/gas-dimensions/utils/gas-dimensions';
+import { formatGasCompact } from '@/utils/gas';
 
 const numeric = { cellClassName: 'tabular-nums whitespace-nowrap' };
 

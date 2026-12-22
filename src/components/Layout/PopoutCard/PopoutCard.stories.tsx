@@ -44,6 +44,21 @@ export const Default: Story = {
 };
 
 /**
+ * PopoutCard that opens with its finding, set at headline size
+ */
+export const Headline: Story = {
+  args: {
+    title: 'Revenue doubled between January and February',
+    headline: true,
+    children: <BarChart data={[100, 200]} labels={['Jan', 'Feb']} height={300} />,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Open Revenue doubled/ }));
+    await expect(await screen.findByRole('dialog', { name: /Revenue doubled/ })).toBeInTheDocument();
+  },
+};
+
+/**
  * PopoutCard with subtitle
  */
 export const WithSubtitle: Story = {

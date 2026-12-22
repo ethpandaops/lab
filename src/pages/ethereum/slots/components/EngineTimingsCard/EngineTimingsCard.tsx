@@ -13,6 +13,8 @@ export interface EngineTimingsCardProps {
   hasBlobsInSlot: boolean;
   /** Slot number for expandable row feature */
   slot?: number;
+  /** Whether each call's timings are the EIP-7870 reference nodes', rather than general Xatu nodes' */
+  referenceNodes: { newPayload: boolean; getBlobs: boolean };
 }
 
 /**
@@ -24,6 +26,7 @@ export function EngineTimingsCard({
   isLoading,
   hasBlobsInSlot,
   slot,
+  referenceNodes,
 }: EngineTimingsCardProps): JSX.Element | null {
   const [showRefNodeInfo, setShowRefNodeInfo] = useState(false);
 
@@ -99,22 +102,26 @@ export function EngineTimingsCard({
   const showGetBlobsSection = hasBlobsInSlot || hasGetBlobsData;
   const showBothSections = hasNewPayloadData && showGetBlobsSection;
 
+  const nodesInfo = (
+    <button
+      onClick={() => setShowRefNodeInfo(true)}
+      className="rounded-xs p-1 text-muted transition-colors hover:text-foreground"
+      aria-label="Learn more about reference Xatu nodes"
+    >
+      <InformationCircleIcon className="size-5" />
+    </button>
+  );
+  const nodes = (reference: boolean): string =>
+    reference ? '' : ', on general Xatu nodes rather than reference hardware';
+
   return (
     <div className={clsx('grid gap-6', showBothSections ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1')}>
       {/* newPayload Section */}
       {hasNewPayloadData && (
         <Card
           title="engine_newPayload"
-          subtitle="Block validation timing"
-          actions={
-            <button
-              onClick={() => setShowRefNodeInfo(true)}
-              className="rounded-xs p-1 text-muted transition-colors hover:text-foreground"
-              aria-label="Learn more about reference Xatu nodes"
-            >
-              <InformationCircleIcon className="size-5" />
-            </button>
-          }
+          subtitle={`Block validation timing${nodes(referenceNodes.newPayload)}`}
+          actions={referenceNodes.newPayload && nodesInfo}
         >
           {/* Summary Stats */}
           <div className="mb-6 grid grid-cols-2 gap-4">
@@ -129,7 +136,8 @@ export function EngineTimingsCard({
               noCard
               hideObservations
               hideRange
-              expandable
+              hideActive
+              expandable={referenceNodes.newPayload}
               slot={slot}
               durationStatusFilter="VALID"
             />
@@ -141,16 +149,8 @@ export function EngineTimingsCard({
       {showGetBlobsSection && (
         <Card
           title="engine_getBlobs"
-          subtitle="Blob retrieval timing"
-          actions={
-            <button
-              onClick={() => setShowRefNodeInfo(true)}
-              className="rounded-xs p-1 text-muted transition-colors hover:text-foreground"
-              aria-label="Learn more about reference Xatu nodes"
-            >
-              <InformationCircleIcon className="size-5" />
-            </button>
-          }
+          subtitle={`Blob retrieval timing${nodes(referenceNodes.getBlobs)}`}
+          actions={referenceNodes.getBlobs && nodesInfo}
         >
           {hasGetBlobsData ? (
             <>
@@ -167,6 +167,7 @@ export function EngineTimingsCard({
                   noCard
                   hideObservations
                   hideRange
+                  hideActive
                   showBlobCount
                   blobCountLabel="Blobs"
                 />

@@ -124,7 +124,7 @@ type ScorecardLink =
   | '/ethereum/consensus/epoch-boundary'
   | '/ethereum/consensus/builders'
   | '/ethereum/execution/gas-dimensions'
-  | '/ethereum/execution/parallelism';
+  | '/ethereum/execution/block-access-lists';
 
 /** One row of the scorecard: how to read it from the rows of the tables it needs */
 export interface ScorecardMetric {
@@ -374,7 +374,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
     label: 'Speedup ceiling',
     note: "One ÷ the median block's largest-transaction share of execution gas",
     existsBeforeFork: false,
-    link: '/ethereum/execution/parallelism',
+    link: '/ethereum/execution/block-access-lists',
     sources: ['accessLists'],
     value: (rows, span) =>
       ratio(

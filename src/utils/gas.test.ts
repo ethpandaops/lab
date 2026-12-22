@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { formatGasToMillions, formatGasWithPercentage } from './gas';
+import { formatGasCompact, formatGasToMillions, formatGasWithPercentage } from './gas';
+
+describe('formatGasCompact', () => {
+  it('formats gas compactly', () => {
+    expect(formatGasCompact(317_415_181_590)).toBe('317.4B');
+    expect(formatGasCompact(14_072_866)).toBe('14.1M');
+    expect(formatGasCompact(21_000)).toBe('21K');
+    expect(formatGasCompact(512)).toBe('512');
+  });
+});
 
 describe('formatGasToMillions', () => {
   it('should format 30M gas with default 1 decimal', () => {
