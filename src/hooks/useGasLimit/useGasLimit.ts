@@ -5,10 +5,13 @@ import { completeBucketEnd } from '@/utils/time';
 
 const WEEK_SECONDS = 7 * 86_400;
 
-/** The network's block gas limit: the highest of its latest hour with blocks, or undefined until that is known */
-export function useGasLimit(): number | undefined {
+/**
+ * The network's block gas limit: the highest of its latest hour with blocks. `isUnavailable` tells a failed read, which
+ * keeps retrying, or a network without gas limit data from one still loading.
+ */
+export function useGasLimit(): { gasLimit: number | undefined; isUnavailable: boolean } {
   const { currentNetwork } = useNetwork();
-  const { data } = useQuery({
+  const { data, failureReason } = useQuery({
     ...fctExecutionGasLimitHourlyServiceListOptions({
       query: {
         hour_start_date_time_gte: completeBucketEnd('hour') - WEEK_SECONDS,
@@ -18,5 +21,6 @@ export function useGasLimit(): number | undefined {
     }),
     enabled: !!currentNetwork,
   });
-  return data?.fct_execution_gas_limit_hourly?.[0]?.max_gas_limit || undefined;
+  const gasLimit = data?.fct_execution_gas_limit_hourly?.[0]?.max_gas_limit || undefined;
+  return { gasLimit, isUnavailable: !gasLimit && (data !== undefined || failureReason !== null) };
 }

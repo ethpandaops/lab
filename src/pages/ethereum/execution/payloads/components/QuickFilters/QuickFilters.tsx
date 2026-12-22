@@ -57,7 +57,7 @@ function isPresetActive(preset: QuickFilterPreset, currentFilters: FilterValues)
 const HIGH_GAS_SHARE = 5 / 6;
 
 /** The gas preset is disabled until the gas limit is known */
-const quickFilterPresets = (gasLimit: number | undefined): QuickFilterPreset[] => {
+const quickFilterPresets = (gasLimit?: number, gasLimitUnavailable?: boolean): QuickFilterPreset[] => {
   const highGasM = gasLimit && Math.round((gasLimit * HIGH_GAS_SHARE) / 1_000_000);
   return [
     {
@@ -81,7 +81,7 @@ const quickFilterPresets = (gasLimit: number | undefined): QuickFilterPreset[] =
     },
     {
       id: 'high-gas',
-      label: highGasM ? `${highGasM}M+ Gas` : 'High Gas',
+      label: highGasM ? `${highGasM}M+ Gas` : gasLimitUnavailable ? 'Gas limit unavailable' : 'High Gas',
       icon: <FireIcon className="size-4 text-muted" />,
       filters: { gasUsedMin: highGasM && highGasM * 1_000_000 },
       disabled: !highGasM,
@@ -131,6 +131,8 @@ type QuickFiltersProps = {
   onOrderChange: (order: PayloadsOrder) => void;
   /** The network's gas limit, which sets the high gas preset */
   gasLimit?: number;
+  /** The gas limit could not be read, so the high gas preset says so */
+  gasLimitUnavailable?: boolean;
   /** Rendered at the end of the toolbar, such as the filter panel's button */
   children?: ReactNode;
 };
@@ -146,6 +148,7 @@ export function QuickFilters({
   order,
   onOrderChange,
   gasLimit,
+  gasLimitUnavailable,
   children,
 }: QuickFiltersProps): JSX.Element {
   const handlePresetClick = (preset: QuickFilterPreset): void => {
@@ -197,7 +200,7 @@ export function QuickFilters({
       </ButtonGroup>
 
       <Separator />
-      {quickFilterPresets(gasLimit).map(preset => (
+      {quickFilterPresets(gasLimit, gasLimitUnavailable).map(preset => (
         <button
           key={preset.id}
           type="button"

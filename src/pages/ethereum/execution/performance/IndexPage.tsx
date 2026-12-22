@@ -20,6 +20,7 @@ import { apiErrorMessage } from '@/utils/api-error';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import { InspectSection } from '@/pages/ethereum/validators/components/InspectSection';
 import { useTableBounds } from '@/hooks/useBounds';
+import { useGasLimit } from '@/hooks/useGasLimit';
 import { useNetwork } from '@/hooks/useNetwork';
 import { SLOWEST_MAX_DAYS, usePerformanceData } from './hooks/usePerformanceData';
 import { useOpcodeCostData } from './hooks/useOpcodeCostData';
@@ -280,8 +281,9 @@ function PerformanceSections({
       : hourly
         ? chainDemand(hourly.gasUsedHourly)
         : 0;
-  // The gas limit at the end of the range (hourly rows are newest first)
-  const gasLimitM = (hourly?.perClientHourly.find(r => r.avg_gas_limit)?.avg_gas_limit ?? 0) / 1e6;
+  // Without the network's gas limit, the average of the range's newest timings stands in (hourly rows are newest first)
+  const { gasLimit } = useGasLimit();
+  const gasLimitM = (gasLimit ?? hourly?.perClientHourly.find(r => r.avg_gas_limit)?.avg_gas_limit ?? 0) / 1e6;
 
   const trend = useMemo(() => {
     if (usePerSlotTrend) {

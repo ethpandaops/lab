@@ -15,6 +15,8 @@ type FilterPanelProps = {
   onClearAll: () => void;
   /** The network's gas limit, where the gas slider ends; the slider is disabled until it is known */
   gasLimit?: number;
+  /** The gas limit could not be read, so the gas slider says so */
+  gasLimitUnavailable?: boolean;
 };
 
 /**
@@ -132,7 +134,7 @@ function SliderField({
 }): JSX.Element {
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
         <label className="text-2xs font-medium text-muted">{label}</label>
         <span className="text-xs font-medium text-foreground">{displayValue}</span>
       </div>
@@ -150,7 +152,13 @@ function SliderField({
   );
 }
 
-export function FilterPanel({ filters, onFiltersChange, onClearAll, gasLimit }: FilterPanelProps): JSX.Element {
+export function FilterPanel({
+  filters,
+  onFiltersChange,
+  onClearAll,
+  gasLimit,
+  gasLimitUnavailable,
+}: FilterPanelProps): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<FilterValues>(filters);
 
@@ -326,7 +334,7 @@ export function FilterPanel({ filters, onFiltersChange, onClearAll, gasLimit }: 
               <SliderField
                 label="Gas Used"
                 value={draftFilters.gasUsedMin ?? 0}
-                displayValue={formatNumber(draftFilters.gasUsedMin ?? 0)}
+                displayValue={gasLimitUnavailable ? 'Unavailable' : formatNumber(draftFilters.gasUsedMin ?? 0)}
                 min={0}
                 max={Math.ceil((gasLimit ?? 0) / 1_000_000) * 1_000_000}
                 step={1_000_000}
