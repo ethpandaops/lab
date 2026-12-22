@@ -1,9 +1,12 @@
 import { useQueries } from '@tanstack/react-query';
 
 import {
+  fctAttestationVoteCorrectnessByClientDailyServiceListOptions,
   fctBlobCountDailyServiceListOptions,
   fctBlockAccessListDailyServiceListOptions,
+  fctBlockFirstSeenBySlotInEpochDailyServiceListOptions,
   fctBlockProposalByClientDailyServiceListOptions,
+  fctBlockProposalStatusDailyServiceListOptions,
   fctBuilderPerformanceDailyServiceListOptions,
   fctContractDeploymentSizeDailyServiceListOptions,
   fctExecutionBlockSizeDailyServiceListOptions,
@@ -11,7 +14,7 @@ import {
   fctExecutionGasLimitDailyServiceListOptions,
   fctExecutionGasUsedDailyServiceListOptions,
   fctExecutionTransactionsDailyServiceListOptions,
-  fctMissedSlotRateDailyServiceListOptions,
+  fctSlotPayloadOutcomeBySlotInEpochDailyServiceListOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { useBounds } from '@/hooks/useBounds';
 import { SCORECARD_TABLES, type ScorecardRows } from '@/pages/ethereum/forks/utils/scorecard';
@@ -43,7 +46,10 @@ export function useScorecardRows(days: string[]): {
     gasUsed,
     gasLimit,
     transactions,
-    missedSlots,
+    proposalStatus,
+    outcomes,
+    votes,
+    firstSeen,
     blobs,
     blockSize,
     proposals,
@@ -56,7 +62,13 @@ export function useScorecardRows(days: string[]): {
       { ...fctExecutionGasUsedDailyServiceListOptions({ query }), ...options('gasUsed') },
       { ...fctExecutionGasLimitDailyServiceListOptions({ query }), ...options('gasLimit') },
       { ...fctExecutionTransactionsDailyServiceListOptions({ query }), ...options('transactions') },
-      { ...fctMissedSlotRateDailyServiceListOptions({ query }), ...options('missedSlots') },
+      { ...fctBlockProposalStatusDailyServiceListOptions({ query }), ...options('proposalStatus') },
+      { ...fctSlotPayloadOutcomeBySlotInEpochDailyServiceListOptions({ query }), ...options('outcomes') },
+      {
+        ...fctAttestationVoteCorrectnessByClientDailyServiceListOptions({ query: { ...query, layer_eq: 'consensus' } }),
+        ...options('votes'),
+      },
+      { ...fctBlockFirstSeenBySlotInEpochDailyServiceListOptions({ query }), ...options('firstSeen') },
       { ...fctBlobCountDailyServiceListOptions({ query }), ...options('blobs') },
       { ...fctExecutionBlockSizeDailyServiceListOptions({ query }), ...options('blockSize') },
       {
@@ -73,7 +85,10 @@ export function useScorecardRows(days: string[]): {
     gasUsed,
     gasLimit,
     transactions,
-    missedSlots,
+    proposalStatus,
+    outcomes,
+    votes,
+    firstSeen,
     blobs,
     blockSize,
     proposals,
@@ -93,7 +108,10 @@ export function useScorecardRows(days: string[]): {
       gasUsed: gasUsed.data?.fct_execution_gas_used_daily ?? [],
       gasLimit: gasLimit.data?.fct_execution_gas_limit_daily ?? [],
       transactions: transactions.data?.fct_execution_transactions_daily ?? [],
-      missedSlots: missedSlots.data?.fct_missed_slot_rate_daily ?? [],
+      proposalStatus: proposalStatus.data?.fct_block_proposal_status_daily ?? [],
+      outcomes: outcomes.data?.fct_slot_payload_outcome_by_slot_in_epoch_daily ?? [],
+      votes: votes.data?.fct_attestation_vote_correctness_by_client_daily ?? [],
+      firstSeen: firstSeen.data?.fct_block_first_seen_by_slot_in_epoch_daily ?? [],
       blobs: blobs.data?.fct_blob_count_daily ?? [],
       blockSize: blockSize.data?.fct_execution_block_size_daily ?? [],
       proposals: proposals.data?.fct_block_proposal_by_client_daily ?? [],

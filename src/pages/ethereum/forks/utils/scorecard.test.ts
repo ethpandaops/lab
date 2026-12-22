@@ -14,7 +14,10 @@ const empty: ScorecardRows = {
   gasUsed: [],
   gasLimit: [],
   transactions: [],
-  missedSlots: [],
+  proposalStatus: [],
+  outcomes: [],
+  votes: [],
+  firstSeen: [],
   blobs: [],
   blockSize: [],
   proposals: [],
@@ -59,19 +62,44 @@ describe('SCORECARD_METRICS', () => {
     expect(metric('gas-used').format(55e6)).toBe('55.0M');
   });
 
-  it('counts empty slots as a share of the blocks builders won', () => {
+  it('keeps missed and orphaned slots apart, and empty slots a share of the same slots', () => {
     const rows = {
       ...empty,
+      proposalStatus: [
+        { day_start_date: '2026-10-07', status: 'canonical', slot_count: 3_700 },
+        { day_start_date: '2026-10-07', status: 'missed', slot_count: 280 },
+        { day_start_date: '2026-10-07', status: 'orphaned', slot_count: 20 },
+        { day_start_date: '2026-10-08', status: 'missed', slot_count: 4_000 },
+        { day_start_date: '2026-10-09', status: 'orphaned', slot_count: 999 },
+      ],
       builders: [
-        { day_start_date: '2026-10-07', is_self_build: true, blocks_won: 3_000, withheld_count: 3 },
-        { day_start_date: '2026-10-08', is_self_build: false, blocks_won: 1_000, withheld_count: 1 },
+        { day_start_date: '2026-10-07', is_self_build: true, blocks_won: 700, withheld_count: 3 },
+        { day_start_date: '2026-10-07', is_self_build: false, blocks_won: 3_000, withheld_count: 1 },
       ],
     };
-    // 4 withheld of 4,000 blocks
-    expect(metric('empty-slots').value(rows, span)).toBe(0.001);
-    expect(metric('empty-slots').format(0.001)).toBe('0.10%');
-    expect(metric('empty-slots').format(0.00002)).toBe('<0.01%');
-    expect(metric('empty-slots').format(0)).toBe('0.00%');
+    expect(metric('missed').value(rows, span)).toBe(4_280 / 8_000);
+    expect(metric('orphaned').value(rows, span)).toBe(20 / 8_000);
+    expect(metric('empty-slots').value(rows, span)).toBe(4 / 8_000);
+    expect(metric('empty-slots').value({ ...rows, builders: [] }, span)).toBeNull();
+    expect(metric('orphaned').format(0.00002)).toBe('<0.01%');
+  });
+
+  it('adds orphaned and empty slots, but not missed ones', () => {
+    const rows = {
+      ...empty,
+      outcomes: [
+        {
+          day_start_date: '2026-10-07',
+          slot_in_epoch: 0,
+          slot_count: 100,
+          orphaned_block_count: 4,
+          empty_payload_count: 3,
+          missed_slot_count: 50,
+        },
+        { day_start_date: '2026-10-08', slot_in_epoch: 1, slot_count: 900, orphaned_block_count: 1 },
+      ],
+    };
+    expect(metric('failed').value(rows, span)).toBe(0.008);
   });
 
   it('counts self-builds as the consensus blocks no relay or external builder delivered', () => {

@@ -486,7 +486,11 @@ export function buildProposalStatusChartConfig(
   });
   if (avgValues.some(v => v !== null)) {
     series.push(
-      createStatisticSeries('Moving Avg', avgValues, { color: DATA_COLORS.cyan, lineWidth: 2, group: 'Statistics' })
+      createStatisticSeries('Missed or orphaned, moving avg', avgValues, {
+        color: DATA_COLORS.cyan,
+        lineWidth: 2,
+        group: 'Statistics',
+      })
     );
   }
 
