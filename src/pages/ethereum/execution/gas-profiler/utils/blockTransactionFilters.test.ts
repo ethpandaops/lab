@@ -52,7 +52,11 @@ describe('filterBlockTransactions', () => {
       tx({ transactionIndex: 2, totalGasUsed: 204_601, intrinsicGas: 21_000 }),
       tx({ transactionIndex: 3, totalGasUsed: 207_600, intrinsicGas: 24_000, rootCallType: 'CREATE' }),
     ];
-    expect(filterBlockTransactions(list, { type: 'Transfer' }).map(t => t.transactionIndex)).toEqual([0, 1]);
+    const transfers = (isGlamsterdam: boolean): number[] =>
+      filterBlockTransactions(list, { type: 'Transfer' }, { isGlamsterdam }).map(t => t.transactionIndex);
+
+    expect(transfers(true)).toEqual([0, 1]);
+    expect(transfers(false)).toEqual([0]);
   });
 
   it('treats range bounds as inclusive and combines filters with AND', () => {

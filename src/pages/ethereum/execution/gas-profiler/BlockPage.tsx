@@ -1177,6 +1177,7 @@ export function BlockPage(): JSX.Element {
           <HeadlessTab.Panel>
             <BlockTransactionsView
               blockNumber={blockNumber}
+              isGlamsterdam={isGlamsterdam}
               transactions={data.transactions}
               txContractFlows={data.txContractFlows}
               opcodeStats={opcodeStats}

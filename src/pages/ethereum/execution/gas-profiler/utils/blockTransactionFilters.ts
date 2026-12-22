@@ -65,6 +65,8 @@ export interface CalledContract {
 
 /** Lookups the filters need beyond the transaction summary itself */
 export interface BlockTxFilterContext {
+  /** Whether the block follows Glamsterdam, when a transfer also pays for the account it creates */
+  isGlamsterdam?: boolean;
   /** Contracts each transaction calls, keyed by tx hash */
   calledContracts?: Map<string, CalledContract[]>;
   /** Per-transaction opcode profile, keyed by tx hash. Required for `opcodes` and `category`. */
@@ -74,15 +76,15 @@ export interface BlockTxFilterContext {
 }
 
 /** Whether a transaction is a plain value transfer (no EVM execution beyond intrinsic gas) */
-function isSimpleTransfer(tx: TransactionSummary): boolean {
+function isSimpleTransfer(tx: TransactionSummary, isGlamsterdam: boolean): boolean {
   if (tx.intrinsicGas === null) return false;
-  const createsAccount = tx.rootCallType !== 'CREATE' && getEvmGas(tx) === NEW_ACCOUNT_STATE_GAS;
+  const createsAccount = isGlamsterdam && tx.rootCallType !== 'CREATE' && getEvmGas(tx) === NEW_ACCOUNT_STATE_GAS;
   return tx.totalGasUsed === tx.intrinsicGas || createsAccount;
 }
 
 /** Type label shown for a transaction: `Transfer` or its root call type */
-export function getTransactionType(tx: TransactionSummary): string {
-  return isSimpleTransfer(tx) ? 'Transfer' : tx.rootCallType;
+export function getTransactionType(tx: TransactionSummary, isGlamsterdam: boolean): string {
+  return isSimpleTransfer(tx, isGlamsterdam) ? 'Transfer' : tx.rootCallType;
 }
 
 /** Gas spent executing EVM code: receipt gas + refund - intrinsic. Undefined when intrinsic gas is unknown. */
@@ -130,9 +132,10 @@ export function filterBlockTransactions(
   context: BlockTxFilterContext = {}
 ): TransactionSummary[] {
   const opcodes = parseOpcodeList(filters.opcodes);
+  const { isGlamsterdam = false } = context;
 
   return transactions.filter(tx => {
-    if (filters.type && getTransactionType(tx) !== filters.type) return false;
+    if (filters.type && getTransactionType(tx, isGlamsterdam) !== filters.type) return false;
     if (filters.status === 'failed' && !tx.hasErrors) return false;
     if (filters.status === 'succeeded' && tx.hasErrors) return false;
     if (!inRange(tx.totalGasUsed, filters.gasMin, filters.gasMax)) return false;

@@ -700,7 +700,8 @@ export function TransactionPage(): JSX.Element {
 
   // Detect simple ETH transfers (no EVM execution, just intrinsic gas and the account it creates)
   const isSimpleTransfer =
-    metadata.evmGasUsed === 0 || (!metadata.isContractCreation && metadata.evmGasUsed === NEW_ACCOUNT_STATE_GAS);
+    metadata.evmGasUsed === 0 ||
+    (isGlamsterdam && !metadata.isContractCreation && metadata.evmGasUsed === NEW_ACCOUNT_STATE_GAS);
 
   // Calculate effective gas refund based on fork rules (EIP-3529 changed cap from 50% to 20%)
   const { effectiveRefund, isPostLondon } = getEffectiveGasRefund(
