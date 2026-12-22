@@ -2,6 +2,7 @@ import { type JSX, useMemo } from 'react';
 import { Map2DChart } from '@/components/Charts/Map2D';
 import type { PointData } from '@/components/Charts/Map2D/Map2D.types';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
+import { useNetwork } from '@/hooks/useNetwork';
 import type { NodeRow } from '@/pages/xatu/nodes/hooks/useNodeRows';
 
 export interface NodeMapProps {
@@ -14,6 +15,7 @@ export interface NodeMapProps {
  * Xatu node locations, one point per city sized by its Xatu nodes. Every Xatu node that reported in the range carries its latest location.
  */
 export function NodeMap({ rows, rangeLabel }: NodeMapProps): JSX.Element {
+  const { currentNetwork } = useNetwork();
   const points = useMemo(() => {
     const byLocation = new Map<string, PointData>();
     // Points are sized by Xatu nodes, not by their rotating node IDs
@@ -52,8 +54,8 @@ export function NodeMap({ rows, rangeLabel }: NodeMapProps): JSX.Element {
             points={points}
             height={inModal ? 720 : 440}
             pointSizeMultiplier={3}
-            // The chart keeps every point it has seen; a new range or contributor replaces them
-            resetKey={points.map(point => `${point.coords}:${point.value}`).join('|')}
+            // The chart keeps every point it has seen; a new network, range or contributor replaces them
+            resetKey={[currentNetwork?.name, ...points.map(point => `${point.coords}:${point.value}`)].join('|')}
           />
         </div>
       )}

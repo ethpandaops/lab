@@ -193,16 +193,41 @@ export function useLiveProbeStream({
     [drip]
   );
 
+  // Start over on a filter or network change; the effect below then fetches once
+  const resetKey = JSON.stringify([network, filters]);
+  const prevResetKeyRef = useRef(resetKey);
+  useEffect(() => {
+    if (!enabled || prevResetKeyRef.current === resetKey) return;
+    prevResetKeyRef.current = resetKey;
+
+    // Stop drip timer
+    if (dripTimerRef.current) {
+      clearInterval(dripTimerRef.current);
+      dripTimerRef.current = null;
+    }
+
+    // Clear all refs
+    seenIdsRef.current.clear();
+    queueRef.current = [];
+    newItemIdsRef.current.clear();
+    lastBoundsMaxRef.current = null;
+    hitPageLimitRef.current = false;
+
+    // Clear all state
+    setDisplayedItems([]);
+    setError(null);
+  }, [enabled, resetKey]);
+
   // Fetch when bounds.max changes (replaces polling)
   useEffect(() => {
     if (!enabled || !bounds?.max) return;
 
-    // Only fetch if bounds.max has actually changed
+    // Only fetch if bounds.max has actually changed, or after a reset
     if (lastBoundsMaxRef.current === bounds.max) return;
     lastBoundsMaxRef.current = bounds.max;
 
     fetchForBounds(bounds.max);
-  }, [enabled, bounds?.max, fetchForBounds]);
+  }, [enabled, bounds?.max, resetKey, fetchForBounds]);
 
   // Reset the queue and timers when disabled; the state is cleared during render above
   useEffect(() => {
@@ -221,42 +246,6 @@ export function useLiveProbeStream({
     lastBoundsMaxRef.current = null;
     hitPageLimitRef.current = false;
   }, [enabled]);
-
-  // Full reset on filter or network change
-  const prevFiltersRef = useRef('');
-  useEffect(() => {
-    if (!enabled) return;
-    const key = JSON.stringify([network, filters]);
-    if (prevFiltersRef.current === key) return;
-
-    // Skip on initial mount
-    if (prevFiltersRef.current !== '') {
-      // Stop drip timer
-      if (dripTimerRef.current) {
-        clearInterval(dripTimerRef.current);
-        dripTimerRef.current = null;
-      }
-
-      // Clear all refs
-      seenIdsRef.current.clear();
-      queueRef.current = [];
-      newItemIdsRef.current.clear();
-      lastBoundsMaxRef.current = null;
-      hitPageLimitRef.current = false;
-
-      // Clear all state
-      setDisplayedItems([]);
-      setError(null);
-
-      // Fetch immediately with current bounds if available
-      if (bounds?.max) {
-        lastBoundsMaxRef.current = bounds.max;
-        fetchForBounds(bounds.max);
-      }
-    }
-
-    prevFiltersRef.current = key;
-  }, [enabled, network, filters, bounds?.max, fetchForBounds]);
 
   return { displayedItems, newItemIdsRef, hitPageLimitRef, error };
 }

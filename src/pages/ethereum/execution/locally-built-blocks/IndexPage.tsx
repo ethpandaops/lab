@@ -149,7 +149,8 @@ export function IndexPage(): JSX.Element {
       ) : timeline.isLoading ? (
         <LocallyBuiltBlocksSkeleton />
       ) : (
-        <div className="space-y-6">
+        // Both keep the blocks of an open dialog, which another network doesn't have
+        <div key={currentNetwork?.name} className="space-y-6">
           <SlotTimeline
             slotGroups={timeline.slotGroups}
             allExecutionClients={timeline.allExecutionClients}
