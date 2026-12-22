@@ -6,6 +6,8 @@ import { MIN_SAMPLE, formatRate } from '@/pages/ethereum/consensus/epoch-boundar
 interface SlotZeroShareRow {
   id: string;
   name: ReactNode;
+  /** What the name stands for, when it isn't one operator */
+  note?: string;
   slot0: { num: number; den: number };
   rest: { num: number; den: number };
 }
@@ -38,6 +40,7 @@ export function SlotZeroShareTable({ nameHeader, rows, tone }: SlotZeroShareTabl
           <tr key={r.id} className="border-t border-border align-top *:py-2.5">
             <th scope="row" className="pr-4 font-normal wrap-anywhere text-foreground">
               {r.name}
+              {r.note && <span className="block text-xs text-muted">{r.note}</span>}
               <span
                 aria-hidden
                 className={clsx('mt-1 block h-1.5 rounded-full', tone === 'accent' ? 'bg-accent' : 'bg-warning')}

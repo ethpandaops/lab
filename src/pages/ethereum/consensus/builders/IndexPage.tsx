@@ -12,7 +12,7 @@ import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
 import { bucketAxis, rowBucket, spanBuckets, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
-import { currentUtcDate, formatDayLabel } from '@/utils/time';
+import { currentUtcDate } from '@/utils/time';
 import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { BuilderLedgerTable } from './components/BuilderLedgerTable';
@@ -153,28 +153,9 @@ export function IndexPage(): JSX.Element {
               rows={payloads.rows}
               operatorOf={payloads.operatorOf}
               colorOf={operator => layerColor(operator.key, ledgerRank(operator.key))}
-              scope={
-                activation && payloadDays[0] === activation.day
-                  ? `From the fork on ${formatDayLabel(activation.day)} to the end of ${formatDayLabel(payloadDays.at(-1)!)}.`
-                  : `Whole days, ${spanLabel({ from: payloadDays[0]!, to: payloadDays.at(-1)! })}.`
-              }
+              scope={spanLabel({ from: payloadDays[0]!, to: payloadDays.at(-1)! })}
               isLoading={payloads.isLoading}
               error={payloads.error}
-            />
-          )}
-
-          {!payloads.error && (
-            <SelfBuiltEmptiesCard
-              days={wholeDays}
-              networkName={network?.display_name ?? 'this network'}
-              senders={
-                payloads.isLoading
-                  ? undefined
-                  : payloadSenders(
-                      payloads.rows.filter(r => wholeDays.includes(r.day_start_date ?? '')),
-                      payloads.operatorOf
-                    )
-              }
             />
           )}
 
@@ -311,6 +292,20 @@ export function IndexPage(): JSX.Element {
               />
             )}
           </PopoutCard>
+
+          {!payloads.error && (
+            <SelfBuiltEmptiesCard
+              days={wholeDays}
+              senders={
+                payloads.isLoading
+                  ? undefined
+                  : payloadSenders(
+                      payloads.rows.filter(r => wholeDays.includes(r.day_start_date ?? '')),
+                      payloads.operatorOf
+                    )
+              }
+            />
+          )}
 
           <BuilderLedgerTable rows={ledger} byOperator={byOperator} rangeLabel={spanLabel(span)} />
         </div>

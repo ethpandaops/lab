@@ -25,43 +25,43 @@ import {
 const STAGES: Record<TimingStage['id'], { name: string; detail: string; layer: string; color: BadgeColor }> = {
   'first-seen': {
     name: 'Block first seen',
-    detail: 'From slot start, the median across beacon nodes',
+    detail: 'From slot start',
     layer: 'CL',
     color: 'blue',
   },
   'block-to-head': {
     name: 'Block to head',
-    detail: "From a node's block_gossip arrival to its head event",
+    detail: 'On the same node',
     layer: 'CL',
     color: 'blue',
   },
   'arrival-to-new-payload': {
     name: 'Arrival to newPayload',
-    detail: 'Before Gloas: from arrival to the engine call',
+    detail: 'Before Gloas',
     layer: 'CL',
     color: 'blue',
   },
   'new-payload': {
     name: 'engine_newPayload',
-    detail: 'How long the execution client takes to validate the payload',
+    detail: 'Validating the payload',
     layer: 'EL',
     color: 'green',
   },
   'new-payload-to-head': {
     name: 'newPayload to head',
-    detail: 'Before Gloas: from the end of the engine call to head',
+    detail: 'Before Gloas',
     layer: 'CL',
     color: 'blue',
   },
   'payload-seen': {
-    name: 'Payload envelope first seen',
-    detail: "From slot start, when half of builders' payloads that made it on chain were in",
+    name: 'Payload first seen',
+    detail: 'From slot start',
     layer: 'Builder',
     color: 'purple',
   },
   'payload-seen-p90': {
-    name: 'Payload envelope, 90th percentile',
-    detail: 'From slot start, when nine in ten of those payloads were in',
+    name: 'Payload first seen, 90th percentile',
+    detail: 'From slot start',
     layer: 'Builder',
     color: 'purple',
   },
@@ -155,12 +155,9 @@ export function SlotZeroTimingCard({
   const lanes = useMemo(() => raceLanes(stages), [stages]);
 
   return (
-    <Card
-      title="Where slot 0 loses time"
-      subtitle={`Median times across beacon nodes, in seconds from slot start${scope ? `. ${scope}.` : ''}`}
-    >
+    <Card title="Where slot 0 loses time" subtitle={`Median seconds into the slot${scope ? `. ${scope}` : ''}`}>
       {error ? (
-        <Alert variant="error" title="Could not load the timing rollups" description={error.message} />
+        <Alert variant="error" title="Could not load timings" description={error.message} />
       ) : isLoading ? (
         <LoadingContainer className="h-64" />
       ) : stages.length === 0 ? (
@@ -171,12 +168,6 @@ export function SlotZeroTimingCard({
             <div className="flex flex-col gap-4 lg:col-span-3">
               <RaceLegend lanes={lanes} />
               {lanes.length > 0 && <SlotRace lanes={lanes} deadlines={deadlines} />}
-              {lanes.some(l => l.payload !== null) && (
-                <p className="text-xs text-muted">
-                  Payload times cover only builders&apos; payloads that made it on chain. They leave out self-built and
-                  empty blocks.
-                </p>
-              )}
             </div>
             {clients.length > 0 && (
               <div className="lg:col-span-2">
@@ -236,7 +227,7 @@ function RaceLegend({ lanes }: { lanes: RaceLane[] }): JSX.Element {
     { name: 'Block seen', className: 'rounded-full border-2 border-foreground', shown: true },
     { name: 'Block is head', className: 'rounded-full bg-foreground', shown: lanes.some(l => l.head !== null) },
     {
-      name: 'Payload seen, dotted to when 90% are',
+      name: "Builder's payload seen, median to 90%",
       className: 'rounded-2xs bg-foreground',
       shown: lanes.some(l => l.payload !== null),
     },

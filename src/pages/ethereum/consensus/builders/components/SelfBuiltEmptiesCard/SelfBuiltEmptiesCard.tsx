@@ -6,6 +6,8 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Table } from '@/components/Lists/Table';
 import { useSelfBuiltEmpties } from '@/pages/ethereum/consensus/builders/hooks/useSelfBuiltEmpties';
 import {
+  LIDO,
+  LIDO_NOTE,
   selfBuiltByOperator,
   type EmptyCount,
   type PayloadSender,
@@ -17,20 +19,15 @@ import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidator
 import { formatShare } from '@/utils';
 import { spanLabel } from '@/utils/glamsterdam';
 
-/** The operator of Lido's blocks where Lab doesn't know which node operator proposed them */
-const LIDO = 'Lido';
-
 interface SelfBuiltEmptiesCardProps {
   /** The complete UTC days the card covers, oldest first */
   days: string[];
-  /** Names the network in the note on Lido */
-  networkName: string;
   /** Every payload sender's blocks over those days; undefined until they have loaded */
   senders: PayloadSender[] | undefined;
 }
 
 /** Self-built blocks that landed without their payload, by the operator that proposed them */
-export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEmptiesCardProps): JSX.Element | null {
+export function SelfBuiltEmptiesCard({ days, senders }: SelfBuiltEmptiesCardProps): JSX.Element | null {
   const { data, isLoading, error } = useSelfBuiltEmpties(days);
   const total = (selfBuilt: boolean): EmptyCount =>
     (senders ?? [])
@@ -52,13 +49,7 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
   return (
     <Card
       title="Self-built blocks left empty, by operator"
-      subtitle={
-        <>
-          An empty block landed without its payload. Whole days, {spanLabel({ from: first, to: last })}
-          {external.blocks > 0 &&
-            `. ${formatShare(external.empty / external.blocks, 2)} of builders' blocks were empty.`}
-        </>
-      }
+      subtitle={`Empty: the block landed without its payload. ${spanLabel({ from: first, to: last })}`}
       allowContentOverflow
     >
       {error ? (
@@ -80,12 +71,15 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
                   row.operator === null ? (
                     <span className="text-foreground">Everyone else</span>
                   ) : (
-                    <EntityName
-                      id={row.operator}
-                      group="operator"
-                      labels={labels}
-                      className={row.operator === 'unknown' ? 'text-muted' : 'text-foreground'}
-                    />
+                    <span className="flex flex-col">
+                      <EntityName
+                        id={row.operator}
+                        group="operator"
+                        labels={labels}
+                        className={row.operator === 'unknown' ? 'text-muted' : 'text-foreground'}
+                      />
+                      {row.operator === LIDO && <span className="text-xs text-muted">{LIDO_NOTE}</span>}
+                    </span>
                   ),
               },
               {
@@ -96,7 +90,7 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
                       {row.blocks > 0 ? formatShare(shareOf(row), shareOf(row) < 0.01 ? 2 : 1) : 'n/a'}
                     </span>
                     <span className="text-xs text-muted">
-                      {row.empty.toLocaleString()} of {row.blocks.toLocaleString()} self-built
+                      {row.empty.toLocaleString()} of {row.blocks.toLocaleString()}
                     </span>
                   </span>
                 ),
@@ -116,9 +110,9 @@ export function SelfBuiltEmptiesCard({ days, networkName, senders }: SelfBuiltEm
               },
             ]}
           />
-          {rows.some(row => row.operator === LIDO) && (
+          {external.blocks > 0 && (
             <p className="text-xs/5 text-muted">
-              Lido is several node operators. Lab can&apos;t tell them apart on {networkName} yet.
+              Blocks from builders: {formatShare(external.empty / external.blocks, 2)} empty
             </p>
           )}
           <StakalyticsCredit />

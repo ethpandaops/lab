@@ -30,13 +30,16 @@ interface SlotZeroArrivalCardProps {
   include: (day: string) => boolean;
   /** Names those days when they are not the whole window */
   scope: string | undefined;
+  /** Whether the window holds the fork, so the views by day cross it */
+  crossesFork: boolean;
   /** When votes are due in the slots the distribution covers, in milliseconds */
   votesDueMs: number;
   /** When Gloas activates, in Unix seconds, if the network schedules it */
   forkTime: number | undefined;
   /** The daily medians chart */
   daily: ReactNode;
-  children: ReactNode;
+  /** The shares first seen after votes were due, beside the distribution */
+  late: ReactNode;
 }
 
 /** When slot-0 blocks reach beacon nodes: one operator's blocks against everyone else's, and slot 0 against slots 2–31 */
@@ -45,28 +48,26 @@ export function SlotZeroArrivalCard({
   operator,
   include,
   scope,
+  crossesFork,
   votesDueMs,
   forkTime,
   daily,
-  children,
+  late,
 }: SlotZeroArrivalCardProps): JSX.Element {
-  const [picked, setPicked] = useState<View>('blocks');
+  const [picked, setPicked] = useState<View>('distribution');
   const { data, isLoading, error } = useSlotZeroArrivals(days, operator?.id);
   const views: { value: View; label: string }[] = [
-    ...(operator ? [{ value: 'blocks' as const, label: 'One operator' }] : []),
-    { value: 'distribution', label: 'Distribution' },
+    { value: 'distribution', label: 'All blocks' },
+    ...(operator ? [{ value: 'blocks' as const, label: operator.name }] : []),
     { value: 'daily', label: 'Daily median' },
   ];
   const view = views.some(v => v.value === picked) ? picked : 'distribution';
 
-  const subtitles: Record<View, string> = {
-    blocks: `When the median beacon node first saw each block. Later than ${CHART_MS / 1000} s is drawn at ${CHART_MS / 1000} s.`,
-    distribution: `Share of blocks the median beacon node had seen by then${scope ? `. ${scope}.` : ''}`,
-    daily: "Daily median of each canonical block's median arrival across beacon nodes",
-  };
-
   return (
-    <Card title="When each slot-0 block arrives" subtitle={subtitles[view]}>
+    <Card
+      title="When slot-0 blocks arrive"
+      subtitle={view === 'distribution' ? scope : crossesFork && 'Before and since Gloas'}
+    >
       <SegmentedControl options={views} value={view} onChange={setPicked} ariaLabel="Arrival view" className="mb-4" />
       {view === 'daily' ? (
         daily
@@ -79,9 +80,13 @@ export function SlotZeroArrivalCard({
       ) : view === 'blocks' && operator ? (
         <OperatorBlocks days={days} data={data} name={operator.name} forkTime={forkTime} />
       ) : (
-        <Distribution data={data} include={include} votesDueMs={votesDueMs} />
+        <div className="grid gap-6 *:min-w-0 lg:grid-cols-4 lg:gap-8">
+          <div className="lg:col-span-3">
+            <Distribution data={data} include={include} votesDueMs={votesDueMs} />
+          </div>
+          {late}
+        </div>
       )}
-      {children}
     </Card>
   );
 }
@@ -168,7 +173,12 @@ function OperatorBlocks({
     <MultiLineChart
       series={series}
       xAxis={{ type: 'time', min: start, max: end }}
-      yAxis={{ name: 'Seconds from slot start', min: 0, max: CHART_MS / 1000, formatter: v => `${v} s` }}
+      yAxis={{
+        name: 'Seconds from slot start',
+        min: 0,
+        max: CHART_MS / 1000,
+        formatter: v => (v < CHART_MS / 1000 ? `${v} s` : `${v}+ s`),
+      }}
       height={260}
       showLegend
       legendPosition="top"
@@ -201,7 +211,7 @@ function Distribution({
         { name: 'Slots 2–31', color: themeColors.muted, lineWidth: 2, data: rest },
       ]}
       xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: CHART_MS / 1000, interval: 1 }}
-      yAxis={{ name: '% of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
+      yAxis={{ name: 'Blocks seen (%)', min: 0, max: 100, formatter: v => `${v}%` }}
       height={260}
       showLegend
       legendPosition="top"

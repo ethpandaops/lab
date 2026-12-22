@@ -53,20 +53,16 @@ function VoteShares({ votes, votesBefore }: Pick<FirstBlock, 'votes' | 'votesBef
       <VoteShare term="Voted for an earlier block" votes={forOther} of={due} />
       <VoteShare term="No vote on chain" votes={Math.max(0, due - forBlock - forOther)} of={due} />
       {votesBefore?.votes_max && votesBefore.votes_head != null && (
-        <VoteShare
-          term="Voted for the right block, slot before"
-          votes={votesBefore.votes_head}
-          of={votesBefore.votes_max}
-        />
+        <VoteShare term="Right vote, slot before" votes={votesBefore.votes_head} of={votesBefore.votes_max} />
       )}
     </dl>
   );
 }
 
 const LEGEND = [
-  { name: 'Vote for the first block', className: 'bg-success' },
+  { name: 'Vote for it', className: 'bg-success' },
   { name: 'Vote for an earlier block', className: 'bg-warning' },
-  { name: 'A node takes the block as head', className: 'rotate-45 bg-primary' },
+  { name: 'Head on a node', className: 'rotate-45 bg-primary' },
 ];
 
 /** Bars of the votes first seen in each part of the slot */
@@ -214,8 +210,7 @@ function FirstBlockCard({ forkTime }: { forkTime: number }): JSX.Element | null 
       subtitle={
         <>
           Slot <Slot slot={block.slot} />
-          {arrival !== null &&
-            ` reached the median beacon node ${(arrival / 1000).toFixed(1)} s in, with votes due at ${VOTES_DUE_MS / 1000} s`}
+          {arrival !== null && `, seen by the median beacon node at ${(arrival / 1000).toFixed(1)} s`}
         </>
       }
     >

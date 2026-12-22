@@ -34,8 +34,8 @@ interface ComparisonRow {
   slot0: OutcomeCounts;
   before: OutcomeCounts | undefined;
   rest: OutcomeCounts;
-  /** Empty payloads don't exist before Gloas */
-  needsGloas?: boolean;
+  /** Empty payloads don't exist before Gloas, so the row has no share before the fork */
+  sinceGloas?: boolean;
   headline?: boolean;
   /** Part of the row above */
   nested?: boolean;
@@ -44,8 +44,6 @@ interface ComparisonRow {
 interface SlotComparisonCardProps {
   /** The outcomes the card counts */
   rows: OutcomeRow[];
-  /** The days those outcomes cover */
-  scope: string;
   /** The outcomes before the fork, when the card shows the side since it */
   beforeRows: OutcomeRow[] | undefined;
   gloas: boolean;
@@ -53,14 +51,14 @@ interface SlotComparisonCardProps {
   topOperator: { name: string; now: OperatorOutcomes; before: OutcomeCounts | undefined } | undefined;
 }
 
+/** How many times as often slot 0 fails, as the card's title says it; undefined when the counts don't support a ratio */
+function headlineRatio(slot0: OutcomeCounts, rest: OutcomeCounts): string | undefined {
+  if (slot0.slots < MIN_SAMPLE || rest.slots < MIN_SAMPLE || !failures(slot0) || !failures(rest)) return undefined;
+  return formatRatio(failures(slot0) / slot0.slots, failures(rest) / rest.slots)?.replace('>', 'over ');
+}
+
 /** Slot 0 against slots 2–31, outcome by outcome, beside the share of proposals that failed or were missed at each slot of the epoch */
-export function SlotComparisonCard({
-  rows,
-  scope,
-  beforeRows,
-  gloas,
-  topOperator,
-}: SlotComparisonCardProps): JSX.Element {
+export function SlotComparisonCard({ rows, beforeRows, gloas, topOperator }: SlotComparisonCardProps): JSX.Element {
   const [view, setView] = useState<PositionView>('failed');
   const themeColors = useThemeColors();
   const slot0 = useMemo(() => sumGroup(rows, '0'), [rows]);
@@ -70,8 +68,8 @@ export function SlotComparisonCard({
   const positionsBefore = useMemo(() => beforeRows && sumByPosition(beforeRows), [beforeRows]);
 
   const lines: ComparisonRow[] = [
-    { label: 'Orphaned or empty', count: failures, slot0, before, rest, headline: true },
-    { label: 'Orphaned', count: orphaned, slot0, before, rest },
+    ...(gloas ? [{ label: 'Orphaned or empty', count: failures, slot0, before, rest, headline: true }] : []),
+    { label: 'Orphaned', count: orphaned, slot0, before, rest, headline: !gloas },
     ...(topOperator
       ? [
           {
@@ -92,7 +90,7 @@ export function SlotComparisonCard({
           },
         ]
       : []),
-    { label: 'Empty', count: c => c.empty, slot0, before, rest, needsGloas: true },
+    ...(gloas ? [{ label: 'Empty', count: (c: OutcomeCounts) => c.empty, slot0, before, rest, sinceGloas: true }] : []),
     { label: 'Missed', count: missed, slot0, before, rest },
     { label: 'Full', count: c => c.full, slot0, before, rest },
   ];
@@ -140,27 +138,38 @@ export function SlotComparisonCard({
       ]
     : [];
 
+  const headline = headlineRatio(slot0, rest);
+
   return (
     <Card
-      title="Slot 0 against slots 2–31"
-      subtitle={gloas ? `${scope}. An empty block landed without its payload.` : scope}
+      title={
+        <span className="text-lg/7 tracking-tight">
+          {headline
+            ? `Slot 0 is ${gloas ? 'orphaned or empty' : 'orphaned'} ${headline} as often as slots 2–31`
+            : 'Slot 0 against slots 2–31'}
+        </span>
+      }
+      subtitle={gloas && 'Empty: the block landed without its payload'}
     >
       <div className="grid gap-6 *:min-w-0 lg:grid-cols-2 lg:gap-8">
-        <table className="w-full text-left text-xs sm:text-sm">
+        <table className="w-full self-start text-left text-xs sm:text-sm">
           <thead>
-            <tr className="align-bottom text-xs text-muted *:pb-2 *:font-semibold *:whitespace-nowrap">
+            <tr className="align-bottom text-xs text-muted *:pr-2 *:pb-2 *:font-semibold *:last:pr-0 sm:*:whitespace-nowrap">
               <th scope="col">Outcome</th>
               <th scope="col">Slot 0</th>
-              {before && <th scope="col">Before</th>}
               <th scope="col">Slots 2–31</th>
               <th scope="col" className="text-right">
                 Ratio
               </th>
+              {before && (
+                <th scope="col" className="text-right">
+                  Slot 0 before
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {lines.map(line => {
-              const missing = line.needsGloas && !gloas;
               const count0 = line.count(line.slot0);
               const countRest = line.count(line.rest);
               const enough = line.slot0.slots >= MIN_SAMPLE && line.rest.slots >= MIN_SAMPLE;
@@ -182,33 +191,21 @@ export function SlotComparisonCard({
                     {line.label}
                   </th>
                   <td>
-                    {missing ? (
-                      <span className="text-muted">n/a</span>
-                    ) : (
-                      <ShareValue num={count0} den={line.slot0.slots} headline={line.headline} />
-                    )}
+                    <ShareValue num={count0} den={line.slot0.slots} headline={line.headline} />
+                  </td>
+                  <td className="tabular-nums">{formatRate(countRest, line.rest.slots) ?? 'n/a'}</td>
+                  <td className="text-right font-semibold text-foreground tabular-nums">
+                    {(enough && formatRatio(count0 / line.slot0.slots, countRest / line.rest.slots)) || '–'}
                   </td>
                   {before && (
-                    <td className="text-muted tabular-nums">
-                      {line.needsGloas || !line.before
+                    <td className="text-right text-muted tabular-nums">
+                      {line.sinceGloas || !line.before
                         ? 'n/a'
                         : line.before.slots < MIN_SAMPLE
                           ? 'too few'
                           : formatRate(line.count(line.before), line.before.slots)}
                     </td>
                   )}
-                  <td className="tabular-nums">
-                    {missing ? (
-                      <span className="text-muted">n/a</span>
-                    ) : (
-                      (formatRate(countRest, line.rest.slots) ?? 'n/a')
-                    )}
-                  </td>
-                  <td className="text-right font-semibold text-foreground tabular-nums">
-                    {missing || !enough
-                      ? '–'
-                      : (formatRatio(count0 / line.slot0.slots, countRest / line.rest.slots) ?? '–')}
-                  </td>
                 </tr>
               );
             })}

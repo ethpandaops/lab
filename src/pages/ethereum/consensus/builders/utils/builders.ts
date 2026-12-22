@@ -261,6 +261,10 @@ export function effectiveBuilders(rows: BuilderRecord[], days: string[], operato
   });
 }
 
+/** The operator of Lido's blocks where Lab doesn't know which node operator proposed them, and what that name covers */
+export const LIDO = 'Lido';
+export const LIDO_NOTE = 'Many node operators';
+
 /** Self-built blocks of one operator, or of everyone the table doesn't name, and those that landed without their payload */
 export interface SelfBuiltRow extends EmptyCount {
   /** The operator organisation; null for everyone else */

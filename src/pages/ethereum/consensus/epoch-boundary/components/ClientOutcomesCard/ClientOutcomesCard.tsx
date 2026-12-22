@@ -11,17 +11,13 @@ import {
   MIN_SAMPLE,
   clientOutcomes,
   failures,
-  formatRate,
   formatRatio,
-  slot0FailuresBySource,
   without,
   type ClientOutcomes,
   type ClientTopOperator,
   type OutcomeCounts,
   type OutcomeRow,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
-
-const rate = (num: number, den: number): string => formatRate(num, den) ?? 'n/a';
 
 /** Slot 0 against slots 2–31, or a dash below the sample floor */
 function ratio(slot0: OutcomeCounts, rest: OutcomeCounts): string {
@@ -55,7 +51,7 @@ function TopOperator({
     <span className="flex flex-col">
       <EntityName id={top.operator} group="operator" labels={labels} className="text-xs sm:text-sm" />
       <span className="text-xs text-muted tabular-nums">
-        {failures(top.slot0).toLocaleString()} of {failures(client.slot0).toLocaleString()} failures
+        {failures(top.slot0).toLocaleString()} of {failures(client.slot0).toLocaleString()}
       </span>
     </span>
   );
@@ -65,115 +61,93 @@ interface ClientOutcomesCardProps {
   rows: OutcomeRow[];
   topOperators: Map<string, ClientTopOperator>;
   operatorLabels: ReadonlyMap<string, DimValidatorLabel>;
-  networkLabel: string;
-  /** How often an inferred client matched the block's own graffiti on this network, when measured */
-  agreement: number | undefined;
+  gloas: boolean;
   isLoading: boolean;
   error: Error | null;
 }
 
-/** Approximate orphaned or empty slot-0 proposals per proposer client, with each client's coverage and largest operator */
+/** Approximate orphaned or empty slot-0 proposals per proposer client, with each client's largest operator */
 export function ClientOutcomesCard({
   rows,
   topOperators,
   operatorLabels,
-  networkLabel,
-  agreement,
+  gloas,
   isLoading,
   error,
 }: ClientOutcomesCardProps): JSX.Element {
   const clients = useMemo(() => clientOutcomes(rows), [rows]);
-  const bySource = useMemo(() => slot0FailuresBySource(rows), [rows]);
-  const totalFailures = bySource.graffiti + bySource.inferred + bySource.none;
 
   return (
     <Card
-      title="By client*"
-      subtitle="Approximate. Orphaned or empty proposals by the consensus client the proposer runs."
+      title={`${gloas ? 'Orphaned or empty' : 'Orphaned'} at slot 0, by client*`}
+      subtitle="*Approximate, read from graffiti"
     >
       {error ? (
-        <Alert variant="error" title="Could not load the per-client rollups" description={error.message} />
+        <Alert variant="error" title="Could not load clients" description={error.message} />
       ) : isLoading ? (
         <LoadingContainer className="h-80" />
       ) : clients.length === 0 ? (
         <p className="text-sm text-muted">No per-client data for these days yet.</p>
       ) : (
-        <div className="flex flex-col gap-4">
-          {totalFailures > 0 && (
-            <p className="text-sm text-muted">
-              Of {totalFailures.toLocaleString()} orphaned or empty slot-0 proposals,{' '}
-              <span className="text-foreground">{rate(bySource.graffiti, totalFailures)}</span> name their client in
-              their own graffiti, <span className="text-foreground">{rate(bySource.inferred, totalFailures)}</span> take
-              it from an earlier block and <span className="text-foreground">{rate(bySource.none, totalFailures)}</span>{' '}
-              have none.
-            </p>
-          )}
-          <Table<ClientOutcomes>
-            variant="nested"
-            data={clients}
-            getRowKey={row => row.client}
-            columns={[
-              {
-                header: 'Client',
-                accessor: row => (
-                  <span className="flex flex-col gap-1">
-                    {clientName(row)}
-                    {topOperators.get(row.client) && (
-                      <span className="sm:hidden">
-                        <TopOperator client={row} top={topOperators.get(row.client)!} labels={operatorLabels} />
-                      </span>
-                    )}
-                  </span>
-                ),
+        <Table<ClientOutcomes>
+          variant="nested"
+          data={clients}
+          getRowKey={row => row.client}
+          columns={[
+            {
+              header: 'Client',
+              accessor: row => (
+                <span className="flex flex-col gap-1">
+                  {clientName(row)}
+                  {topOperators.get(row.client) && (
+                    <span className="sm:hidden">
+                      <TopOperator client={row} top={topOperators.get(row.client)!} labels={operatorLabels} />
+                    </span>
+                  )}
+                </span>
+              ),
+            },
+            {
+              header: 'Slot 0',
+              accessor: row => <ShareValue num={failures(row.slot0)} den={row.slot0.slots} />,
+              cellClassName: 'tabular-nums',
+            },
+            {
+              header: 'Slots 2–31',
+              accessor: row => <ShareValue num={failures(row.rest)} den={row.rest.slots} />,
+              cellClassName: 'hidden tabular-nums sm:table-cell',
+              headerClassName: 'hidden sm:table-cell',
+            },
+            {
+              header: 'Ratio',
+              accessor: row => ratio(row.slot0, row.rest),
+              cellClassName: 'text-right font-semibold text-foreground tabular-nums',
+              headerClassName: 'text-right',
+            },
+            {
+              header: 'Largest operator',
+              accessor: row => {
+                const top = topOperators.get(row.client);
+                return top ? (
+                  <TopOperator client={row} top={top} labels={operatorLabels} />
+                ) : (
+                  <span className="text-muted">–</span>
+                );
               },
-              {
-                header: 'Slot 0',
-                accessor: row => <ShareValue num={failures(row.slot0)} den={row.slot0.slots} />,
-                cellClassName: 'tabular-nums',
+              cellClassName: 'hidden sm:table-cell',
+              headerClassName: 'hidden sm:table-cell',
+            },
+            {
+              header: 'Ratio without it',
+              accessor: row => {
+                const top = topOperators.get(row.client);
+                return top ? ratio(without(row.slot0, top.slot0), without(row.rest, top.rest)) : '–';
               },
-              {
-                header: 'Slots 2–31',
-                accessor: row => <ShareValue num={failures(row.rest)} den={row.rest.slots} />,
-                cellClassName: 'hidden tabular-nums sm:table-cell',
-                headerClassName: 'hidden sm:table-cell',
-              },
-              {
-                header: 'Ratio',
-                accessor: row => ratio(row.slot0, row.rest),
-                cellClassName: 'text-right font-semibold text-foreground tabular-nums',
-                headerClassName: 'text-right',
-              },
-              {
-                header: 'Largest operator',
-                accessor: row => {
-                  const top = topOperators.get(row.client);
-                  return top ? (
-                    <TopOperator client={row} top={top} labels={operatorLabels} />
-                  ) : (
-                    <span className="text-muted">–</span>
-                  );
-                },
-                cellClassName: 'hidden sm:table-cell',
-                headerClassName: 'hidden sm:table-cell',
-              },
-              {
-                header: 'Ratio without it',
-                accessor: row => {
-                  const top = topOperators.get(row.client);
-                  return top ? ratio(without(row.slot0, top.slot0), without(row.rest, top.rest)) : '–';
-                },
-                cellClassName: 'hidden text-right tabular-nums sm:table-cell',
-                headerClassName: 'hidden text-right sm:table-cell',
-              },
-            ]}
-          />
-          <p className="text-xs text-muted">
-            * Clients come from graffiti: the block&apos;s own, else the validator&apos;s latest client graffiti within
-            365 days.
-            {agreement !== undefined &&
-              ` On ${networkLabel} the two agree ${(agreement * 100).toFixed(1)}% of the time (canonical slot-0 blocks, Dec 2025 to Dec 2026).`}
-          </p>
-        </div>
+              cellClassName: 'hidden text-right tabular-nums sm:table-cell',
+              headerClassName: 'hidden text-right sm:table-cell',
+            },
+          ]}
+        />
       )}
     </Card>
   );

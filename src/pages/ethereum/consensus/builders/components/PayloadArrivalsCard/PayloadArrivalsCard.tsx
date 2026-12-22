@@ -58,8 +58,8 @@ export function PayloadArrivalsCard({
   return (
     <PopoutCard
       title="When payloads arrive, by builder"
-      subtitle={`Share of each builder's blocks whose payload the median reporting node had seen by then. ${scope}`}
-      modalDescription={`The five builders with the most blocks, and at least ${MIN_BLOCKS} of them, in the chosen slots of the epoch. A payload no node reported counts as never arriving.`}
+      subtitle={scope}
+      modalDescription={`The five builders with the most blocks, each with ${MIN_BLOCKS} or more. A payload counts once the median reporting node has seen it, and never if none did.`}
       anchorId="payload-arrivals"
       modalSize="full"
     >
@@ -93,7 +93,7 @@ export function PayloadArrivalsCard({
                   data: arrivedBy(b.seen, CHART_MS, b.blocks),
                 }))}
                 xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: CHART_MS / 1000, interval: 1 }}
-                yAxis={{ name: '% of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
+                yAxis={{ name: 'Payloads seen (%)', min: 0, max: 100, formatter: v => `${v}%` }}
                 height={inModal ? 600 : 300}
                 showLegend
                 legendPosition="top"
