@@ -292,6 +292,12 @@ export function SimulatePage(): JSX.Element {
   // Only the fork's own schedule prices state by the byte (EIP-8037)
   const isGlamsterdamBlock = gasScheduleDefaults?.parameters.STATE_BYTE !== undefined;
 
+  const { data: lastBlockDefaults } = useGasSchedule({
+    blockNumber: startBlockNumber === null ? null : startBlockNumber + blockCount - 1,
+  });
+  const crossesFork =
+    !!lastBlockDefaults && (lastBlockDefaults.parameters.STATE_BYTE !== undefined) !== isGlamsterdamBlock;
+
   // Prices chosen for blocks on one side of the fork mean something else on the other
   const gasSchedule = chosenPrices.isGlamsterdam === isGlamsterdamBlock ? chosenPrices.schedule : NO_OVERRIDES;
   const setGasSchedule = useCallback(
@@ -516,6 +522,11 @@ export function SimulatePage(): JSX.Element {
         return;
       }
 
+      if (crossesFork) {
+        setInputError('These blocks cross the Glamsterdam fork. Pick blocks on one side of it.');
+        return;
+      }
+
       if (countModifiedParams(schedule, gasScheduleDefaults) === 0) {
         setGasWarning(true);
         setDrawerOpen(true);
@@ -581,7 +592,7 @@ export function SimulatePage(): JSX.Element {
         currentBlock: null,
       }));
     },
-    [startBlockNumber, blockCount, simulateSingleBlock, gasScheduleDefaults]
+    [startBlockNumber, blockCount, crossesFork, simulateSingleBlock, gasScheduleDefaults]
   );
 
   const handleSimulate = useCallback(() => runSimulation(gasSchedule), [runSimulation, gasSchedule]);
@@ -700,7 +711,10 @@ export function SimulatePage(): JSX.Element {
                 <button
                   key={count}
                   type="button"
-                  onClick={() => setBlockCount(count)}
+                  onClick={() => {
+                    setBlockCount(count);
+                    setInputError(null);
+                  }}
                   disabled={isRunning}
                   className={clsx(
                     'rounded-xs px-3 py-2 text-sm font-medium transition-colors',

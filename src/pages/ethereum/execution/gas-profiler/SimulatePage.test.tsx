@@ -7,7 +7,7 @@ import { fireEvent, render, screen, server, waitFor } from '@/test-utils';
 import { gloasNetwork } from '@/test-utils/handlers';
 import { SimulatePage } from './SimulatePage';
 
-const BEFORE = 4_219_716;
+const BEFORE = 4_200_000;
 const AFTER = 4_219_717;
 
 // jsdom has no canvas for the charts to draw on
@@ -103,6 +103,17 @@ describe('SimulatePage', () => {
     fireEvent.change(screen.getByDisplayValue(String(BEFORE)), { target: { value: String(AFTER) } });
     await waitFor(() => expect(preset()).toHaveAttribute('title', expect.stringContaining('already')));
     expect(screen.queryByText('TX_CREATE_BASE')).not.toBeInTheDocument();
+  });
+
+  it('refuses blocks on both sides of the fork, whose prices differ', async () => {
+    block = AFTER - 1;
+    render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toBeEnabled());
+    fireEvent.click(preset());
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
+
+    expect(await screen.findByText(/cross the Glamsterdam fork/)).toBeInTheDocument();
+    expect(simulated).toHaveLength(0);
   });
 
   it('offers no preset for a block that already has Glamsterdam’s prices, and shows its state gas', async () => {
