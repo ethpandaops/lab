@@ -6,7 +6,7 @@ import { LIGHT_GLYPH_CLIENTS, getClientLogoUrl, isKnownClient, normalizeClientNa
 import type { ClientLogoProps } from './ClientLogo.types';
 
 /**
- * A client's logo, linked to the client's page unless `noLink` is set or the client is not known.
+ * A known client's logo, linked to the client's page unless `noLink` is set. Other names get an icon.
  */
 export function ClientLogo({
   client,
@@ -17,7 +17,7 @@ export function ClientLogo({
 }: ClientLogoProps): JSX.Element {
   const [hasError, setHasError] = useState(false);
 
-  if (hasError || client.toLowerCase() === 'unknown') {
+  if (hasError || !isKnownClient(client)) {
     return (
       <div
         className={`flex items-center justify-center rounded-sm bg-muted-50 text-muted ${className}`}
@@ -29,7 +29,6 @@ export function ClientLogo({
     );
   }
 
-  const linked = !noLink && isKnownClient(client);
   const image = (
     <img
       src={getClientLogoUrl(client)}
@@ -37,7 +36,7 @@ export function ClientLogo({
       className={clsx(
         'max-w-none rounded-sm',
         LIGHT_GLYPH_CLIENTS.has(normalizeClientName(client)) && 'invert on-dark:invert-0',
-        !linked && className
+        noLink && className
       )}
       style={{ width: `${size}px`, height: `${size}px` }}
       title={decorative ? undefined : client}
@@ -45,7 +44,7 @@ export function ClientLogo({
     />
   );
 
-  if (!linked) return image;
+  if (noLink) return image;
 
   return (
     <Link
