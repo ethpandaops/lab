@@ -50,11 +50,6 @@ export const splitGaps = (rows: (GasDimensionRow | undefined)[]): SplitGaps =>
     { noSplit: 0, incomplete: 0, unreconciled: 0 }
   );
 
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-
-/** Gas in the compact notation the chart axes use: 317415181590 is "317.4B" */
-export const formatGasCompact = (gas: number): string => compact.format(gas);
-
 const blocks = (count: number): string => `${count.toLocaleString('en-US')} ${count === 1 ? 'block' : 'blocks'}`;
 
 /** The alert title for blocks without a usable gas split, with the verb following the count */

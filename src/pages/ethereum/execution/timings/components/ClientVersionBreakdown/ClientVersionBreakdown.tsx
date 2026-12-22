@@ -83,6 +83,8 @@ export interface ClientVersionBreakdownProps {
   hideObservations?: boolean;
   /** If true, hides the range column */
   hideRange?: boolean;
+  /** If true, hides when each version was seen, which one slot's rows all share */
+  hideActive?: boolean;
   /** Custom label for the blob count column (defaults to "Avg Blobs") */
   blobCountLabel?: string;
   /** If true and slot is provided, rows can be expanded to show individual observations */
@@ -372,6 +374,7 @@ export function ClientVersionBreakdown({
   compactClient = false,
   hideObservations = false,
   hideRange = false,
+  hideActive = false,
   blobCountLabel = 'Avg Blobs',
   expandable = false,
   slot,
@@ -702,7 +705,7 @@ export function ClientVersionBreakdown({
   }, [aggregatedData]);
 
   // Whether the data carries timestamps for an Active column
-  const hasActivity = aggregatedData.some(r => r.lastSeen > 0);
+  const hasActivity = !hideActive && aggregatedData.some(r => r.lastSeen > 0);
   const bucketSeconds = hourlyData?.some(r => r.day_start_date) ? 86400 : 3600;
 
   // Sort grouped data (one row per client, showing primary version)
@@ -749,7 +752,7 @@ export function ClientVersionBreakdown({
   };
 
   const headerClass =
-    'cursor-pointer select-none p-3  text-left text-sm font-semibold text-foreground hover:text-accent transition-colors';
+    'cursor-pointer select-none px-2 py-3 text-left text-sm font-semibold text-foreground hover:text-accent transition-colors sm:px-3';
 
   if (aggregatedData.length === 0) {
     const emptyContent = (
@@ -775,7 +778,7 @@ export function ClientVersionBreakdown({
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-surface">
             <tr>
-              <th className={clsx(headerClass, 'pl-4')} onClick={() => handleSort('client')}>
+              <th className={clsx(headerClass, 'sm:pl-4')} onClick={() => handleSort('client')}>
                 Client
                 <SortIcon field="client" sortField={sortField} sortDirection={sortDirection} />
               </th>
@@ -866,7 +869,7 @@ export function ClientVersionBreakdown({
               const renderMetricCells = (metricRow: AggregatedRow): JSX.Element => (
                 <>
                   {hasActivity && (
-                    <td className="p-3">
+                    <td className="px-2 py-3 sm:px-3">
                       {metricRow.lastSeen > 0 ? (
                         <span
                           className="text-sm whitespace-nowrap text-muted"
@@ -879,7 +882,7 @@ export function ClientVersionBreakdown({
                       )}
                     </td>
                   )}
-                  <td className="p-3 text-right">
+                  <td className="px-2 py-3 text-right sm:px-3">
                     {metricRow.avgDuration > 0 ? (
                       <span
                         className={clsx(
@@ -894,7 +897,7 @@ export function ClientVersionBreakdown({
                     )}
                   </td>
                   {hasHourlyData && (
-                    <td className="p-3 text-right">
+                    <td className="px-2 py-3 text-right sm:px-3">
                       {metricRow.p50Duration > 0 ? (
                         <span
                           className={clsx(
@@ -910,7 +913,7 @@ export function ClientVersionBreakdown({
                     </td>
                   )}
                   {hasHourlyData && (
-                    <td className="p-3 text-right">
+                    <td className="px-2 py-3 text-right sm:px-3">
                       {metricRow.p95Duration > 0 ? (
                         <span
                           className={clsx(
@@ -926,7 +929,7 @@ export function ClientVersionBreakdown({
                     </td>
                   )}
                   {!hideRange && (
-                    <td className="p-3 text-right">
+                    <td className="px-2 py-3 text-right sm:px-3">
                       {metricRow.maxDuration > 0 ? (
                         <span className="text-sm text-muted">
                           {metricRow.minDuration.toFixed(0)} – {metricRow.maxDuration.toFixed(0)} ms
@@ -937,7 +940,7 @@ export function ClientVersionBreakdown({
                     </td>
                   )}
                   {showBlobCount && (
-                    <td className="p-3 text-right">
+                    <td className="px-2 py-3 text-right sm:px-3">
                       <span className="text-sm text-muted">{(metricRow.avgBlobCount ?? 0).toFixed(1)}</span>
                     </td>
                   )}
@@ -960,7 +963,7 @@ export function ClientVersionBreakdown({
                     )}
                     onClick={handlePrimaryRowClick}
                   >
-                    <td className="py-3 pr-3 pl-4">
+                    <td className="px-2 py-3 sm:pr-3 sm:pl-4">
                       <div className="flex items-center gap-2" title={row.client}>
                         {showChevron && (
                           <ChevronRightIcon
@@ -971,7 +974,7 @@ export function ClientVersionBreakdown({
                         {!compactClient && <span className="text-sm font-medium text-foreground">{row.client}</span>}
                       </div>
                     </td>
-                    <td className="p-3">
+                    <td className="px-2 py-3 sm:px-3">
                       {hasMultipleVersions ? (
                         <span title={`Aggregate across ${row.versionCount} versions for the selected period`}>
                           <Badge variant="flat" size="small">
@@ -979,7 +982,9 @@ export function ClientVersionBreakdown({
                           </Badge>
                         </span>
                       ) : (
-                        <span className="font-mono text-sm text-muted">{row.version}</span>
+                        <span className="block min-w-20 font-mono text-sm text-muted max-sm:wrap-anywhere">
+                          {row.version}
+                        </span>
                       )}
                     </td>
                     {renderMetricCells(row)}
@@ -1025,7 +1030,7 @@ export function ClientVersionBreakdown({
                             )}
                             onClick={handleSubRowClick}
                           >
-                            <td className="border-l-2 border-primary-30 py-3 pr-3 pl-10">
+                            <td className="border-l-2 border-primary-30 py-3 pr-2 pl-6 sm:pr-3 sm:pl-10">
                               <div className="flex items-center gap-2">
                                 {canExpandNode && (
                                   <ChevronRightIcon
@@ -1037,8 +1042,10 @@ export function ClientVersionBreakdown({
                                 )}
                               </div>
                             </td>
-                            <td className="p-3">
-                              <span className="font-mono text-sm text-muted">{subRow.version}</span>
+                            <td className="px-2 py-3 sm:px-3">
+                              <span className="block min-w-20 font-mono text-sm text-muted max-sm:wrap-anywhere">
+                                {subRow.version}
+                              </span>
                             </td>
                             {renderMetricCells(subRow)}
                           </tr>

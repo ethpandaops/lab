@@ -1,0 +1,1 @@
+export { SlotParallelismCard } from './SlotParallelismCard';

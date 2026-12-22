@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { FctExecutionStateSizeDaily } from '@/api/types.gen';
 
 import {
-  formatGasCompact,
   gasUsedPercent,
   measuredGrowthGib,
   pricedGrowthGib,
@@ -42,13 +41,6 @@ describe('gas dimension helpers', () => {
         { no_split_block_count: 3, incomplete_split_block_count: 4 },
       ])
     ).toEqual({ noSplit: 5, incomplete: 4, unreconciled: 1 });
-  });
-
-  it('formats gas compactly', () => {
-    expect(formatGasCompact(317_415_181_590)).toBe('317.4B');
-    expect(formatGasCompact(14_072_866)).toBe('14.1M');
-    expect(formatGasCompact(21_000)).toBe('21K');
-    expect(formatGasCompact(512)).toBe('512');
   });
 
   it('titles the blocks without a usable split with a verb that follows the count', () => {

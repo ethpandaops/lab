@@ -1,10 +1,9 @@
 import type { JSX } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { Button } from '@/components/Elements/Button';
 import { Card } from '@/components/Layout/Card';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
-import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
+import { TabGroup } from '@headlessui/react';
 import { Tab } from '@/components/Navigation/Tab';
 import { ScrollableTabs } from '@/components/Navigation/ScrollableTabs';
 import { formatSlot } from '@/utils';
@@ -14,15 +13,25 @@ export interface SlotDetailSkeletonProps {
   slot: number;
   /** The epoch number for this slot */
   epoch: number;
+  /** Whether the slot has a Payload tab */
+  isGloas: boolean;
+  /** The tab the page opens on */
+  selectedIndex: number;
+  /** Opens another slot */
+  onGoToSlot: (slot: number) => void;
 }
 
 /**
  * Loading skeleton for the Slot Detail page
  * Matches the layout of the slot detail view with navigation, slot info card and tabs
  */
-export function SlotDetailSkeleton({ slot, epoch }: SlotDetailSkeletonProps): JSX.Element {
-  const navigate = useNavigate();
-
+export function SlotDetailSkeleton({
+  slot,
+  epoch,
+  isGloas,
+  selectedIndex,
+  onGoToSlot,
+}: SlotDetailSkeletonProps): JSX.Element {
   return (
     <>
       {/* Navigation Controls */}
@@ -33,7 +42,7 @@ export function SlotDetailSkeleton({ slot, epoch }: SlotDetailSkeletonProps): JS
           rounded="sm"
           leadingIcon={<ChevronLeftIcon />}
           disabled={slot === 0}
-          onClick={() => navigate({ to: '/ethereum/slots/$slot', params: { slot: String(slot - 1) } })}
+          onClick={() => onGoToSlot(slot - 1)}
           aria-label="Previous slot"
         >
           Previous
@@ -44,7 +53,7 @@ export function SlotDetailSkeleton({ slot, epoch }: SlotDetailSkeletonProps): JS
           size="sm"
           rounded="sm"
           trailingIcon={<ChevronRightIcon />}
-          onClick={() => navigate({ to: '/ethereum/slots/$slot', params: { slot: String(slot + 1) } })}
+          onClick={() => onGoToSlot(slot + 1)}
           aria-label="Next slot"
         >
           Next
@@ -176,7 +185,7 @@ export function SlotDetailSkeleton({ slot, epoch }: SlotDetailSkeletonProps): JS
 
       {/* Tabbed Content Skeleton */}
       <div className="mt-8">
-        <TabGroup selectedIndex={0}>
+        <TabGroup selectedIndex={selectedIndex}>
           <ScrollableTabs>
             {[
               'Timeline',
@@ -184,21 +193,19 @@ export function SlotDetailSkeleton({ slot, epoch }: SlotDetailSkeletonProps): JS
               'Attestations',
               'Propagation',
               'Blobs',
+              ...(isGloas ? ['Payload'] : []),
               'Execution',
               'MEV',
-              'Xatu Node Resources',
             ].map(label => (
               <Tab key={label}>{label}</Tab>
             ))}
           </ScrollableTabs>
 
-          <TabPanels className="mt-6 min-h-screen">
-            <TabPanel>
-              <Card>
-                <LoadingContainer className="h-72 rounded-sm" />
-              </Card>
-            </TabPanel>
-          </TabPanels>
+          <div className="mt-6 min-h-screen">
+            <Card>
+              <LoadingContainer className="h-72 rounded-sm" />
+            </Card>
+          </div>
         </TabGroup>
       </div>
     </>

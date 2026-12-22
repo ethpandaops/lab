@@ -17,6 +17,11 @@ export function formatGasToMillions(gas: number, decimals = 1): string {
   return `${millions.toFixed(decimals)}M`;
 }
 
+const compactGas = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** Gas in the compact notation the chart axes use: 317415181590 is "317.4B" */
+export const formatGasCompact = (gas: number): string => compactGas.format(gas);
+
 /**
  * Format gas used and limit with percentage
  *

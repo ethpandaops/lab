@@ -279,7 +279,7 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'Gas Profiler', to: '/ethereum/execution/gas-profiler', icon: FireIcon },
   { name: 'Repricing Watch', to: '/ethereum/execution/repricing', icon: ExclamationTriangleIcon },
   { name: 'Gas Dimensions', to: '/ethereum/execution/gas-dimensions', icon: ScaleIcon },
-  { name: 'Parallelism', to: '/ethereum/execution/parallelism', icon: BlockAccessListsIcon },
+  { name: 'Block Access Lists', to: '/ethereum/execution/block-access-lists', icon: BlockAccessListsIcon },
   { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: StateGrowthIcon },
   { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: StateExpiryIcon },
 ];
