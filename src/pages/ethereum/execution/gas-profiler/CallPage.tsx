@@ -186,6 +186,7 @@ export function CallPage(): JSX.Element {
     transactionHash: txHash,
     blockNumber,
     callFrameId: callIdNum,
+    callFrames: txData?.callFrames,
   });
 
   // Find the current frame from all frames

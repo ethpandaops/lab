@@ -11,10 +11,12 @@
 
 import type {
   IntBlockResourceGas,
+  IntTransactionCallFrame,
   IntTransactionResourceGas,
   IntTransactionCallFrameOpcodeResourceGas,
 } from '@/api/types.gen';
 import { getDataVizColors } from '@/utils/dataVizColors';
+import { isPrecompileAddress } from './precompileNames';
 
 const { DATA_COLORS } = getDataVizColors();
 
@@ -83,19 +85,48 @@ export function toResourceEntries(
 
 /**
  * Aggregate per-opcode resource gas records into category totals.
- * Used for call-frame-level resource breakdown.
+ * Used for transaction-level and call-frame-level resource breakdowns.
+ *
+ * `frames` are the call frames the records belong to. Their gas outside opcodes is added the way the CBT models split
+ * it, so the entries add up to the frames' gas: a precompile is Compute, and what the transaction pays outside its
+ * calls is State Growth, except for writing accounts and loading delegated code (Address Access) and for hashing a
+ * new contract's code or running a precompile it calls directly (Compute).
  */
-export function aggregateOpcodeResourceGas(records: IntTransactionCallFrameOpcodeResourceGas[]): ResourceGasEntry[] {
+export function aggregateOpcodeResourceGas(
+  records: IntTransactionCallFrameOpcodeResourceGas[],
+  frames: IntTransactionCallFrame[] = []
+): ResourceGasEntry[] {
   const totals: Record<string, number> = {};
+  const add = (category: ResourceCategory, gas: number | undefined): void => {
+    totals[category] = (totals[category] ?? 0) + (gas ?? 0);
+  };
 
   for (const r of records) {
-    totals['Compute'] = (totals['Compute'] ?? 0) + (r.gas_compute ?? 0);
-    totals['Memory'] = (totals['Memory'] ?? 0) + (r.gas_memory ?? 0);
-    totals['Address Access'] = (totals['Address Access'] ?? 0) + (r.gas_address_access ?? 0);
-    totals['State Growth'] = (totals['State Growth'] ?? 0) + (r.gas_state_growth ?? 0);
-    totals['History'] = (totals['History'] ?? 0) + (r.gas_history ?? 0);
-    totals['Bloom Topics'] = (totals['Bloom Topics'] ?? 0) + (r.gas_bloom_topics ?? 0);
-    totals['Block Size'] = (totals['Block Size'] ?? 0) + (r.gas_block_size ?? 0);
+    add('Compute', r.gas_compute);
+    add('Memory', r.gas_memory);
+    add('Address Access', r.gas_address_access);
+    add('State Growth', r.gas_state_growth);
+    add('History', r.gas_history);
+    add('Bloom Topics', r.gas_bloom_topics);
+    add('Block Size', r.gas_block_size);
+  }
+
+  for (const frame of frames) {
+    if (frame.call_frame_id !== 0) {
+      if (frame.opcode_count === 0) add('Compute', frame.gas);
+      continue;
+    }
+
+    const own = records.filter(r => r.call_frame_id === 0);
+    const outside = Math.max(0, (frame.gas ?? 0) - own.reduce((sum, r) => sum + (r.gas ?? 0), 0));
+    // Without state gas, as before Glamsterdam, the only gas outside opcodes is a new contract's code deposit
+    const stateGas = frame.state_gas ?? Infinity;
+    const outsideState = Math.max(0, stateGas - own.reduce((sum, r) => sum + (r.gas_state_growth ?? 0), 0));
+    const stateGrowth = Math.min(outside, outsideState);
+    const isCompute = frame.call_type === 'CREATE' || isPrecompileAddress(frame.target_address);
+
+    add('State Growth', stateGrowth);
+    add(isCompute ? 'Compute' : 'Address Access', outside - stateGrowth);
   }
 
   const total = Object.values(totals).reduce((sum, v) => sum + v, 0);
