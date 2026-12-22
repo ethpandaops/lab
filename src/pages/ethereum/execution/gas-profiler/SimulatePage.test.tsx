@@ -48,8 +48,18 @@ beforeEach(() => {
     http.get('*/api/v1/gas-profiler/hoodi/gas-schedule', ({ request }) => {
       const after = Number(new URL(request.url).searchParams.get('block')) >= AFTER;
       const parameters = after
-        ? { TX_BASE: parameter(12_000), TX_CALL: parameter(3_000), STATE_BYTE: parameter(1_530) }
-        : { TX_BASE: parameter(21_000), TX_CALL: parameter(0), SSTORE_SET: parameter(20_000) };
+        ? {
+            TX_BASE: parameter(12_000),
+            TX_CREATE_BASE: parameter(24_000),
+            TX_CALL: parameter(3_000),
+            STATE_BYTE: parameter(1_530),
+          }
+        : {
+            TX_BASE: parameter(21_000),
+            TX_CREATE_BASE: parameter(53_000),
+            TX_CALL: parameter(0),
+            SSTORE_SET: parameter(20_000),
+          };
       return HttpResponse.json({ parameters });
     }),
     http.post('*/api/v1/gas-profiler/hoodi/simulate-block', async ({ request }) => {
@@ -79,6 +89,20 @@ describe('SimulatePage', () => {
       blockNumber: BEFORE,
       gasSchedule: { overrides: { TX_BASE: 12_000, TX_CALL: 3_000, TX_VALUE: 6_000, SSTORE_SET: 108_020 } },
     });
+  });
+
+  it('drops the prices chosen for one side of the fork on the other', async () => {
+    block = BEFORE;
+    render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toBeEnabled());
+    fireEvent.click(preset());
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
+    await allBlocksSimulated();
+    expect(screen.getByText('TX_CREATE_BASE')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByDisplayValue(String(BEFORE)), { target: { value: String(AFTER) } });
+    await waitFor(() => expect(preset()).toHaveAttribute('title', expect.stringContaining('already')));
+    expect(screen.queryByText('TX_CREATE_BASE')).not.toBeInTheDocument();
   });
 
   it('offers no preset for a block that already has Glamsterdam’s prices, and shows its state gas', async () => {

@@ -147,6 +147,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Precompiles: DATA_COLORS.emerald,
   'Intrinsic Gas': DATA_COLORS.fuchsia,
   'State Gas': DATA_COLORS.rose,
+  'Transaction Runtime': DATA_COLORS.rose,
   Other: DATA_COLORS.slate,
 };
 
@@ -170,6 +171,9 @@ export const CALL_TYPE_COLORS: Record<string, string> = {
 export function getOpcodeCategory(opcode: string): string {
   // Direct lookup first
   if (OPCODE_CATEGORIES[opcode]) return OPCODE_CATEGORIES[opcode];
+
+  // What a transaction pays outside its opcodes and intrinsic gas, from Glamsterdam
+  if (opcode === 'TX_RUNTIME') return 'Transaction Runtime';
 
   // Intrinsic gas entries (TX_BASE, TX_DATA_ZERO, etc.)
   if (opcode.startsWith('TX_')) return 'Intrinsic Gas';

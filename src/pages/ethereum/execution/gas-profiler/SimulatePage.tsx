@@ -195,6 +195,8 @@ function transformApiResponse(response: BlockSimulation): BlockSimulationResult 
 // COMPONENT
 // ============================================================================
 
+const NO_OVERRIDES: GasSchedule = {};
+
 export function SimulatePage(): JSX.Element {
   const search = useSearch({ from: '/ethereum/execution/gas-profiler/simulate' });
   const { currentNetwork } = useNetwork();
@@ -203,7 +205,7 @@ export function SimulatePage(): JSX.Element {
   // Form state
   const [startBlock, setStartBlock] = useState(search.block?.toString() ?? '');
   const [blockCount, setBlockCount] = useState(10);
-  const [gasSchedule, setGasSchedule] = useState<GasSchedule>({});
+  const [chosenPrices, setChosenPrices] = useState({ schedule: NO_OVERRIDES, isGlamsterdam: false });
   const [inputError, setInputError] = useState<string | null>(null);
 
   // Drawer state
@@ -287,14 +289,21 @@ export function SimulatePage(): JSX.Element {
   } = useGasSchedule({ blockNumber: startBlockNumber });
   const defaultsErrorMessage = apiErrorMessage(defaultsError);
 
+  // Only the fork's own schedule prices state by the byte (EIP-8037)
+  const isGlamsterdamBlock = gasScheduleDefaults?.parameters.STATE_BYTE !== undefined;
+
+  // Prices chosen for blocks on one side of the fork mean something else on the other
+  const gasSchedule = chosenPrices.isGlamsterdam === isGlamsterdamBlock ? chosenPrices.schedule : NO_OVERRIDES;
+  const setGasSchedule = useCallback(
+    (schedule: GasSchedule) => setChosenPrices({ schedule, isGlamsterdam: isGlamsterdamBlock }),
+    [isGlamsterdamBlock]
+  );
+
   // Count of modified gas parameters
   const modifiedCount = useMemo(
     () => countModifiedParams(gasSchedule, gasScheduleDefaults),
     [gasSchedule, gasScheduleDefaults]
   );
-
-  // Only the fork's own schedule prices state by the byte (EIP-8037)
-  const isGlamsterdamBlock = gasScheduleDefaults?.parameters.STATE_BYTE !== undefined;
 
   // Check if Glamsterdam preset is currently applied
   const isGlamsterdamApplied = useMemo(
@@ -458,10 +467,13 @@ export function SimulatePage(): JSX.Element {
   }, []);
 
   // Handle gas schedule change
-  const handleScheduleChange = useCallback((newSchedule: GasSchedule) => {
-    setGasSchedule(newSchedule);
-    setGasWarning(false);
-  }, []);
+  const handleScheduleChange = useCallback(
+    (newSchedule: GasSchedule) => {
+      setGasSchedule(newSchedule);
+      setGasWarning(false);
+    },
+    [setGasSchedule]
+  );
 
   // Remove a single gas override (from active changes pills)
   const handleRemoveOverride = useCallback(
@@ -470,7 +482,7 @@ export function SimulatePage(): JSX.Element {
       delete newSchedule[key];
       setGasSchedule(newSchedule);
     },
-    [gasSchedule]
+    [gasSchedule, setGasSchedule]
   );
 
   // Simulate a single block (API call)
@@ -611,14 +623,14 @@ export function SimulatePage(): JSX.Element {
       setGasWarning(false);
       void runSimulation(presetValues);
     },
-    [runSimulation]
+    [runSimulation, setGasSchedule]
   );
 
   // Handle preset modal "Cancel" - resets gas schedule to empty
   const handlePresetCancel = useCallback(() => {
     setGasSchedule({});
     setGasWarning(false);
-  }, []);
+  }, [setGasSchedule]);
 
   const isRunning = simState.status === 'running';
   const hasResults = simState.results.length > 0;

@@ -651,7 +651,11 @@ function OpcodeBreakdownSection({
                 <span className="text-xs font-semibold text-foreground">{cat.name}</span>
                 <span className="text-xs text-muted">
                   ({cat.opcodes.length}{' '}
-                  {cat.name === 'Precompiles' ? 'contract' : cat.name === 'Intrinsic Gas' ? 'parameter' : 'opcode'}
+                  {cat.name === 'Precompiles'
+                    ? 'contract'
+                    : cat.name === 'Intrinsic Gas' || cat.name === 'Transaction Runtime'
+                      ? 'parameter'
+                      : 'opcode'}
                   {cat.opcodes.length !== 1 ? 's' : ''})
                 </span>
                 <div className="flex-1" />
