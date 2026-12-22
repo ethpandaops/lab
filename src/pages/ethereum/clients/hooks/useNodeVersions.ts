@@ -79,7 +79,7 @@ export function useNodeVersions(
     })),
     combine,
   });
-  const result = useKeepPrevious(queried);
+  const result = useKeepPrevious(queried, currentNetwork?.name);
 
   // Year chunks overrun a window; trim them to it
   const firstDay = from === undefined ? undefined : new Date(from * 1000).toISOString().slice(0, 10);

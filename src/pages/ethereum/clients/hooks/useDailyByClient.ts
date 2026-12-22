@@ -68,7 +68,7 @@ export function useDailyByClient<T extends { day_start_date?: string }>(
     })),
     combine: combine<T>,
   });
-  const result = useKeepPrevious(queried);
+  const result = useKeepPrevious(queried, currentNetwork?.name);
 
   const fromDay = from === undefined ? '' : new Date(from * 1000).toISOString().slice(0, 10);
   const rows = useMemo(

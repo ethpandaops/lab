@@ -43,9 +43,10 @@ describe('useKeepPrevious', () => {
   const second: Counts = { rows: [2], isLoading: false, settled: true };
 
   it('returns the last settled result while the next one loads', () => {
-    const { result, rerender } = renderHook(({ value }: { value: Counts }) => useKeepPrevious(value), {
-      initialProps: { value: loading },
-    });
+    const { result, rerender } = renderHook(
+      ({ value, network = 'mainnet' }: { value: Counts; network?: string }) => useKeepPrevious(value, network),
+      { initialProps: { value: loading } as { value: Counts; network?: string } }
+    );
     expect(result.current).toBe(loading);
 
     rerender({ value: first });
@@ -59,6 +60,9 @@ describe('useKeepPrevious', () => {
 
     rerender({ value: loading });
     expect(result.current).toBe(second);
+
+    rerender({ value: loading, network: 'hoodi' });
+    expect(result.current).toBe(loading);
   });
 });
 

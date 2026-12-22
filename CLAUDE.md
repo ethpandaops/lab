@@ -174,6 +174,7 @@ Route directories also include `beacon/` and `xatu-data/` alongside the sections
 - A lab-backend route the UI needs goes into `openapi/lab-backend.yaml`, matching the backend's handler in `internal/api`; `pnpm generate:api` regenerates both clients. The CBT client validates requests and responses against its spec. The lab-backend client doesn't: its spec is written by hand, and a field it gets wrong must not stop the app from loading.
 - The generated clients throw the response body, not an `Error`. Read lab-backend's message with `apiErrorMessage` from `@/utils/api-error`.
 - `createQueryClient` (`@/utils/query-client`) makes the app's query client; tests and stories use it too, with `{ retry: false }`.
+- `NetworkProvider` keeps each network's queries apart, so a query key doesn't have to name the network, and `keepPreviousData` never holds another network's data. A query that every network shares goes in `NETWORK_FREE_QUERIES` (`@/utils/query-client`).
 - Read configuration with `useConfig()` and bounds with `useBounds()`, never `window.__CONFIG__` or `window.__BOUNDS__`. lab-backend injects both into the page, and `createQueryClient` seeds the cache with them before the first render.
 
 ## Slot & Epoch Display

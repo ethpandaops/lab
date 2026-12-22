@@ -3,6 +3,7 @@ import { intCustodyProbeServiceList } from '@/api/sdk.gen';
 import type { IntCustodyProbe } from '@/api/types.gen';
 import type { FilterValues } from '@/pages/ethereum/data-availability/probes/components/FilterPanel';
 import { useBounds } from '@/hooks/useBounds';
+import { useNetwork } from '@/hooks/useNetwork';
 
 const CONFIG = {
   QUERY_WINDOW_SECONDS: 60,
@@ -55,6 +56,8 @@ export function useLiveProbeStream({
   filters: FilterValues;
   fuluSlot?: number;
 }): UseLiveProbeStreamResult {
+  const { currentNetwork } = useNetwork();
+  const network = currentNetwork?.name;
   const { data: allBounds } = useBounds();
   const bounds = allBounds?.['int_custody_probe'] ?? allBounds?.['int_custody_probe_order_by_slot'];
 
@@ -79,13 +82,15 @@ export function useLiveProbeStream({
   const lastBoundsMaxRef = useRef<number | null>(null);
   const hitPageLimitRef = useRef(false);
 
-  // Latest filters for fetchForBounds; effects run in order, so the fetching effects below see them updated
+  // Latest filters and network for fetchForBounds; effects run in order, so the fetching effects below see them updated
   const filtersRef = useRef(filters);
   const fuluSlotRef = useRef(fuluSlot);
+  const networkRef = useRef(network);
   useEffect(() => {
     filtersRef.current = filters;
     fuluSlotRef.current = fuluSlot;
-  }, [filters, fuluSlot]);
+    networkRef.current = network;
+  }, [filters, fuluSlot, network]);
 
   // Drip one item from queue to display; the drip timer stops once the queue is empty
   const drip = useCallback(() => {
@@ -110,6 +115,7 @@ export function useLiveProbeStream({
     async (boundsMax: number) => {
       const windowEnd = boundsMax;
       const windowStart = windowEnd - CONFIG.QUERY_WINDOW_SECONDS;
+      const requestedNetwork = networkRef.current;
 
       try {
         const { data, error: err } = await intCustodyProbeServiceList({
@@ -144,6 +150,9 @@ export function useLiveProbeStream({
           },
         });
 
+        // The network changed while this loaded
+        if (networkRef.current !== requestedNetwork) return;
+
         if (err) {
           setError(prev => (prev?.message === String(err) ? prev : new Error(String(err))));
           return;
@@ -177,6 +186,7 @@ export function useLiveProbeStream({
         // Prune old entries from seenIds to prevent unbounded memory growth
         pruneOldSeenIds(seenIdsRef.current, windowStart);
       } catch (e) {
+        if (networkRef.current !== requestedNetwork) return;
         setError(e instanceof Error ? e : new Error('Failed to fetch'));
       }
     },
@@ -212,11 +222,11 @@ export function useLiveProbeStream({
     hitPageLimitRef.current = false;
   }, [enabled]);
 
-  // Full reset on filter change
+  // Full reset on filter or network change
   const prevFiltersRef = useRef('');
   useEffect(() => {
     if (!enabled) return;
-    const key = JSON.stringify(filters);
+    const key = JSON.stringify([network, filters]);
     if (prevFiltersRef.current === key) return;
 
     // Skip on initial mount
@@ -246,7 +256,7 @@ export function useLiveProbeStream({
     }
 
     prevFiltersRef.current = key;
-  }, [enabled, filters, bounds?.max, fetchForBounds]);
+  }, [enabled, network, filters, bounds?.max, fetchForBounds]);
 
   return { displayedItems, newItemIdsRef, hitPageLimitRef, error };
 }

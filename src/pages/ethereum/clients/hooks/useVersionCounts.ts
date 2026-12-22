@@ -122,13 +122,16 @@ export function weekChunks(weeks: string[]): Chunk[] {
 
 /**
  * The last result whose chunks all loaded, returned while the chunks of a new window or filter load, so the page
- * keeps its content and height instead of swapping in a skeleton.
+ * keeps its content and height instead of swapping in a skeleton. Another network's result is never returned.
  */
-export function useKeepPrevious<T extends { isLoading: boolean; settled: boolean }>(result: T): T {
-  const [previous, setPrevious] = useState<T | undefined>(undefined);
+export function useKeepPrevious<T extends { isLoading: boolean; settled: boolean }>(
+  result: T,
+  network: string | undefined
+): T {
+  const [previous, setPrevious] = useState<{ result: T; network: string | undefined } | undefined>(undefined);
   // useQueries keeps a combined result's reference until its content changes, so each settled result is stored once
-  if (result.settled && result !== previous) setPrevious(result);
-  return result.isLoading && previous ? previous : result;
+  if (result.settled && (result !== previous?.result || network !== previous.network)) setPrevious({ result, network });
+  return result.isLoading && previous && previous.network === network ? previous.result : result;
 }
 
 /** Joins the chunk queries; module scoped so React Query only re-runs it when a chunk changes */
@@ -217,7 +220,7 @@ export function useVersionCounts({
     })),
     combine,
   });
-  const result = useKeepPrevious(queried);
+  const result = useKeepPrevious(queried, currentNetwork?.name);
 
   // Year chunks overrun a window; trim them to it
   const rows = useMemo(

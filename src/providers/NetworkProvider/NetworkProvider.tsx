@@ -1,5 +1,5 @@
 import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useConfig } from '@/hooks/useConfig';
 import { useBounds } from '@/hooks/useBounds';
@@ -7,13 +7,11 @@ import type { Network } from '@/hooks/useNetwork';
 import { NetworkContext, type NetworkContextValue } from '@/contexts/NetworkContext';
 import { client } from '@/api/client.gen';
 import { BASE_URL, PATH_PREFIX } from '@/utils/api-config';
+import { createNetworkQueryClient, isNetworkFree } from '@/utils/query-client';
 
 interface NetworkProviderProps {
   children: ReactNode;
 }
-
-/** The lab-api operations whose queries a network switch leaves alone (operationIds in openapi/lab-backend.yaml). */
-const NETWORK_FREE_QUERIES = new Set(['getConfig', 'getBounds']);
 
 /**
  * Internal component that fetches bounds data for the current network.
@@ -31,7 +29,7 @@ function BoundsLoader(): null {
  * - Fetches available networks from the config
  * - Defaults to "mainnet" if available, otherwise the first network
  * - Persists network selection in URL query parameters (for shareable links)
- * - Provides network context to all child components
+ * - Provides network context to all child components, and a query client that keeps each network's data apart
  *
  * @example
  * ```tsx
@@ -64,7 +62,7 @@ export function NetworkProvider({ children }: NetworkProviderProps): JSX.Element
   // Set up request interceptor to rewrite CBT URLs to the current network (only once). lab-backend's own routes go
   // through the lab-api client, which names the network itself.
   useEffect(() => {
-    const unsubscribe = client.interceptors.request.use(async request => {
+    const interceptor = client.interceptors.request.use(async request => {
       if (!currentNetworkRef.current) {
         return request;
       }
@@ -82,13 +80,7 @@ export function NetworkProvider({ children }: NetworkProviderProps): JSX.Element
       return request;
     });
 
-    return () => {
-      // unsubscribe is the index, not a function - remove from array manually
-      const index = client.interceptors.request.fns.indexOf(unsubscribe as never);
-      if (index > -1) {
-        client.interceptors.request.fns.splice(index, 1);
-      }
-    };
+    return () => client.interceptors.request.eject(interceptor);
   }, []); // Only run once on mount - ref will always have latest value
 
   // Initialize current network from URL params or default, as soon as the networks load
@@ -140,27 +132,18 @@ export function NetworkProvider({ children }: NetworkProviderProps): JSX.Element
     }
   }, [currentNetwork, search.network, navigate, hasRouter]);
 
-  // Invalidate queries when network changes (URL rewriting happens in interceptor)
-  useEffect(() => {
-    if (currentNetwork) {
-      // Refetch everything the network switch changes. Config has no network and bounds name theirs, so they stay.
-      queryClient.invalidateQueries({
-        predicate: query => {
-          const [key] = query.queryKey;
-          return !(
-            typeof key === 'object' &&
-            key !== null &&
-            '_id' in key &&
-            NETWORK_FREE_QUERIES.has(String(key._id))
-          );
-        },
-      });
-    }
-  }, [currentNetwork, queryClient]);
+  // The same key is another query on another network, so a switch never shows the previous network's data
+  const networkName = currentNetwork?.name;
+  const networkClient = useMemo(
+    () => (networkName === undefined ? null : createNetworkQueryClient(queryClient, networkName)),
+    [queryClient, networkName]
+  );
 
   // Switch network and record the choice in the URL
   const selectNetwork = useCallback(
     (network: Network): void => {
+      // Requests go to the current network, so a read still running would put the new network's rows under the old one
+      void queryClient.cancelQueries({ predicate: query => !isNetworkFree(query.queryKey) });
       setCurrentNetwork(network);
 
       // Only add network param for non-mainnet networks (if router is available)
@@ -181,7 +164,7 @@ export function NetworkProvider({ children }: NetworkProviderProps): JSX.Element
         }
       }
     },
-    [navigate, hasRouter]
+    [navigate, hasRouter, queryClient]
   );
 
   const value: NetworkContextValue = useMemo(
@@ -195,14 +178,16 @@ export function NetworkProvider({ children }: NetworkProviderProps): JSX.Element
   );
 
   // Block rendering until network is initialized to prevent race condition
-  if (!currentNetwork) {
+  if (!networkClient) {
     return null;
   }
 
   return (
     <NetworkContext value={value}>
-      <BoundsLoader />
-      {children}
+      <QueryClientProvider client={networkClient}>
+        <BoundsLoader />
+        {children}
+      </QueryClientProvider>
     </NetworkContext>
   );
 }
