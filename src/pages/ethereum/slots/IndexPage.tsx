@@ -312,7 +312,9 @@ export function IndexPage(): JSX.Element {
                       }
                       const label = payloadOutcome(outcome ?? undefined, timestamp >= outcomesEnd);
                       // The Status column already says a slot without a block was missed
-                      if (label === 'Missed' && row.original.status === 'missed') return <Muted />;
+                      if (row.original.status === 'missed' && (label === 'Missed' || label === 'Pending')) {
+                        return <Muted />;
+                      }
                       return <span className={clsx('font-medium', OUTCOME_CLASSES[label])}>{label}</span>;
                     },
                     enableSorting: false,
