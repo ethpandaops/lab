@@ -1,9 +1,8 @@
-import type { JSX, ReactNode } from 'react';
+import type { ComponentType, JSX, ReactNode } from 'react';
 import { Dialog, DialogBackdrop, DialogPanel, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import {
-  ArchiveBoxXMarkIcon,
   ChartBarIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -19,25 +18,28 @@ import {
   BoltIcon,
   ClockIcon,
   CpuChipIcon,
-  ServerStackIcon,
-  SignalIcon,
   CircleStackIcon,
   MagnifyingGlassIcon,
   PuzzlePieceIcon,
   ServerIcon,
   KeyIcon,
-  BuildingOffice2Icon,
-  Squares2X2Icon,
   EyeSlashIcon,
   BanknotesIcon,
   ArrowsRightLeftIcon,
-  ArrowPathRoundedSquareIcon,
   ViewfinderCircleIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
-import { GitHubIcon } from '@/components/Elements/Icons';
+import {
+  BlockAccessListsIcon,
+  BuildersIcon,
+  EpochBoundaryIcon,
+  ForksIcon,
+  GitHubIcon,
+  StateExpiryIcon,
+  StateGrowthIcon,
+} from '@/components/Elements/Icons';
 import { ThemeToggle } from '@/components/Layout/ThemeToggle';
 import { useBounds, type Bounds } from '@/hooks/useBounds';
 import { useConfig } from '@/hooks/useConfig';
@@ -182,7 +184,7 @@ interface NavGroup {
 interface NavItem {
   name: string;
   to: string;
-  icon: typeof ChartBarIcon;
+  icon: ComponentType<{ className?: string }>;
   /** Tables the page reads, any of which gives it data; a network with none of them leaves the page out of the menu */
   tables?: string[];
   /** The networks the page covers, when it covers only some */
@@ -223,7 +225,7 @@ const ethereumNetworkPages: NavItem[] = [
     icon: CpuChipIcon,
     children: [clientGroup('Consensus', CONSENSUS_CLIENTS), clientGroup('Execution', EXECUTION_CLIENTS)],
   },
-  { name: 'Forks', to: '/ethereum/forks', icon: SignalIcon },
+  { name: 'Forks', to: '/ethereum/forks', icon: ForksIcon },
 ];
 
 /** Protocols holding ETH on Ethereum: liquid staking and restaking, and rollup bridges, one page each */
@@ -255,10 +257,10 @@ const ethereumConsensusPages: NavItem[] = [
   {
     name: 'Builders',
     to: '/ethereum/consensus/builders',
-    icon: BuildingOffice2Icon,
+    icon: BuildersIcon,
     tables: ['fct_builder_performance_daily'],
   },
-  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: ArrowPathRoundedSquareIcon },
+  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: EpochBoundaryIcon },
   { name: 'Validators', to: '/ethereum/validators', icon: ShieldCheckIcon },
 ];
 
@@ -293,16 +295,16 @@ const ethereumExecutionPages: NavItem[] = [
   {
     name: 'Block Access Lists',
     to: '/ethereum/execution/block-access-lists',
-    icon: Squares2X2Icon,
+    icon: BlockAccessListsIcon,
     tables: ['fct_block_access_list_daily'],
   },
   {
     name: 'State Growth',
     to: '/ethereum/execution/state-growth',
-    icon: ServerStackIcon,
+    icon: StateGrowthIcon,
     tables: ['fct_execution_state_size_daily', 'fct_transaction_state_gas_by_address_daily'],
   },
-  { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
+  { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: StateExpiryIcon },
 ];
 
 const xatuPages: NavItem[] = [{ name: 'Xatu nodes', to: '/xatu/nodes', icon: ServerIcon }];
