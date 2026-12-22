@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+  keepPreviousData,
+  type QueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import {
   fctEngineNewPayloadByElClientServiceList,
   fctEngineNewPayloadBySlotServiceList,
@@ -225,6 +231,34 @@ async function fetchRollup(
 }
 
 /**
+ * Why a query has nothing of its own to show, or null. A failed query keeps retrying, so its last failure stands until
+ * a retry succeeds; the previous range's data doesn't count as its own.
+ */
+export function loadFailure({
+  data,
+  isPlaceholderData,
+  error,
+  failureReason,
+}: Pick<UseQueryResult, 'data' | 'isPlaceholderData' | 'error' | 'failureReason'>): unknown {
+  return data !== undefined && !isPlaceholderData ? null : (error ?? failureReason);
+}
+
+/**
+ * Reads the failed queries under a key again at once. TanStack Query's own `refetch` leaves a query that is waiting to
+ * retry waiting, for up to 30 s.
+ */
+export function retryFailed(client: QueryClient, key: string): void {
+  const failed = new Set(
+    client.getQueryCache().findAll({
+      queryKey: [key],
+      type: 'active',
+      predicate: ({ state }) => state.data === undefined && state.fetchFailureCount > 0,
+    })
+  );
+  void client.resetQueries({ predicate: query => failed.has(query) });
+}
+
+/**
  * Fetches everything behind the performance page over [start, end): hourly (or, when `daily`, daily) per-client
  * timings and chain gas, the range's block counts and sums (from `window`, or from every block of a short range
  * without one) and the slowest blocks. The previous range's data stays until the next one loads.
@@ -250,8 +284,13 @@ export function usePerformanceData({
   rollup: PerformanceRollup | null;
   shareWindow: ShareWindow | null;
   slowBlocks: SlowBlock[] | null;
+  /** Why each part failed to load, or null */
+  failures: { timings: unknown; gasUsed: unknown; blocks: unknown; slowBlocks: unknown };
+  /** Read the parts that failed again */
+  retry: () => void;
 } {
   const { currentNetwork } = useNetwork();
+  const queryClient = useQueryClient();
   const network = currentNetwork?.name;
   const refNodeFilter: RefNodeFilter = referenceNodesOnly ? { node_class_eq: 'eip7870-block-builder' } : {};
   const on = !!currentNetwork;
@@ -370,5 +409,12 @@ export function usePerformanceData({
     rollup: window ? (rollupWindow.data?.rollup ?? null) : blockRollup,
     shareWindow: window ? (rollupWindow.data?.shareWindow ?? null) : null,
     slowBlocks: slowBlocks.data ?? null,
+    failures: {
+      timings: loadFailure(perClientHourly),
+      gasUsed: loadFailure(gasUsedHourly),
+      blocks: loadFailure(window ? rollupWindow : blocks),
+      slowBlocks: loadFailure(slowBlocks),
+    },
+    retry: () => retryFailed(queryClient, 'engine-perf'),
   };
 }

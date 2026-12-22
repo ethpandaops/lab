@@ -16,6 +16,7 @@ import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { getExecutionClientColor } from '@/utils';
 import { completeBucketEnd } from '@/utils/time';
+import { apiErrorMessage } from '@/utils/api-error';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import { InspectSection } from '@/pages/ethereum/validators/components/InspectSection';
 import { useTableBounds } from '@/hooks/useBounds';
@@ -197,6 +198,18 @@ function fmtDayWindow(start: number, end: number): string {
 
 const SKELETON = 'animate-pulse rounded-sm bg-surface outline -outline-offset-1 outline-border';
 
+/** What failed to load, with a button that reads it again */
+function LoadError({ title, error, onRetry }: { title: string; error: unknown; onRetry: () => void }): JSX.Element {
+  return (
+    <Alert
+      variant="error"
+      title={title}
+      description={apiErrorMessage(error)}
+      actions={[{ label: 'Try again', onClick: onRetry }]}
+    />
+  );
+}
+
 /** Daily per-client newPayload timings, read at All */
 const DAILY_TIMINGS_TABLE = 'fct_engine_new_payload_by_el_client_daily';
 
@@ -233,7 +246,7 @@ function PerformanceSections({
     [timeRange, firstDataTime]
   );
   const opcodeCosts = useOpcodeCostData(start, end, daily);
-  const { hourly, blocks, rollup, shareWindow, slowBlocks } = usePerformanceData({
+  const { hourly, blocks, rollup, shareWindow, slowBlocks, failures, retry } = usePerformanceData({
     start,
     end,
     daily,
@@ -257,13 +270,16 @@ function PerformanceSections({
 
   // The hourly gas table lags an hour or two, so short ranges, which read every block, take demand
   // from their blocks. Each row carries its block's gas, so a mean over rows is gas per block.
-  const demand = usePerSlotTrend
-    ? blocks
-      ? chainDemand(blocks.blocks.map(b => ({ total_gas_used: b.gas_used ?? 0, block_count: 1 })))
-      : 0
-    : hourly
-      ? chainDemand(hourly.gasUsedHourly)
-      : 0;
+  const demandFailure = usePerSlotTrend ? failures.blocks : failures.gasUsed;
+  const demand = demandFailure
+    ? 0
+    : usePerSlotTrend
+      ? blocks
+        ? chainDemand(blocks.blocks.map(b => ({ total_gas_used: b.gas_used ?? 0, block_count: 1 })))
+        : 0
+      : hourly
+        ? chainDemand(hourly.gasUsedHourly)
+        : 0;
   // The gas limit at the end of the range (hourly rows are newest first)
   const gasLimitM = (hourly?.perClientHourly.find(r => r.avg_gas_limit)?.avg_gas_limit ?? 0) / 1e6;
 
@@ -277,6 +293,10 @@ function PerformanceSections({
   }, [usePerSlotTrend, blocks, hourly, timeRange, percentile]);
 
   const rangeClients = useMemo(() => (hourly ? clientThroughput(hourly.perClientHourly) : []), [hourly]);
+
+  if (failures.timings) {
+    return <LoadError title="Could not load client timings" error={failures.timings} onRetry={retry} />;
+  }
 
   if (!hourly) {
     return (
@@ -314,6 +334,9 @@ function PerformanceSections({
       />
 
       <InspectSection title="Throughput">
+        {!usePerSlotTrend && failures.gasUsed ? (
+          <LoadError title="Could not load chain demand" error={failures.gasUsed} onRetry={retry} />
+        ) : null}
         <Stats
           gridClassName="grid grid-cols-1 sm:grid-cols-2"
           stats={[
@@ -351,7 +374,9 @@ function PerformanceSections({
           }
         >
           {({ inModal }) =>
-            trend ? (
+            usePerSlotTrend && failures.blocks ? (
+              <LoadError title="Could not load block timings" error={failures.blocks} onRetry={retry} />
+            ) : trend ? (
               <MultiLineChart
                 series={trend.map((s, i) => ({
                   name: s.client,
@@ -389,7 +414,11 @@ function PerformanceSections({
           modalSize="full"
           noPadding
         >
-          {slowBlocks ? (
+          {failures.slowBlocks ? (
+            <div className="p-4">
+              <LoadError title="Could not load the slowest blocks" error={failures.slowBlocks} onRetry={retry} />
+            </div>
+          ) : slowBlocks ? (
             <SlowBlocks blocks={slowBlocks} />
           ) : (
             <div className="m-4 h-64 animate-pulse rounded-xs bg-background" />
@@ -398,7 +427,9 @@ function PerformanceSections({
       </InspectSection>
 
       <InspectSection title="Blocks">
-        {!clients ? (
+        {failures.blocks ? (
+          <LoadError title="Could not load block timings" error={failures.blocks} onRetry={retry} />
+        ) : !clients ? (
           <>
             <div className={clsx('h-80', SKELETON)} />
             <div className={clsx('h-96', SKELETON)} />
@@ -524,7 +555,9 @@ function PerformanceSections({
           meta={opcodeCosts.model && fmtDayWindow(opcodeCosts.model.windowStart, opcodeCosts.model.windowEnd)}
           note="Always reference Xatu nodes, regardless of the filter above."
         >
-          {opcodeCosts.model ? (
+          {opcodeCosts.failure ? (
+            <LoadError title="Could not load opcode costs" error={opcodeCosts.failure} onRetry={opcodeCosts.retry} />
+          ) : opcodeCosts.model ? (
             <>
               <OpcodePricingCard model={opcodeCosts.model} onMethodology={() => openMethodology('opcodes')} />
               <OpcodeVersionsCard model={opcodeCosts.model} onMethodology={() => openMethodology('opcodes')} />
