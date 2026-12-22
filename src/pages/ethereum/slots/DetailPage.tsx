@@ -52,9 +52,10 @@ import { ForkLabel } from '@/components/Ethereum/ForkLabel';
 import { BlobPosterLogo } from '@/components/Ethereum/BlobPosterLogo';
 import type { ForkVersion } from '@/utils/beacon';
 import { SlotDetailSkeleton } from './components/SlotDetailSkeleton';
-import { EngineTimingsCard } from './components/EngineTimingsCard';
+import { SlotExecution } from './components/SlotExecution';
 import { SlotColumnCompletionCard } from './components/SlotColumnCompletionCard';
 import { SlotProgressTimeline } from './components/SlotProgressTimeline';
+import { useSlotExecution } from './hooks/useSlotExecution';
 import { useSlotEngineTimings } from './hooks/useSlotEngineTimings';
 import { useSlotColumnCompletion } from './hooks/useSlotColumnCompletion';
 
@@ -82,6 +83,14 @@ export function DetailPage(): JSX.Element {
       });
     },
     [navigate, slotParam, search.tab]
+  );
+
+  // Opens another slot on the tab on show
+  const goToSlot = useCallback(
+    (to: number) => {
+      navigate({ to: '/ethereum/slots/$slot', params: { slot: String(to) }, search: { tab: search.tab } });
+    },
+    [navigate, search.tab]
   );
 
   // Redirect to slots index when network changes
@@ -167,16 +176,16 @@ export function DetailPage(): JSX.Element {
 
       if (event.key === 'ArrowLeft' && slot > 0) {
         event.preventDefault();
-        navigate({ to: '/ethereum/slots/$slot', params: { slot: String(slot - 1) } });
+        goToSlot(slot - 1);
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        navigate({ to: '/ethereum/slots/$slot', params: { slot: String(slot + 1) } });
+        goToSlot(slot + 1);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slot, navigate]);
+  }, [slot, goToSlot]);
 
   // Which tables cover this slot: settled attestation tables where they reach it, and where each table starts
   const slotTimestamp = currentNetwork ? slotToTimestamp(slot, currentNetwork.genesis_time) : 0;
@@ -187,11 +196,7 @@ export function DetailPage(): JSX.Element {
 
   const columnCompletion = useSlotColumnCompletion(slot);
 
-  // Fetch engine API timing data (reference nodes only for accurate benchmarks)
-  const { data: engineTimingsData, isLoading: engineTimingsLoading } = useSlotEngineTimings({
-    slot,
-    referenceNodesOnly: true,
-  });
+  const engineTimings = useSlotEngineTimings({ slot });
 
   // Head vote counts per voted block root
   const { data: attestationVotes, isLoading: attestationVotesLoading } = useAttestationVotesByBlockRoot(
@@ -200,8 +205,15 @@ export function DetailPage(): JSX.Element {
     !!currentNetwork && slotTimestamp > 0 && !coverage.isLoading
   );
 
-  // Fetch blob submitters (depends on execution block number from block head)
-  const executionBlockNumber = data?.blockHead[0]?.execution_payload_block_number;
+  const execution = useSlotExecution({
+    slotTimestamp,
+    isGloas,
+    isOrphaned: !!data?.isOrphaned,
+    beaconBlock: data?.blockHead[0] ?? data?.block[0],
+  });
+  const executionBlock = execution.block.state === 'ready' ? execution.block.value : null;
+  const executionBlockNumber = executionBlock?.number;
+  // Fetch blob submitters by execution block number
   const { data: blobSubmittersData } = useQuery({
     ...dimBlockBlobSubmitterServiceListOptions({
       query: {
@@ -254,7 +266,13 @@ export function DetailPage(): JSX.Element {
   if (isLoading) {
     return (
       <Container>
-        <SlotDetailSkeleton slot={slot} epoch={epoch} />
+        <SlotDetailSkeleton
+          slot={slot}
+          epoch={epoch}
+          isGloas={isGloas}
+          selectedIndex={selectedIndex}
+          onGoToSlot={goToSlot}
+        />
       </Container>
     );
   }
@@ -315,11 +333,11 @@ export function DetailPage(): JSX.Element {
           execution_payload_transactions_total_bytes: payloadData.payload?.transactions_total_bytes ?? undefined,
           execution_payload_transactions_total_bytes_compressed: undefined,
           execution_payload_gas_limit: payloadData.payload?.gas_limit ?? undefined,
-          execution_payload_gas_used: undefined,
+          execution_payload_gas_used: executionBlock?.gasUsed,
           execution_payload_base_fee_per_gas: undefined,
           execution_payload_blob_gas_used: undefined,
           execution_payload_excess_blob_gas: undefined,
-          execution_payload_block_number: undefined,
+          execution_payload_block_number: executionBlockNumber,
           execution_payload_fee_recipient: undefined,
           execution_payload_state_root: undefined,
         }
@@ -430,7 +448,7 @@ export function DetailPage(): JSX.Element {
           rounded="sm"
           leadingIcon={<ChevronLeftIcon />}
           disabled={slot === 0}
-          onClick={() => navigate({ to: '/ethereum/slots/$slot', params: { slot: String(slot - 1) } })}
+          onClick={() => goToSlot(slot - 1)}
           aria-label="Previous slot"
         >
           Previous
@@ -484,7 +502,7 @@ export function DetailPage(): JSX.Element {
           size="sm"
           rounded="sm"
           trailingIcon={<ChevronRightIcon />}
-          onClick={() => navigate({ to: '/ethereum/slots/$slot', params: { slot: String(slot + 1) } })}
+          onClick={() => goToSlot(slot + 1)}
           aria-label="Next slot"
         >
           Next
@@ -516,6 +534,7 @@ export function DetailPage(): JSX.Element {
         data={data}
         isMissedSlot={isMissedSlot}
         dataStart={coverage.dataStart}
+        executionBlockNumber={executionBlockNumber}
       />
 
       {/* Tabbed Content */}
@@ -1061,15 +1080,15 @@ export function DetailPage(): JSX.Element {
 
             {/* Execution Tab - Comprehensive execution layer data */}
             <TabPanel>
-              <div className="space-y-6">
-                {/* Engine API Timings */}
-                <EngineTimingsCard
-                  data={engineTimingsData}
-                  isLoading={engineTimingsLoading}
-                  hasBlobsInSlot={blobCount > 0}
-                  slot={slot}
-                />
-              </div>
+              <SlotExecution
+                slot={slot}
+                isGloas={isGloas}
+                isMissedSlot={isMissedSlot}
+                isOrphaned={data.isOrphaned}
+                execution={execution}
+                timings={engineTimings}
+                hasBlobs={blobCount > 0}
+              />
             </TabPanel>
 
             {/* MEV Tab */}

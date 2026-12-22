@@ -18,6 +18,7 @@ import {
   spanBuckets,
   spanDays,
   spanLabel,
+  splitBlocks,
   tracedDays,
   withoutNewestHour,
   type GlamsterdamActivation,
@@ -192,5 +193,12 @@ describe('hour buckets', () => {
     ]);
     expect(withoutNewestHour(rows.slice(0, 2)).map(rowBucket)).toEqual(['2026-09-26T09:00']);
     expect(withoutNewestHour([])).toEqual([]);
+  });
+});
+
+describe('splitBlocks', () => {
+  it('counts only the blocks with a gas split', () => {
+    expect(splitBlocks({ block_count: 7_200, no_split_block_count: 7_100 })).toBe(100);
+    expect(splitBlocks(undefined)).toBe(0);
   });
 });

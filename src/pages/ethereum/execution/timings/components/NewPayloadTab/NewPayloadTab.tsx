@@ -1,7 +1,6 @@
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import type { JSX } from 'react';
 import { useState, useMemo } from 'react';
-import clsx from 'clsx';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { EIP7870SpecsBanner } from '@/components/Ethereum/EIP7870SpecsBanner';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
@@ -10,7 +9,6 @@ import { BarChart } from '@/components/Charts/Bar';
 import { clientLogoHtml } from '@/components/Charts/chartChrome';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatSlot, getExecutionClientColor, normalizeClientName } from '@/utils';
-import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import type {
   FctEngineNewPayloadByElClientHourly,
   FctEngineNewPayloadByElClientDaily,
@@ -464,7 +462,6 @@ export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Elem
           hourlyRecords={records.hourly}
           dailyRecords={records.daily}
           perSlotRecords={records.perSlot}
-          allClients={[...new Set([...trendClientList, ...elClientList])]}
           timeRange={timeRange}
           showPerSlot={showPerSlotCharts}
           showDaily={!showHourlyCharts}
@@ -680,60 +677,18 @@ export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Elem
   );
 }
 
-/** Standings entry for the podium */
-interface WinrateStanding {
-  implementation: string;
-  totalWins: number;
-  winRate: number;
-  color: string;
-  rank: number;
-}
-
 /** Normalize client names: lowercase + go-ethereum → geth */
 function normalizeClient(name: string): string {
   const lower = name.toLowerCase();
   return lower === 'go-ethereum' ? 'geth' : lower;
 }
 
-/** Build standings from a totals-by-impl map */
-function buildStandings(totalsByImpl: Map<string, number>, allClients: string[]): WinrateStanding[] {
-  const grandTotal = [...totalsByImpl.values()].reduce((s, c) => s + c, 0);
-
-  for (const client of allClients) {
-    const norm = normalizeClient(client);
-    if (!totalsByImpl.has(norm)) totalsByImpl.set(norm, 0);
-  }
-
-  const sorted = [...totalsByImpl.entries()]
-    .map(([impl, wins], i) => ({
-      implementation: impl,
-      totalWins: wins,
-      winRate: grandTotal > 0 ? Number(((wins / grandTotal) * 100).toFixed(1)) : 0,
-      color: getExecutionClientColor(impl, i),
-      rank: 0,
-    }))
-    .sort((a, b) => b.totalWins - a.totalWins);
-
-  let currentRank = 1;
-  let previousWins: number | undefined;
-  for (const [idx, standing] of sorted.entries()) {
-    if (previousWins !== undefined && standing.totalWins < previousWins) {
-      currentRank = idx + 1;
-    }
-    standing.rank = currentRank;
-    previousWins = standing.totalWins;
-  }
-
-  return sorted;
-}
-
-/** Winrate chart + standings for engine_newPayload fastest client per slot */
+/** Share of slots each client ran fastest */
 function WinrateSection({
   nodeClass,
   hourlyRecords,
   dailyRecords,
   perSlotRecords,
-  allClients,
   timeRange,
   showPerSlot,
   showDaily,
@@ -742,16 +697,13 @@ function WinrateSection({
   hourlyRecords: FctEngineNewPayloadWinrateHourly[];
   dailyRecords: FctEngineNewPayloadWinrateDaily[];
   perSlotRecords: IntEngineNewPayloadFastestExecutionByNodeClass[];
-  allClients: string[];
   timeRange: TimeRange;
   showPerSlot: boolean;
   showDaily: boolean;
 }): JSX.Element | null {
-  const { chartConfig, standings, tooltipLabels } = useMemo(() => {
+  const { chartConfig, tooltipLabels } = useMemo(() => {
     if (showPerSlot) {
       // Per-slot mode: each record is a winner for that slot+node_class
-      if (!perSlotRecords.length && !allClients.length)
-        return { chartConfig: null, standings: [], tooltipLabels: [] as string[] };
 
       // Group by slot → count wins per implementation, track timestamps
       const bySlotAndImpl = new Map<number, Map<string, number>>();
@@ -774,7 +726,7 @@ function WinrateSection({
       }
 
       const sortedSlots = [...bySlotAndImpl.keys()].sort((a, b) => a - b);
-      if (!sortedSlots.length) return { chartConfig: null, standings: [] };
+      if (!sortedSlots.length) return { chartConfig: null, tooltipLabels: [] as string[] };
 
       // Downsample slots into ~60 buckets for readable chart
       const BUCKET_COUNT = 60;
@@ -822,19 +774,10 @@ function WinrateSection({
         stack: 'winrate',
       }));
 
-      // Standings from per-slot data
-      const totalsByImpl = new Map<string, number>();
-      for (const r of perSlotRecords) {
-        const impl = normalizeClient(r.meta_execution_implementation ?? '');
-        if (!impl) continue;
-        totalsByImpl.set(impl, (totalsByImpl.get(impl) ?? 0) + 1);
-      }
-
       const tooltipLabels = buckets.map(b => b.tooltipLabel);
 
       return {
         chartConfig: { labels, series },
-        standings: buildStandings(totalsByImpl, allClients),
         tooltipLabels,
       };
     }
@@ -842,9 +785,6 @@ function WinrateSection({
     // Daily mode (90d+): one bar per day, win_count normalized by that day's total
     // Ties award full credit to each tied client, so totals may exceed slot counts
     if (showDaily) {
-      if (!dailyRecords.length && !allClients.length)
-        return { chartConfig: null, standings: [], tooltipLabels: [] as string[] };
-
       const byDayAndImpl = new Map<string, Map<string, number>>();
       const allImpls = new Set<string>();
 
@@ -862,7 +802,7 @@ function WinrateSection({
 
       // YYYY-MM-DD strings sort chronologically
       const sortedDays = [...byDayAndImpl.keys()].sort();
-      if (!sortedDays.length) return { chartConfig: null, standings: [] };
+      if (!sortedDays.length) return { chartConfig: null, tooltipLabels: [] as string[] };
 
       const totalsByDay = new Map<string, number>();
       for (const day of sortedDays) {
@@ -895,23 +835,13 @@ function WinrateSection({
         stack: 'winrate',
       }));
 
-      const totalsByImpl = new Map<string, number>();
-      for (const r of dailyRecords) {
-        const impl = normalizeClient(r.meta_execution_implementation ?? '');
-        if (!impl) continue;
-        totalsByImpl.set(impl, (totalsByImpl.get(impl) ?? 0) + (r.win_count ?? 0));
-      }
-
       return {
         chartConfig: { labels, series },
-        standings: buildStandings(totalsByImpl, allClients),
         tooltipLabels,
       };
     }
 
     // Hourly mode (24h / 7d / 31d)
-    if (!hourlyRecords.length && !allClients.length)
-      return { chartConfig: null, standings: [], tooltipLabels: [] as string[] };
 
     const byHourAndImpl = new Map<number, Map<string, number>>();
     const allImpls = new Set<string>();
@@ -929,7 +859,7 @@ function WinrateSection({
     }
 
     const sortedHours = [...byHourAndImpl.keys()].sort((a, b) => a - b);
-    if (!sortedHours.length) return { chartConfig: null, standings: [] };
+    if (!sortedHours.length) return { chartConfig: null, tooltipLabels: [] as string[] };
 
     const totalsByHour = new Map<number, number>();
     for (const hour of sortedHours) {
@@ -983,19 +913,11 @@ function WinrateSection({
       stack: 'winrate',
     }));
 
-    const totalsByImpl = new Map<string, number>();
-    for (const r of hourlyRecords) {
-      const impl = normalizeClient(r.meta_execution_implementation ?? '');
-      if (!impl) continue;
-      totalsByImpl.set(impl, (totalsByImpl.get(impl) ?? 0) + (r.win_count ?? 0));
-    }
-
     return {
       chartConfig: { labels, series },
-      standings: buildStandings(totalsByImpl, allClients),
       tooltipLabels,
     };
-  }, [hourlyRecords, dailyRecords, perSlotRecords, allClients, timeRange, showPerSlot, showDaily]);
+  }, [hourlyRecords, dailyRecords, perSlotRecords, timeRange, showPerSlot, showDaily]);
 
   // Custom tooltip formatter that shows full timestamps instead of abbreviated axis labels
   const winrateTooltipFormatter = useMemo(() => {
@@ -1033,10 +955,7 @@ function WinrateSection({
     };
   }, [tooltipLabels]);
 
-  if (!chartConfig && standings.length === 0) return null;
-
-  const totalWins = standings.reduce((s, st) => s + st.totalWins, 0);
-  const maxWinRate = standings[0]?.winRate ?? 0;
+  if (!chartConfig) return null;
 
   return (
     <PopoutCard
@@ -1050,141 +969,16 @@ function WinrateSection({
       modalSize="full"
     >
       {({ inModal }) => (
-        <div className="flex flex-col gap-6 lg:flex-row">
-          {/* Chart — fills available space */}
-          <div className="min-w-0 flex-1">
-            {chartConfig ? (
-              <MultiLineChart
-                series={chartConfig.series}
-                xAxis={{ type: 'category', labels: chartConfig.labels, name: 'Time' }}
-                yAxis={{ name: 'Win Rate (%)', min: 0, max: 100 }}
-                height={inModal ? 600 : 350}
-                showLegend
-                enableDataZoom
-                tooltipFormatter={winrateTooltipFormatter}
-              />
-            ) : (
-              <div className="flex h-64 items-center justify-center text-sm text-muted">
-                Waiting for winrate data...
-              </div>
-            )}
-          </div>
-
-          {/* Standings */}
-          <div className="w-full shrink-0 lg:w-80">
-            <div className="flex flex-col gap-2">
-              {standings.map(standing => {
-                const medal = MEDAL_CONFIG[standing.rank];
-                const isLeader = standing.rank === 1;
-                const isTopThree = standing.rank <= 3;
-                const barWidth = maxWinRate > 0 ? (standing.winRate / maxWinRate) * 100 : 0;
-
-                return (
-                  <div
-                    key={standing.implementation}
-                    className={clsx(
-                      'relative overflow-hidden',
-                      isLeader ? 'rounded-sm border p-4' : 'rounded-xs px-3 py-2',
-                      isLeader ? 'border-border' : '',
-                      !isLeader && isTopThree && medal ? medal.bg : '',
-                      !isTopThree ? 'bg-surface-20' : ''
-                    )}
-                  >
-                    {/* Proportional fill bar */}
-                    <div
-                      className={clsx(
-                        'absolute inset-y-0 left-0',
-                        isLeader
-                          ? 'rounded-sm opacity-12'
-                          : isTopThree
-                            ? 'rounded-xs opacity-10'
-                            : 'rounded-xs opacity-6'
-                      )}
-                      style={{
-                        width: `${barWidth}%`,
-                        backgroundColor: standing.color,
-                      }}
-                    />
-
-                    {/* Left accent bar for top 3 */}
-                    {isTopThree && (
-                      <div
-                        className={clsx('absolute inset-y-0 left-0', isLeader ? 'w-1 opacity-80' : 'w-0.5 opacity-50')}
-                        style={{ backgroundColor: standing.color }}
-                      />
-                    )}
-
-                    <div className="relative flex items-center gap-3">
-                      {/* Medal / Rank */}
-                      <span
-                        className={clsx(
-                          'shrink-0 text-center font-semibold tabular-nums',
-                          isLeader ? 'w-9 text-2xl/8' : isTopThree ? 'w-8 text-xl/7' : 'w-5 text-xs/5',
-                          isTopThree && medal ? medal.text : 'text-muted-50'
-                        )}
-                      >
-                        {standing.rank}
-                      </span>
-
-                      {/* Logo */}
-                      <ClientLogo
-                        client={standing.implementation}
-                        size={isLeader ? 36 : isTopThree ? 24 : 18}
-                        className={clsx('shrink-0', !isTopThree && 'opacity-40')}
-                      />
-
-                      {/* Name + wins */}
-                      <div className="min-w-0 flex-1">
-                        <div
-                          className={clsx(
-                            'truncate font-semibold',
-                            isLeader
-                              ? 'text-base/5 text-foreground'
-                              : isTopThree
-                                ? 'text-sm/5 text-foreground'
-                                : 'text-xs/5 text-muted'
-                          )}
-                        >
-                          {standing.implementation}
-                        </div>
-                        {isTopThree && (
-                          <div className="text-2xs/4 text-muted-60">{standing.totalWins.toLocaleString()} wins</div>
-                        )}
-                      </div>
-
-                      {/* Win rate */}
-                      <span
-                        className={clsx(
-                          'shrink-0 font-semibold tracking-tight tabular-nums',
-                          isLeader ? 'text-2xl/7 text-foreground' : '',
-                          !isLeader && isTopThree && medal ? `text-lg/6 ${medal.text}` : '',
-                          !isTopThree ? 'text-sm/5 text-muted-70' : ''
-                        )}
-                      >
-                        {standing.winRate > 0 ? `${standing.winRate}%` : '—'}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Wins in total; a tie counts for every tied client */}
-            {totalWins > 0 && (
-              <div className="mt-3 text-center text-2xs text-muted-40 tabular-nums">
-                {totalWins.toLocaleString()} wins
-              </div>
-            )}
-          </div>
-        </div>
+        <MultiLineChart
+          series={chartConfig.series}
+          xAxis={{ type: 'category', labels: chartConfig.labels, name: 'Time' }}
+          yAxis={{ name: 'Win Rate (%)', min: 0, max: 100 }}
+          height={inModal ? 600 : 350}
+          showLegend
+          enableDataZoom
+          tooltipFormatter={winrateTooltipFormatter}
+        />
       )}
     </PopoutCard>
   );
 }
-
-/** Rank styling for the podium positions (neutral: a rank is not a status) */
-const MEDAL_CONFIG: Record<number, { bg: string; text: string }> = {
-  1: { bg: 'bg-muted-10', text: 'text-foreground' },
-  2: { bg: 'bg-muted-10', text: 'text-foreground' },
-  3: { bg: 'bg-muted-5', text: 'text-foreground' },
-};

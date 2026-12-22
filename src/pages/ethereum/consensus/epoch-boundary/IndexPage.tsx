@@ -227,7 +227,7 @@ export function IndexPage(): JSX.Element {
     ],
     [
       'Block to head',
-      "From block_gossip to head event on Xatu's own nodes. Grandine and Silver are left out because their block_gossip event fires at or after import. For Gloas blocks so are Teku, whose head event waits for the payload, and Lighthouse, whose slot-0 head event comes seconds after the block.",
+      "From block_gossip to head event on Xatu's own nodes. n counts each block once per node. Grandine and Silver are left out because their block_gossip event fires at or after import. For Gloas blocks so are Teku, whose head event waits for the payload, and Lighthouse, whose slot-0 head event comes seconds after the block.",
     ],
     [
       'Client*',
@@ -420,24 +420,27 @@ export function IndexPage(): JSX.Element {
             view={search.arrival ?? 'all'}
             onViewChange={value => choose({ arrival: value === 'all' ? undefined : value })}
             daily={
-              <MultiLineChart
-                series={[
-                  { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: medianSeconds(medians0) },
-                  {
-                    name: 'Slots 2–31',
-                    color: themeColors.muted,
-                    lineStyle: 'dashed',
-                    data: medianSeconds(mediansRest),
-                  },
-                ]}
-                xAxis={{ type: 'category', labels: labelsByDay }}
-                yAxis={{ name: 'Seconds from slot start', min: 0, formatter: v => `${v.toFixed(1)} s` }}
-                height={240}
-                showLegend
-                legendPosition="top"
-                connectNulls
-                markLines={forkMarkLines}
-              />
+              <>
+                <MultiLineChart
+                  series={[
+                    { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: medianSeconds(medians0) },
+                    {
+                      name: 'Slots 2–31',
+                      color: themeColors.muted,
+                      lineStyle: 'dashed',
+                      data: medianSeconds(mediansRest),
+                    },
+                  ]}
+                  xAxis={{ type: 'category', labels: labelsByDay }}
+                  yAxis={{ name: 'Seconds from slot start', min: 0, formatter: v => `${v.toFixed(1)} s` }}
+                  height={240}
+                  showLegend
+                  legendPosition="top"
+                  connectNulls
+                  markLines={forkMarkLines}
+                />
+                <p className="mt-4 text-xs text-muted">Days with fewer than {MIN_SAMPLE} slot-0 blocks are left out.</p>
+              </>
             }
             late={
               <div>

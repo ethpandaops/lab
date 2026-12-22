@@ -16,7 +16,7 @@ export const Route = createFileRoute('/ethereum/validators')({
       {
         name: 'description',
         content:
-          'Analyze Ethereum validator performance including attestation correctness, sync committee participation, and balance history.',
+          "Ethereum's validators: the set, its stake, queues and rewards, whether deposits, withdrawals, exits and consolidations took effect, and any validator's duties and balance.",
       },
       { property: 'og:url', content: `${import.meta.env.VITE_BASE_URL}/ethereum/validators` },
       { property: 'og:type', content: 'website' },
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/ethereum/validators')({
       {
         property: 'og:description',
         content:
-          'Analyze Ethereum validator performance including attestation correctness, sync committee participation, and balance history.',
+          "Ethereum's validators: the set, its stake, queues and rewards, whether deposits, withdrawals, exits and consolidations took effect, and any validator's duties and balance.",
       },
       {
         property: 'og:image',
@@ -35,7 +35,7 @@ export const Route = createFileRoute('/ethereum/validators')({
       {
         name: 'twitter:description',
         content:
-          'Analyze Ethereum validator performance including attestation correctness, sync committee participation, and balance history.',
+          "Ethereum's validators: the set, its stake, queues and rewards, whether deposits, withdrawals, exits and consolidations took effect, and any validator's duties and balance.",
       },
       {
         name: 'twitter:image',

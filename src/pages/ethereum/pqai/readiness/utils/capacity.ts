@@ -1,7 +1,7 @@
 import type { ConsolidationDay } from '@/pages/ethereum/validators/hooks/useConsolidationHistory';
 import type { EntityMoveDay } from '@/pages/ethereum/validators/hooks/useConsolidationsByEntity';
 import type { CredentialDay } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
-import { dailyConsolidationChurnEth } from '@/pages/ethereum/validators/consolidations/utils/consolidations';
+import { dailyConsolidationChurnEth } from '@/pages/ethereum/validators/utils/consolidations';
 import { EPOCHS_PER_DAY } from '@/utils/churn';
 
 interface CapacityDay {

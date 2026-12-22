@@ -8,4 +8,6 @@ export interface SlotBasicInfoCardProps {
   isMissedSlot?: boolean;
   /** A table's first slot time when this slot predates it, from useSlotTableCoverage */
   dataStart: (table: string) => number | undefined;
+  /** The slot's execution block, once known */
+  executionBlockNumber: number | undefined;
 }

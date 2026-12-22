@@ -3,8 +3,14 @@ import { completeBucketEnd, toUtcDate } from '@/utils/time';
 
 const DAY = 86_400;
 
-/** Request types the page covers, in the order it shows them. Deposits are left out: they always join the queue */
-export const REQUEST_TYPES = ['exit_request', 'withdrawal_request', 'consolidation', 'switch_to_compounding'] as const;
+/** Request types the page covers, in the order it shows them */
+export const REQUEST_TYPES = [
+  'exit_request',
+  'withdrawal_request',
+  'consolidation',
+  'switch_to_compounding',
+  'deposit',
+] as const;
 export type RequestType = (typeof REQUEST_TYPES)[number];
 
 export const REQUEST_TYPE_SINGULAR: Record<RequestType, string> = {
@@ -12,6 +18,7 @@ export const REQUEST_TYPE_SINGULAR: Record<RequestType, string> = {
   withdrawal_request: 'Partial withdrawal',
   consolidation: 'Consolidation',
   switch_to_compounding: 'Switch to 0x02',
+  deposit: 'Deposit',
 };
 
 /** The first check each rejected request failed, in the order the consensus specs check them */
@@ -31,6 +38,7 @@ const REJECTION_REASON_LABELS: Record<string, string> = {
   already_compounding: 'Already on 0x02 credentials',
   target_not_compounding: 'Target not on 0x02 credentials',
   consolidation_churn_too_low: 'Consolidation churn too low',
+  invalid_deposit: 'Invalid signature',
 };
 
 /**
@@ -53,6 +61,7 @@ const REASON_COLOR_INDEX: Record<string, number> = {
   already_compounding: 11,
   target_not_compounding: 8,
   consolidation_churn_too_low: 13,
+  invalid_deposit: 2,
 };
 
 export const rejectionReasonColor = (reason: string, palette: readonly string[]): string | undefined =>
@@ -73,8 +82,8 @@ export interface RequestTypeSummary {
 }
 
 /**
- * Totals and per-day outcomes for each request type over `days`, from the daily outcome rows. Rows outside `days`
- * and deposits are ignored.
+ * Totals and per-day outcomes for each request type over `days`, from the daily outcome rows. Rows outside `days` are
+ * ignored.
  */
 export function summarizeOutcomes(
   rows: FctExecutionRequestOutcomeDaily[],
@@ -93,6 +102,7 @@ export function summarizeOutcomes(
     withdrawal_request: empty(),
     consolidation: empty(),
     switch_to_compounding: empty(),
+    deposit: empty(),
   };
   const reasonTotals = new Map<RequestType, Map<string, number>>(REQUEST_TYPES.map(type => [type, new Map()]));
 
@@ -126,7 +136,8 @@ export function summarizeOutcomes(
 }
 
 export interface RejectedSender {
-  sourceAddress: string;
+  /** The address that sent the requests, or a deposit's withdrawal credentials, since a deposit doesn't name its sender */
+  sender: string;
   requestType: RequestType;
   rejectionReason: string;
   requests: number;
@@ -142,13 +153,14 @@ export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): Reject
 
   const groups = new Map<string, RejectedSender & { pubkeys: Set<string> }>();
   for (const row of requests.values()) {
-    if (row.status !== 'rejected' || !row.source_address) continue;
+    const sender = row.request_type === 'deposit' ? row.withdrawal_credentials : row.source_address;
+    if (row.status !== 'rejected' || !sender) continue;
     const requestType = row.request_type as RequestType;
     if (!REQUEST_TYPES.includes(requestType)) continue;
     const rejectionReason = row.rejection_reason ?? '';
-    const key = `${row.source_address}:${requestType}:${rejectionReason}`;
+    const key = `${sender}:${requestType}:${rejectionReason}`;
     const group = groups.get(key) ?? {
-      sourceAddress: row.source_address,
+      sender,
       requestType,
       rejectionReason,
       requests: 0,
@@ -162,7 +174,7 @@ export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): Reject
 
   return [...groups.values()]
     .map(({ pubkeys, ...group }) => ({ ...group, validators: pubkeys.size }))
-    .sort((a, b) => b.requests - a.requests || a.sourceAddress.localeCompare(b.sourceAddress));
+    .sort((a, b) => b.requests - a.requests || a.sender.localeCompare(b.sender));
 }
 
 /**

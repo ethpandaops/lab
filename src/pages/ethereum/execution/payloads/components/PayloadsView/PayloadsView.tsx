@@ -395,7 +395,11 @@ export function PayloadsView({
     <Container>
       {/* Header with Learn more button */}
       <div className="mb-4 flex items-start justify-between gap-4">
-        <Header title="Payloads" description="Individual engine_newPayload observations" className="mb-0" />
+        <Header
+          title="Payloads"
+          description="Every block each Xatu node ran, one row per node, to find slow and failed ones"
+          className="mb-0"
+        />
         <button
           type="button"
           onClick={() => setLearnMoreOpen(true)}

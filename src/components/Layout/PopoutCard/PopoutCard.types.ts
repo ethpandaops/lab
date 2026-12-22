@@ -14,6 +14,10 @@ export interface PopoutCardProps {
    */
   title: string;
   /**
+   * Sets the title at headline size, for a card that opens with its finding. Default: false
+   */
+  headline?: boolean;
+  /**
    * Optional subtitle - creates a second row if provided
    */
   subtitle?: string;

@@ -67,47 +67,38 @@ export function GlamsterdamScorecard({
     >
       {isLoading && <LoadingContainer className="h-80 w-full rounded-sm" shimmer={false} />}
       {!isLoading && (
-        <div className="flex flex-col gap-4">
-          <Table
-            variant="nested"
-            data={SCORECARD_METRICS}
-            getRowKey={metric => metric.id}
-            columns={[
-              {
-                header: 'Measure',
-                accessor: metric => (
-                  <div className="flex min-w-28 flex-col whitespace-normal">
-                    {metric.link ? (
-                      <Link to={metric.link} className="text-primary hover:underline">
-                        {metric.label}
-                      </Link>
-                    ) : (
-                      <span className="text-foreground">{metric.label}</span>
-                    )}
-                    {metric.note && <span className="text-xs text-muted">{metric.note}</span>}
-                  </div>
-                ),
-              },
-              ...SCORECARD_COLUMNS.map(column => ({
-                header: (
-                  <div className="flex flex-col whitespace-normal">
-                    <span>{COLUMN_LABELS[column]}</span>
-                    <span className="text-xs font-normal text-muted">{spanLabel(spans[column])}</span>
-                  </div>
-                ),
-                accessor: (metric: ScorecardMetric) => cell(metric, column),
-                cellClassName: 'tabular-nums whitespace-nowrap',
-              })),
-            ]}
-          />
-          <Link
-            to="/ethereum/execution/repricing"
-            search={{ t: 'fork' }}
-            className="text-sm text-primary hover:underline"
-          >
-            Transactions that ran out of gas around the fork
-          </Link>
-        </div>
+        <Table
+          variant="nested"
+          data={SCORECARD_METRICS}
+          getRowKey={metric => metric.id}
+          columns={[
+            {
+              header: 'Measure',
+              accessor: metric => (
+                <div className="flex min-w-28 flex-col whitespace-normal">
+                  {metric.link ? (
+                    <Link to={metric.link} className="text-primary hover:underline">
+                      {metric.label}
+                    </Link>
+                  ) : (
+                    <span className="text-foreground">{metric.label}</span>
+                  )}
+                  {metric.note && <span className="text-xs text-muted">{metric.note}</span>}
+                </div>
+              ),
+            },
+            ...SCORECARD_COLUMNS.map(column => ({
+              header: (
+                <div className="flex flex-col whitespace-normal">
+                  <span>{COLUMN_LABELS[column]}</span>
+                  <span className="text-xs font-normal text-muted">{spanLabel(spans[column])}</span>
+                </div>
+              ),
+              accessor: (metric: ScorecardMetric) => cell(metric, column),
+              cellClassName: 'tabular-nums whitespace-nowrap',
+            })),
+          ]}
+        />
       )}
     </Card>
   );
