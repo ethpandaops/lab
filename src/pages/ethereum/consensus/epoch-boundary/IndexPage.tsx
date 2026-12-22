@@ -78,6 +78,9 @@ function WrappableName({ name }: { name: string }): JSX.Element {
   );
 }
 
+/** Lifts a mark's label clear of the axis name, in pixels */
+const ABOVE_AXIS_NAME: [number, number] = [0, -15];
+
 /** "19:12 UTC" */
 const utcTime = (seconds: number): string => `${new Date(seconds * 1000).toISOString().slice(11, 16)} UTC`;
 
@@ -166,7 +169,12 @@ export function IndexPage(): JSX.Element {
             labels: labelsByDay,
             genesisTime: currentNetwork.genesis_time,
             isDaily: true,
-          }).map(mark => ({ ...mark, labelOrientation: 'horizontal' as const }))
+          }).map(mark => ({
+            ...mark,
+            labelOrientation: 'horizontal' as const,
+            // The axis name fills the row above the left half of a phone's plot, so a label there goes above the name
+            ...(labelsByDay.indexOf(String(mark.xValue)) < labelsByDay.length / 2 && { distance: ABOVE_AXIS_NAME }),
+          }))
         : [],
     [currentNetwork, allForks, labelsByDay]
   );
