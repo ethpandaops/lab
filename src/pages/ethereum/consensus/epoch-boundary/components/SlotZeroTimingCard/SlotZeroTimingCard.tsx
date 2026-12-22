@@ -1,5 +1,4 @@
 import { type JSX, useMemo } from 'react';
-import clsx from 'clsx';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
@@ -13,13 +12,15 @@ import { Table } from '@/components/Lists/Table';
 import { Disclosure } from '@/components/Layout/Disclosure';
 import { ClientImportRange } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientImportRange';
 import { SlotRace, type RaceLane } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotRace';
+import { TimeValue } from '@/pages/ethereum/consensus/epoch-boundary/components/TimeValue';
 import {
   MIN_SAMPLE,
+  hasEnoughSamples,
   importByClient,
+  timeDifference,
   timingStages,
   type SlotGroup,
   type TimingStage,
-  type TimingValue,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
 const STAGES: Record<TimingStage['id'], { name: string; detail: string; layer: string; color: BadgeColor }> = {
@@ -76,7 +77,7 @@ const LANES: { group: SlotGroup; label: string; tone: RaceLane['tone'] }[] = [
 function raceLanes(stages: TimingStage[]): RaceLane[] {
   const time = (id: TimingStage['id'], group: SlotGroup): number | null => {
     const value = stages.find(s => s.id === id)?.byGroup[group];
-    return value && enough(value) ? value.ms : null;
+    return value && hasEnoughSamples(value) ? value.ms : null;
   };
   return LANES.flatMap(({ group, label, tone }) => {
     const seen = time('first-seen', group);
@@ -93,29 +94,6 @@ function raceLanes(stages: TimingStage[]): RaceLane[] {
       },
     ];
   });
-}
-
-const ms = (v: number): string => `${v.toLocaleString()} ms`;
-
-const enough = (v: TimingValue): v is { ms: number; n: number } => v.ms !== null && v.n >= MIN_SAMPLE;
-
-/** A time with its sample count, or the count alone below the sample floor */
-function TimeValue({ value }: { value: TimingValue }): JSX.Element {
-  return (
-    <span className="flex flex-col">
-      <span className={clsx('text-xs sm:text-sm', enough(value) ? 'font-semibold text-foreground' : 'text-muted')}>
-        {enough(value) ? ms(value.ms) : value.n > 0 ? 'too few' : '–'}
-      </span>
-      <span className="text-xs text-muted tabular-nums">n {value.n.toLocaleString()}</span>
-    </span>
-  );
-}
-
-/** Slot 0 minus slots 2–31, when both clear the sample floor */
-function difference(slot0: TimingValue, rest: TimingValue): string {
-  if (!enough(slot0) || !enough(rest)) return '–';
-  const d = slot0.ms - rest.ms;
-  return `${d > 0 ? '+' : d < 0 ? '−' : ''}${ms(Math.abs(d))}`;
 }
 
 interface SlotZeroTimingCardProps {
@@ -164,15 +142,15 @@ export function SlotZeroTimingCard({
         <p className="text-sm text-muted">No timing data for these days yet.</p>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-6 *:min-w-0 lg:grid-cols-5 lg:gap-8">
-            <div className="flex flex-col gap-4 lg:col-span-3">
+          <div className="grid gap-6 *:min-w-0 lg:grid-cols-2 lg:gap-8 xl:grid-cols-9">
+            <div className="flex flex-col gap-4 xl:col-span-5">
               {lanes.length > 0 && <SlotRace lanes={lanes} deadlines={deadlines} />}
               {lanes.some(l => l.payload !== null) && (
                 <p className="text-xs text-muted">Payloads are builders&apos;, on chain only.</p>
               )}
             </div>
             {clients.length > 0 && (
-              <div className="hidden lg:col-span-2 lg:block">
+              <div className="hidden lg:block xl:col-span-4">
                 <h4 className="mb-4 text-sm/6 font-semibold text-foreground">Block to head, by receiving client</h4>
                 <ClientImportRange clients={clients} />
               </div>
@@ -225,7 +203,7 @@ export function SlotZeroTimingCard({
                   },
                   {
                     header: 'Difference',
-                    accessor: row => difference(row.byGroup['0'], row.byGroup['2-31']),
+                    accessor: row => timeDifference(row.byGroup['0'], row.byGroup['2-31']),
                     cellClassName: 'hidden text-right font-semibold text-foreground tabular-nums sm:table-cell',
                     headerClassName: 'hidden text-right sm:table-cell',
                   },
