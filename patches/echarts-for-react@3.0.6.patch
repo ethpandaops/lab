@@ -1,0 +1,42 @@
+diff --git a/esm/core.js b/esm/core.js
+index 8d8fef8cf1a61cb057f2056a56fb91139dfc2aec..de4b3ccc28c44b26ac0d5f449435fab314f60104 100644
+--- a/esm/core.js
++++ b/esm/core.js
+@@ -123,6 +123,9 @@ var EChartsReactCore = /** @class */ (function (_super) {
+                     case 1:
+                         // 1. init echarts instance
+                         _c.sent();
++                        // unmounted while the instance was initialising
++                        if (!this.ele)
++                            return [2 /*return*/];
+                         echartsInstance = this.updateEChartsOption();
+                         // 3. bind events
+                         this.bindEvents(echartsInstance, onEvents || {});
+diff --git a/lib/core.js b/lib/core.js
+index 48e2dab2b78f3b646b68e52a93fc655d85c7458b..ea5041a32f72203d404e7373b91dcedf2f15668e 100644
+--- a/lib/core.js
++++ b/lib/core.js
+@@ -125,6 +125,9 @@ var EChartsReactCore = /** @class */ (function (_super) {
+                     case 1:
+                         // 1. init echarts instance
+                         _c.sent();
++                        // unmounted while the instance was initialising
++                        if (!this.ele)
++                            return [2 /*return*/];
+                         echartsInstance = this.updateEChartsOption();
+                         // 3. bind events
+                         this.bindEvents(echartsInstance, onEvents || {});
+diff --git a/src/core.tsx b/src/core.tsx
+index 8cfd22a8dcc72f2dc012907e290c775b54a0057e..ac10909c92e4628f35e9c06623b8c3e8fdeafe6b 100644
+--- a/src/core.tsx
++++ b/src/core.tsx
+@@ -150,6 +150,9 @@ export default class EChartsReactCore extends PureComponent<EChartsReactProps> {
+     // 1. init echarts instance
+     await this.initEchartsInstance();
+ 
++    // unmounted while the instance was initialising
++    if (!this.ele) return;
++
+     // 2. update echarts instance
+     const echartsInstance = this.updateEChartsOption();
+ 

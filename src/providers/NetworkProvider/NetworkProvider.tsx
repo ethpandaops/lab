@@ -144,6 +144,7 @@ export function NetworkProvider({ children }: NetworkProviderProps): JSX.Element
     (network: Network): void => {
       // Requests go to the current network, so a read still running would put the new network's rows under the old one
       void queryClient.cancelQueries({ predicate: query => !isNetworkFree(query.queryKey) });
+      currentNetworkRef.current = network;
       setCurrentNetwork(network);
 
       // Only add network param for non-mainnet networks (if router is available)

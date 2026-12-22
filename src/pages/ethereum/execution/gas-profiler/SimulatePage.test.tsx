@@ -128,6 +128,30 @@ describe('SimulatePage', () => {
     expect(simulated.at(-1)).toMatchObject({ blockNumber: AFTER - 1 });
   });
 
+  it('stops simulating once the page is left', async () => {
+    block = BEFORE;
+    let release = (): void => undefined;
+    const released = new Promise<void>(resolve => (release = resolve));
+    server.use(
+      http.post('*/api/v1/gas-profiler/hoodi/simulate-block', async ({ request }) => {
+        const body = (await request.json()) as { blockNumber: number };
+        simulated.push(body);
+        await released;
+        return HttpResponse.json(simulation(body.blockNumber));
+      })
+    );
+    const { unmount } = render(<SimulatePage />, { wrapper: Wrapper });
+    await waitFor(() => expect(preset()).toBeEnabled());
+    fireEvent.click(preset());
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply & Simulate' }));
+    await waitFor(() => expect(simulated).toHaveLength(1));
+
+    unmount();
+    release();
+    await delay(100);
+    expect(simulated).toHaveLength(1);
+  });
+
   it('waits for the prices of the last block', async () => {
     block = BEFORE;
     server.use(

@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  echarts-for-react@3.0.6: fa89bb1eed66f37a33f1de8d36d603a485b17b49ae42d04042d79992de6c9f1e
+
 importers:
 
   .:
@@ -213,7 +216,7 @@ importers:
         version: 6.0.0
       echarts-for-react:
         specifier: 3.0.6
-        version: 3.0.6(echarts@6.0.0)(react@19.2.4)
+        version: 3.0.6(patch_hash=fa89bb1eed66f37a33f1de8d36d603a485b17b49ae42d04042d79992de6c9f1e)(echarts@6.0.0)(react@19.2.4)
       echarts-gl:
         specifier: 2.0.9
         version: 2.0.9(echarts@6.0.0)
@@ -6506,7 +6509,7 @@ snapshots:
 
   dotenv@17.4.2: {}
 
-  echarts-for-react@3.0.6(echarts@6.0.0)(react@19.2.4):
+  echarts-for-react@3.0.6(patch_hash=fa89bb1eed66f37a33f1de8d36d603a485b17b49ae42d04042d79992de6c9f1e)(echarts@6.0.0)(react@19.2.4):
     dependencies:
       echarts: 6.0.0
       fast-deep-equal: 3.1.3

@@ -1,9 +1,17 @@
+import type { JSX } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
+import { useNetwork } from '@/hooks/useNetwork';
 import { SimulatePage } from '@/pages/ethereum/execution/gas-profiler/SimulatePage';
 import { gasProfilerSimulateSearchSchema } from '@/pages/ethereum/execution/gas-profiler/SimulatePage.types';
 
+/** A simulation belongs to the network it ran on, so a switch starts the page over */
+function SimulateForNetwork(): JSX.Element {
+  const { currentNetwork } = useNetwork();
+  return <SimulatePage key={currentNetwork?.name} />;
+}
+
 export const Route = createFileRoute('/ethereum/execution/gas-profiler/simulate')({
-  component: SimulatePage,
+  component: SimulateForNetwork,
   validateSearch: gasProfilerSimulateSearchSchema,
   beforeLoad: () => ({
     getBreadcrumb: () => ({ label: 'Simulate' }),

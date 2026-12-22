@@ -234,6 +234,13 @@ export function SimulatePage(): JSX.Element {
 
   // Cancellation ref
   const cancelledRef = useRef(false);
+  // Leaving the page, or switching network, stops the run
+  useEffect(
+    () => () => {
+      cancelledRef.current = true;
+    },
+    []
+  );
 
   // Block card refs for scroll-into-view
   const blockCardsRef = useRef<Map<number, HTMLButtonElement>>(new Map());
