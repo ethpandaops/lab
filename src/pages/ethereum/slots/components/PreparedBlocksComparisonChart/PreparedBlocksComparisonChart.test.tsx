@@ -103,6 +103,24 @@ describe('PreparedBlocksComparisonChart', () => {
     expect(screen.getByText(/1 block prepared after the winning bid left out/)).toBeInTheDocument();
   });
 
+  it('keeps blocks prepared at the slot start when the winning bid arrived before it', () => {
+    // The bid arrived 1 s before the slot; Besu's block was prepared 3 s into it
+    const [geth, besu] = mockPreparedBlocks;
+    if (!geth || !besu) throw new Error('expected the Geth and Besu mock blocks');
+    const blocks = [geth, { ...besu, event_date_time: 1234567893 }];
+
+    render(
+      <PreparedBlocksComparisonChart
+        preparedBlocks={blocks}
+        winningBidMicros={1234567889000000}
+        slotStartTime={1234567890}
+      />
+    );
+
+    expect(screen.getByText('1 prepared block')).toBeInTheDocument();
+    expect(screen.getByText(/1 block prepared after the slot start left out/)).toBeInTheDocument();
+  });
+
   it('groups blocks by execution client', () => {
     const multipleGethBlocks: FctPreparedBlock[] = [
       {
