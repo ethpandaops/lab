@@ -48,6 +48,8 @@ function buildTables(): void {
     consensus_client: clOf(slot),
     execution_client: 'geth',
   }));
+  tables.fct_block_graffiti_head = [];
+  tables.fct_engine_new_payload_by_slot = [];
   tables.fct_block_payload_ptc_vote_head = [];
   tables.fct_slot_payload_outcome = [];
 }
@@ -107,6 +109,8 @@ vi.mock('@/api/sdk.gen', () => ({
   fctBlockServiceList: list('fct_block'),
   fctBlockMevHeadServiceList: list('fct_block_mev_head'),
   fctBlockGraffitiServiceList: list('fct_block_graffiti'),
+  fctBlockGraffitiHeadServiceList: list('fct_block_graffiti_head'),
+  fctEngineNewPayloadBySlotServiceList: list('fct_engine_new_payload_by_slot'),
   fctSlotPayloadOutcomeServiceList: list('fct_slot_payload_outcome'),
   fctBlockPayloadPtcVoteHeadServiceList: list('fct_block_payload_ptc_vote_head'),
   intBlockProposerCanonicalServiceList: list('int_block_proposer_canonical'),
@@ -314,6 +318,78 @@ describe('fetchSlotsPage', () => {
     const failed = await fetchSlotsPage({ ...args({}), cursor: undefined }, 0, true, undefined, undefined, starts);
     expect(failed.rows).toHaveLength(25);
     expect(failed.rows[0]).toMatchObject({ outcome: null, outcomeFailed: true, ptcPresentVotes: 500 });
+  });
+
+  describe('slots after the last finalized one, from Gloas on', () => {
+    const finalTo = LAST - 9;
+    const payload = (slot: number, root: string, gas: number, status = 'VALID'): Row => ({
+      slot,
+      slot_start_date_time: slot * 12,
+      block_root: root,
+      status,
+      block_number: slot + 1,
+      gas_used: gas,
+      tx_count: 40,
+      blob_count: 6,
+    });
+    const load = (filters: SlotFilters = {}, starts = {}): ReturnType<typeof fetchSlotsPage> =>
+      fetchSlotsPage({ ...args(filters), cursor: undefined }, 0, true, undefined, finalTo, starts);
+
+    beforeEach(() => {
+      // The block's own row has no payload, and zeros where the column can't be null
+      tables.fct_block_head = (tables.fct_block_head ?? []).map(row => ({
+        ...row,
+        execution_payload_block_number: 0,
+        execution_payload_gas_used: null,
+        execution_payload_blob_gas_used: null,
+        execution_payload_transactions_count: 0,
+      }));
+      tables.fct_block_graffiti = (tables.fct_block_graffiti ?? []).filter(row => row.slot <= finalTo);
+      tables.fct_block_graffiti_head = [LAST, LAST - 1].map(slot => ({
+        slot,
+        slot_start_date_time: slot * 12,
+        block_root: `0x${slot}`,
+        consensus_client: 'prysm',
+        execution_client: 'besu',
+      }));
+    });
+
+    it('takes gas, transactions, blobs and clients from the tables that have them', async () => {
+      // Both kinds of node report the block, and an orphaned block shares its slot
+      tables.fct_engine_new_payload_by_slot = [
+        payload(LAST, `0x${LAST}`, 30e6),
+        payload(LAST, `0x${LAST}`, 30e6),
+        payload(LAST, '0xorphan', 5e6),
+        payload(LAST - 1, `0x${LAST - 1}`, 7e6, 'INVALID'),
+      ];
+      const { rows } = await load();
+      expect(rows[0]).toMatchObject({
+        blockNumber: LAST + 1,
+        gasUsed: 30e6,
+        txCount: 40,
+        blobCount: 6,
+        cl: 'prysm',
+        el: 'besu',
+      });
+      // No node has run it yet: unknown, not zero
+      expect(rows[1]).toMatchObject({ blockNumber: null, gasUsed: null, txCount: null, cl: 'prysm' });
+      // Finalized slots keep their own rows
+      expect(rows.find(row => row.slot === finalTo - 1)).toMatchObject({ cl: clOf(finalTo - 1), el: 'geth' });
+    });
+
+    it("leaves a block empty when its payload was run but didn't land", async () => {
+      tables.fct_engine_new_payload_by_slot = [payload(LAST, `0x${LAST}`, 30e6)];
+      tables.fct_slot_payload_outcome = [
+        { slot: LAST, slot_start_date_time: LAST * 12, updated_date_time: 1, payload_outcome: 'empty' },
+      ];
+      const { rows } = await load({}, { fct_slot_payload_outcome: 0 });
+      expect(rows[0]).toMatchObject({ outcome: 'empty', gasUsed: null, txCount: null, blobCount: null });
+    });
+
+    it('matches a client filter against the same clients it shows', async () => {
+      const { rows } = await load({ builder: '0xb', cl: 'prysm' });
+      expect(rows.map(row => row.slot)).toEqual([LAST]);
+    });
   });
 
   it('reads no outcomes on a network without the outcome table', async () => {

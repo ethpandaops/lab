@@ -19,8 +19,10 @@ import { completeBucketEnd } from '@/utils/time';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import { InspectSection } from '@/pages/ethereum/validators/components/InspectSection';
 import { useTableBounds } from '@/hooks/useBounds';
+import { useNetwork } from '@/hooks/useNetwork';
 import { SLOWEST_MAX_DAYS, usePerformanceData } from './hooks/usePerformanceData';
 import { useOpcodeCostData } from './hooks/useOpcodeCostData';
+import { useReferenceNodes } from './hooks/useReferenceNodes';
 import {
   DEFAULT_TIME_RANGE,
   PER_SLOT_CHART_RANGES,
@@ -103,7 +105,9 @@ export function IndexPage(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/execution/performance' });
   const { range, refNodes } = useSearch({ from: '/ethereum/execution/performance' });
   const timeRange: TimeRange = range ?? DEFAULT_TIME_RANGE;
-  const referenceNodesOnly = refNodes ?? true;
+  const { currentNetwork } = useNetwork();
+  const { hasReferenceNodes, isLoading: referenceNodesLoading } = useReferenceNodes();
+  const referenceNodesOnly = hasReferenceNodes && (refNodes ?? true);
   const [showRefNodeInfo, setShowRefNodeInfo] = useState(false);
   // All starts at the first day of the daily per-client table
   const { data: dailyBounds, isLoading: boundsLoading } = useTableBounds(DAILY_TIMINGS_TABLE);
@@ -122,39 +126,47 @@ export function IndexPage(): JSX.Element {
           onChange={r => navigate({ search: prev => ({ ...prev, range: r }), replace: true, resetScroll: false })}
           ariaLabel="Time window"
         />
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              navigate({
-                search: prev => ({ ...prev, refNodes: referenceNodesOnly ? false : undefined }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
-            className="flex cursor-pointer items-center gap-2"
-          >
-            <Checkbox checked={referenceNodesOnly} onChange={() => undefined} />
-            <span className="text-sm text-foreground">Reference Xatu nodes only</span>
-          </button>
-          <button
-            onClick={() => setShowRefNodeInfo(true)}
-            className="rounded-xs p-0.5 text-muted transition-colors hover:text-foreground"
-            aria-label="Learn more about reference Xatu nodes"
-          >
-            <InformationCircleIcon className="size-4" />
-          </button>
-        </div>
+        {!referenceNodesLoading &&
+          (hasReferenceNodes ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  navigate({
+                    search: prev => ({ ...prev, refNodes: referenceNodesOnly ? false : undefined }),
+                    replace: true,
+                    resetScroll: false,
+                  })
+                }
+                className="flex cursor-pointer items-center gap-2"
+              >
+                <Checkbox checked={referenceNodesOnly} onChange={() => undefined} />
+                <span className="text-sm text-foreground">Reference Xatu nodes only</span>
+              </button>
+              <button
+                onClick={() => setShowRefNodeInfo(true)}
+                className="rounded-xs p-0.5 text-muted transition-colors hover:text-foreground"
+                aria-label="Learn more about reference Xatu nodes"
+              >
+                <InformationCircleIcon className="size-4" />
+              </button>
+            </div>
+          ) : (
+            <span className="text-sm text-muted">
+              All Xatu nodes, as {currentNetwork?.display_name} has no reference nodes
+            </span>
+          ))}
       </div>
 
       <ReferenceNodesInfoDialog open={showRefNodeInfo} onClose={() => setShowRefNodeInfo(false)} />
 
-      {timeRange === 'all' && boundsLoading ? (
+      {referenceNodesLoading || (timeRange === 'all' && boundsLoading) ? (
         <div className={clsx('h-96', SKELETON)} />
       ) : (
         <PerformanceSections
           timeRange={timeRange}
           referenceNodesOnly={referenceNodesOnly}
+          hasReferenceNodes={hasReferenceNodes}
           firstDataTime={dailyBounds?.min ?? completeBucketEnd('day') - 86400}
         />
       )}
@@ -192,10 +204,13 @@ const DAILY_TIMINGS_TABLE = 'fct_engine_new_payload_by_el_client_daily';
 function PerformanceSections({
   timeRange,
   referenceNodesOnly,
+  hasReferenceNodes,
   firstDataTime,
 }: {
   timeRange: TimeRange;
   referenceNodesOnly: boolean;
+  /** Opcode costs are fitted on reference nodes only */
+  hasReferenceNodes: boolean;
   /** Where All starts, in unix seconds */
   firstDataTime: number;
 }): JSX.Element {
@@ -271,9 +286,7 @@ function PerformanceSections({
         variant="info"
         title="No engine_newPayload timings in this window"
         description={
-          referenceNodesOnly
-            ? 'This network has no reference Xatu nodes. Turn off Reference Xatu nodes only to use every Xatu node.'
-            : 'Try a longer time range.'
+          referenceNodesOnly ? 'Turn off Reference Xatu nodes only to use every Xatu node.' : 'Try a longer time range.'
         }
       />
     );
@@ -507,20 +520,22 @@ function PerformanceSections({
         )}
       </InspectSection>
 
-      <InspectSection
-        title="Opcodes"
-        meta={opcodeCosts.model && fmtDayWindow(opcodeCosts.model.windowStart, opcodeCosts.model.windowEnd)}
-        note="Always reference Xatu nodes, regardless of the filter above."
-      >
-        {opcodeCosts.model ? (
-          <>
-            <OpcodePricingCard model={opcodeCosts.model} onMethodology={() => openMethodology('opcodes')} />
-            <OpcodeVersionsCard model={opcodeCosts.model} onMethodology={() => openMethodology('opcodes')} />
-          </>
-        ) : opcodeCosts.isLoading ? (
-          <div className={clsx('h-96', SKELETON)} />
-        ) : null}
-      </InspectSection>
+      {hasReferenceNodes && (
+        <InspectSection
+          title="Opcodes"
+          meta={opcodeCosts.model && fmtDayWindow(opcodeCosts.model.windowStart, opcodeCosts.model.windowEnd)}
+          note="Always reference Xatu nodes, regardless of the filter above."
+        >
+          {opcodeCosts.model ? (
+            <>
+              <OpcodePricingCard model={opcodeCosts.model} onMethodology={() => openMethodology('opcodes')} />
+              <OpcodeVersionsCard model={opcodeCosts.model} onMethodology={() => openMethodology('opcodes')} />
+            </>
+          ) : opcodeCosts.isLoading ? (
+            <div className={clsx('h-96', SKELETON)} />
+          ) : null}
+        </InspectSection>
+      )}
     </div>
   );
 }
