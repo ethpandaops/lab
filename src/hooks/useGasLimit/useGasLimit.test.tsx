@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import type { JSX, ReactNode } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 
 import { NetworkContext } from '@/contexts/NetworkContext';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
-import { renderHook, server, waitFor } from '@/test-utils';
+import { useNetwork } from '@/hooks/useNetwork';
+import { act, renderHook, server, waitFor } from '@/test-utils';
 import { createQueryClient } from '@/utils/query-client';
 
 import { useGasLimit } from './useGasLimit';
@@ -18,11 +19,12 @@ const network: Network = {
   forks: { consensus: {} },
 };
 
-function wrapper({ children }: { children: ReactNode }): JSX.Element {
+const mainnet: Network = { ...network, name: 'mainnet', display_name: 'Mainnet' };
+
+function Networks({ children }: { children: ReactNode }): JSX.Element {
+  const [currentNetwork, setCurrentNetwork] = useState(network);
   return (
-    <NetworkContext
-      value={{ currentNetwork: network, setCurrentNetwork: vi.fn(), networks: [network], isLoading: false }}
-    >
+    <NetworkContext value={{ currentNetwork, setCurrentNetwork, networks: [network, mainnet], isLoading: false }}>
       {children}
     </NetworkContext>
   );
@@ -46,8 +48,24 @@ describe('useGasLimit', () => {
     ],
   ])('returns %s', async (_, respond, expected) => {
     server.use(http.get('*/fct_execution_gas_limit_hourly', respond));
-    const { result } = renderHook(() => useGasLimit(), { wrapper, client: createQueryClient({ retryDelay: 60_000 }) });
+    const { result } = renderHook(() => useGasLimit(), {
+      wrapper: Networks,
+      client: createQueryClient({ retryDelay: 60_000 }),
+    });
     expect(result.current).toEqual({ gasLimit: undefined, isUnavailable: false });
     await waitFor(() => expect(result.current).toEqual(expected));
+  });
+
+  it('drops the previous network’s limit on a switch', async () => {
+    server.use(http.get('*/fct_execution_gas_limit_hourly', () => rows([{ max_gas_limit: 200_000_000 }])));
+    const { result } = renderHook(() => ({ ...useGasLimit(), switchTo: useNetwork().setCurrentNetwork }), {
+      wrapper: Networks,
+    });
+    await waitFor(() => expect(result.current.gasLimit).toBe(200_000_000));
+
+    server.use(http.get('*/fct_execution_gas_limit_hourly', () => rows([{ max_gas_limit: 60_000_000 }])));
+    act(() => result.current.switchTo(mainnet));
+    expect(result.current.gasLimit).toBeUndefined();
+    await waitFor(() => expect(result.current.gasLimit).toBe(60_000_000));
   });
 });
