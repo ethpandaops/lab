@@ -4,6 +4,9 @@ import type { EntityGroup } from '@/pages/ethereum/entities/constants';
 /** The label validators without one for a role carry */
 export const UNATTRIBUTED = 'unknown';
 
+/** Entities that bucket unrelated validators rather than name an operator; left out of concentration figures */
+export const AGGREGATE_ENTITIES = new Set(['unknown', 'solo_stakers']);
+
 /** A whale cluster's label: whale_ and its withdrawal address, or the start of one in a retired name */
 const WHALE = /^whale_(0x[0-9a-f]+)$/i;
 /** A Rocket Pool node operator's label: its node address */

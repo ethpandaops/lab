@@ -3,8 +3,7 @@ import type {
   FctValidatorStakeByLabelDaily,
   FctValidatorTopNByAttributionDaily,
 } from '@/api/types.gen';
-import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/constants';
-import { UNATTRIBUTED } from '@/pages/ethereum/entities/utils/labels';
+import { AGGREGATE_ENTITIES, UNATTRIBUTED } from '@/pages/ethereum/entities/utils/labels';
 import {
   THRESHOLDS,
   type CountRole,

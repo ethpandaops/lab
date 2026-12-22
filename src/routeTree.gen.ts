@@ -65,6 +65,7 @@ import { Route as EthereumValidatorsExecutionRequestsRouteImport } from './route
 import { Route as EthereumValidatorsConsolidationsRouteImport } from './routes/ethereum/validators/consolidations'
 import { Route as EthereumStakingProtocolRouteImport } from './routes/ethereum/staking/$protocol'
 import { Route as EthereumSlotsSlotRouteImport } from './routes/ethereum/slots/$slot'
+import { Route as EthereumPqaiSimulatorRouteImport } from './routes/ethereum/pqai/simulator'
 import { Route as EthereumPqaiReadinessRouteImport } from './routes/ethereum/pqai/readiness'
 import { Route as EthereumPqaiOrbitRouteImport } from './routes/ethereum/pqai/orbit'
 import { Route as EthereumPqaiBunkerModeRouteImport } from './routes/ethereum/pqai/bunker-mode'
@@ -409,6 +410,11 @@ const EthereumSlotsSlotRoute = EthereumSlotsSlotRouteImport.update({
   id: '/$slot',
   path: '/$slot',
   getParentRoute: () => EthereumSlotsRoute,
+} as any)
+const EthereumPqaiSimulatorRoute = EthereumPqaiSimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => EthereumPqaiRoute,
 } as any)
 const EthereumPqaiReadinessRoute = EthereumPqaiReadinessRouteImport.update({
   id: '/readiness',
@@ -796,6 +802,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
   '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
   '/ethereum/pqai/readiness': typeof EthereumPqaiReadinessRoute
+  '/ethereum/pqai/simulator': typeof EthereumPqaiSimulatorRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
@@ -883,6 +890,7 @@ export interface FileRoutesByTo {
   '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
   '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
   '/ethereum/pqai/readiness': typeof EthereumPqaiReadinessRoute
+  '/ethereum/pqai/simulator': typeof EthereumPqaiSimulatorRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
@@ -996,6 +1004,7 @@ export interface FileRoutesById {
   '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
   '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
   '/ethereum/pqai/readiness': typeof EthereumPqaiReadinessRoute
+  '/ethereum/pqai/simulator': typeof EthereumPqaiSimulatorRoute
   '/ethereum/slots/$slot': typeof EthereumSlotsSlotRoute
   '/ethereum/staking/$protocol': typeof EthereumStakingProtocolRoute
   '/ethereum/validators/consolidations': typeof EthereumValidatorsConsolidationsRoute
@@ -1111,6 +1120,7 @@ export interface FileRouteTypes {
     | '/ethereum/pqai/bunker-mode'
     | '/ethereum/pqai/orbit'
     | '/ethereum/pqai/readiness'
+    | '/ethereum/pqai/simulator'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
     | '/ethereum/validators/consolidations'
@@ -1198,6 +1208,7 @@ export interface FileRouteTypes {
     | '/ethereum/pqai/bunker-mode'
     | '/ethereum/pqai/orbit'
     | '/ethereum/pqai/readiness'
+    | '/ethereum/pqai/simulator'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
     | '/ethereum/validators/consolidations'
@@ -1310,6 +1321,7 @@ export interface FileRouteTypes {
     | '/ethereum/pqai/bunker-mode'
     | '/ethereum/pqai/orbit'
     | '/ethereum/pqai/readiness'
+    | '/ethereum/pqai/simulator'
     | '/ethereum/slots/$slot'
     | '/ethereum/staking/$protocol'
     | '/ethereum/validators/consolidations'
@@ -1761,6 +1773,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ethereum/slots/$slot'
       preLoaderRoute: typeof EthereumSlotsSlotRouteImport
       parentRoute: typeof EthereumSlotsRoute
+    }
+    '/ethereum/pqai/simulator': {
+      id: '/ethereum/pqai/simulator'
+      path: '/simulator'
+      fullPath: '/ethereum/pqai/simulator'
+      preLoaderRoute: typeof EthereumPqaiSimulatorRouteImport
+      parentRoute: typeof EthereumPqaiRoute
     }
     '/ethereum/pqai/readiness': {
       id: '/ethereum/pqai/readiness'
@@ -2491,6 +2510,7 @@ interface EthereumPqaiRouteChildren {
   EthereumPqaiBunkerModeRoute: typeof EthereumPqaiBunkerModeRoute
   EthereumPqaiOrbitRoute: typeof EthereumPqaiOrbitRoute
   EthereumPqaiReadinessRoute: typeof EthereumPqaiReadinessRoute
+  EthereumPqaiSimulatorRoute: typeof EthereumPqaiSimulatorRoute
   EthereumPqaiIndexRoute: typeof EthereumPqaiIndexRoute
 }
 
@@ -2498,6 +2518,7 @@ const EthereumPqaiRouteChildren: EthereumPqaiRouteChildren = {
   EthereumPqaiBunkerModeRoute: EthereumPqaiBunkerModeRoute,
   EthereumPqaiOrbitRoute: EthereumPqaiOrbitRoute,
   EthereumPqaiReadinessRoute: EthereumPqaiReadinessRoute,
+  EthereumPqaiSimulatorRoute: EthereumPqaiSimulatorRoute,
   EthereumPqaiIndexRoute: EthereumPqaiIndexRoute,
 }
 

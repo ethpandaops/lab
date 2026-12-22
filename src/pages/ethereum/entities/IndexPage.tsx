@@ -24,7 +24,6 @@ import { StakalyticsCredit } from './components/StakalyticsCredit';
 import { TableFromNote } from './components/TableFromNote';
 import { StakeMovers } from './components/StakeMovers';
 import {
-  AGGREGATE_ENTITIES,
   ENTITIES_WINDOW_OPTIONS,
   ENTITY_GROUP_NOUNS,
   ENTITY_GROUP_OPTIONS,
@@ -32,7 +31,7 @@ import {
   type EntityGroup,
 } from './constants';
 import { useEntityPerformance, useEntityStake, useStakeShareHistory, useValidatorLabels } from './hooks';
-import { labelName } from './utils/labels';
+import { AGGREGATE_ENTITIES, labelName } from './utils/labels';
 import { dayOf, entitiesToReach } from './utils/overview';
 import { formatPeriod } from './utils/performance';
 

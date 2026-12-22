@@ -1,18 +1,20 @@
 import { z } from 'zod';
 
-/** Ethlabs' PQ-Orbit spec at the commit this page follows */
-export const SPEC_URL =
-  'https://github.com/ethlabs-org/consensus-specs/blob/e8d281d/specs/_features/pq/beacon-chain.md#new-compute_core_indices_and_update_churn';
+/** PQ-Orbit in the Izar spec, at the commit this page follows */
+const SPECS_COMMIT = '506893535ecb17afed0ba9b19b25d37b5c39b064';
+export const SPEC_URL = `https://github.com/ethereum/consensus-specs/blob/${SPECS_COMMIT}/specs/izar/beacon-chain.md#new-compute_core_indices_and_update_churn`;
+/** Mainnet's CORE_SIZE */
+export const CORE_SIZE_URL = `https://github.com/ethereum/consensus-specs/blob/${SPECS_COMMIT}/configs/mainnet.yaml#L160`;
 export const MAGICIANS_POST_URL = 'https://ethereum-magicians.org/t/the-fastest-path-to-pqai-consensus-pq-orbit/30718';
 /** The Izar spec, merged Dec 16 '26, which pencils in an 8,192 ETH max effective balance (EIP-8561) */
 export const IZAR_SPEC_URL = 'https://github.com/ethereum/consensus-specs/pull/6014';
 const EF_PLAN_URL = 'https://pq.ethereum.org/plan/';
 const PQCL_10_URL = 'https://forkcast.org/calls/pqcl/010/';
 
-/** Validators in the core, the only votes finality and fork choice count: the spec's 6,144 and the sizes under discussion */
+/** Validators in the core, the only votes finality and fork choice count: the 7,168 in the specs' mainnet config and the sizes under discussion */
 export const CORE_SIZES = [6144, 7168, 8192] as const;
 export type CoreSize = (typeof CORE_SIZES)[number];
-export const DEFAULT_CORE_SIZE: CoreSize = 6144;
+export const DEFAULT_CORE_SIZE: CoreSize = 7168;
 
 /** Today's max effective balance, which ranks the core */
 export const MAX_EFFECTIVE_BALANCE_ETH = 2048;
@@ -86,6 +88,25 @@ export interface CountView extends HolderView {
   by: CountRole;
   splitBy: CountRole;
 }
+
+/** Hues holders are drawn in, slate left for the rest and red left for the Passes badges */
+export const ENTITY_HUES = [
+  'blue',
+  'orange',
+  'emerald',
+  'violet',
+  'yellow',
+  'cyan',
+  'pink',
+  'lime',
+  'indigo',
+  'teal',
+  'amber',
+  'sky',
+  'purple',
+  'fuchsia',
+  'green',
+] as const;
 
 /** Range the Today tab's change chart and change column cover; `all` starts at Electra */
 export type OrbitRange = '30d' | '90d' | '1y' | 'all';
