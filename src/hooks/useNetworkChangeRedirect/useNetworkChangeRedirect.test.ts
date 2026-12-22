@@ -153,6 +153,11 @@ describe('useNetworkChangeRedirect', () => {
     });
 
     expect(mockNavigate).not.toHaveBeenCalled();
+
+    // The app drops the param for mainnet, which is still the same network
+    subscribedCallback?.({ toLocation: { search: {} } });
+
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should unsubscribe on unmount', () => {
