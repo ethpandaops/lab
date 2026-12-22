@@ -485,6 +485,13 @@ components:
       properties:
         gasUsed:
           type: integer
+          description: From Glamsterdam, the larger of executionGasUsed and stateGasUsed.
+        executionGasUsed:
+          type: integer
+          description: Only on blocks from Glamsterdam on.
+        stateGasUsed:
+          type: integer
+          description: Only on blocks from Glamsterdam on that used state gas (EIP-8037).
         gasLimit:
           type: integer
         wouldExceedLimit:

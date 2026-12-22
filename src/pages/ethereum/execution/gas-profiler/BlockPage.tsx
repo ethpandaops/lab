@@ -50,6 +50,7 @@ import { useBlockResourceGas } from './hooks/useBlockResourceGas';
 import { useBlockReceiptSizes } from './hooks/useBlockReceiptSizes';
 import { useCallFrameResourceGas } from './hooks/useCallFrameResourceGas';
 import { useBlockSlot } from './hooks/useBlockSlot';
+import { useIsGlamsterdamBlock } from './hooks/useIsGlamsterdamBlock';
 import { useNetwork } from '@/hooks/useNetwork';
 import {
   CATEGORY_COLORS,
@@ -149,6 +150,7 @@ export function BlockPage(): JSX.Element {
 
   // Fetch receipt sizes for all transactions in the block
   const slot = useBlockSlot(isNaN(blockNumber) ? null : blockNumber);
+  const isGlamsterdam = useIsGlamsterdamBlock(isNaN(blockNumber) ? null : blockNumber);
   const { receiptsByTxHash, totalReceiptBytes } = useBlockReceiptSizes({
     blockNumber: isNaN(blockNumber) ? null : blockNumber,
   });
@@ -1006,7 +1008,7 @@ export function BlockPage(): JSX.Element {
             <Tab hash="calls">Calls</Tab>
           </ScrollableTabs>
           <div className="mb-1 flex shrink-0 items-center gap-2">
-            {selectedTabIndex === 2 && <ResourceGasHelp />}
+            {selectedTabIndex === 2 && <ResourceGasHelp isGlamsterdam={isGlamsterdam} />}
             <Link
               to="/ethereum/execution/gas-profiler/simulate"
               search={{ block: blockNumber }}
@@ -1030,7 +1032,7 @@ export function BlockPage(): JSX.Element {
                       label: 'Intrinsic',
                       value: blockGasBreakdown.totalIntrinsic,
                       color: 'blue',
-                      tooltip: <GasTooltip type="intrinsic" context="block" size="md" />,
+                      tooltip: <GasTooltip type="intrinsic" context="block" size="md" isGlamsterdam={isGlamsterdam} />,
                     },
                     {
                       label: 'EVM Execution',
@@ -1050,7 +1052,7 @@ export function BlockPage(): JSX.Element {
                   result={{
                     label: 'Total Gas Used',
                     value: blockGasBreakdown.totalReceipt,
-                    tooltip: <GasTooltip type="receipt" context="block" size="md" />,
+                    tooltip: <GasTooltip type="receipt" context="block" size="md" isGlamsterdam={isGlamsterdam} />,
                   }}
                   formatter={formatGas}
                 />
@@ -1175,6 +1177,7 @@ export function BlockPage(): JSX.Element {
           <HeadlessTab.Panel>
             <BlockTransactionsView
               blockNumber={blockNumber}
+              isGlamsterdam={isGlamsterdam}
               transactions={data.transactions}
               txContractFlows={data.txContractFlows}
               opcodeStats={opcodeStats}

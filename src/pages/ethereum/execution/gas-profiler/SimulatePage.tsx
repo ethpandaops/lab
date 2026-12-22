@@ -195,6 +195,8 @@ function transformApiResponse(response: BlockSimulation): BlockSimulationResult 
 // COMPONENT
 // ============================================================================
 
+const NO_OVERRIDES: GasSchedule = {};
+
 export function SimulatePage(): JSX.Element {
   const search = useSearch({ from: '/ethereum/execution/gas-profiler/simulate' });
   const { currentNetwork } = useNetwork();
@@ -203,7 +205,7 @@ export function SimulatePage(): JSX.Element {
   // Form state
   const [startBlock, setStartBlock] = useState(search.block?.toString() ?? '');
   const [blockCount, setBlockCount] = useState(10);
-  const [gasSchedule, setGasSchedule] = useState<GasSchedule>({});
+  const [chosenPrices, setChosenPrices] = useState({ schedule: NO_OVERRIDES, isGlamsterdam: false });
   const [inputError, setInputError] = useState<string | null>(null);
 
   // Drawer state
@@ -284,8 +286,26 @@ export function SimulatePage(): JSX.Element {
     data: gasScheduleDefaults,
     isLoading: defaultsLoading,
     error: defaultsError,
+    refetch: refetchDefaults,
   } = useGasSchedule({ blockNumber: startBlockNumber });
   const defaultsErrorMessage = apiErrorMessage(defaultsError);
+
+  // Only the fork's own schedule prices state by the byte (EIP-8037)
+  const isGlamsterdamBlock = gasScheduleDefaults?.parameters.STATE_BYTE !== undefined;
+
+  // One set of prices only fits a range whose last block is on the same side of the fork
+  const {
+    data: lastBlockDefaults,
+    isLoading: lastBlockLoading,
+    refetch: refetchLastBlock,
+  } = useGasSchedule({ blockNumber: startBlockNumber === null ? null : startBlockNumber + blockCount - 1 });
+
+  // Prices chosen for blocks on one side of the fork mean something else on the other
+  const gasSchedule = chosenPrices.isGlamsterdam === isGlamsterdamBlock ? chosenPrices.schedule : NO_OVERRIDES;
+  const setGasSchedule = useCallback(
+    (schedule: GasSchedule) => setChosenPrices({ schedule, isGlamsterdam: isGlamsterdamBlock }),
+    [isGlamsterdamBlock]
+  );
 
   // Count of modified gas parameters
   const modifiedCount = useMemo(
@@ -455,10 +475,13 @@ export function SimulatePage(): JSX.Element {
   }, []);
 
   // Handle gas schedule change
-  const handleScheduleChange = useCallback((newSchedule: GasSchedule) => {
-    setGasSchedule(newSchedule);
-    setGasWarning(false);
-  }, []);
+  const handleScheduleChange = useCallback(
+    (newSchedule: GasSchedule) => {
+      setGasSchedule(newSchedule);
+      setGasWarning(false);
+    },
+    [setGasSchedule]
+  );
 
   // Remove a single gas override (from active changes pills)
   const handleRemoveOverride = useCallback(
@@ -467,7 +490,7 @@ export function SimulatePage(): JSX.Element {
       delete newSchedule[key];
       setGasSchedule(newSchedule);
     },
-    [gasSchedule]
+    [gasSchedule, setGasSchedule]
   );
 
   // Simulate a single block (API call)
@@ -501,12 +524,25 @@ export function SimulatePage(): JSX.Element {
         return;
       }
 
+      if (!gasScheduleDefaults || !lastBlockDefaults) {
+        setInputError('Couldn’t load the gas prices of these blocks. Loading them again, so retry in a moment.');
+        void refetchDefaults();
+        void refetchLastBlock();
+        return;
+      }
+
+      if ((lastBlockDefaults.parameters.STATE_BYTE !== undefined) !== isGlamsterdamBlock) {
+        setInputError('These blocks cross the Glamsterdam fork. Pick blocks on one side of it.');
+        return;
+      }
+
       if (countModifiedParams(schedule, gasScheduleDefaults) === 0) {
         setGasWarning(true);
         setDrawerOpen(true);
         return;
       }
 
+      setInputError(null);
       setGasWarning(false);
       cancelledRef.current = false;
       setSelectedBlockIndex(null);
@@ -566,7 +602,16 @@ export function SimulatePage(): JSX.Element {
         currentBlock: null,
       }));
     },
-    [startBlockNumber, blockCount, simulateSingleBlock, gasScheduleDefaults]
+    [
+      startBlockNumber,
+      blockCount,
+      lastBlockDefaults,
+      refetchDefaults,
+      refetchLastBlock,
+      isGlamsterdamBlock,
+      simulateSingleBlock,
+      gasScheduleDefaults,
+    ]
   );
 
   const handleSimulate = useCallback(() => runSimulation(gasSchedule), [runSimulation, gasSchedule]);
@@ -608,14 +653,14 @@ export function SimulatePage(): JSX.Element {
       setGasWarning(false);
       void runSimulation(presetValues);
     },
-    [runSimulation]
+    [runSimulation, setGasSchedule]
   );
 
   // Handle preset modal "Cancel" - resets gas schedule to empty
   const handlePresetCancel = useCallback(() => {
     setGasSchedule({});
     setGasWarning(false);
-  }, []);
+  }, [setGasSchedule]);
 
   const isRunning = simState.status === 'running';
   const hasResults = simState.results.length > 0;
@@ -685,7 +730,10 @@ export function SimulatePage(): JSX.Element {
                 <button
                   key={count}
                   type="button"
-                  onClick={() => setBlockCount(count)}
+                  onClick={() => {
+                    setBlockCount(count);
+                    setInputError(null);
+                  }}
                   disabled={isRunning}
                   className={clsx(
                     'rounded-xs px-3 py-2 text-sm font-medium transition-colors',
@@ -706,15 +754,20 @@ export function SimulatePage(): JSX.Element {
               <button
                 type="button"
                 onClick={() => setPresetModalOpen(true)}
-                disabled={!gasScheduleDefaults || isRunning}
+                disabled={!gasScheduleDefaults || lastBlockLoading || isRunning || isGlamsterdamBlock}
                 className={clsx(
                   'flex items-center gap-1.5 rounded-xs border px-3 py-2 text-sm font-medium transition-colors',
                   isGlamsterdamApplied
                     ? 'border-primary-30 bg-primary-10 text-primary'
                     : 'border-border bg-surface text-muted hover:border-primary-30 hover:bg-primary-10 hover:text-primary',
-                  (!gasScheduleDefaults || isRunning) && 'cursor-not-allowed opacity-50'
+                  (!gasScheduleDefaults || lastBlockLoading || isRunning || isGlamsterdamBlock) &&
+                    'cursor-not-allowed opacity-50'
                 )}
-                title="Apply Glamsterdam (EIP-8007) gas schedule preset"
+                title={
+                  isGlamsterdamBlock
+                    ? 'This block already has Glamsterdam’s gas prices'
+                    : 'Apply Glamsterdam (EIP-8007) gas schedule preset'
+                }
               >
                 <BeakerIcon className="size-4" />
                 Glamsterdam
@@ -745,7 +798,11 @@ export function SimulatePage(): JSX.Element {
             <label className="mb-1.5 block text-xs text-muted">&nbsp;</label>
             <div className="flex gap-2">
               {!isRunning ? (
-                <Button size="lg" onClick={handleSimulate} disabled={!startBlock || defaultsLoading}>
+                <Button
+                  size="lg"
+                  onClick={handleSimulate}
+                  disabled={!startBlock || defaultsLoading || lastBlockLoading}
+                >
                   <PlayIcon className="mr-1.5 size-4" />
                   Simulate
                 </Button>
@@ -795,7 +852,7 @@ export function SimulatePage(): JSX.Element {
             onDismiss={() => setInputError(null)}
           />
         )}
-        {defaultsLoading && startBlockNumber !== null && (
+        {(defaultsLoading || lastBlockLoading) && startBlockNumber !== null && (
           <div className="mt-3 flex items-center gap-2 text-xs text-muted">
             <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             Loading gas parameters...

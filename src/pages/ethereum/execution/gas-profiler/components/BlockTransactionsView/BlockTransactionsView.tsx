@@ -49,6 +49,7 @@ const ROUTE = '/ethereum/execution/gas-profiler/block/$blockNumber';
 
 export interface BlockTransactionsViewProps {
   blockNumber: number;
+  isGlamsterdam: boolean;
   transactions: TransactionSummary[];
   /** Gas flowing from each tx into each contract, used to search by called contract */
   txContractFlows: TxContractFlow[];
@@ -101,6 +102,7 @@ const muted = <span className="text-muted">—</span>;
  */
 export function BlockTransactionsView({
   blockNumber,
+  isGlamsterdam,
   transactions,
   txContractFlows,
   opcodeStats,
@@ -181,13 +183,13 @@ export function BlockTransactionsView({
   }, [opcodeStats]);
 
   const typeOptions = useMemo(() => {
-    const present = new Set(transactions.map(getTransactionType));
+    const present = new Set(transactions.map(tx => getTransactionType(tx, isGlamsterdam)));
     return [...present].sort((a, b) => {
       const ai = TYPE_ORDER.indexOf(a);
       const bi = TYPE_ORDER.indexOf(b);
       return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
     });
-  }, [transactions]);
+  }, [transactions, isGlamsterdam]);
 
   // Opcode filters need per-tx opcode data; fetch it only once one is in use
   const { profiles: opcodeProfiles, isLoading: opcodesLoading } = useBlockTransactionOpcodes({
@@ -196,8 +198,8 @@ export function BlockTransactionsView({
   });
 
   const context = useMemo(
-    () => ({ calledContracts, opcodeProfiles, receiptBytes }),
-    [calledContracts, opcodeProfiles, receiptBytes]
+    () => ({ isGlamsterdam, calledContracts, opcodeProfiles, receiptBytes }),
+    [isGlamsterdam, calledContracts, opcodeProfiles, receiptBytes]
   );
 
   const sorted = useMemo(
@@ -425,7 +427,7 @@ export function BlockTransactionsView({
         header: 'Type',
         enableSorting: false,
         cell: ({ row }) => {
-          const type = getTransactionType(row.original);
+          const type = getTransactionType(row.original, isGlamsterdam);
           return (
             <span className={clsx('rounded-xs px-1.5 py-0.5 text-xs font-medium', getTypeStyles(type))}>{type}</span>
           );
@@ -505,7 +507,7 @@ export function BlockTransactionsView({
       numeric('calls', 'Calls', tx => tx.frameCount),
       numeric('depth', 'Max depth', tx => tx.maxDepth),
     ];
-  }, [blockNumber, totalBlockGas, showReceiptColumn, receiptBytes, update]);
+  }, [blockNumber, isGlamsterdam, totalBlockGas, showReceiptColumn, receiptBytes, update]);
 
   const sorting: SortingState = [{ id: sortField, desc: sortDir === 'desc' }];
 

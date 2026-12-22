@@ -38,6 +38,7 @@ import {
   ResourceGasHelp,
 } from './components';
 import { useCallFrameResourceGas } from './hooks/useCallFrameResourceGas';
+import { useIsGlamsterdamBlock } from './hooks/useIsGlamsterdamBlock';
 import { useNetwork } from '@/hooks/useNetwork';
 import { CATEGORY_COLORS, getOpcodeCategory, getEtherscanBaseUrl, isMainnet } from './utils';
 import { isPrecompileAddress } from './utils/precompileNames';
@@ -105,6 +106,7 @@ export function CallPage(): JSX.Element {
 
   // Resolve block number: prefer API response (source of truth), fall back to URL param
   const blockNumber = txData?.metadata.blockNumber ?? blockFromSearch ?? null;
+  const isGlamsterdam = useIsGlamsterdamBlock(blockNumber);
 
   // Fetch all opcode data for badge stats on call trace
   // blockNumber is optional - ClickHouse projection allows efficient tx hash lookups
@@ -645,7 +647,7 @@ export function CallPage(): JSX.Element {
             <Tab hash="opcodes">Opcodes</Tab>
             <Tab hash="resources">Resources</Tab>
           </ScrollableTabs>
-          {selectedTabIndex === 2 && <ResourceGasHelp />}
+          {selectedTabIndex === 2 && <ResourceGasHelp isGlamsterdam={isGlamsterdam} />}
         </div>
 
         <HeadlessTab.Panels>

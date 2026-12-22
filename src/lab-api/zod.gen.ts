@@ -167,6 +167,8 @@ export const zSimulateBlockRequest = z.object({
 
 export const zBlockGasSummary = z.object({
   gasUsed: z.int(),
+  executionGasUsed: z.optional(z.int()),
+  stateGasUsed: z.optional(z.int()),
   gasLimit: z.int(),
   wouldExceedLimit: z.boolean(),
 });

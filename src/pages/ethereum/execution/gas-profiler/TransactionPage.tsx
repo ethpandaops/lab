@@ -43,6 +43,8 @@ import type { TopGasItem } from './components';
 import { getCallLabel } from './hooks/useTransactionGasData';
 import { useCallFrameResourceGas } from './hooks/useCallFrameResourceGas';
 import { useTransactionReceiptSize } from './hooks/useTransactionReceiptSize';
+import { useIsGlamsterdamBlock } from './hooks/useIsGlamsterdamBlock';
+import { NEW_ACCOUNT_STATE_GAS } from './constants';
 import { formatBytes } from '@/utils';
 import { useNetwork } from '@/hooks/useNetwork';
 import {
@@ -198,6 +200,7 @@ export function TransactionPage(): JSX.Element {
 
   // Get network for fork-aware gas refund calculation
   const { currentNetwork } = useNetwork();
+  const isGlamsterdam = useIsGlamsterdamBlock(blockNumber);
 
   // Get theme colors for charts
   const colors = useThemeColors();
@@ -209,7 +212,8 @@ export function TransactionPage(): JSX.Element {
   const functionSignatures = useMemo(() => txData?.functionSignatures ?? {}, [txData?.functionSignatures]);
 
   // Calculate code deposit gas for CREATE transactions
-  // Code deposit = EVM gas - sum of all opcode gas (the difference is bytecode storage cost)
+  // Code deposit = EVM gas - sum of all opcode gas (the difference is bytecode storage cost, and from Glamsterdam the
+  // cost of the contract's account)
   const codeDepositGas = useMemo(() => {
     if (!txData?.metadata.isContractCreation || !opcodeMap) return 0;
 
@@ -694,8 +698,10 @@ export function TransactionPage(): JSX.Element {
   const { metadata, callTree } = txData;
   const isSuccess = metadata.status === 'success';
 
-  // Detect simple ETH transfers (no EVM execution, just intrinsic gas)
-  const isSimpleTransfer = metadata.evmGasUsed === 0;
+  // Detect simple ETH transfers (no EVM execution, just intrinsic gas and the account it creates)
+  const isSimpleTransfer =
+    metadata.evmGasUsed === 0 ||
+    (isGlamsterdam && !metadata.isContractCreation && metadata.evmGasUsed === NEW_ACCOUNT_STATE_GAS);
 
   // Calculate effective gas refund based on fork rules (EIP-3529 changed cap from 50% to 20%)
   const { effectiveRefund, isPostLondon } = getEffectiveGasRefund(
@@ -830,7 +836,7 @@ export function TransactionPage(): JSX.Element {
             {!isSimpleTransfer && <Tab hash="resources">Resources</Tab>}
             {!isSimpleTransfer && callTypeChartData.length > 0 && <Tab hash="calls">Calls</Tab>}
           </ScrollableTabs>
-          {selectedTabIndex === 3 && <ResourceGasHelp />}
+          {selectedTabIndex === 3 && <ResourceGasHelp isGlamsterdam={isGlamsterdam} />}
         </div>
 
         <HeadlessTab.Panels>
@@ -856,6 +862,7 @@ export function TransactionPage(): JSX.Element {
                           context="transaction"
                           size="md"
                           isContractCreation={metadata.isContractCreation}
+                          isGlamsterdam={isGlamsterdam}
                         />
                       ),
                     },
@@ -864,7 +871,7 @@ export function TransactionPage(): JSX.Element {
                       value: metadata.evmGasUsed,
                       color: 'purple',
                       operator: '+',
-                      tooltip: <GasTooltip type="evm" context="transaction" size="md" />,
+                      tooltip: <GasTooltip type="evm" context="transaction" size="md" isGlamsterdam={isGlamsterdam} />,
                     },
                     {
                       label: 'Refund',
@@ -1037,6 +1044,7 @@ export function TransactionPage(): JSX.Element {
                     isLoadingOpcodes={isLoadingOpcodes}
                     isContractCreation={metadata.isContractCreation}
                     codeDepositGas={codeDepositGas}
+                    isGlamsterdam={isGlamsterdam}
                   />
                 </div>
               )

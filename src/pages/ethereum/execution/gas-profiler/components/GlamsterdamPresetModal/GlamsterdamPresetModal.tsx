@@ -1,4 +1,3 @@
-import { Badge } from '@/components/Elements/Badge';
 import { type JSX, useState, useCallback, useMemo } from 'react';
 import { ArrowTopRightOnSquareIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -16,8 +15,6 @@ interface EipSection {
   description: string;
   url: string;
   parameters: { key: string; label: string }[];
-  /** If true, values are placeholders (TBD) and shown with a muted indicator */
-  placeholder?: boolean;
   /** Additional note shown below parameters (e.g. to explain unsimulated parts of the EIP) */
   note?: string;
 }
@@ -35,74 +32,66 @@ interface UnsupportedEip {
 /** EIP sections with overridable parameters */
 const EIP_SECTIONS: EipSection[] = [
   {
-    eip: 'EIP-7904',
-    name: 'Compute Repricing',
-    description: 'Adjusts gas costs for compute-heavy opcodes and precompiles to better reflect actual resource usage.',
-    url: 'https://eips.ethereum.org/EIPS/eip-7904',
+    eip: 'EIP-2780',
+    name: 'Transaction Base Cost',
+    description:
+      'Lowers the base cost from 21,000 to 12,000, and charges separately for calling another account, sending it value and creating a contract.',
+    url: 'https://eips.ethereum.org/EIPS/eip-2780',
     parameters: [
-      { key: 'DIV', label: 'DIV' },
-      { key: 'SDIV', label: 'SDIV' },
-      { key: 'MOD', label: 'MOD' },
-      { key: 'MULMOD', label: 'MULMOD' },
-      { key: 'KECCAK256', label: 'KECCAK256' },
-      { key: 'PC_BLAKE2F_BASE', label: 'BLAKE2F Base' },
-      { key: 'PC_BLAKE2F_PER_ROUND', label: 'BLAKE2F /Round' },
-      { key: 'PC_BLS12_G1ADD', label: 'BLS12 G1Add' },
-      { key: 'PC_BLS12_G2ADD', label: 'BLS12 G2Add' },
-      { key: 'PC_BN254_ADD', label: 'BN254 Add' },
-      { key: 'PC_BN254_PAIRING_PER_PAIR', label: 'BN254 Pairing /Pair' },
-      { key: 'PC_KZG_POINT_EVALUATION', label: 'KZG Point Eval' },
+      { key: 'TX_BASE', label: 'TX Base' },
+      { key: 'TX_CREATE_BASE', label: 'TX Create Base' },
+      { key: 'TX_CALL', label: 'TX Call' },
+      { key: 'TX_VALUE', label: 'TX Value' },
     ],
+    note: 'A transfer that creates an account pays 183,600 more after the fork. The simulation leaves that out.',
   },
   {
     eip: 'EIP-7976',
     name: 'Calldata Floor Cost',
-    description: 'Increases the calldata floor cost per token, discouraging using calldata for data availability.',
+    description: 'Raises the calldata floor to 64 gas per byte.',
     url: 'https://eips.ethereum.org/EIPS/eip-7976',
     parameters: [{ key: 'TX_FLOOR_PER_TOKEN', label: 'Floor Per Token' }],
-  },
-  {
-    eip: 'EIP-2780',
-    name: 'Transaction Repricing',
-    description:
-      'Reprices transaction costs: reduces the base cost from 21,000 to 4,500, and restructures value transfer and cold account access pricing.',
-    url: 'https://eips.ethereum.org/EIPS/eip-2780',
-    parameters: [{ key: 'TX_BASE', label: 'TX Base' }],
-    note: 'This EIP also introduces structural changes (new account surcharge, cold account cost splitting by code presence, value transfer repricing) that cannot be simulated as parameter overrides.',
+    note: 'The simulation still counts a zero byte as a quarter of a non-zero one, and leaves access lists out of the floor.',
   },
   {
     eip: 'EIP-8038',
     name: 'State Access Repricing',
-    description: 'Reprices state access opcodes (SLOAD, SSTORE, CALL cold/warm).',
+    description: 'Raises the cost of reaching accounts and of writing to accounts and storage.',
     url: 'https://eips.ethereum.org/EIPS/eip-8038',
-    placeholder: true,
     parameters: [
-      { key: 'SLOAD_COLD', label: 'SLOAD Cold' },
-      { key: 'SLOAD_WARM', label: 'SLOAD Warm' },
+      { key: 'CALL_COLD', label: 'Cold Account' },
+      { key: 'CALL_VALUE_XFER', label: 'CALL Value' },
       { key: 'SSTORE_RESET', label: 'SSTORE Reset' },
-      { key: 'CALL_COLD', label: 'CALL Cold' },
       { key: 'TX_ACCESS_LIST_ADDR', label: 'Access List Addr' },
       { key: 'TX_ACCESS_LIST_KEY', label: 'Access List Key' },
     ],
-    note: 'SSTORE clear refund and EXTCODESIZE/EXTCODECOPY formula changes in this EIP cannot be simulated as parameter overrides.',
+    note: 'Access list prices include the 64 gas per byte of EIP-7981. The larger refund for clearing a slot and the extra 100 gas for EXTCODESIZE and EXTCODECOPY are not simulated.',
+  },
+  {
+    eip: 'EIP-8037',
+    name: 'State Creation Gas',
+    description: 'Charges 1,530 gas for each byte of new state: 120 bytes for an account and 64 for a storage slot.',
+    url: 'https://eips.ethereum.org/EIPS/eip-8037',
+    parameters: [
+      { key: 'SSTORE_SET', label: 'SSTORE Set' },
+      { key: 'CALL_NEW_ACCOUNT', label: 'New Account' },
+      { key: 'CREATE', label: 'CREATE' },
+      { key: 'CREATE2', label: 'CREATE2' },
+      { key: 'CREATE_DATA', label: 'Code Per Byte' },
+      { key: 'CREATE_BY_SELFDESTRUCT', label: 'SELFDESTRUCT New' },
+      { key: 'TX_AUTH_COST', label: '7702 Authorization' },
+    ],
+    note: 'Many transactions come out too high. After the fork, a slot set and cleared in one transaction, like a reentrancy lock, gets its state gas back. The simulation keeps the charge, which can double a transaction’s gas. It also adds execution and state gas together, where a block uses the larger of the two. An authorization is priced for an account that exists: 52,006 gas, plus the 12,500 the old rules refund. One that creates its account pays 183,600 more after the fork.',
   },
 ];
 
 /** EIPs that involve structural changes and cannot be simulated via parameter overrides */
 const UNSUPPORTED_EIPS: UnsupportedEip[] = [
   {
-    eip: 'EIP-8037',
-    name: 'State Growth Costs',
-    reason:
-      'Introduces new gas costs for account/storage creation that require protocol-level changes, not just parameter adjustments.',
-    url: 'https://eips.ethereum.org/EIPS/eip-8037',
-  },
-  {
-    eip: 'EIP-7981',
-    name: 'Access List Data Gas',
-    reason:
-      'Adds a new intrinsic gas mechanism for access list data that cannot be expressed as a simple price override.',
-    url: 'https://eips.ethereum.org/EIPS/eip-7981',
+    eip: 'EIP-7778',
+    name: 'Block Gas Without Refunds',
+    reason: 'Counts a block’s gas before refunds. Simulated block gas has them taken off.',
+    url: 'https://eips.ethereum.org/EIPS/eip-7778',
   },
 ];
 
@@ -205,17 +194,17 @@ export function GlamsterdamPresetModal({
         {/* Intro */}
         <div className="px-6 py-5">
           <p className="text-sm/6 text-muted">
-            This preset applies all gas parameter changes proposed in{' '}
+            Simulates blocks from before the fork at the gas prices of{' '}
             <a
               href="https://eips.ethereum.org/EIPS/eip-8007"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
             >
-              EIP-8007 (Glamsterdam)
+              Glamsterdam (EIP-8007)
               <ArrowTopRightOnSquareIcon className="size-3.5" />
             </a>
-            , the upcoming Ethereum execution layer upgrade.
+            .
           </p>
         </div>
 
@@ -230,11 +219,6 @@ export function GlamsterdamPresetModal({
                     {section.eip}
                   </span>
                   <h3 className="text-sm font-semibold text-foreground">{section.name}</h3>
-                  {section.placeholder && (
-                    <Badge color="orange" variant="flat" size="small">
-                      Values TBD
-                    </Badge>
-                  )}
                 </div>
                 <p className="mt-1 text-xs/5 text-muted">{section.description}</p>
               </div>

@@ -87,49 +87,48 @@ export interface GasSchedule {
 export type GasScheduleDefaults = ForkGasSchedule;
 
 /**
- * Glamsterdam (EIP-8007) gas schedule preset.
- * Applies all gas parameter changes proposed for the Glamsterdam fork.
+ * Glamsterdam (EIP-8007) gas schedule preset, for simulating blocks from before the fork at its prices.
  *
- * EIP-7904: Compute repricing (opcodes + precompiles)
- * EIP-7976: Calldata floor cost increase
- * EIP-2780: Transaction base cost reduction
- * EIP-8038: State access repricing (TBD - using current values as placeholders)
+ * Those blocks run under the old rules, so a new account or storage slot has its state gas (EIP-8037, 1,530 per byte)
+ * added to the parameter that priced it before the fork.
  */
 export const GLAMSTERDAM_PRESET: Record<string, number> = {
-  // EIP-7904: Compute repricing
-  DIV: 15,
-  SDIV: 20,
-  MOD: 12,
-  MULMOD: 11,
-  KECCAK256: 45,
-  PC_BLAKE2F_BASE: 170,
-  PC_BLAKE2F_PER_ROUND: 2,
-  PC_BLS12_G1ADD: 643,
-  PC_BLS12_G2ADD: 765,
-  PC_BN254_ADD: 314,
-  PC_BN254_PAIRING_PER_PAIR: 34103,
-  PC_KZG_POINT_EVALUATION: 89363,
+  // EIP-2780: transaction base cost
+  TX_BASE: 12_000,
+  TX_CREATE_BASE: 207_600, // 12,000 + 12,000 to create a contract + 183,600 for its account (EIP-8037)
+  TX_CALL: 3_000,
+  TX_VALUE: 6_000,
 
-  // EIP-7976: Calldata floor
-  TX_FLOOR_PER_TOKEN: 15,
+  // EIP-7976: calldata floor
+  TX_FLOOR_PER_TOKEN: 16,
 
-  // EIP-2780: TX base cost
-  TX_BASE: 4500,
+  // EIP-8038: account and storage access. Access lists include EIP-7981's 64 gas per byte
+  CALL_COLD: 3_000,
+  CALL_VALUE_XFER: 11_300, // 9,000 account write + 2,300 stipend
+  SSTORE_RESET: 12_200, // 10,000 storage write + 2,100 cold + 100 warm, which the simulator takes off again
+  TX_ACCESS_LIST_ADDR: 4_180, // 2,900 + 20 bytes
+  TX_ACCESS_LIST_KEY: 4_048, // 2,000 + 32 bytes
 
-  // EIP-8038: State access repricing (TBD - current values)
-  SLOAD_COLD: 2100,
-  SLOAD_WARM: 100,
-  SSTORE_RESET: 2900,
-  CALL_COLD: 2600,
-  TX_ACCESS_LIST_ADDR: 2400,
-  TX_ACCESS_LIST_KEY: 1900,
+  // EIP-8037: state gas
+  SSTORE_SET: 108_020, // 97,920 for 64 bytes + 10,000 storage write + 100 warm
+  CALL_NEW_ACCOUNT: 183_600, // 120 bytes
+  CREATE: 195_600, // 183,600 + 12,000
+  CREATE2: 195_600,
+  CREATE_DATA: 1_530,
+  CREATE_BY_SELFDESTRUCT: 192_600, // 183,600 + 9,000 account write
+  TX_AUTH_COST: 64_506, // 7,816 + 9,000 account write + 23 bytes + 12,500 the old rules refund
 };
 
 /**
  * Summary of gas usage (original or simulated)
  */
 interface BlockGasSummary {
+  /** From Glamsterdam, the larger of execution and state gas */
   gasUsed: number;
+  /** Only on blocks from Glamsterdam on */
+  executionGasUsed?: number;
+  /** Only on blocks from Glamsterdam on that used state gas */
+  stateGasUsed?: number;
   gasLimit: number;
   wouldExceedLimit: boolean;
 }

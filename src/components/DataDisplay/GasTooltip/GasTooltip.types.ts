@@ -26,6 +26,8 @@ export interface GasTooltipProps {
   capPercent?: string;
   /** Whether this is a contract creation transaction - affects intrinsic gas explanation */
   isContractCreation?: boolean;
+  /** Whether the gas was charged at Glamsterdam's prices - affects the intrinsic, EVM and block gas explanations */
+  isGlamsterdam?: boolean;
 }
 
 /**
@@ -119,17 +121,48 @@ const CALL_EXPLANATIONS: Record<GasType, GasExplanation> = {
   },
 };
 
+/** Descriptions Glamsterdam changes for a transaction (EIP-2780, EIP-8037) */
+const GLAMSTERDAM_TRANSACTION_DESCRIPTIONS: Partial<Record<GasType, string>> = {
+  intrinsic:
+    'Base transaction cost charged before execution. Includes: 12,000 base + 3,000 to call another account + 6,000 to send it value + calldata cost (4 gas per zero byte, 16 per non-zero) + access list cost. For failed transactions, this may be unavailable.',
+  evm: 'Gas consumed by opcode execution during the transaction, plus what it pays outside its opcodes: an account it creates, its authorizations and its code deposit.',
+};
+
+/** Descriptions Glamsterdam changes for a block (EIP-2780, EIP-7778, EIP-8037) */
+const GLAMSTERDAM_BLOCK_DESCRIPTIONS: Partial<Record<GasType, string>> = {
+  intrinsic:
+    'Sum of intrinsic gas across all transactions in this block. Each transaction has a base cost (12,000 to 24,000) plus calldata and access list costs.',
+  receipt:
+    'Total gas paid by all transactions in this block. The block gas limit counts the larger of their execution gas and state gas instead, before refunds.',
+};
+
 /**
- * Get gas explanations based on context
+ * Get gas explanations based on context and fork
  */
-export function getGasExplanations(context: GasContext = 'transaction'): Record<GasType, GasExplanation> {
+export function getGasExplanations(
+  context: GasContext = 'transaction',
+  isGlamsterdam = false
+): Record<GasType, GasExplanation> {
   switch (context) {
     case 'block':
-      return BLOCK_EXPLANATIONS;
+      return isGlamsterdam ? withDescriptions(BLOCK_EXPLANATIONS, GLAMSTERDAM_BLOCK_DESCRIPTIONS) : BLOCK_EXPLANATIONS;
     case 'call':
       return CALL_EXPLANATIONS;
     case 'transaction':
     default:
-      return TRANSACTION_EXPLANATIONS;
+      return isGlamsterdam
+        ? withDescriptions(TRANSACTION_EXPLANATIONS, GLAMSTERDAM_TRANSACTION_DESCRIPTIONS)
+        : TRANSACTION_EXPLANATIONS;
   }
+}
+
+function withDescriptions(
+  explanations: Record<GasType, GasExplanation>,
+  descriptions: Partial<Record<GasType, string>>
+): Record<GasType, GasExplanation> {
+  const result = { ...explanations };
+  for (const type of Object.keys(descriptions) as GasType[]) {
+    result[type] = { ...result[type], description: descriptions[type] ?? result[type].description };
+  }
+  return result;
 }

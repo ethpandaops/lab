@@ -28,3 +28,6 @@ export const TIME_PERIOD_OPTIONS = [
   // { value: '2y' as const, label: '2y' },
   { value: 'all' as const, label: 'All' },
 ] as const;
+
+/** State gas of a new account from Glamsterdam: 120 bytes at 1,530 gas (EIP-8037). A transfer that creates one pays it. */
+export const NEW_ACCOUNT_STATE_GAS = 183_600;
