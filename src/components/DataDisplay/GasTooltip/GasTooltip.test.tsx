@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@/test-utils';
 import { GasTooltip } from './GasTooltip';
 import type { GasTooltipProps } from './GasTooltip.types';
@@ -27,6 +27,19 @@ describe('GasTooltip', () => {
     ],
   ])('explains the intrinsic gas of %s at its fork’s prices', (_, props, expected) => {
     expect(explanation(props)).toContain(expected);
+  });
+
+  it.each([
+    ['the left edge', 60, 8],
+    ['the middle', 195, 51],
+    ['the right edge', 380, 94],
+  ])('stays on a phone screen beside an icon near %s', (_, icon, left) => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(390);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(icon - 8, 400, 16, 16));
+    explanation({ type: 'intrinsic' });
+
+    expect(screen.getByRole('tooltip')).toHaveStyle({ left: `${left}px`, width: '288px' });
+    vi.restoreAllMocks();
   });
 
   it('says what the block gas limit counts from Glamsterdam', () => {
