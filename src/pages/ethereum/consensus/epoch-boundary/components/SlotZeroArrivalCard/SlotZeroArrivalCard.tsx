@@ -15,7 +15,7 @@ import {
   arrivedBy,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
-export type ArrivalView = 'blocks' | 'distribution' | 'daily';
+type ArrivalView = 'blocks' | 'distribution' | 'daily';
 
 /** Later arrivals sit at the top of the chart */
 const CHART_MS = 8000;
