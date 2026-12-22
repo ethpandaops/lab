@@ -7,7 +7,7 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { Table } from '@/components/Lists/Table';
 import { costPerBlob, median, type BlobSender } from '@/pages/ethereum/consensus/overview/blob-fees';
-import { useBlobFees } from '@/pages/ethereum/consensus/overview/hooks/useBlobFees';
+import type { UseBlobFeesResult } from '@/pages/ethereum/consensus/overview/hooks/useBlobFees';
 import { formatShare, truncateAddress } from '@/utils';
 import { getDataVizColors } from '@/utils/dataVizColors';
 import { spanLabel } from '@/utils/glamsterdam';
@@ -21,21 +21,20 @@ function formatGwei(gwei: number): string {
   return gwei < 10 ? String(Number(gwei.toPrecision(2))) : Math.round(gwei).toLocaleString();
 }
 
-/** What a blob cost each day and who posted them, over the last `days` complete UTC days or, with null, all of them */
-export function BlobFees({ days }: { days: number | null }): JSX.Element | null {
+/** What a blob cost each day and who posted them */
+export function BlobFees({
+  isAvailable,
+  fees,
+  lastDay,
+  senderDays,
+  senders,
+  names,
+  feesLoading,
+  sendersLoading,
+  feesError,
+  sendersError,
+}: UseBlobFeesResult): JSX.Element | null {
   const { DATA_COLORS } = getDataVizColors();
-  const {
-    isAvailable,
-    fees,
-    lastDay,
-    senderDays,
-    senders,
-    names,
-    feesLoading,
-    sendersLoading,
-    feesError,
-    sendersError,
-  } = useBlobFees(days);
   if (!isAvailable) return null;
 
   if (feesError || (!feesLoading && fees.length === 0)) {
