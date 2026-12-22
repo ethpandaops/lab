@@ -70,8 +70,7 @@ const LEGEND = [
 ];
 
 /** Bars of the votes first seen in each part of the slot */
-function VoteBars({ bins }: { bins: VoteBin[] }): JSX.Element {
-  const max = Math.max(1, ...bins.map(b => b.block + b.other));
+function VoteBars({ bins, max }: { bins: VoteBin[]; max: number }): JSX.Element {
   return (
     <div className="relative h-32">
       {bins.map(bin => (
@@ -111,6 +110,8 @@ function Lane({
 }
 
 function Timeline({ block }: { block: FirstBlock }): JSX.Element {
+  const bins = voteBins(block.votesSeen, block.blockRoot, SLOT_MS);
+  const maxVotes = Math.max(1, ...bins.map(b => b.block + b.other));
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
@@ -138,8 +139,16 @@ function Timeline({ block }: { block: FirstBlock }): JSX.Element {
               style={{ left: at(VOTES_DUE_MS) }}
             />
           </Lane>
-          <Lane label={`Votes seen per ${VOTE_BIN_MS} ms`} className="relative">
-            <VoteBars bins={voteBins(block.votesSeen, block.blockRoot, SLOT_MS)} />
+          <Lane
+            label={
+              <span>
+                Votes seen per {VOTE_BIN_MS} ms
+                <span className="mt-1 block text-foreground tabular-nums">Peak {maxVotes.toLocaleString()}</span>
+              </span>
+            }
+            className="relative"
+          >
+            <VoteBars bins={bins} max={maxVotes} />
           </Lane>
           {headsByClient(block.heads).map(({ client, heads }) => {
             const later = heads.filter(head => head.ms > CHART_MS).length;

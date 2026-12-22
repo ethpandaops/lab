@@ -1,4 +1,5 @@
-import { type JSX, useState } from 'react';
+import type { JSX } from 'react';
+import clsx from 'clsx';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
@@ -12,8 +13,10 @@ import {
   type BuilderOperator,
   type OperatorOf,
 } from '@/pages/ethereum/consensus/builders/utils/builders';
+import { CONTROL_CLASS } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import { arrivedBy } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
+/** Slots 1–31 of the epoch, or slot 0 */
 type SlotFilter = 'later' | 'first';
 
 const SLOT_FILTERS: { value: SlotFilter; label: string }[] = [
@@ -36,6 +39,8 @@ interface PayloadArrivalsCardProps {
   colorOf: (operator: BuilderOperator) => string;
   /** The days the rows cover */
   scope: string;
+  slots: SlotFilter;
+  onSlotsChange: (slots: SlotFilter) => void;
   isLoading: boolean;
   error: Error | null;
 }
@@ -46,10 +51,11 @@ export function PayloadArrivalsCard({
   operatorOf,
   colorOf,
   scope,
+  slots,
+  onSlotsChange,
   isLoading,
   error,
 }: PayloadArrivalsCardProps): JSX.Element {
-  const [slots, setSlots] = useState<SlotFilter>('later');
   const themeColors = useThemeColors();
   const builders = payloadArrivals(rows, operatorOf, group => (group === '0') === (slots === 'first')).filter(
     b => b.blocks >= MIN_BLOCKS
@@ -73,9 +79,9 @@ export function PayloadArrivalsCard({
             <SegmentedControl
               options={SLOT_FILTERS}
               value={slots}
-              onChange={setSlots}
+              onChange={onSlotsChange}
               ariaLabel="Slots of the epoch"
-              className="mb-4"
+              className={clsx('mb-4', CONTROL_CLASS)}
             />
             {builders.length === 0 ? (
               <p className="text-sm text-muted">
