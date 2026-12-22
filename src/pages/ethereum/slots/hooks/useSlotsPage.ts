@@ -4,10 +4,12 @@ import { useBounds } from '@/hooks/useBounds';
 import { slotToTimestamp, timestampToSlot } from '@/utils/beacon';
 import { fetchWidening, nowEnd, wideningWindows } from '@/utils/widening-window';
 import {
+  fctBlockGraffitiHeadServiceList,
   fctBlockGraffitiServiceList,
   fctBlockHeadServiceList,
   fctBlockMevHeadServiceList,
   fctBlockPayloadPtcVoteHeadServiceList,
+  fctEngineNewPayloadBySlotServiceList,
   fctSlotPayloadOutcomeServiceList,
   fctBlockProposerEntityServiceList,
   fctBlockProposerHeadServiceList,
@@ -53,6 +55,11 @@ const TABLES: Record<SlotTable, { list: ListFn; key: string }> = {
   final: { list: fctBlockServiceList as unknown as ListFn, key: 'fct_block' },
   mev: { list: fctBlockMevHeadServiceList as unknown as ListFn, key: 'fct_block_mev_head' },
   graffiti: { list: fctBlockGraffitiServiceList as unknown as ListFn, key: 'fct_block_graffiti' },
+  graffitiHead: { list: fctBlockGraffitiHeadServiceList as unknown as ListFn, key: 'fct_block_graffiti_head' },
+  newPayload: {
+    list: fctEngineNewPayloadBySlotServiceList as unknown as ListFn,
+    key: 'fct_engine_new_payload_by_slot',
+  },
   outcome: { list: fctSlotPayloadOutcomeServiceList as unknown as ListFn, key: 'fct_slot_payload_outcome' },
   ptc: { list: fctBlockPayloadPtcVoteHeadServiceList as unknown as ListFn, key: 'fct_block_payload_ptc_vote_head' },
 };
@@ -73,9 +80,16 @@ async function listRows(
   };
 }
 
+/** Tables that hold finalized slots only, with the table that covers the slots after them */
+const HEAD_TABLES: { [table in SlotTable]?: { final: SlotTable; head: SlotTable } } = {
+  block: { final: 'final', head: 'block' },
+  graffiti: { final: 'graffiti', head: 'graffitiHead' },
+};
+
 /**
- * Read `tables` for `slots` and merge the rows into `facts`. Blocks of slots up to `finalTo` come from fct_block,
- * whose finalized payloads have transaction counts that fct_block_head is missing for some slots.
+ * Read `tables` for `slots` and merge the rows into `facts`. Slots up to `finalTo`, the last finalized one, have their
+ * blocks and graffiti in tables of their own (see `HEAD_TABLES`). fct_block's payloads have transaction counts that
+ * fct_block_head is missing for some slots. Payloads execution clients ran are only read for the slots after it.
  */
 async function loadFacts(
   slots: number[],
@@ -86,14 +100,17 @@ async function loadFacts(
   finalTo?: number
 ): Promise<void> {
   if (slots.length === 0 || tables.length === 0) return;
-  const reads = tables.flatMap((table): [SlotTable, number[]][] =>
-    table === 'block' && finalTo !== undefined
+  const headSlots = finalTo === undefined ? slots : slots.filter(slot => slot > finalTo);
+  const reads = tables.flatMap((table): [SlotTable, number[]][] => {
+    if (table === 'newPayload') return [[table, headSlots]];
+    const split = HEAD_TABLES[table];
+    return split && finalTo !== undefined
       ? [
-          ['final', slots.filter(slot => slot <= finalTo)],
-          ['block', slots.filter(slot => slot > finalTo)],
+          [split.final, slots.filter(slot => slot <= finalTo)],
+          [split.head, headSlots],
         ]
-      : [[table, slots]]
-  );
+      : [[table, slots]];
+  });
   await Promise.all(
     reads.map(async ([table, ids]) => {
       if (ids.length === 0) return;
@@ -102,6 +119,7 @@ async function loadFacts(
         slot_start_date_time_gte: slotToTimestamp(Math.min(...ids), genesisTime),
         slot_start_date_time_lte: slotToTimestamp(Math.max(...ids), genesisTime),
         page_size: ids.length * 2 + 10,
+        ...(table === 'newPayload' && { status_eq: 'VALID' }),
       };
       const request = listRows(table, query, signal);
       if (table === 'outcome') {
@@ -114,8 +132,9 @@ async function loadFacts(
         for (const row of result?.rows ?? []) applyRow(table, row, facts);
         return;
       }
-      // PTC votes only exist from gloas; a network without them still lists its slots
-      const { rows } = table === 'ptc' ? await request.catch(() => ({ rows: [] })) : await request;
+      // PTC votes only exist from gloas, and new payloads where Xatu runs nodes; a network without them still lists its slots
+      const { rows } =
+        table === 'ptc' || table === 'newPayload' ? await request.catch(() => ({ rows: [] })) : await request;
       for (const row of rows) applyRow(table, row, facts);
     })
   );
@@ -157,7 +176,7 @@ export interface SlotsPageResult {
 export async function fetchSlotsPage(
   { filters, sort, dir, pageSize, cursor: cursorParam }: SlotsPageArgs,
   genesisTime: number,
-  withPtc: boolean,
+  withGloas: boolean,
   headStart?: number,
   finalTo?: number,
   tableStarts: Record<string, number | undefined> = {},
@@ -237,8 +256,12 @@ export async function fetchSlotsPage(
     }
     const slots: number[] = [];
     for (const row of rows) {
-      applyRow(table, row, facts);
-      if (typeof row.slot === 'number' && slots[slots.length - 1] !== row.slot) slots.push(row.slot);
+      if (typeof row.slot !== 'number') continue;
+      // Head graffiti names an orphaned block's clients too; a finalized slot takes them from its canonical block
+      if (table === 'graffitiHead' && finalTo !== undefined && row.slot <= finalTo) {
+        if (!facts.has(row.slot)) facts.set(row.slot, { slot: row.slot });
+      } else applyRow(table, row, facts);
+      if (slots[slots.length - 1] !== row.slot) slots.push(row.slot);
     }
     await loadFacts(slots, tableJoins, genesisTime, facts, signal, finalTo);
     return { slots, next: rows.length < batchSize ? undefined : (next ?? 'more') };
@@ -342,13 +365,17 @@ export async function fetchSlotsPage(
   }
 
   const shown = matched.map(entry => entry.slot);
-  const gloasTables: SlotTable[] = tableStarts[TABLES.outcome.key] === undefined ? ['ptc'] : ['ptc', 'outcome'];
+  const gloasTables: SlotTable[] = [
+    'ptc',
+    'newPayload',
+    ...(tableStarts[TABLES.outcome.key] === undefined ? [] : (['outcome'] as const)),
+  ];
   const missing = DISPLAY_TABLES.filter(table => table !== driver && !joins.includes(table));
   // Value sorts page through fct_block_head; finalized rows still show their block from fct_block
   const finalShown = driver === 'block' && finalTo !== undefined ? shown.filter(slot => slot <= finalTo) : [];
   const [coveredTo] = await Promise.all([
     mevLatest,
-    loadFacts(shown, withPtc ? [...missing, ...gloasTables] : missing, genesisTime, facts, signal, finalTo),
+    loadFacts(shown, withGloas ? [...missing, ...gloasTables] : missing, genesisTime, facts, signal, finalTo),
     loadFacts(finalShown, ['final'], genesisTime, facts, signal),
   ]);
 
@@ -367,7 +394,7 @@ export interface UseSlotsPageReturn {
 /**
  * One page of slots for the given filters, sort and cursor. The newest page follows the chain head.
  */
-export function useSlotsPage(args: SlotsPageArgs, withPtc: boolean): UseSlotsPageReturn {
+export function useSlotsPage(args: SlotsPageArgs, withGloas: boolean): UseSlotsPageReturn {
   const { currentNetwork } = useNetwork();
   const genesisTime = currentNetwork?.genesis_time;
   const { data: allBounds, isLoading: boundsLoading } = useBounds();
@@ -381,8 +408,8 @@ export function useSlotsPage(args: SlotsPageArgs, withPtc: boolean): UseSlotsPag
     args.sort === 'slot' && !args.cursor && args.filters.slotMax === undefined && !args.filters.timeEnd;
 
   const query = useQuery({
-    queryKey: ['slots-list', currentNetwork?.name, args, withPtc, headStart, finalTo, tableStarts],
-    queryFn: ({ signal }) => fetchSlotsPage(args, genesisTime!, withPtc, headStart, finalTo, tableStarts, signal),
+    queryKey: ['slots-list', currentNetwork?.name, args, withGloas, headStart, finalTo, tableStarts],
+    queryFn: ({ signal }) => fetchSlotsPage(args, genesisTime!, withGloas, headStart, finalTo, tableStarts, signal),
     enabled: genesisTime !== undefined && !boundsLoading,
     placeholderData: keepPreviousData,
     refetchInterval: followsHead ? 12_000 : false,

@@ -21,7 +21,7 @@ import {
   type ExpiryPolicy,
   type ExpiryType,
 } from './hooks';
-import { ContractInfoCard, ContractInfoCardSkeleton, ContractStateExpirySkeleton } from './components';
+import { ContractCallers, ContractInfoCard, ContractInfoCardSkeleton, ContractStateExpirySkeleton } from './components';
 
 /** Short labels for chart series */
 const POLICY_LABELS_SHORT: Record<ExpiryPolicy, string> = {
@@ -433,6 +433,11 @@ export function ContractPage(): JSX.Element {
       ) : (
         <ContractInfoCard address={address} contractOwner={contractOwner} />
       )}
+
+      <section className="mt-8 space-y-4">
+        <h2 className="text-xl font-semibold text-foreground">Callers</h2>
+        <ContractCallers address={address.toLowerCase()} />
+      </section>
 
       {error ? (
         <Alert variant="error" className="mt-8" description={`Failed to load contract data: ${error.message}`} />

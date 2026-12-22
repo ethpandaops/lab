@@ -15,6 +15,8 @@ export type SlotTable =
   | 'final'
   | 'mev'
   | 'graffiti'
+  | 'graffitiHead'
+  | 'newPayload'
   | 'ptc'
   | 'outcome';
 
@@ -31,6 +33,15 @@ export const SORT_COLUMNS: Record<Exclude<SlotSort, 'slot'>, string> = {
 /** Reach of a value sort without a slot or time range, the last week: it reads every row in its range */
 export const VALUE_SORT_SECONDS = 7 * 24 * 3600;
 
+/** Execution facts of a block's payload */
+interface SlotPayload {
+  number: number | null;
+  gasUsed: number | null;
+  gasLimit: number | null;
+  txs: number | null;
+  blobs: number | null;
+}
+
 /** Everything known about one slot, from whichever tables were read. A missing field means no row. */
 export interface SlotFacts {
   slot: number;
@@ -43,16 +54,17 @@ export interface SlotFacts {
   status?: 'canonical' | 'orphaned' | 'missed';
   entity?: string | null;
   /** fct_block_head, or fct_block for finalized slots */
-  block?: {
-    number: number | null;
-    proposerIndex: number | null;
-    gasUsed: number | null;
-    gasLimit: number | null;
-    txs: number | null;
-    blobs: number | null;
-  };
+  block?: SlotPayload & { proposerIndex: number | null };
+  /**
+   * fct_engine_new_payload_by_slot, by block root: payloads execution clients ran. From Gloas on a block doesn't carry
+   * its payload, so fct_block_head has none, and fct_block only gets it once the slot is finalized.
+   */
+  newPayloads?: Record<string, SlotPayload>;
   mev?: { relays: string[]; builder: string | null; value: string | null };
+  /** fct_block_graffiti: finalized blocks */
   graffiti?: { cl: string; el: string; entity: string | null };
+  /** fct_block_graffiti_head, by block root */
+  graffitiHead?: Record<string, { cl: string; el: string }>;
   outcome?: string | null;
   /** `updated_date_time` of the row `outcome` came from */
   outcomeVersion?: number;
@@ -138,7 +150,8 @@ export function filterTables(filters: SlotFilters): SlotTable[] {
   // Local means a block without a relay delivery, so it needs the blocks too
   if (filters.source === 'local') tables.add('block');
   if (hasRange(filters.blobsMin, filters.blobsMax) || hasRange(filters.gasMin, filters.gasMax)) tables.add('block');
-  if (filters.cl || filters.el) tables.add('graffiti');
+  // The slot's own block root picks its graffiti from an orphaned block's
+  if (filters.cl || filters.el) tables.add('graffiti').add('proposer');
   return [...tables];
 }
 
@@ -152,7 +165,8 @@ export function chooseDriver(filters: SlotFilters, sort: SlotSort): SlotTable {
   if (filters.builder) return 'mev';
   if (filters.entity) return 'entity';
   if (filters.status === 'missed' || filters.status === 'orphaned') return 'status';
-  if (filters.cl || filters.el) return 'graffiti';
+  // The head table reaches from the newest slot back to the first, so a client's newest blocks are listed too
+  if (filters.cl || filters.el) return 'graffitiHead';
   if (filters.relay || filters.source === 'mev') return 'mev';
   if (hasRange(filters.blobsMin, filters.blobsMax) || hasRange(filters.gasMin, filters.gasMax)) return 'block';
   if (filters.source === 'local') return 'block';
@@ -185,6 +199,7 @@ export function serverQuery(table: SlotTable, filters: SlotFilters): Record<stri
       if (filters.builder) query.builder_pubkey_eq = filters.builder.toLowerCase();
       break;
     case 'graffiti':
+    case 'graffitiHead':
       if (filters.cl) query.consensus_client_eq = filters.cl;
       if (filters.el) query.execution_client_eq = filters.el;
       break;
@@ -215,8 +230,8 @@ export function matchesFilters(facts: SlotFacts, filters: SlotFilters, mevCovere
     )
   )
     return false;
-  if (filters.cl && facts.graffiti?.cl !== filters.cl) return false;
-  if (filters.el && facts.graffiti?.el !== filters.el) return false;
+  if (filters.cl && slotClients(facts)?.cl !== filters.cl) return false;
+  if (filters.el && slotClients(facts)?.el !== filters.el) return false;
   return true;
 }
 
@@ -251,12 +266,14 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
       // A finalized slot can hold an orphaned block beside the canonical one; the canonical block wins
       if (table === 'final' && row.status !== 'canonical' && entry.block) break;
       const blobGas = num(row.execution_payload_blob_gas_used);
+      // A block without a payload is number 0 here, and its transaction count can be 0 rather than null
+      const hasPayload = row.execution_payload_block_number !== 0;
       entry.block = {
-        number: num(row.execution_payload_block_number),
+        number: hasPayload ? num(row.execution_payload_block_number) : null,
         proposerIndex: num(row.proposer_index),
         gasUsed: num(row.execution_payload_gas_used),
         gasLimit: num(row.execution_payload_gas_limit),
-        txs: num(row.execution_payload_transactions_count),
+        txs: hasPayload ? num(row.execution_payload_transactions_count) : null,
         blobs: blobGas === null ? null : Math.round(blobGas / GAS_PER_BLOB),
       };
       break;
@@ -273,6 +290,27 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
         cl: str(row.consensus_client) ?? 'unknown',
         el: str(row.execution_client) ?? 'unknown',
         entity: str(row.organisation),
+      };
+      break;
+    case 'graffitiHead':
+      entry.graffitiHead = {
+        ...entry.graffitiHead,
+        [str(row.block_root) ?? '']: {
+          cl: str(row.consensus_client) ?? 'unknown',
+          el: str(row.execution_client) ?? 'unknown',
+        },
+      };
+      break;
+    case 'newPayload':
+      entry.newPayloads = {
+        ...entry.newPayloads,
+        [str(row.block_root) ?? '']: {
+          number: num(row.block_number),
+          gasUsed: num(row.gas_used),
+          gasLimit: num(row.gas_limit),
+          txs: num(row.tx_count),
+          blobs: num(row.blob_count),
+        },
       };
       break;
     case 'outcome': {
@@ -293,6 +331,8 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
 /** The list row for a slot's facts; see `matchesFilters` for `mevCoveredTo` */
 export function toSlotRow(facts: SlotFacts, genesisTime: number, mevCoveredTo = Infinity): SlotRow {
   const status = slotStatus(facts);
+  const payload = slotPayload(facts);
+  const clients = slotClients(facts);
   return {
     slot: facts.slot,
     epoch: Math.floor(facts.slot / SLOTS_PER_EPOCH),
@@ -301,21 +341,40 @@ export function toSlotRow(facts: SlotFacts, genesisTime: number, mevCoveredTo = 
     entity: facts.entity ?? facts.graffiti?.entity ?? null,
     status,
     source: facts.mev ? 'mev' : facts.block && status !== 'missed' && facts.slot <= mevCoveredTo ? 'local' : null,
-    blockNumber: facts.block?.number ?? null,
-    gasUsed: facts.block?.gasUsed ?? null,
-    gasLimit: facts.block?.gasLimit ?? null,
-    txCount: facts.block?.txs ?? null,
-    blobCount: facts.block?.blobs ?? null,
+    blockNumber: payload?.number ?? null,
+    gasUsed: payload?.gasUsed ?? null,
+    gasLimit: payload?.gasLimit ?? null,
+    txCount: payload?.txs ?? null,
+    blobCount: payload?.blobs ?? null,
     relays: facts.mev?.relays ?? [],
     builder: facts.mev?.builder ?? null,
     value: facts.mev?.value ?? null,
-    cl: facts.graffiti?.cl ?? null,
-    el: facts.graffiti?.el ?? null,
+    cl: clients?.cl ?? null,
+    el: clients?.el ?? null,
     outcome: facts.outcome ?? null,
     outcomeFailed: facts.outcomeFailed ?? false,
     ptcPresentVotes: facts.ptc?.presentVotes ?? null,
     ptcVotesSeen: facts.ptc?.votesSeen ?? null,
   };
+}
+
+/** The head row of the slot's own block, or its only row when the slot's block root isn't known */
+function headRow<T>(rows: Record<string, T> | undefined, facts: SlotFacts): T | undefined {
+  if (!rows) return undefined;
+  const root = facts.proposer?.blockRoot;
+  if (root) return rows[root];
+  const all = Object.values(rows);
+  return all.length === 1 ? all[0] : undefined;
+}
+
+/** The block's payload, taken from what execution clients ran until the block's own row has it */
+function slotPayload(facts: SlotFacts): SlotPayload | undefined {
+  if (!facts.block || facts.block.gasUsed !== null || facts.outcome === 'empty') return facts.block;
+  return headRow(facts.newPayloads, facts) ?? facts.block;
+}
+
+function slotClients(facts: SlotFacts): { cl: string; el: string } | undefined {
+  return facts.graffiti ?? headRow(facts.graffitiHead, facts);
 }
 
 function toStatus(status: SlotFacts['status']): SlotStatus | null {
