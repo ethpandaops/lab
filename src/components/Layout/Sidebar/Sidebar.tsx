@@ -1,10 +1,9 @@
-import type { JSX, ReactNode } from 'react';
+import type { ComponentType, JSX, ReactNode } from 'react';
 import { useMemo } from 'react';
 import { Dialog, DialogBackdrop, DialogPanel, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import {
-  ArchiveBoxXMarkIcon,
   ArrowsPointingInIcon,
   ChartBarIcon,
   ChevronDownIcon,
@@ -21,28 +20,31 @@ import {
   BoltIcon,
   ClockIcon,
   CpuChipIcon,
-  ServerStackIcon,
-  SignalIcon,
   CircleStackIcon,
   MagnifyingGlassIcon,
   PuzzlePieceIcon,
   ServerIcon,
   KeyIcon,
-  BuildingOffice2Icon,
   ExclamationTriangleIcon,
   ScaleIcon,
-  Squares2X2Icon,
   EyeSlashIcon,
   BanknotesIcon,
   ArrowsRightLeftIcon,
-  ArrowPathRoundedSquareIcon,
   InboxArrowDownIcon,
   ViewfinderCircleIcon,
 } from '@heroicons/react/24/outline';
 import { NetworkSelect } from '@/components/Ethereum/NetworkSelect';
 import { NetworkIcon } from '@/components/Ethereum/NetworkIcon';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
-import { GitHubIcon } from '@/components/Elements/Icons';
+import {
+  BlockAccessListsIcon,
+  BuildersIcon,
+  EpochBoundaryIcon,
+  ForksIcon,
+  GitHubIcon,
+  StateExpiryIcon,
+  StateGrowthIcon,
+} from '@/components/Elements/Icons';
 import { ThemeToggle } from '@/components/Layout/ThemeToggle';
 import { useConfig } from '@/hooks/useConfig';
 import { useNetwork } from '@/hooks/useNetwork';
@@ -186,7 +188,7 @@ interface NavGroup {
 interface NavItem {
   name: string;
   to: string;
-  icon: typeof ChartBarIcon;
+  icon: ComponentType<{ className?: string }>;
   /** Nested pages, opened from a chevron beside the item (or the item's icon in the collapsed rail) */
   children?: NavGroup[];
 }
@@ -223,7 +225,7 @@ const ethereumNetworkPages: NavItem[] = [
     icon: CpuChipIcon,
     children: [clientGroup('Consensus', CONSENSUS_CLIENTS), clientGroup('Execution', EXECUTION_CLIENTS)],
   },
-  { name: 'Forks', to: '/ethereum/forks', icon: SignalIcon },
+  { name: 'Forks', to: '/ethereum/forks', icon: ForksIcon },
 ];
 
 /** Protocols holding ETH on Ethereum: liquid staking and restaking, and rollup bridges, one page each */
@@ -237,8 +239,8 @@ const ethereumConsensusPages: NavItem[] = [
   { name: 'Live', to: '/ethereum/live', icon: PlayCircleIcon },
   { name: 'Epochs', to: '/ethereum/epochs', icon: ClockIcon },
   { name: 'Slots', to: '/ethereum/slots', icon: Square3Stack3DIcon },
-  { name: 'Builders', to: '/ethereum/consensus/builders', icon: BuildingOffice2Icon },
-  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: ArrowPathRoundedSquareIcon },
+  { name: 'Builders', to: '/ethereum/consensus/builders', icon: BuildersIcon },
+  { name: 'Epoch Boundary', to: '/ethereum/consensus/epoch-boundary', icon: EpochBoundaryIcon },
   {
     name: 'Validators',
     to: '/ethereum/validators',
@@ -277,9 +279,9 @@ const ethereumExecutionPages: NavItem[] = [
   { name: 'Gas Profiler', to: '/ethereum/execution/gas-profiler', icon: FireIcon },
   { name: 'Repricing Watch', to: '/ethereum/execution/repricing', icon: ExclamationTriangleIcon },
   { name: 'Gas Dimensions', to: '/ethereum/execution/gas-dimensions', icon: ScaleIcon },
-  { name: 'Parallelism', to: '/ethereum/execution/parallelism', icon: Squares2X2Icon },
-  { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: ServerStackIcon },
-  { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: ArchiveBoxXMarkIcon },
+  { name: 'Parallelism', to: '/ethereum/execution/parallelism', icon: BlockAccessListsIcon },
+  { name: 'State Growth', to: '/ethereum/execution/state-growth', icon: StateGrowthIcon },
+  { name: 'State Expiry', to: '/ethereum/execution/state-expiry', icon: StateExpiryIcon },
 ];
 
 const xatuPages: NavItem[] = [{ name: 'Xatu nodes', to: '/xatu/nodes', icon: ServerIcon }];
