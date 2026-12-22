@@ -1,4 +1,5 @@
-import { type JSX, type ReactNode, useMemo, useState } from 'react';
+import { type JSX, type ReactNode, useMemo } from 'react';
+import clsx from 'clsx';
 import { MultiLineChart, formatUtcTime, type MarkLineConfig, type SeriesData } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
@@ -6,6 +7,7 @@ import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatSlot, getDataVizColors } from '@/utils';
+import { CONTROL_CLASS } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import { useSlotZeroArrivals } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useSlotZeroArrivals';
 import {
   arrivalBandWithout,
@@ -13,7 +15,7 @@ import {
   arrivedBy,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
-type View = 'blocks' | 'distribution' | 'daily';
+export type ArrivalView = 'blocks' | 'distribution' | 'daily';
 
 /** Later arrivals sit at the top of the chart */
 const CHART_MS = 8000;
@@ -34,6 +36,9 @@ interface SlotZeroArrivalCardProps {
   votesDueMs: number;
   /** When Gloas activates, in Unix seconds, if the network schedules it */
   forkTime: number | undefined;
+  /** The picked chart; the distribution stands in for one operator's blocks when none stands out */
+  view: ArrivalView;
+  onViewChange: (view: ArrivalView) => void;
   /** The daily medians chart */
   daily: ReactNode;
   children: ReactNode;
@@ -47,19 +52,20 @@ export function SlotZeroArrivalCard({
   scope,
   votesDueMs,
   forkTime,
+  view: picked,
+  onViewChange,
   daily,
   children,
 }: SlotZeroArrivalCardProps): JSX.Element {
-  const [picked, setPicked] = useState<View>('blocks');
   const { data, isLoading, error } = useSlotZeroArrivals(days, operator?.id);
-  const views: { value: View; label: string }[] = [
-    ...(operator ? [{ value: 'blocks' as const, label: 'One operator' }] : []),
+  const views: { value: ArrivalView; label: string }[] = [
+    ...(operator ? [{ value: 'blocks' as const, label: operator.name }] : []),
     { value: 'distribution', label: 'Distribution' },
     { value: 'daily', label: 'Daily median' },
   ];
   const view = views.some(v => v.value === picked) ? picked : 'distribution';
 
-  const subtitles: Record<View, string> = {
+  const subtitles: Record<ArrivalView, string> = {
     blocks: `When the median beacon node first saw each block. Later than ${CHART_MS / 1000} s is drawn at ${CHART_MS / 1000} s.`,
     distribution: `Share of blocks the median beacon node had seen by then${scope ? `. ${scope}.` : ''}`,
     daily: "Daily median of each canonical block's median arrival across beacon nodes",
@@ -67,7 +73,13 @@ export function SlotZeroArrivalCard({
 
   return (
     <Card title="When each slot-0 block arrives" subtitle={subtitles[view]}>
-      <SegmentedControl options={views} value={view} onChange={setPicked} ariaLabel="Arrival view" className="mb-4" />
+      <SegmentedControl
+        options={views}
+        value={view}
+        onChange={onViewChange}
+        ariaLabel="Arrival view"
+        className={clsx('mb-4', CONTROL_CLASS)}
+      />
       {view === 'daily' ? (
         daily
       ) : error ? (

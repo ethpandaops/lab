@@ -10,11 +10,23 @@ export const WINDOWS = [
 
 export type EpochBoundaryWindow = (typeof WINDOWS)[number]['value'];
 
+/** Every choice the page offers, so a link shows what its sender saw; an absent or unknown value means the default */
 export const epochBoundarySearchSchema = z.object({
-  t: z.enum(['7d', '30d', '90d', '1y']).optional(),
+  t: z.enum(['7d', '30d', '90d', '1y']).optional().catch(undefined),
   /** The side of Gloas a window that holds the fork shows; the side since it when absent */
-  side: z.enum(['before']).optional(),
+  side: z.enum(['before']).optional().catch(undefined),
+  /** The outcome the share charts draw; orphaned or empty when absent */
+  outcome: z.enum(['orphaned', 'empty', 'missed']).optional().catch(undefined),
+  /** The arrival chart; one operator's blocks when absent */
+  arrival: z.enum(['distribution', 'daily']).optional().catch(undefined),
+  /** The slot-0 table a phone shows; orphans by operator when absent */
+  by: z.enum(['sender']).optional().catch(undefined),
 });
+
+export type EpochBoundarySearch = z.infer<typeof epochBoundarySearchSchema>;
+
+/** Page controls grow to a finger's size on touch screens */
+export const CONTROL_CLASS = 'pointer-coarse:h-10';
 
 /** Default window */
 export const DEFAULT_WINDOW: EpochBoundaryWindow = '30d';

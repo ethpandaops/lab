@@ -1,4 +1,4 @@
-import { type JSX, useCallback, useMemo, useState } from 'react';
+import { type JSX, useCallback, useMemo } from 'react';
 import clsx from 'clsx';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Container } from '@/components/Layout/Container';
@@ -29,17 +29,19 @@ import { SlotZeroShareTable } from '@/pages/ethereum/consensus/epoch-boundary/co
 import { SlotZeroTimingCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroTimingCard';
 import { useEpochBoundaryData } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useEpochBoundaryData';
 import {
+  CONTROL_CLASS,
   DEFAULT_WINDOW,
   INFERENCE_AGREEMENT,
   TABLE_ROWS,
   WINDOWS,
+  type EpochBoundarySearch,
   type EpochBoundaryWindow,
 } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import {
   MIN_SAMPLE,
+  OUTCOME_VIEWS,
   dailyFirstSeenMedians,
   dailyPoints,
-  failures,
   firstSeenSummary,
   isWholeDayOnSide,
   onSide,
@@ -54,25 +56,9 @@ import {
   type OutcomeCounts,
 } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
-type Outcome = 'failed' | 'orphaned' | 'empty' | 'missed';
-
-const OUTCOMES: { value: Outcome; label: string; count: (c: OutcomeCounts) => number }[] = [
-  { value: 'failed', label: 'Both', count: failures },
-  { value: 'orphaned', label: 'Orphaned', count: c => c.orphaned },
-  { value: 'empty', label: 'Empty', count: c => c.empty },
-  { value: 'missed', label: 'Missed', count: c => c.missed },
-];
-
-const TREND_SUBTITLES: Record<Outcome, string> = {
-  failed: 'Share of each UTC day’s proposals orphaned, or landed without their payload',
-  orphaned: 'Share of each UTC day’s proposals orphaned',
-  empty: 'Share of each UTC day’s proposals whose block landed without its payload',
-  missed: 'Share of each UTC day’s proposals with no block seen',
-};
-
 const SIDES: { value: ForkSide; label: string }[] = [
   { value: 'since', label: 'Since Gloas' },
-  { value: 'before', label: 'Before Gloas' },
+  { value: 'before', label: 'Before' },
 ];
 
 const NO_TOP_OPERATORS = new Map<string, ClientTopOperator>();
@@ -89,7 +75,8 @@ export function IndexPage(): JSX.Element {
   const search = useSearch({ from: '/ethereum/consensus/epoch-boundary' });
   const window: EpochBoundaryWindow = search.t ?? DEFAULT_WINDOW;
   const windowDays = WINDOWS.find(w => w.value === window)?.days ?? 30;
-  const [outcome, setOutcome] = useState<Outcome>('failed');
+  const choose = (choice: Partial<EpochBoundarySearch>): void =>
+    void navigate({ search: prev => ({ ...prev, ...choice }), replace: true, resetScroll: false });
 
   const { currentNetwork } = useNetwork();
   const { allForks } = useForks();
@@ -184,8 +171,12 @@ export function IndexPage(): JSX.Element {
     [operatorRows, top]
   );
 
-  const trendOutcomes = gloasActive ? OUTCOMES : OUTCOMES.filter(o => o.value !== 'failed' && o.value !== 'empty');
-  const shownOutcome = trendOutcomes.find(o => o.value === outcome) ?? trendOutcomes[0]!;
+  // Without empty payloads, orphaned or empty is orphaned
+  const outcomeViews = gloasActive
+    ? OUTCOME_VIEWS
+    : OUTCOME_VIEWS.filter(o => o.value !== 'failed' && o.value !== 'empty');
+  const shownOutcome =
+    outcomeViews.find(o => o.value === (search.outcome ?? 'failed')) ?? outcomeViews.find(o => o.value === 'orphaned')!;
   const trend = (countsOf: (p: (typeof points)[number]) => OutcomeCounts): (number | null)[] =>
     points.map(p => {
       const counts = countsOf(p);
@@ -239,25 +230,21 @@ export function IndexPage(): JSX.Element {
         description="How often the first slot of an epoch fails, where it loses time, and whose slots they are"
       />
 
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-4">
         <SegmentedControl
           options={WINDOWS}
           value={window}
-          onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
+          onChange={value => choose({ t: value })}
           ariaLabel="Time window"
+          className={CONTROL_CLASS}
         />
         {hasBothSides && (
           <SegmentedControl
             options={SIDES}
             value={side}
-            onChange={value =>
-              navigate({
-                search: prev => ({ ...prev, side: value === 'before' ? value : undefined }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
+            onChange={value => choose({ side: value === 'before' ? value : undefined })}
             ariaLabel="Side of the Gloas fork"
+            className={CONTROL_CLASS}
           />
         )}
       </div>
@@ -290,29 +277,27 @@ export function IndexPage(): JSX.Element {
             beforeRows={beforeRows}
             gloas={showsGloas}
             topOperator={
-              top && topName && !data.operatorsLoading ? { name: topName, now: top, before: topBefore } : undefined
+              top && topName
+                ? { name: topName, now: top, before: topBefore, restLoading: data.operatorsLoading }
+                : undefined
+            }
+            views={outcomeViews}
+            view={shownOutcome}
+            onViewChange={value => choose({ outcome: value === 'failed' ? undefined : value })}
+            daily={
+              <MultiLineChart
+                series={trendSeries}
+                xAxis={{ type: 'category', labels: labelsByDay }}
+                yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter(trendSeries) }}
+                height="100%"
+                showLegend
+                legendPosition="top"
+                endLabels={false}
+                connectNulls
+                markLines={forkMarkLines}
+              />
             }
           />
-
-          <Card title="Day by day" subtitle={TREND_SUBTITLES[shownOutcome.value]}>
-            <SegmentedControl
-              options={trendOutcomes}
-              value={shownOutcome.value}
-              onChange={setOutcome}
-              ariaLabel="Outcome"
-              className="mb-4"
-            />
-            <MultiLineChart
-              series={trendSeries}
-              xAxis={{ type: 'category', labels: labelsByDay }}
-              yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter(trendSeries) }}
-              height={260}
-              showLegend
-              legendPosition="top"
-              connectNulls
-              markLines={forkMarkLines}
-            />
-          </Card>
 
           <SlotZeroTimingCard
             firstSeen={firstSeen}
@@ -339,6 +324,8 @@ export function IndexPage(): JSX.Element {
             scope={wholeDayScope}
             votesDueMs={showsGloas ? 3000 : 4000}
             forkTime={activation?.timestamp}
+            view={search.arrival ?? 'blocks'}
+            onViewChange={value => choose({ arrival: value === 'blocks' ? undefined : value })}
             daily={
               <MultiLineChart
                 series={[

@@ -152,6 +152,21 @@ export function failures(c: OutcomeCounts): number {
   return c.orphaned + c.empty;
 }
 
+/** An outcome the share charts can draw */
+export interface OutcomeView {
+  value: 'orphaned' | 'empty' | 'failed' | 'missed';
+  label: string;
+  count: (counts: OutcomeCounts) => number;
+}
+
+/** The outcomes the share charts can draw; "Both" follows the two it adds up */
+export const OUTCOME_VIEWS: OutcomeView[] = [
+  { value: 'orphaned', label: 'Orphaned', count: c => c.orphaned },
+  { value: 'empty', label: 'Empty', count: c => c.empty },
+  { value: 'failed', label: 'Both', count: failures },
+  { value: 'missed', label: 'Missed', count: c => c.missed },
+];
+
 /** Sums the rows whose slot position matches the group */
 export function sumGroup(rows: OutcomeRow[], group: SlotGroup): OutcomeCounts {
   return rows
