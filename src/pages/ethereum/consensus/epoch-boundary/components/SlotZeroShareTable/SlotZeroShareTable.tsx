@@ -37,18 +37,17 @@ export function SlotZeroShareTable({ nameHeader, rows, outcome }: SlotZeroShareT
       columns={[
         {
           header: nameHeader,
-          accessor: row => (
-            <span className="block min-w-20 wrap-anywhere whitespace-normal sm:whitespace-nowrap">{row.name}</span>
-          ),
+          accessor: row => <span className="block min-w-20 wrap-anywhere whitespace-normal">{row.name}</span>,
         },
         {
           header: <span className="sr-only">Count against the highest</span>,
           accessor: ({ slot0 }) => (
-            <span
-              aria-hidden
-              className={clsx('block h-1.5 rounded-full', barClassName)}
-              style={{ width: `${(slot0.num / max) * 100}%` }}
-            />
+            <span aria-hidden className="block min-w-16">
+              <span
+                className={clsx('block h-1.5 rounded-full', barClassName)}
+                style={{ width: `${(slot0.num / max) * 100}%` }}
+              />
+            </span>
           ),
           cellClassName: 'hidden sm:table-cell sm:w-1/4',
           headerClassName: 'hidden sm:table-cell',

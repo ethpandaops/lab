@@ -157,7 +157,7 @@ export function IndexPage(): JSX.Element {
   );
 
   // Without empty payloads, orphaned or empty is orphaned
-  const outcomeViews = gloasActive
+  const outcomeViews = showsGloas
     ? OUTCOME_VIEWS
     : OUTCOME_VIEWS.filter(o => o.value !== 'failed' && o.value !== 'empty');
   const shownOutcome =

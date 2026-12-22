@@ -35,6 +35,10 @@ function hasRoomForNames({ seen, head, payload, payloadP90 }: RaceLane, end: num
   );
 }
 
+/** Whether two points sit closer than `share` of the lane, so that times centred on them would run together on a phone */
+const isTight = (from: number | null, to: number | null, end: number, share: number): boolean =>
+  from !== null && to !== null && (to - from) / end < share;
+
 /** Lanes of when a block is seen, becomes head and gets its payload, against the slot's deadlines */
 export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
   const latest = Math.max(
@@ -73,6 +77,7 @@ export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
           {lanes.map((lane, index) => {
             const named = canName && index === 0;
             const tone = TONES[lane.tone];
+            const raiseP90 = isTight(lane.payload, lane.payloadP90, end * 1000, 0.18);
             return (
               <div key={lane.label}>
                 <span className="text-xs font-semibold text-foreground">{lane.label}</span>
@@ -91,7 +96,16 @@ export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
                     />
                   )}
                   {lane.payloadP90 !== null && (
-                    <Mark ms={lane.payloadP90} at={at} name="90% seen" shape="tick" tone={lane.tone} named={named} />
+                    <Mark
+                      ms={lane.payloadP90}
+                      at={at}
+                      name="90% seen"
+                      shape="tick"
+                      tone={lane.tone}
+                      named={named}
+                      above={raiseP90}
+                      startsAtPoint={raiseP90}
+                    />
                   )}
                   <Mark ms={lane.seen} at={at} name="Block seen" shape="ring" tone={lane.tone} named={named} />
                   {lane.head !== null && (
@@ -106,7 +120,15 @@ export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
                     />
                   )}
                   {lane.payload !== null && (
-                    <Mark ms={lane.payload} at={at} name="Payload seen" shape="square" tone={lane.tone} named={named} />
+                    <Mark
+                      ms={lane.payload}
+                      at={at}
+                      name="Payload seen"
+                      shape="square"
+                      tone={lane.tone}
+                      named={named}
+                      startsAtPoint={isTight(lane.seen, lane.payload, end * 1000, 0.08)}
+                    />
                   )}
                 </div>
               </div>
@@ -141,6 +163,7 @@ function Mark({
   tone,
   named,
   above = false,
+  startsAtPoint = false,
 }: {
   ms: number;
   at: (ms: number) => string;
@@ -150,6 +173,8 @@ function Mark({
   /** Writes the point's name beside its time where the lane is wide enough; the legend names it otherwise */
   named: boolean;
   above?: boolean;
+  /** Runs the time to the right of the point, clear of the one before it */
+  startsAtPoint?: boolean;
 }): JSX.Element {
   return (
     <>
@@ -166,7 +191,8 @@ function Mark({
         className={clsx(
           'absolute bg-surface text-xs whitespace-nowrap text-muted tabular-nums',
           above ? 'top-0' : 'top-8',
-          shape === 'ring' ? '-translate-x-3/4' : shape === 'square' ? '-translate-x-1/4' : '-translate-x-1/2'
+          !startsAtPoint &&
+            (shape === 'ring' ? '-translate-x-3/4' : shape === 'square' ? '-translate-x-1/4' : '-translate-x-1/2')
         )}
         style={{ left: at(ms) }}
       >
