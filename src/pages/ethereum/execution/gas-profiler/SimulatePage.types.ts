@@ -116,7 +116,7 @@ export const GLAMSTERDAM_PRESET: Record<string, number> = {
   CREATE2: 195_600,
   CREATE_DATA: 1_530,
   CREATE_BY_SELFDESTRUCT: 192_600, // 183,600 + 9,000 account write
-  TX_AUTH_COST: 43_006, // 7,816 + 23 bytes
+  TX_AUTH_COST: 52_006, // 7,816 + 9,000 account write + 23 bytes
 };
 
 /**
