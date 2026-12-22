@@ -93,7 +93,7 @@ export function ClientOutcomesCard({
     >
       {error ? (
         <Alert variant="error" title="Could not load the per-client rollups" description={error.message} />
-      ) : isLoading && clients.length === 0 ? (
+      ) : isLoading ? (
         <LoadingContainer className="h-80" />
       ) : clients.length === 0 ? (
         <p className="text-sm text-muted">No per-client data for these days yet.</p>

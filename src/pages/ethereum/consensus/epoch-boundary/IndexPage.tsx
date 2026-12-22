@@ -64,7 +64,7 @@ const OUTCOMES: { value: Outcome; label: string; count: (c: OutcomeCounts) => nu
 ];
 
 const TREND_SUBTITLES: Record<Outcome, string> = {
-  failed: 'Share of each UTC day’s proposals orphaned or empty, which landed without their payload',
+  failed: 'Share of each UTC day’s proposals orphaned, or landed without their payload',
   orphaned: 'Share of each UTC day’s proposals orphaned',
   empty: 'Share of each UTC day’s proposals whose block landed without its payload',
   missed: 'Share of each UTC day’s proposals with no block seen',
@@ -317,7 +317,7 @@ export function IndexPage(): JSX.Element {
           <SlotZeroTimingCard
             firstSeen={firstSeen}
             imports={data.imports}
-            payloads={data.payloads}
+            payloads={payloads.rows}
             include={includeDay}
             scope={wholeDayScope}
             deadlines={
@@ -328,8 +328,8 @@ export function IndexPage(): JSX.Element {
                   ]
                 : [{ label: 'Votes due', ms: 4000 }]
             }
-            isLoading={data.timingLoading}
-            error={data.timingError}
+            isLoading={data.timingLoading || payloads.isLoading}
+            error={data.timingError ?? payloads.error}
           />
 
           <SlotZeroArrivalCard
@@ -469,7 +469,7 @@ export function IndexPage(): JSX.Element {
                 ],
                 [
                   'Median times',
-                  "Averages of daily medians, weighted by each day's count. The fork day holds slots from both sides, so times leave it out.",
+                  "Averages of daily medians, weighted by each day's count. Payload times pool every day's payloads instead, from counts in 100 ms steps. The fork day holds slots from both sides, so times leave it out.",
                 ],
                 [
                   'Block to head',

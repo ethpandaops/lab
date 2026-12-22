@@ -3,7 +3,6 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
-  FctBlockPayloadFirstSeenBySlotInEpochDaily,
   FctBlockProposerByEntity,
   FctSlotPayloadOutcome,
   IntSlotProposerClient,
@@ -11,7 +10,6 @@ import type {
 import {
   fctBlockFirstSeenBySlotInEpochDailyServiceList,
   fctBlockImportBySlotInEpochDailyServiceList,
-  fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList,
   fctBlockProposerByEntityServiceList,
   fctSlotPayloadOutcomeByClientDailyServiceList,
   fctSlotPayloadOutcomeByClientEntityDailyServiceList,
@@ -22,7 +20,7 @@ import {
 } from '@/api/sdk.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { glamsterdamActivation } from '@/utils/glamsterdam';
+import { GLAMSTERDAM_RETRY, glamsterdamActivation } from '@/utils/glamsterdam';
 import { completeUtcDays } from '@/utils/time';
 import {
   CLIENT_ENTITY_TABLE,
@@ -32,7 +30,6 @@ import {
   IMPORT_TABLE,
   OUTCOME_TABLE,
   PAGE_SIZE,
-  PAYLOAD_SEEN_TABLE,
   PROPOSER_CLIENT_TABLE,
   PROPOSER_TABLE,
   SLOT_TABLE,
@@ -63,13 +60,11 @@ export interface EpochBoundaryData {
   operatorRows: OutcomeRow[];
   /** Import times on Xatu's nodes, one row per slot group, receiving client and day */
   imports: FctBlockImportBySlotInEpochDaily[];
-  /** Payload envelope first-seen times, one row per slot group and day */
-  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[];
   isLoading: boolean;
   error: Error | null;
   /** Slots 2–31 of the listed operators load after their slot 0 */
   operatorsLoading: boolean;
-  /** The timing rollups load apart, so their failure leaves the rest of the page up */
+  /** Import times load apart, so their failure leaves the rest of the page up */
   timingLoading: boolean;
   timingError: Error | null;
   /** Approximate per-client rows at slot 0 and slots 2–31, one per client, client source and day */
@@ -95,6 +90,7 @@ function useRows<T>(
     queryKey: ['epoch-boundary', network, table, query],
     queryFn: ({ signal }) => fetchAllPages<T>(service, { query: { ...query, page_size: PAGE_SIZE } }, table, signal),
     enabled: enabled && !!network,
+    retry: GLAMSTERDAM_RETRY,
   });
 }
 
@@ -159,11 +155,6 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     observation_count_gt: 0,
     order_by: 'day_start_date asc, slot_in_epoch_group asc, consensus_client asc',
   });
-  const payloads = useRows<FctBlockPayloadFirstSeenBySlotInEpochDaily>(
-    PAYLOAD_SEEN_TABLE,
-    fctBlockPayloadFirstSeenBySlotInEpochDailyServiceList,
-    { ...dayFilter, order_by: 'day_start_date asc, slot_in_epoch_group asc' }
-  );
 
   // Slot 0 has a few hundred proposals a day, so every operator's slot-0 rows are small. Slots 2–31 are read only for
   // the operators listed on either side of the fork.
@@ -248,13 +239,12 @@ export function useEpochBoundaryData(windowDays: number): EpochBoundaryData {
     firstSeen: firstSeen.data ?? [],
     operatorRows,
     imports: imports.data ?? [],
-    payloads: payloads.data ?? [],
     isLoading: outcomes.isLoading || firstSeen.isLoading || operatorSlot0.isLoading || forkPending,
     error:
       outcomes.error ?? firstSeen.error ?? operatorSlot0.error ?? operatorRest.error ?? slots.error ?? proposers.error,
     operatorsLoading: operatorRest.isLoading,
-    timingLoading: imports.isLoading || payloads.isLoading,
-    timingError: imports.error ?? payloads.error,
+    timingLoading: imports.isLoading,
+    timingError: imports.error,
     clientRows: clients.data ?? [],
     clientOperatorRows,
     clientLoading: clients.isLoading || clientSlot0.isLoading || clientRest.isLoading || clientForkPending,

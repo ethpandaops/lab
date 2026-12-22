@@ -3,7 +3,7 @@ import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockFirstSeenHistogramBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
-  FctBlockPayloadFirstSeenBySlotInEpochDaily,
+  FctBlockPayloadFirstSeenHistogramByBuilderDaily,
   FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
   FctSlotPayloadOutcomeByClientEntityDaily,
@@ -427,14 +427,31 @@ function byGroup<T extends GroupedRow>(
   ) as Record<SlotGroup, TimingValue>;
 }
 
+/** When the `q` share of external builders' payloads that made it on chain had reached beacon nodes, at each slot group */
+function payloadQuantile(
+  rows: FctBlockPayloadFirstSeenHistogramByBuilderDaily[],
+  include: (day: string) => boolean,
+  q: number
+): Record<SlotGroup, TimingValue> {
+  const delivered = rows.filter(r => !r.is_self_build && r.is_seen && r.payload_outcome === 'full');
+  return Object.fromEntries(
+    SLOT_GROUPS.map(group => {
+      const counts = arrivalCounts(delivered, group, include);
+      const ms = arrivalQuantile(counts, q);
+      return [group, { ms: ms === null ? null : Math.round(ms), n: countOf(counts) }];
+    })
+  ) as Record<SlotGroup, TimingValue>;
+}
+
 /**
  * Timing stages of canonical blocks at each slot group over the included days, in the order a block passes them. Import
- * rows of every receiving client are pooled, each day's median weighted by its observations.
+ * rows of every receiving client are pooled, each day's median weighted by its observations. Payload times are quantiles
+ * of every external builder's payload that made it on chain.
  */
 export function timingStages(
   firstSeen: FctBlockFirstSeenBySlotInEpochDaily[],
   imports: FctBlockImportBySlotInEpochDaily[],
-  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[],
+  payloads: FctBlockPayloadFirstSeenHistogramByBuilderDaily[],
   include: (day: string) => boolean = () => true
 ): TimingStage[] {
   return [
@@ -485,21 +502,11 @@ export function timingStages(
     },
     {
       id: 'payload-seen',
-      byGroup: byGroup(
-        payloads,
-        include,
-        r => r.first_seen_p50_ms,
-        r => r.payload_count
-      ),
+      byGroup: payloadQuantile(payloads, include, 0.5),
     },
     {
       id: 'payload-seen-p90',
-      byGroup: byGroup(
-        payloads,
-        include,
-        r => r.first_seen_p90_ms,
-        r => r.payload_count
-      ),
+      byGroup: payloadQuantile(payloads, include, 0.9),
     },
   ];
 }
@@ -546,9 +553,9 @@ export type ArrivalCounts = Map<number, number>;
 
 const countOf = (counts: ArrivalCounts): number => [...counts.values()].reduce((a, b) => a + b, 0);
 
-/** Blocks of a slot group by when they reached beacon nodes, over the included days */
+/** Blocks or payloads of a slot group by when they reached beacon nodes, over the included days */
 export function arrivalCounts(
-  rows: FctBlockFirstSeenHistogramBySlotInEpochDaily[],
+  rows: (FctBlockFirstSeenHistogramBySlotInEpochDaily | FctBlockPayloadFirstSeenHistogramByBuilderDaily)[],
   group: SlotGroup,
   include: (day: string) => boolean = () => true
 ): ArrivalCounts {
@@ -576,14 +583,13 @@ export function arrivedBy(counts: ArrivalCounts, endMs: number, total = countOf(
   return points;
 }
 
-/** The middle of the bucket that holds the `q` quantile, in milliseconds; null below the sample floor */
+/** The `q` quantile in milliseconds, taking arrivals as spread evenly over their bucket; null without any */
 function arrivalQuantile(counts: ArrivalCounts, q: number): number | null {
-  const total = countOf(counts);
-  if (total < MIN_SAMPLE) return null;
+  const target = q * countOf(counts);
   let seen = 0;
   for (const [bucket, count] of [...counts].sort((a, b) => a[0] - b[0])) {
+    if (count > 0 && seen + count >= target) return bucket + ((target - seen) / count) * ARRIVAL_BUCKET_MS;
     seen += count;
-    if (seen >= q * total) return bucket + ARRIVAL_BUCKET_MS / 2;
   }
   return null;
 }
@@ -615,6 +621,7 @@ export function arrivalBandWithout(
   }
   return days.map(day => {
     const counts = byDay.get(day) ?? new Map<number, number>();
+    if (countOf(counts) < MIN_SAMPLE) return { day, p10: null, p90: null };
     return { day, p10: arrivalQuantile(counts, 0.1), p90: arrivalQuantile(counts, 0.9) };
   });
 }

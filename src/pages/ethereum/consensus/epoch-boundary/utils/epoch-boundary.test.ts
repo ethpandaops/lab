@@ -3,6 +3,7 @@ import type {
   FctBlockFirstSeenAtEpochStart,
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockFirstSeenHistogramBySlotInEpochDaily,
+  FctBlockPayloadFirstSeenHistogramByBuilderDaily,
   FctBlockImportBySlotInEpochDaily,
   FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
@@ -236,8 +237,8 @@ describe('slot-0 arrivals', () => {
   it("takes an operator's blocks out of its day before reading everyone else's percentiles", () => {
     const rows = [bucket('2026-12-16', '0', 'canonical', 1000, 30), bucket('2026-12-16', '0', 'orphaned', 12_000, 10)];
     const late = Array.from({ length: 10 }, () => block('2026-12-16', 14_321));
-    expect(arrivalBandWithout(rows, late, ['2026-12-16'])).toEqual([{ day: '2026-12-16', p10: 1050, p90: 1050 }]);
-    expect(arrivalBandWithout(rows, [], ['2026-12-16'])[0]?.p90).toBe(12_050);
+    expect(arrivalBandWithout(rows, late, ['2026-12-16'])).toEqual([{ day: '2026-12-16', p10: 1010, p90: 1090 }]);
+    expect(arrivalBandWithout(rows, [], ['2026-12-16'])[0]?.p90).toBeCloseTo(12_060);
   });
 
   it('leaves out a day with too few other blocks', () => {
@@ -407,6 +408,39 @@ describe('timing', () => {
       ms: 1900,
       n: 200,
     });
+  });
+
+  it("pools every day's delivered builder payloads before reading a percentile", () => {
+    const payload = (
+      day: string,
+      lowerMs: number,
+      count: number,
+      row: Partial<FctBlockPayloadFirstSeenHistogramByBuilderDaily> = {}
+    ): FctBlockPayloadFirstSeenHistogramByBuilderDaily => ({
+      day_start_date: day,
+      slot_in_epoch_group: '0',
+      is_self_build: false,
+      builder_index: 1,
+      payload_outcome: 'full',
+      is_seen: true,
+      bucket_lower_ms: lowerMs,
+      block_count: count,
+      ...row,
+    });
+    const payloads = [
+      payload('2026-12-16', 1000, 90),
+      payload('2026-12-17', 1000, 10, { builder_index: 2 }),
+      payload('2026-12-17', 5000, 10),
+      payload('2026-12-17', 5000, 70, { is_self_build: true, builder_index: 0 }),
+      payload('2026-12-17', 5000, 70, { payload_outcome: 'empty' }),
+      payload('2026-12-17', 0, 70, { is_seen: false }),
+      payload('2026-12-15', 5000, 70),
+    ];
+    const stages = timingStages([], [], payloads, d => d > '2026-12-15');
+    // The 99th of 110 payloads is the 99th of the 100 in the first bucket; averaging the days' own p90s gives 1,815
+    expect(stages.find(s => s.id === 'payload-seen-p90')?.byGroup['0']).toEqual({ ms: 1099, n: 110 });
+    expect(stages.find(s => s.id === 'payload-seen')?.byGroup['0']).toEqual({ ms: 1055, n: 110 });
+    expect(stages.find(s => s.id === 'payload-seen')?.byGroup['2-31']).toEqual({ ms: null, n: 0 });
   });
 
   it('splits block to head by receiving client, most observed first', () => {

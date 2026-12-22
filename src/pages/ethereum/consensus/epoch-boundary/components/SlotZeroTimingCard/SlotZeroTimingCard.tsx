@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import type {
   FctBlockFirstSeenBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
-  FctBlockPayloadFirstSeenBySlotInEpochDaily,
+  FctBlockPayloadFirstSeenHistogramByBuilderDaily,
 } from '@/api/types.gen';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
@@ -55,7 +55,7 @@ const STAGES: Record<TimingStage['id'], { name: string; detail: string; layer: s
   },
   'payload-seen': {
     name: 'Payload envelope first seen',
-    detail: "From slot start, an external builder's delivered payload",
+    detail: "From slot start, when half of builders' payloads that made it on chain were in",
     layer: 'Builder',
     color: 'purple',
   },
@@ -121,7 +121,8 @@ function difference(slot0: TimingValue, rest: TimingValue): string {
 interface SlotZeroTimingCardProps {
   firstSeen: FctBlockFirstSeenBySlotInEpochDaily[];
   imports: FctBlockImportBySlotInEpochDaily[];
-  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[];
+  /** When every builder's payloads reached beacon nodes, per day */
+  payloads: FctBlockPayloadFirstSeenHistogramByBuilderDaily[];
   /** Keeps the days the card covers */
   include: (day: string) => boolean;
   /** Names the days the card covers when they are not the whole window */
@@ -170,6 +171,12 @@ export function SlotZeroTimingCard({
             <div className="flex flex-col gap-4 lg:col-span-3">
               <RaceLegend lanes={lanes} />
               {lanes.length > 0 && <SlotRace lanes={lanes} deadlines={deadlines} />}
+              {lanes.some(l => l.payload !== null) && (
+                <p className="text-xs text-muted">
+                  Payload times cover only builders&apos; payloads that made it on chain. They leave out self-built and
+                  empty blocks.
+                </p>
+              )}
             </div>
             {clients.length > 0 && (
               <div className="lg:col-span-2">
@@ -179,7 +186,7 @@ export function SlotZeroTimingCard({
             )}
           </div>
 
-          <Disclosure title="Every stage" panelClassName="">
+          <Disclosure title="Every stage" panelClassName="pt-5">
             <Table<TimingStage>
               variant="nested"
               data={stages}
