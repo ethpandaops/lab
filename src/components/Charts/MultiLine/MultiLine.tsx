@@ -167,8 +167,10 @@ function toXyParams(params: unknown): unknown {
 
 /** Narrowest chart (px) that gets end labels */
 const END_LABEL_MIN_WIDTH = 480;
-/** Minimum horizontal gap (px) between two shown mark-line labels */
+/** Minimum horizontal gap (px) between two shown mark-line labels, or between one's line and a right axis */
 const MARK_LABEL_GAP_PX = 16;
+/** Lifts a horizontal mark-line label clear of the axis names, which fill the row above a two-axis plot */
+const ABOVE_AXIS_NAMES: [number, number] = [0, -13];
 
 // Register ECharts components
 echarts.use([
@@ -889,6 +891,8 @@ export function MultiLineChart({
     // kept, newest first; a crowded mark's name joins the label it would have overprinted.
     const visibleMarkLabels = new Set<number>();
     const mergedMarkLabels = new Map<number, string[]>();
+    // The newest label, when its line is too close to a right axis for vertical text: it goes above the plot instead
+    let labelAbovePlot = -1;
     if (hasMarkLines) {
       const plotWidth = Math.max((chartWidth || 800) - gridLeft - gridRight - endLabelMargin, 1);
       const categoryLabels = xAxis.type === 'category' ? xAxis.labels : undefined;
@@ -916,6 +920,7 @@ export function MultiLineChart({
         }
         const px = mark.px * plotWidth;
         if (lastPx - px >= MARK_LABEL_GAP_PX || lastIndex < 0) {
+          if (secondaryYAxis && lastIndex < 0 && plotWidth - px < MARK_LABEL_GAP_PX) labelAbovePlot = mark.index;
           visibleMarkLabels.add(mark.index);
           lastPx = px;
           lastIndex = mark.index;
@@ -943,40 +948,44 @@ export function MultiLineChart({
                     markLine: {
                       symbol: 'none',
                       animation: false,
-                      data: markLines!.map((ml, index) => ({
-                        xAxis: ml.xValue,
-                        // Hovering the line shows the full name when the resting label is truncated
-                        emphasis: {
-                          label: { show: !!ml.label, overflow: 'none' as const },
-                          lineStyle: { width: ml.lineWidth ?? 1 },
-                        },
-                        label: {
-                          show: visibleMarkLabels.has(index),
-                          formatter: mergedMarkLabel([...(mergedMarkLabels.get(index) ?? []), ml.label ?? '']),
-                          position: ml.labelPosition ?? 'end',
-                          rotate: ml.labelOrientation === 'horizontal' ? 0 : -90,
-                          align: ml.labelOrientation === 'horizontal' ? 'center' : 'left',
-                          // Start a little below the plot's top edge, clear of series running along the maximum
-                          offset: ml.distance ?? (ml.labelOrientation === 'horizontal' ? [0, 0] : [10, -2]),
-                          color: hexToRgba(ml.color ?? themeColors.muted, 0.9),
-                          fontSize: 11,
-                          // Vertical labels run down from the plot top; a long merged label would
-                          // otherwise cross the x-axis, so it ends in an ellipsis at the plot bottom
-                          width: Math.max(plotHeight - 18, 40),
-                          overflow: 'truncate' as const,
-                          // A halo in the surface colour keeps the name legible where it crosses the data
-                          textBorderColor: themeColors.surface,
-                          textBorderWidth: 3,
-                          padding: [2, 4],
-                        },
-                        lineStyle: {
-                          // Half-strength rules: the annotation layer reads quieter than the data
-                          // (an alpha colour, since lineStyle.opacity would also fade the label)
-                          color: hexToRgba(resolveCssColorToHex(ml.color ?? themeColors.muted), 0.5),
-                          type: (ml.lineStyle ?? 'dashed') as 'solid' | 'dashed' | 'dotted',
-                          width: ml.lineWidth ?? 1,
-                        },
-                      })),
+                      data: markLines!.map((ml, index) => {
+                        const isAbove = index === labelAbovePlot && ml.labelOrientation !== 'horizontal';
+                        const isHorizontal = isAbove || ml.labelOrientation === 'horizontal';
+                        return {
+                          xAxis: ml.xValue,
+                          // Hovering the line shows the full name when the resting label is truncated
+                          emphasis: {
+                            label: { show: !!ml.label, overflow: 'none' as const },
+                            lineStyle: { width: ml.lineWidth ?? 1 },
+                          },
+                          label: {
+                            show: visibleMarkLabels.has(index),
+                            formatter: mergedMarkLabel([...(mergedMarkLabels.get(index) ?? []), ml.label ?? '']),
+                            position: ml.labelPosition ?? 'end',
+                            rotate: isHorizontal ? 0 : -90,
+                            align: isHorizontal ? 'center' : 'left',
+                            // Start a little below the plot's top edge, clear of series running along the maximum
+                            offset: isAbove ? ABOVE_AXIS_NAMES : (ml.distance ?? (isHorizontal ? [0, 0] : [10, -2])),
+                            color: hexToRgba(ml.color ?? themeColors.muted, 0.9),
+                            fontSize: 11,
+                            // Vertical labels run down from the plot top; a long merged label would
+                            // otherwise cross the x-axis, so it ends in an ellipsis at the plot bottom
+                            width: Math.max(plotHeight - 18, 40),
+                            overflow: 'truncate' as const,
+                            // A halo in the surface colour keeps the name legible where it crosses the data
+                            textBorderColor: themeColors.surface,
+                            textBorderWidth: 3,
+                            padding: [2, 4],
+                          },
+                          lineStyle: {
+                            // Half-strength rules: the annotation layer reads quieter than the data
+                            // (an alpha colour, since lineStyle.opacity would also fade the label)
+                            color: hexToRgba(resolveCssColorToHex(ml.color ?? themeColors.muted), 0.5),
+                            type: (ml.lineStyle ?? 'dashed') as 'solid' | 'dashed' | 'dotted',
+                            width: ml.lineWidth ?? 1,
+                          },
+                        };
+                      }),
                     },
                   }
                 : {}),
