@@ -2,6 +2,8 @@ import { createBandSeries, createStatisticSeries, type SeriesData } from '@/comp
 import type {
   FctExecutionGasDimensionDaily,
   FctExecutionGasDimensionHourly,
+  FctExecutionGasUsedDaily,
+  FctExecutionGasUsedHourly,
   FctExecutionTpsHourly,
   FctExecutionTpsDaily,
   FctExecutionGasLimitSignallingHourly,
@@ -321,7 +323,7 @@ export function periodTps(r: FctExecutionTpsHourly | FctExecutionTpsDaily): numb
  * Opcodes executed per second over the whole period: total opcodes ÷ total seconds.
  * `avg_ops` is the unweighted mean of per-block ratios, like `avg_tps`.
  */
-export function periodOps(r: FctOpcodeOpsHourly | FctOpcodeOpsDaily): number | null {
+function periodOps(r: FctOpcodeOpsHourly | FctOpcodeOpsDaily): number | null {
   const seconds = r.total_seconds ?? 0;
   if (seconds <= 0) return null;
   return (r.total_opcode_count ?? 0) / seconds;
@@ -338,6 +340,52 @@ export interface PeriodStats {
   upperBand?: number;
   min?: number;
   max?: number;
+}
+
+/** One period's opcode rate statistics */
+export const opcodeOpsStats = (r: FctOpcodeOpsHourly | FctOpcodeOpsDaily): PeriodStats => ({
+  avg: periodOps(r),
+  movingAvg: r.moving_avg_ops,
+  median: r.p50_ops,
+  p05: r.p05_ops,
+  p95: r.p95_ops,
+  lowerBand: r.lower_band_ops,
+  upperBand: r.upper_band_ops,
+  min: r.min_ops,
+  max: r.max_ops,
+});
+
+/** One period's gas used statistics */
+export const gasUsedStats = (r: FctExecutionGasUsedHourly | FctExecutionGasUsedDaily): PeriodStats => ({
+  avg: r.avg_gas_used ?? 0,
+  movingAvg: r.moving_avg_gas_used,
+  median: r.p50_gas_used,
+  p05: r.p05_gas_used,
+  p95: r.p95_gas_used,
+  lowerBand: r.lower_band_gas_used,
+  upperBand: r.upper_band_gas_used,
+  min: r.min_gas_used,
+  max: r.max_gas_used,
+});
+
+/** Highest P5, as a share of P95, at which a period's lowest blocks count as nearly empty */
+const NEARLY_EMPTY_SHARE = 0.05;
+/** Share of the widest possible variance above which blocks sit at the two ends rather than between them */
+const TWO_ENDED_VARIANCE = 0.6;
+
+/**
+ * Whether most blocks in at least half the periods are either nearly empty or nearly full, which makes the median jump
+ * between the two. Values between P5 and P95 vary most when all of them sit at the ends, at (mean - P5) x (P95 - mean),
+ * and the Bollinger bands, two standard deviations either side of the mean, give the variance to compare with it.
+ */
+export function mostBlocksEmptyOrFull<T>({ byTime }: TimedRows<T>, stats: (row: T) => PeriodStats): boolean {
+  const periods = [...byTime.values()].map(stats);
+  const twoEnded = periods.filter(({ p05 = 0, p95 = 0, lowerBand = 0, upperBand = 0 }) => {
+    const mean = (lowerBand + upperBand) / 2;
+    const variance = ((upperBand - lowerBand) / 4) ** 2;
+    return p05 <= NEARLY_EMPTY_SHARE * p95 && variance > TWO_ENDED_VARIANCE * Math.max(0, (mean - p05) * (p95 - mean));
+  });
+  return periods.length > 0 && twoEnded.length * 2 >= periods.length;
 }
 
 /** Extra line drawn on a statistics chart, from the same rows or another table keyed by the same times */

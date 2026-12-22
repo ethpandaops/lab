@@ -5,6 +5,8 @@ import {
   gasPerSplitBlock,
   getChunkIndex,
   getChunkLabel,
+  mostBlocksEmptyOrFull,
+  opcodeOpsStats,
   periodTps,
   timedRows,
   waitAxisMax,
@@ -69,6 +71,26 @@ describe('gasPerSplitBlock', () => {
     expect(gasPerSplitBlock(forkDay, 'state_gas_used')).toBe(450_000);
     expect(gasPerSplitBlock({ block_count: 6_475, no_split_block_count: 6_475 }, 'state_gas_used')).toBeNull();
     expect(gasPerSplitBlock(undefined, 'execution_gas_used')).toBeNull();
+  });
+});
+
+describe('mostBlocksEmptyOrFull', () => {
+  it('tells Hoodi, where test traffic fills every other block, from mainnet', () => {
+    // fct_opcode_ops_daily on 2026-12-18
+    const hoodi = { p05_ops: 269, p95_ops: 4_523_030, lower_band_ops: -1_966_878, upper_band_ops: 6_556_365 };
+    const mainnet = { p05_ops: 24_639, p95_ops: 267_811, lower_band_ops: -20_012, upper_band_ops: 284_187 };
+    const days = (...rows: object[]): boolean =>
+      mostBlocksEmptyOrFull(
+        timedRows(
+          rows.map((row, i) => ({ ...row, day_start_date: `2026-12-1${i}` })),
+          DAY
+        ),
+        opcodeOpsStats
+      );
+    expect(days(hoodi)).toBe(true);
+    expect(days(mainnet)).toBe(false);
+    expect(days(hoodi, mainnet, mainnet)).toBe(false);
+    expect(days()).toBe(false);
   });
 });
 
