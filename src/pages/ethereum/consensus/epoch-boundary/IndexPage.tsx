@@ -415,7 +415,11 @@ export function IndexPage(): JSX.Element {
                 ) : payloads.isLoading ? (
                   <LoadingContainer className="h-80" />
                 ) : senders.length === 0 ? (
-                  <p className="text-sm text-muted">No slot-0 block landed without its payload in this range.</p>
+                  <p className="text-sm text-muted">
+                    {payloads.rows.length === 0
+                      ? 'No payload arrivals for these days yet.'
+                      : 'No slot-0 block landed without its payload in this range.'}
+                  </p>
                 ) : (
                   <div className="flex flex-col gap-4">
                     <SlotZeroShareTable
