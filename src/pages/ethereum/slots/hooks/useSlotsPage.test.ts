@@ -48,7 +48,7 @@ function buildTables(): void {
     consensus_client: clOf(slot),
     execution_client: 'geth',
   }));
-  tables.fct_block_graffiti_head = [];
+  tables.fct_block_graffiti_head = tables.fct_block_graffiti.map(row => ({ ...row, block_root: `0x${row.slot}` }));
   tables.fct_engine_new_payload_by_slot = [];
   tables.fct_block_payload_ptc_vote_head = [];
   tables.fct_slot_payload_outcome = [];
@@ -387,8 +387,16 @@ describe('fetchSlotsPage', () => {
     });
 
     it('matches a client filter against the same clients it shows', async () => {
-      const { rows } = await load({ builder: '0xb', cl: 'prysm' });
-      expect(rows.map(row => row.slot)).toEqual([LAST]);
+      // An orphaned block's client doesn't stand for its slot
+      tables.fct_block_graffiti_head?.push({
+        slot: LAST - 2,
+        slot_start_date_time: (LAST - 2) * 12,
+        block_root: '0xorphan',
+        consensus_client: 'prysm',
+        execution_client: 'besu',
+      });
+      expect((await load({ cl: 'prysm' })).rows.map(row => row.slot)).toEqual([LAST, LAST - 1]);
+      expect((await load({ builder: '0xb', cl: 'prysm' })).rows.map(row => row.slot)).toEqual([LAST]);
     });
   });
 

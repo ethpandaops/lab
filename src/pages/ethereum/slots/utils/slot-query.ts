@@ -150,7 +150,8 @@ export function filterTables(filters: SlotFilters): SlotTable[] {
   // Local means a block without a relay delivery, so it needs the blocks too
   if (filters.source === 'local') tables.add('block');
   if (hasRange(filters.blobsMin, filters.blobsMax) || hasRange(filters.gasMin, filters.gasMax)) tables.add('block');
-  if (filters.cl || filters.el) tables.add('graffiti');
+  // The slot's own block root picks its graffiti from an orphaned block's
+  if (filters.cl || filters.el) tables.add('graffiti').add('proposer');
   return [...tables];
 }
 
@@ -164,7 +165,8 @@ export function chooseDriver(filters: SlotFilters, sort: SlotSort): SlotTable {
   if (filters.builder) return 'mev';
   if (filters.entity) return 'entity';
   if (filters.status === 'missed' || filters.status === 'orphaned') return 'status';
-  if (filters.cl || filters.el) return 'graffiti';
+  // The head table reaches from the newest slot back to the first, so a client's newest blocks are listed too
+  if (filters.cl || filters.el) return 'graffitiHead';
   if (filters.relay || filters.source === 'mev') return 'mev';
   if (hasRange(filters.blobsMin, filters.blobsMax) || hasRange(filters.gasMin, filters.gasMax)) return 'block';
   if (filters.source === 'local') return 'block';
@@ -197,6 +199,7 @@ export function serverQuery(table: SlotTable, filters: SlotFilters): Record<stri
       if (filters.builder) query.builder_pubkey_eq = filters.builder.toLowerCase();
       break;
     case 'graffiti':
+    case 'graffitiHead':
       if (filters.cl) query.consensus_client_eq = filters.cl;
       if (filters.el) query.execution_client_eq = filters.el;
       break;
