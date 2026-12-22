@@ -256,8 +256,12 @@ export async function fetchSlotsPage(
     }
     const slots: number[] = [];
     for (const row of rows) {
-      applyRow(table, row, facts);
-      if (typeof row.slot === 'number' && slots[slots.length - 1] !== row.slot) slots.push(row.slot);
+      if (typeof row.slot !== 'number') continue;
+      // Head graffiti names an orphaned block's clients too; a finalized slot takes them from its canonical block
+      if (table === 'graffitiHead' && finalTo !== undefined && row.slot <= finalTo) {
+        if (!facts.has(row.slot)) facts.set(row.slot, { slot: row.slot });
+      } else applyRow(table, row, facts);
+      if (slots[slots.length - 1] !== row.slot) slots.push(row.slot);
     }
     await loadFacts(slots, tableJoins, genesisTime, facts, signal, finalTo);
     return { slots, next: rows.length < batchSize ? undefined : (next ?? 'more') };

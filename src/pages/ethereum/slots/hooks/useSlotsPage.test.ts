@@ -400,6 +400,34 @@ describe('fetchSlotsPage', () => {
     });
   });
 
+  it("doesn't list a finalized orphan by its own clients, which the list doesn't show", async () => {
+    const finalTo = 3900;
+    const orphan = finalTo - 4;
+    // The slot's only block was orphaned: the finalized graffiti skips it, the head graffiti and proposer tables don't
+    tables.fct_block_graffiti = (tables.fct_block_graffiti ?? []).filter(
+      row => row.slot <= finalTo && row.slot !== orphan
+    );
+    tables.fct_block_graffiti_head = (tables.fct_block_graffiti_head ?? []).map(row =>
+      row.slot === orphan ? { ...row, consensus_client: 'grandine', execution_client: 'besu' } : row
+    );
+    const load = (filters: SlotFilters): ReturnType<typeof fetchSlotsPage> =>
+      fetchSlotsPage(
+        { ...args({ slotMin: orphan - 2, slotMax: orphan + 2, ...filters }) },
+        0,
+        false,
+        undefined,
+        finalTo
+      );
+
+    expect((await load({})).rows.find(row => row.slot === orphan)).toMatchObject({ cl: null, el: null });
+    expect((await load({ cl: 'grandine', el: 'besu' })).rows).toEqual([]);
+    // Its neighbours are still found
+    const teku = [orphan - 2, orphan - 1, orphan + 1, orphan + 2].filter(s => !isMissed(s) && clOf(s) === 'teku');
+    const lighthouse = [orphan - 2, orphan - 1, orphan + 1, orphan + 2].filter(s => !isMissed(s) && clOf(s) !== 'teku');
+    expect((await load({ cl: 'teku' })).rows.map(row => row.slot)).toEqual(teku.reverse());
+    expect((await load({ cl: 'lighthouse' })).rows.map(row => row.slot)).toEqual(lighthouse.reverse());
+  });
+
   it('reads no outcomes on a network without the outcome table', async () => {
     await fetchSlotsPage({ ...args({}), cursor: undefined }, 0, true);
     expect(calls.some(call => call.table === 'fct_slot_payload_outcome')).toBe(false);
