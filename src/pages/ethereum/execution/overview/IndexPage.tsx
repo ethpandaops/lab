@@ -81,8 +81,10 @@ import {
   formatCompact,
   formatCumulativeGas,
   gasPerSplitBlock,
+  gasUsedStats,
   MEMPOOL_SETTLE_DAYS,
-  periodOps,
+  mostBlocksEmptyOrFull,
+  opcodeOpsStats,
   periodTps,
   rowTime,
   statTooltipSections,
@@ -101,6 +103,9 @@ const DAY_SECONDS = 86_400;
  * shared crosshair line up from one chart to the next. The right edge leaves room for a secondary axis.
  */
 const CHART_GRID = { left: 52, right: 56, top: 32, bottom: 28 };
+
+/** Added to a chart's subtitle where its median line moves with how many blocks are full, not with how full they are */
+const MEDIAN_JUMPS = ' Most blocks are either nearly empty or nearly full, so the median can jump between the two.';
 
 const formatSeconds = (ms: number | null | undefined): string =>
   ms === null || ms === undefined ? '-' : `${(ms / 1000).toFixed(1)} s`;
@@ -387,41 +392,13 @@ export function IndexPage(): JSX.Element {
     [rows.tps]
   );
 
-  const opsSeries = useMemo(
-    () =>
-      buildStatSeries(
-        rows.opcodeOps,
-        r => ({
-          avg: periodOps(r),
-          movingAvg: r.moving_avg_ops,
-          median: r.p50_ops,
-          p05: r.p05_ops,
-          p95: r.p95_ops,
-          lowerBand: r.lower_band_ops,
-          upperBand: r.upper_band_ops,
-          min: r.min_ops,
-          max: r.max_ops,
-        }),
-        'ops'
-      ),
-    [rows.opcodeOps]
-  );
+  const opsSeries = useMemo(() => buildStatSeries(rows.opcodeOps, opcodeOpsStats, 'ops'), [rows.opcodeOps]);
 
   const gasSeries = useMemo(
     () =>
       buildStatSeries(
         rows.gasUsed,
-        r => ({
-          avg: r.avg_gas_used ?? 0,
-          movingAvg: r.moving_avg_gas_used,
-          median: r.p50_gas_used,
-          p05: r.p05_gas_used,
-          p95: r.p95_gas_used,
-          lowerBand: r.lower_band_gas_used,
-          upperBand: r.upper_band_gas_used,
-          min: r.min_gas_used,
-          max: r.max_gas_used,
-        }),
+        gasUsedStats,
         'gas',
         [
           {
@@ -547,23 +524,7 @@ export function IndexPage(): JSX.Element {
   );
 
   const opsTooltip = useMemo(
-    () =>
-      tooltip(rows.opcodeOps.byTime, r =>
-        statTooltipSections(
-          {
-            avg: periodOps(r),
-            movingAvg: r.moving_avg_ops,
-            median: r.p50_ops,
-            p05: r.p05_ops,
-            p95: r.p95_ops,
-            lowerBand: r.lower_band_ops,
-            upperBand: r.upper_band_ops,
-            min: r.min_ops,
-            max: r.max_ops,
-          },
-          formatCompact
-        )
-      ),
+    () => tooltip(rows.opcodeOps.byTime, r => statTooltipSections(opcodeOpsStats(r), formatCompact)),
     [tooltip, rows.opcodeOps]
   );
 
@@ -574,36 +535,22 @@ export function IndexPage(): JSX.Element {
         const split = rows.gasSplit.byTime.get(t);
         const execution = gasPerSplitBlock(split, 'execution_gas_used');
         const state = gasPerSplitBlock(split, 'state_gas_used');
-        return statTooltipSections(
+        return statTooltipSections(gasUsedStats(r), formatCompact, [
           {
-            avg: r.avg_gas_used ?? 0,
-            movingAvg: r.moving_avg_gas_used,
-            median: r.p50_gas_used,
-            p05: r.p05_gas_used,
-            p95: r.p95_gas_used,
-            lowerBand: r.lower_band_gas_used,
-            upperBand: r.upper_band_gas_used,
-            min: r.min_gas_used,
-            max: r.max_gas_used,
+            color: hexToRgba(DATA_COLORS.slate, 0.6),
+            label: 'Cumulative',
+            value: formatCumulativeGas(r.cumulative_gas_used ?? 0),
           },
-          formatCompact,
-          [
-            {
-              color: hexToRgba(DATA_COLORS.slate, 0.6),
-              label: 'Cumulative',
-              value: formatCumulativeGas(r.cumulative_gas_used ?? 0),
-            },
-            ...(limit !== undefined
-              ? [{ color: DATA_COLORS.red, label: 'Gas Limit', value: formatCompact(limit), style: 'dashed' as const }]
-              : []),
-            ...(execution !== null && state !== null
-              ? [
-                  { color: DATA_COLORS.blue, label: 'Execution gas', value: formatCompact(execution) },
-                  { color: DATA_COLORS.orange, label: 'State gas', value: formatCompact(state) },
-                ]
-              : []),
-          ]
-        );
+          ...(limit !== undefined
+            ? [{ color: DATA_COLORS.red, label: 'Gas Limit', value: formatCompact(limit), style: 'dashed' as const }]
+            : []),
+          ...(execution !== null && state !== null
+            ? [
+                { color: DATA_COLORS.blue, label: 'Execution gas', value: formatCompact(execution) },
+                { color: DATA_COLORS.orange, label: 'State gas', value: formatCompact(state) },
+              ]
+            : []),
+        ]);
       }),
     [tooltip, rows.gasUsed, rows.gasLimit, rows.gasSplit]
   );
@@ -840,7 +787,7 @@ export function IndexPage(): JSX.Element {
           {hasRows(rows.opcodeOps) && (
             <PopoutCard
               title="Opcodes Per Second"
-              subtitle={`EVM opcodes executed in canonical blocks per ${period}. Average is opcodes ÷ seconds; median and bands are over per-block rates; moving average over ${movingAvgWindow}.`}
+              subtitle={`EVM opcodes executed in canonical blocks per ${period}. Average is opcodes ÷ seconds; median and bands are over per-block rates; moving average over ${movingAvgWindow}.${mostBlocksEmptyOrFull(rows.opcodeOps, opcodeOpsStats) ? MEDIAN_JUMPS : ''}`}
               anchorId="ops-chart"
               modalSize="full"
             >
@@ -859,7 +806,7 @@ export function IndexPage(): JSX.Element {
           {hasRows(rows.gasUsed) && (
             <PopoutCard
               title="Gas Used Per Block"
-              subtitle={`Canonical blocks per ${period}. Average, median and bands are over blocks; moving average over ${movingAvgWindow}.${hasRows(rows.gasSplit) ? ' Execution and state gas are averages, and gas used is the larger of the two in each block.' : ''}`}
+              subtitle={`Canonical blocks per ${period}. Average, median and bands are over blocks; moving average over ${movingAvgWindow}.${hasRows(rows.gasSplit) ? ' Execution and state gas are averages, and gas used is the larger of the two in each block.' : ''}${mostBlocksEmptyOrFull(rows.gasUsed, gasUsedStats) ? MEDIAN_JUMPS : ''}`}
               anchorId="gas-chart"
               modalSize="full"
             >

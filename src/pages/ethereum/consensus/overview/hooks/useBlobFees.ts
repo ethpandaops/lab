@@ -18,10 +18,10 @@ const LISTED_SENDERS = 8;
 /** Most days of sender rows read, a page of the API's rows; a longer range is sampled evenly */
 const SENDER_DAYS = 30;
 
-/** Newest blocks searched for the names of the listed senders */
-const NAME_BLOCKS = 1000;
+/** Newest blocks searched for the names of the listed senders, about an hour */
+const NAME_BLOCKS = 300;
 
-interface UseBlobFeesResult {
+export interface UseBlobFeesResult {
   /** False on a network without blob fee tables */
   isAvailable: boolean;
   /** The range's complete UTC days, oldest first */

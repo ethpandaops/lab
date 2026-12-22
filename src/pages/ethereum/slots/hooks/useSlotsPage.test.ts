@@ -31,6 +31,7 @@ function buildTables(): void {
   const blocks = slots.filter(slot => !isMissed(slot));
   tables.fct_block_head = blocks.map(slot => ({
     ...at(slot),
+    execution_payload_block_number: slot + 1,
     execution_payload_gas_used: gasOf(slot),
     execution_payload_blob_gas_used: (slot % 7) * GAS_PER_BLOB,
     execution_payload_transactions_count: slot % 11,
@@ -38,7 +39,12 @@ function buildTables(): void {
   // Finalized blocks, with an orphaned block beside the canonical one in slots ending in 5
   tables.fct_block = blocks.flatMap(slot => [
     ...(slot % 10 === 5 ? [{ ...at(slot), status: 'orphaned', execution_payload_transactions_count: 0 }] : []),
-    { ...at(slot), status: 'canonical', execution_payload_transactions_count: 100 + (slot % 11) },
+    {
+      ...at(slot),
+      status: 'canonical',
+      execution_payload_block_number: slot + 1,
+      execution_payload_transactions_count: 100 + (slot % 11),
+    },
   ]);
   tables.fct_block_mev_head = blocks
     .filter(isMev)
@@ -336,13 +342,13 @@ describe('fetchSlotsPage', () => {
       fetchSlotsPage({ ...args(filters), cursor: undefined }, 0, true, undefined, finalTo, starts);
 
     beforeEach(() => {
-      // The block's own row has no payload: null in newer rows, zeros for the number and transactions in older ones
+      // The block's own row has no payload: its number is null, or 0 in older rows, and its transactions can be 0
       tables.fct_block_head = (tables.fct_block_head ?? []).map(row => ({
         ...row,
         execution_payload_block_number: row.slot === LAST - 1 ? null : 0,
         execution_payload_gas_used: null,
         execution_payload_blob_gas_used: null,
-        execution_payload_transactions_count: row.slot === LAST - 1 ? null : 0,
+        execution_payload_transactions_count: 0,
       }));
       tables.fct_block_graffiti = (tables.fct_block_graffiti ?? []).filter(row => row.slot <= finalTo);
       tables.fct_block_graffiti_head = [LAST, LAST - 1].map(slot => ({

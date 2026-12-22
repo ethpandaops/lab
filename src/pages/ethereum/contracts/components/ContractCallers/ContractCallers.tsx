@@ -129,7 +129,12 @@ export function ContractCallers({ address }: { address: string }): JSX.Element {
               },
               {
                 header: 'Calls',
-                accessor: row => row.calls.toLocaleString(),
+                accessor: row => (
+                  <>
+                    <span className="sm:hidden">{formatAxisNumber(row.calls)}</span>
+                    <span className="hidden sm:inline">{row.calls.toLocaleString()}</span>
+                  </>
+                ),
                 cellClassName: 'text-right text-muted',
                 headerClassName: 'text-right',
               },

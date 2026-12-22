@@ -1,7 +1,12 @@
-import { useMemo } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { intBlockCanonicalServiceList, intBlockOpcodeGasServiceList } from '@/api/sdk.gen';
+import {
+  intBlockCanonicalServiceList,
+  intBlockOpcodeGasServiceList,
+  intTransactionCallFrameServiceList,
+} from '@/api/sdk.gen';
+import type { IntTransactionCallFrame } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
+import { fetchAllPages } from '@/utils/api-pagination';
 import { useGasProfilerBounds } from './useGasProfilerBounds';
 
 /**
@@ -13,8 +18,11 @@ interface BlockSummary {
   gasUsed: number | null;
   /** Block gas limit, or null when the block header isn't available */
   gasLimit: number | null;
-  opcodeCount: number;
+  /** Opcodes the block ran, or null when its trace is missing */
+  opcodeCount: number | null;
 }
+
+const NO_BLOCKS: BlockSummary[] = [];
 
 export interface UseRecentBlocksOptions {
   /** Number of recent blocks to fetch (default: 6) */
@@ -45,9 +53,20 @@ export interface UseRecentBlocksResult {
 }
 
 /**
+ * Whether a block without opcode rows is known to have run none, as a block of plain transfers does. Its frames look the
+ * same when its trace is missing, except that only a traced transaction has a refund, 0 included.
+ */
+function ranNoOpcodes(frames: IntTransactionCallFrame[]): boolean {
+  return (
+    frames.length > 0 &&
+    frames.every(f => !f.opcode_count && (f.call_frame_id !== 0 || typeof f.gas_refund === 'number'))
+  );
+}
+
+/**
  * Hook to fetch lightweight summary data for recent blocks.
  * Gas used and gas limit come from the block header (int_block_canonical);
- * opcode counts come from int_block_opcode_gas.
+ * opcode counts come from int_block_opcode_gas, which has no rows for a block that ran no opcodes.
  *
  * When `anchorBlock` is provided, the view is pinned to that block
  * instead of always following bounds.max. This prevents the view
@@ -68,30 +87,6 @@ export function useRecentBlocks({
   const maxBlock = effectiveMax ? effectiveMax - offset : null;
   const minBlock = maxBlock ? Math.max(bounds?.min ?? 0, maxBlock - count + 1) : null;
 
-  // Fetch opcode data for recent blocks
-  const {
-    data: opcodeGasData,
-    isLoading: dataLoading,
-    isFetching: dataFetching,
-    error,
-  } = useQuery({
-    queryKey: ['gas-profiler', 'recent-blocks-gas', minBlock, maxBlock],
-    queryFn: async ({ signal }) => {
-      const response = await intBlockOpcodeGasServiceList({
-        query: {
-          block_number_gte: minBlock!,
-          block_number_lte: maxBlock!,
-          page_size: 10000, // Get all opcodes for these blocks
-        },
-        signal,
-      });
-      return response.data?.int_block_opcode_gas ?? [];
-    },
-    enabled: !!currentNetwork && minBlock !== null && maxBlock !== null,
-    staleTime: 30_000, // 30 seconds
-    placeholderData: keepPreviousData, // Keep showing previous data while new data loads
-  });
-
   // The table is keyed by slot time. Each post-merge block takes at least one 12s slot, so a block
   // can't be older than this lower bound, which keeps the scan small.
   const mergeAnchor = currentNetwork?.forks?.execution?.paris;
@@ -102,59 +97,72 @@ export function useRecentBlocks({
         ? mergeAnchor.timestamp + 12 * Math.max(0, minBlock - mergeAnchor.block)
         : currentNetwork.genesis_time;
 
-  // Header gas used and gas limit for the same blocks
   const {
-    data: headerData,
-    isLoading: headerLoading,
-    isFetching: headerFetching,
-    error: headerError,
+    data: blocks = NO_BLOCKS,
+    isLoading: dataLoading,
+    isFetching,
+    error,
   } = useQuery({
-    queryKey: ['gas-profiler', 'recent-blocks-header', minBlock, maxBlock, minSlotTime],
-    queryFn: async ({ signal }) => {
-      const response = await intBlockCanonicalServiceList({
-        query: {
-          slot_start_date_time_gte: minSlotTime!,
-          execution_payload_block_number_gte: minBlock!,
-          execution_payload_block_number_lte: maxBlock!,
-          page_size: 100,
-        },
-        signal,
-      });
-      return response.data?.int_block_canonical ?? [];
+    queryKey: ['gas-profiler', 'recent-blocks', minBlock, maxBlock, minSlotTime],
+    queryFn: async ({ signal }): Promise<BlockSummary[]> => {
+      const [opcodes, headers] = await Promise.all([
+        intBlockOpcodeGasServiceList({
+          query: {
+            block_number_gte: minBlock!,
+            block_number_lte: maxBlock!,
+            page_size: 10000, // Get all opcodes for these blocks
+          },
+          signal,
+        }),
+        intBlockCanonicalServiceList({
+          query: {
+            slot_start_date_time_gte: minSlotTime!,
+            execution_payload_block_number_gte: minBlock!,
+            execution_payload_block_number_lte: maxBlock!,
+            page_size: 100,
+          },
+          signal,
+        }),
+      ]);
+
+      const summaries = new Map<number, BlockSummary>();
+      for (const row of headers.data?.int_block_canonical ?? []) {
+        const blockNumber = row.execution_payload_block_number;
+        if (blockNumber == null) continue;
+        const gasUsed = row.execution_payload_gas_used ?? null;
+        summaries.set(blockNumber, {
+          blockNumber,
+          gasUsed,
+          gasLimit: row.execution_payload_gas_limit ?? null,
+          opcodeCount: gasUsed === 0 ? 0 : null,
+        });
+      }
+      for (const row of opcodes.data?.int_block_opcode_gas ?? []) {
+        const blockNumber = row.block_number;
+        if (blockNumber === undefined) continue;
+        const summary = summaries.get(blockNumber) ?? { blockNumber, gasUsed: null, gasLimit: null, opcodeCount: null };
+        summaries.set(blockNumber, { ...summary, opcodeCount: (summary.opcodeCount ?? 0) + (row.count ?? 0) });
+      }
+
+      const withoutOpcodes = [...summaries.values()].filter(s => s.opcodeCount === null);
+      if (withoutOpcodes.length) {
+        const frames = await fetchAllPages<IntTransactionCallFrame>(
+          intTransactionCallFrameServiceList,
+          { query: { block_number_in_values: withoutOpcodes.map(s => s.blockNumber).join(','), page_size: 10000 } },
+          'int_transaction_call_frame',
+          signal
+        );
+        for (const summary of withoutOpcodes) {
+          if (ranNoOpcodes(frames.filter(f => f.block_number === summary.blockNumber))) summary.opcodeCount = 0;
+        }
+      }
+
+      return [...summaries.values()].sort((a, b) => a.blockNumber - b.blockNumber);
     },
     enabled: minBlock !== null && maxBlock !== null && minSlotTime !== null,
-    staleTime: 30_000,
-    placeholderData: keepPreviousData,
+    staleTime: 30_000, // 30 seconds
+    placeholderData: keepPreviousData, // Keep showing previous data while new data loads
   });
-
-  // Combine opcode counts with header gas per block
-  const blocks = useMemo<BlockSummary[]>(() => {
-    if (!opcodeGasData || !maxBlock) return [];
-
-    const opcodeCounts = new Map<number, number>();
-    for (const row of opcodeGasData) {
-      if (row.block_number === undefined) continue;
-      opcodeCounts.set(row.block_number, (opcodeCounts.get(row.block_number) ?? 0) + (row.count ?? 0));
-    }
-
-    const headers = new Map<number, { gasUsed: number | null; gasLimit: number | null }>();
-    for (const row of headerData ?? []) {
-      if (row.execution_payload_block_number == null) continue;
-      headers.set(row.execution_payload_block_number, {
-        gasUsed: row.execution_payload_gas_used ?? null,
-        gasLimit: row.execution_payload_gas_limit ?? null,
-      });
-    }
-
-    return [...opcodeCounts.entries()]
-      .map(([blockNumber, opcodeCount]) => ({
-        blockNumber,
-        gasUsed: headers.get(blockNumber)?.gasUsed ?? null,
-        gasLimit: headers.get(blockNumber)?.gasLimit ?? null,
-        opcodeCount,
-      }))
-      .sort((a, b) => a.blockNumber - b.blockNumber);
-  }, [opcodeGasData, headerData, maxBlock]);
 
   // Calculate navigation availability
   const hasOlderBlocks = bounds?.min !== undefined && minBlock !== null && minBlock > bounds.min;
@@ -165,9 +173,9 @@ export function useRecentBlocks({
 
   return {
     blocks,
-    isLoading: boundsLoading || dataLoading || headerLoading,
-    isFetching: dataFetching || headerFetching,
-    error: (error ?? headerError) as Error | null,
+    isLoading: boundsLoading || dataLoading,
+    isFetching,
+    error: error as Error | null,
     hasOlderBlocks,
     hasNewerBlocks,
     isAtLatest,

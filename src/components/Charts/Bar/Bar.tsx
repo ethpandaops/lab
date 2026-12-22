@@ -117,6 +117,7 @@ export function BarChart({
       axisTick: { show: false },
       axisLabel: {
         ...getChartAxisLabelStyle(themeColors),
+        hideOverlap: true,
         formatter: valueAxisLabelFormatter ?? formatAxisNumber,
       },
       splitLine: getChartValueSplitLine(themeColors),
