@@ -81,7 +81,7 @@ const EIP_SECTIONS: EipSection[] = [
       { key: 'CREATE_BY_SELFDESTRUCT', label: 'SELFDESTRUCT New' },
       { key: 'TX_AUTH_COST', label: '7702 Authorization' },
     ],
-    note: 'Most transactions come out too high. After the fork, a slot set and cleared in one transaction, like a reentrancy lock, gets its state gas back. The simulation keeps the charge, which can double a transaction’s gas. It also adds execution and state gas together, where a block uses the larger of the two. An authorization is priced for an account that exists: 52,006 gas, plus the 12,500 the old rules refund. One that creates its account pays 183,600 more after the fork.',
+    note: 'Many transactions come out too high. After the fork, a slot set and cleared in one transaction, like a reentrancy lock, gets its state gas back. The simulation keeps the charge, which can double a transaction’s gas. It also adds execution and state gas together, where a block uses the larger of the two. An authorization is priced for an account that exists: 52,006 gas, plus the 12,500 the old rules refund. One that creates its account pays 183,600 more after the fork.',
   },
 ];
 
