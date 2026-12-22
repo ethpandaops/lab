@@ -36,13 +36,14 @@ export function largestCallers(rows: FctAddressCallByCallerDaily[], limit: numbe
 
 /**
  * A contract's calls over `days`. `totals` holds a row per call type and one with an empty type for all of them;
- * `callerRows` holds every row of the callers to list.
+ * `callerRows` holds every row of the callers to rank, of which the `limit` largest are listed.
  */
 export function summariseCalls(
   days: string[],
   totals: FctAddressCallDaily[],
   callerRows: FctAddressCallByCallerDaily[],
-  owners: DimContractOwner[]
+  owners: DimContractOwner[],
+  limit: number
 ): ContractCalls {
   const dayIndex = new Map(days.map((day, i) => [day, i]));
   const totalByDay = days.map(() => 0);
@@ -66,20 +67,19 @@ export function summariseCalls(
     const owner = ownerOf.get(address);
     return owner?.account_owner || owner?.contract_name || undefined;
   };
-  const addresses = [...byCaller.keys()];
-  const callers = [...byCaller]
-    .map(([address, byDay]) => {
-      const name = nameOf(address);
-      const shared = name && addresses.some(other => other !== address && nameOf(other) === name);
-      return {
-        address,
-        owner: ownerOf.get(address),
-        label: [name, (!name || shared) && truncateAddress(address)].filter(Boolean).join(' '),
-        calls: sum(byDay),
-        byDay,
-      };
-    })
-    .sort((a, b) => b.calls - a.calls);
+  const listed = [...byCaller]
+    .map(([address, byDay]) => ({ address, byDay, calls: sum(byDay) }))
+    .sort((a, b) => b.calls - a.calls)
+    .slice(0, limit);
+  const callers = listed.map(caller => {
+    const name = nameOf(caller.address);
+    const shared = name && listed.some(other => other !== caller && nameOf(other.address) === name);
+    return {
+      ...caller,
+      owner: ownerOf.get(caller.address),
+      label: [name, (!name || shared) && truncateAddress(caller.address)].filter(Boolean).join(' '),
+    };
+  });
   const restByDay = totalByDay.map((total, i) => Math.max(0, total - sum(callers.map(c => c.byDay[i] ?? 0))));
 
   return { days, total: sum(totalByDay), callers, rest: { calls: sum(restByDay), byDay: restByDay } };

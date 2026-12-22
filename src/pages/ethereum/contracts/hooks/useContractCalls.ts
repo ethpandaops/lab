@@ -15,12 +15,16 @@ const CALL_DAYS = 30;
 /** Callers listed by address */
 const LISTED_CALLERS = 10;
 
-/** Largest daily rows read to find the callers to list, whose every row is then read */
+/** Largest daily rows read to find the candidates */
 const CANDIDATE_ROWS = 2000;
+
+/** Candidates whose every row is read before the largest are listed: at 4 call types over 30 days, one page of rows */
+const CANDIDATE_CALLERS = 80;
 
 /**
  * Who called a contract over the last `CALL_DAYS` complete UTC days. `isAvailable` is false on a network without call
- * tables. A popular contract has more callers than can be read, so its largest daily rows pick the callers to list.
+ * tables. A popular contract has more callers than can be read, so its largest daily rows pick candidates, which are
+ * then ranked by all of their calls.
  */
 export function useContractCalls(address: string): {
   data: ContractCalls | undefined;
@@ -43,16 +47,18 @@ export function useContractCalls(address: string): {
           throwOnError: true,
         }),
       ]);
-      const listed = largestCallers(largest.data.fct_address_call_by_caller_daily ?? [], LISTED_CALLERS).join(',');
-      if (!listed) return summariseCalls(days, totals.data.fct_address_call_daily ?? [], [], []);
+      const candidates = largestCallers(largest.data.fct_address_call_by_caller_daily ?? [], CANDIDATE_CALLERS).join(
+        ','
+      );
+      if (!candidates) return summariseCalls(days, totals.data.fct_address_call_daily ?? [], [], [], LISTED_CALLERS);
       const [callers, owners] = await Promise.all([
         fctAddressCallByCallerDailyServiceList({
-          query: { ...range, caller_address_in_values: listed, page_size: 10_000 },
+          query: { ...range, caller_address_in_values: candidates, page_size: 10_000 },
           signal,
           throwOnError: true,
         }),
         dimContractOwnerServiceList({
-          query: { contract_address_in_values: listed, page_size: 100 },
+          query: { contract_address_in_values: candidates, page_size: 100 },
           signal,
           throwOnError: true,
         }),
@@ -61,7 +67,8 @@ export function useContractCalls(address: string): {
         days,
         totals.data.fct_address_call_daily ?? [],
         callers.data.fct_address_call_by_caller_daily ?? [],
-        owners.data.dim_contract_owner ?? []
+        owners.data.dim_contract_owner ?? [],
+        LISTED_CALLERS
       );
     },
     enabled: !!network && !!bounds.data,

@@ -53,7 +53,8 @@ describe('summariseCalls', () => {
     [
       { contract_address: A, account_owner: 'Uniswap' },
       { contract_address: B, account_owner: null, contract_name: 'Router' },
-    ]
+    ],
+    10
   );
 
   it('counts each call once and leaves everyone else the remainder', () => {
@@ -65,6 +66,23 @@ describe('summariseCalls', () => {
     expect(calls.rest).toEqual({ calls: 35, byDay: [35, 0, 0] });
   });
 
+  it('lists the callers with the most calls over every day, not on their biggest one', () => {
+    const { callers, rest } = summariseCalls(
+      days,
+      [total('2026-09-01', '', 60), total('2026-09-02', '', 40)],
+      [
+        call(A, '2026-09-01', 'CALL', 30),
+        call(B, '2026-09-01', 'CALL', 20),
+        call(B, '2026-09-02', 'CALL', 20),
+        call(C, '2026-09-01', 'CALL', 5),
+      ],
+      [],
+      1
+    );
+    expect(callers.map(c => [c.address, c.calls])).toEqual([[B, 40]]);
+    expect(rest).toEqual({ calls: 60, byDay: [40, 20, 0] });
+  });
+
   it('tells callers with the same owner apart', () => {
     const owner = (address: string): Parameters<typeof summariseCalls>[3][number] => ({
       contract_address: address,
@@ -74,7 +92,8 @@ describe('summariseCalls', () => {
       days,
       [],
       [call(A, '2026-09-01', 'CALL', 3), call(B, '2026-09-01', 'CALL', 2), call(C, '2026-09-01', 'CALL', 1)],
-      [owner(A), owner(B)]
+      [owner(A), owner(B)],
+      10
     );
     expect(callers.map(c => c.label)).toEqual(['Uniswap 0xaaaa...1111', 'Uniswap 0xbbbb...2222', '0xcccc...3333']);
   });
