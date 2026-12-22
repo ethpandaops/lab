@@ -25602,6 +25602,66 @@ export const fctValidatorEventServiceGetOptions = (options: Options<FctValidator
     queryKey: fctValidatorEventServiceGetQueryKey(options),
   });
 
+export const fctValidatorExitByEntityDailyServiceListQueryKey = (
+  options?: Options<FctValidatorExitByEntityDailyServiceListData>
+) => createQueryKey('fctValidatorExitByEntityDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Validators that started to exit each day and their stake, by organisation and operator organisation, split by how the exit was started. Consolidation sources and slashed validators are not counted. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorExitByEntityDailyServiceListOptions = (
+  options?: Options<FctValidatorExitByEntityDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorExitByEntityDailyServiceListResponse,
+    FctValidatorExitByEntityDailyServiceListError,
+    FctValidatorExitByEntityDailyServiceListResponse,
+    ReturnType<typeof fctValidatorExitByEntityDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorExitByEntityDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorExitByEntityDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorExitByEntityDailyServiceGetQueryKey = (
+  options: Options<FctValidatorExitByEntityDailyServiceGetData>
+) => createQueryKey('fctValidatorExitByEntityDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorExitByEntityDailyServiceGetOptions = (
+  options: Options<FctValidatorExitByEntityDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorExitByEntityDailyServiceGetResponse,
+    FctValidatorExitByEntityDailyServiceGetError,
+    FctValidatorExitByEntityDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorExitByEntityDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorExitByEntityDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorExitByEntityDailyServiceGetQueryKey(options),
+  });
+
 export const fctValidatorOperationDailyServiceListQueryKey = (
   options?: Options<FctValidatorOperationDailyServiceListData>
 ) => createQueryKey('fctValidatorOperationDailyServiceList', options);
@@ -25780,6 +25840,66 @@ export const fctValidatorPerformanceByEntityRollingServiceGetOptions = (
       return data;
     },
     queryKey: fctValidatorPerformanceByEntityRollingServiceGetQueryKey(options),
+  });
+
+export const fctValidatorQueueByWithdrawalAddressDailyServiceListQueryKey = (
+  options?: Options<FctValidatorQueueByWithdrawalAddressDailyServiceListData>
+) => createQueryKey('fctValidatorQueueByWithdrawalAddressDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Stake waiting in the validator queues by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian): validators waiting to exit, queued consolidations by source and by target, and pending deposits. A pending deposit for a pubkey with no validator yet takes each role that every active validator at its withdrawal address shares. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that leaves the queues later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorQueueByWithdrawalAddressDailyServiceListOptions = (
+  options?: Options<FctValidatorQueueByWithdrawalAddressDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorQueueByWithdrawalAddressDailyServiceListResponse,
+    FctValidatorQueueByWithdrawalAddressDailyServiceListError,
+    FctValidatorQueueByWithdrawalAddressDailyServiceListResponse,
+    ReturnType<typeof fctValidatorQueueByWithdrawalAddressDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorQueueByWithdrawalAddressDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorQueueByWithdrawalAddressDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorQueueByWithdrawalAddressDailyServiceGetQueryKey = (
+  options: Options<FctValidatorQueueByWithdrawalAddressDailyServiceGetData>
+) => createQueryKey('fctValidatorQueueByWithdrawalAddressDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorQueueByWithdrawalAddressDailyServiceGetOptions = (
+  options: Options<FctValidatorQueueByWithdrawalAddressDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorQueueByWithdrawalAddressDailyServiceGetResponse,
+    FctValidatorQueueByWithdrawalAddressDailyServiceGetError,
+    FctValidatorQueueByWithdrawalAddressDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorQueueByWithdrawalAddressDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorQueueByWithdrawalAddressDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorQueueByWithdrawalAddressDailyServiceGetQueryKey(options),
   });
 
 export const fctValidatorQueueDailyServiceListQueryKey = (options?: Options<FctValidatorQueueDailyServiceListData>) =>
@@ -35145,124 +35265,4 @@ export const intWatchlistEthOutflowServiceGetOptions = (options: Options<IntWatc
       return data;
     },
     queryKey: intWatchlistEthOutflowServiceGetQueryKey(options),
-  });
-
-export const fctValidatorExitByEntityDailyServiceListQueryKey = (
-  options?: Options<FctValidatorExitByEntityDailyServiceListData>
-) => createQueryKey('fctValidatorExitByEntityDailyServiceList', options);
-
-/**
- * List records
- *
- * Validators that started to exit each day and their stake, by organisation and operator organisation, split by how the exit was started. Consolidation sources and slashed validators are not counted. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0), changed and combined with other sources
- */
-export const fctValidatorExitByEntityDailyServiceListOptions = (
-  options?: Options<FctValidatorExitByEntityDailyServiceListData>
-) =>
-  queryOptions<
-    FctValidatorExitByEntityDailyServiceListResponse,
-    FctValidatorExitByEntityDailyServiceListError,
-    FctValidatorExitByEntityDailyServiceListResponse,
-    ReturnType<typeof fctValidatorExitByEntityDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorExitByEntityDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorExitByEntityDailyServiceListQueryKey(options),
-  });
-
-export const fctValidatorExitByEntityDailyServiceGetQueryKey = (
-  options: Options<FctValidatorExitByEntityDailyServiceGetData>
-) => createQueryKey('fctValidatorExitByEntityDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctValidatorExitByEntityDailyServiceGetOptions = (
-  options: Options<FctValidatorExitByEntityDailyServiceGetData>
-) =>
-  queryOptions<
-    FctValidatorExitByEntityDailyServiceGetResponse,
-    FctValidatorExitByEntityDailyServiceGetError,
-    FctValidatorExitByEntityDailyServiceGetResponse,
-    ReturnType<typeof fctValidatorExitByEntityDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorExitByEntityDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorExitByEntityDailyServiceGetQueryKey(options),
-  });
-
-export const fctValidatorQueueByWithdrawalAddressDailyServiceListQueryKey = (
-  options?: Options<FctValidatorQueueByWithdrawalAddressDailyServiceListData>
-) => createQueryKey('fctValidatorQueueByWithdrawalAddressDailyServiceList', options);
-
-/**
- * List records
- *
- * Stake waiting in the validator queues by withdrawal address and attribution (organisation, allocator, operator organisation, operator, principal and custodian): validators waiting to exit, queued consolidations by source and by target, and pending deposits. A pending deposit for a pubkey with no validator yet takes the attribution that holds most stake at its withdrawal address. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that leaves the queues later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0), changed and combined with other sources
- */
-export const fctValidatorQueueByWithdrawalAddressDailyServiceListOptions = (
-  options?: Options<FctValidatorQueueByWithdrawalAddressDailyServiceListData>
-) =>
-  queryOptions<
-    FctValidatorQueueByWithdrawalAddressDailyServiceListResponse,
-    FctValidatorQueueByWithdrawalAddressDailyServiceListError,
-    FctValidatorQueueByWithdrawalAddressDailyServiceListResponse,
-    ReturnType<typeof fctValidatorQueueByWithdrawalAddressDailyServiceListQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorQueueByWithdrawalAddressDailyServiceList({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorQueueByWithdrawalAddressDailyServiceListQueryKey(options),
-  });
-
-export const fctValidatorQueueByWithdrawalAddressDailyServiceGetQueryKey = (
-  options: Options<FctValidatorQueueByWithdrawalAddressDailyServiceGetData>
-) => createQueryKey('fctValidatorQueueByWithdrawalAddressDailyServiceGet', options);
-
-/**
- * Get record
- *
- * Retrieve a single record by day_start_date
- */
-export const fctValidatorQueueByWithdrawalAddressDailyServiceGetOptions = (
-  options: Options<FctValidatorQueueByWithdrawalAddressDailyServiceGetData>
-) =>
-  queryOptions<
-    FctValidatorQueueByWithdrawalAddressDailyServiceGetResponse,
-    FctValidatorQueueByWithdrawalAddressDailyServiceGetError,
-    FctValidatorQueueByWithdrawalAddressDailyServiceGetResponse,
-    ReturnType<typeof fctValidatorQueueByWithdrawalAddressDailyServiceGetQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await fctValidatorQueueByWithdrawalAddressDailyServiceGet({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: fctValidatorQueueByWithdrawalAddressDailyServiceGetQueryKey(options),
   });
