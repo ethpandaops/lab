@@ -31,6 +31,7 @@ function buildTables(): void {
   const blocks = slots.filter(slot => !isMissed(slot));
   tables.fct_block_head = blocks.map(slot => ({
     ...at(slot),
+    execution_payload_block_number: slot + 1,
     execution_payload_gas_used: gasOf(slot),
     execution_payload_blob_gas_used: (slot % 7) * GAS_PER_BLOB,
     execution_payload_transactions_count: slot % 11,
@@ -38,7 +39,12 @@ function buildTables(): void {
   // Finalized blocks, with an orphaned block beside the canonical one in slots ending in 5
   tables.fct_block = blocks.flatMap(slot => [
     ...(slot % 10 === 5 ? [{ ...at(slot), status: 'orphaned', execution_payload_transactions_count: 0 }] : []),
-    { ...at(slot), status: 'canonical', execution_payload_transactions_count: 100 + (slot % 11) },
+    {
+      ...at(slot),
+      status: 'canonical',
+      execution_payload_block_number: slot + 1,
+      execution_payload_transactions_count: 100 + (slot % 11),
+    },
   ]);
   tables.fct_block_mev_head = blocks
     .filter(isMev)
@@ -336,10 +342,10 @@ describe('fetchSlotsPage', () => {
       fetchSlotsPage({ ...args(filters), cursor: undefined }, 0, true, undefined, finalTo, starts);
 
     beforeEach(() => {
-      // The block's own row has no payload, and zeros where the column can't be null
+      // The block's own row has no payload: its number is null, or 0 in older rows, and its transactions can be 0
       tables.fct_block_head = (tables.fct_block_head ?? []).map(row => ({
         ...row,
-        execution_payload_block_number: 0,
+        execution_payload_block_number: row.slot === LAST - 1 ? null : 0,
         execution_payload_gas_used: null,
         execution_payload_blob_gas_used: null,
         execution_payload_transactions_count: 0,
@@ -383,7 +389,13 @@ describe('fetchSlotsPage', () => {
         { slot: LAST, slot_start_date_time: LAST * 12, updated_date_time: 1, payload_outcome: 'empty' },
       ];
       const { rows } = await load({}, { fct_slot_payload_outcome: 0 });
-      expect(rows[0]).toMatchObject({ outcome: 'empty', gasUsed: null, txCount: null, blobCount: null });
+      expect(rows[0]).toMatchObject({
+        outcome: 'empty',
+        blockNumber: null,
+        gasUsed: null,
+        txCount: null,
+        blobCount: null,
+      });
     });
 
     it('matches a client filter against the same clients it shows', async () => {

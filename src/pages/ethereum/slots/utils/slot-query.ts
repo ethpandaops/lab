@@ -266,14 +266,14 @@ export function applyRow(table: SlotTable, row: Record<string, unknown>, facts: 
       // A finalized slot can hold an orphaned block beside the canonical one; the canonical block wins
       if (table === 'final' && row.status !== 'canonical' && entry.block) break;
       const blobGas = num(row.execution_payload_blob_gas_used);
-      // A block without a payload is number 0 here, and its transaction count can be 0 rather than null
-      const hasPayload = row.execution_payload_block_number !== 0;
+      // A block without a payload has no number, or 0 in older rows, and its transaction count can be 0 rather than null
+      const number = num(row.execution_payload_block_number) || null;
       entry.block = {
-        number: hasPayload ? num(row.execution_payload_block_number) : null,
+        number,
         proposerIndex: num(row.proposer_index),
         gasUsed: num(row.execution_payload_gas_used),
         gasLimit: num(row.execution_payload_gas_limit),
-        txs: hasPayload ? num(row.execution_payload_transactions_count) : null,
+        txs: number === null ? null : num(row.execution_payload_transactions_count),
         blobs: blobGas === null ? null : Math.round(blobGas / GAS_PER_BLOB),
       };
       break;

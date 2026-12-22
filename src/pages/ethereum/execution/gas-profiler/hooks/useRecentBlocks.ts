@@ -128,7 +128,7 @@ export function useRecentBlocks({
       const summaries = new Map<number, BlockSummary>();
       for (const row of headers.data?.int_block_canonical ?? []) {
         const blockNumber = row.execution_payload_block_number;
-        if (blockNumber === undefined) continue;
+        if (blockNumber == null) continue;
         const gasUsed = row.execution_payload_gas_used ?? null;
         summaries.set(blockNumber, {
           blockNumber,
