@@ -92,8 +92,8 @@ export function IndexPage(): JSX.Element {
     return new URL(href, window.location.origin).href;
   };
 
-  const problem =
-    !data.isLoading && !data.supported ? 'network' : data.error || (!data.isLoading && !data.day) ? 'data' : null;
+  const missing = !data.isLoading && (data.day === null || data.cores.length === 0);
+  const problem = !data.isLoading && !data.supported ? 'network' : data.error || missing ? 'data' : null;
   if (problem) {
     return (
       <Container>

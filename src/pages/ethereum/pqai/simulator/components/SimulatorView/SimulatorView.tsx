@@ -215,7 +215,7 @@ export function SimulatorView({
           )}
         </div>
 
-        <div className="lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-dvh-less-12 lg:overflow-y-auto">
+        <div className="lg:sticky lg:top-18 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-dvh-less-24 lg:overflow-y-auto">
           <ScenarioControls
             scenario={scenario}
             largest={largest}
@@ -228,7 +228,7 @@ export function SimulatorView({
           />
         </div>
 
-        <div ref={resultsRef} className="flex min-w-0 scroll-mt-4 flex-col gap-6 lg:col-start-2">
+        <div ref={resultsRef} className="flex min-w-0 scroll-mt-20 flex-col gap-6 lg:col-start-2">
           {!settled ? (
             <SimulatorSkeleton />
           ) : (

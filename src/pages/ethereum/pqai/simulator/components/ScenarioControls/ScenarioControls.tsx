@@ -93,6 +93,7 @@ export function ScenarioControls({
                 {largest.map(({ id, name }) => (
                   <Field key={id} disabled={disabled} className="flex min-w-0 items-center gap-2">
                     <Checkbox
+                      id={`merge-${id}`}
                       checked={merging.has(id)}
                       className="shrink-0"
                       onChange={checked =>
@@ -101,7 +102,9 @@ export function ScenarioControls({
                         })
                       }
                     />
-                    <Label className="truncate text-xs text-foreground">{name}</Label>
+                    <Label htmlFor={`merge-${id}`} className="truncate text-xs text-foreground">
+                      {name}
+                    </Label>
                   </Field>
                 ))}
               </div>

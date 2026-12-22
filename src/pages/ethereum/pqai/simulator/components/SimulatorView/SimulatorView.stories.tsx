@@ -130,7 +130,7 @@ export const ChosenStakers: Story = {
   args: { scenario: { ...DEFAULT_SCENARIO, who: [first?.id ?? ''], core: 6144 } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Holder 2' }));
+    await userEvent.click(await canvas.findByText('Holder 2', { selector: 'label' }));
     await expect(args.onScenario).toHaveBeenLastCalledWith({ who: ['Holder 1', 'Holder 2'] });
     await userEvent.click(canvas.getByRole('button', { name: /More assumptions/ }));
     await expect(await canvas.findByRole('slider', { name: 'Exits' })).toBeVisible();
