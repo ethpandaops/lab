@@ -258,7 +258,8 @@ function NodeCard({ nodeGroup, index }: { nodeGroup: NodeGroup; index: number })
   const consensusClient = representativeBlock.parsedConsensusClient;
 
   // Calculate total transactions across all blocks from this node
-  const totalTxs = blocks.reduce((sum, b) => sum + (b.execution_payload_transactions_count || 0), 0);
+  const txCounts = blocks.flatMap(b => b.execution_payload_transactions_count ?? []);
+  const totalTxs = txCounts.reduce((sum, count) => sum + count, 0);
 
   const title = (
     <div className="flex items-center gap-4">
@@ -282,9 +283,11 @@ function NodeCard({ nodeGroup, index }: { nodeGroup: NodeGroup; index: number })
             <span>{consensusClient}</span>
           </div>
         )}
-        <span>
-          {totalTxs} tx{totalTxs !== 1 ? 's' : ''}
-        </span>
+        {txCounts.length > 0 && (
+          <span>
+            {totalTxs} tx{totalTxs !== 1 ? 's' : ''}
+          </span>
+        )}
       </div>
     </div>
   );
