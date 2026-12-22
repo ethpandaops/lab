@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type {
+  FctBlockFirstSeenAtEpochStart,
   FctBlockFirstSeenBySlotInEpochDaily,
+  FctBlockFirstSeenHistogramBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
   FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
@@ -8,8 +10,10 @@ import type {
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
-import type { BuilderOperator } from '@/pages/ethereum/consensus/builders/utils/builders';
 import {
+  arrivalBandWithout,
+  arrivalCounts,
+  arrivedBy,
   clientOutcomes,
   dailyPoints,
   failures,
@@ -18,7 +22,6 @@ import {
   importByClient,
   onSide,
   operatorOutcomes,
-  payloadSenders,
   slot0FailuresBySource,
   splitForkDay,
   sumByPosition,
@@ -186,40 +189,62 @@ describe('the fork day', () => {
   });
 });
 
-describe('payload senders', () => {
-  const DAY = Date.parse('2026-12-16T00:00:00Z') / 1000;
-  const slot = (n: number, builder: number | null, outcome: string, selfBuild = false): FctSlotPayloadOutcome => ({
-    slot: n,
-    slot_in_epoch: n % 32,
-    slot_start_date_time: DAY + 60 * n,
-    builder_index: builder,
-    is_self_build: selfBuild,
-    proposal_status: 'canonical',
-    payload_outcome: outcome,
+describe('slot-0 arrivals', () => {
+  const bucket = (
+    day: string,
+    group: string,
+    status: string,
+    lowerMs: number,
+    blocks: number
+  ): FctBlockFirstSeenHistogramBySlotInEpochDaily => ({
+    day_start_date: day,
+    slot_in_epoch_group: group,
+    proposal_status: status,
+    bucket_lower_ms: lowerMs,
+    block_count: blocks,
   });
-  const operatorOf = (row: { is_self_build?: boolean; builder_index?: number }): BuilderOperator | null =>
-    row.is_self_build ? null : { key: `b${row.builder_index}`, name: `b${row.builder_index}`, address: null };
-  const days = [
-    { day_start_date: '2026-12-16', builder_index: 0, is_self_build: false, blocks_won: 100, withheld_count: 3 },
-    { day_start_date: '2026-12-16', builder_index: 0, is_self_build: true, blocks_won: 40, withheld_count: 5 },
-    { day_start_date: '2026-12-16', builder_index: 7, is_self_build: false, blocks_won: 60, withheld_count: 0 },
-  ];
+  const block = (day: string, ms: number): FctBlockFirstSeenAtEpochStart => ({
+    slot_start_date_time: Date.parse(`${day}T06:00:00Z`) / 1000,
+    first_seen_p50_ms: ms,
+  });
 
-  it('takes slots 0 and 1 out of the daily counts, and keeps builder 0 apart from self-builds', () => {
-    const senders = payloadSenders(
-      [slot(0, 0, 'empty'), slot(32, 0, 'full'), slot(1, 0, 'empty'), slot(64, 0, 'empty', true), slot(96, 7, 'full')],
-      days,
-      operatorOf
-    );
-    expect(senders).toEqual([
-      { sender: operatorOf({ builder_index: 0 }), slot0: { empty: 1, blocks: 2 }, rest: { empty: 1, blocks: 97 } },
-      { sender: null, slot0: { empty: 1, blocks: 1 }, rest: { empty: 4, blocks: 39 } },
+  it('adds orphaned blocks to canonical ones and keeps the slot groups and days apart', () => {
+    const rows = [
+      bucket('2026-12-16', '0', 'canonical', 100, 3),
+      bucket('2026-12-16', '0', 'orphaned', 100, 1),
+      bucket('2026-12-16', '2-31', 'canonical', 100, 50),
+      bucket('2026-12-14', '0', 'canonical', 100, 9),
+    ];
+    expect([...arrivalCounts(rows, '0', d => d > '2026-12-15')]).toEqual([[100, 4]]);
+  });
+
+  it('counts a bucket as arrived at its upper edge, and never reaches 100% when some blocks never arrived', () => {
+    const counts = new Map([
+      [0, 1],
+      [200, 2],
     ]);
+    expect(arrivedBy(counts, 300)).toEqual([
+      [0, 0],
+      [0.1, (1 / 3) * 100],
+      [0.2, (1 / 3) * 100],
+      [0.3, 100],
+    ]);
+    expect(arrivedBy(counts, 300, 6).at(-1)).toEqual([0.3, 50]);
+    expect(arrivedBy(new Map(), 300)).toEqual([]);
   });
 
-  it('leaves out a day the builder rollup has not reached', () => {
-    const next = { ...slot(0, 0, 'empty'), slot_start_date_time: DAY + 86_400 };
-    expect(payloadSenders([next], days, operatorOf)).toEqual([]);
+  it("takes an operator's blocks out of its day before reading everyone else's percentiles", () => {
+    const rows = [bucket('2026-12-16', '0', 'canonical', 1000, 30), bucket('2026-12-16', '0', 'orphaned', 12_000, 10)];
+    const late = Array.from({ length: 10 }, () => block('2026-12-16', 14_321));
+    expect(arrivalBandWithout(rows, late, ['2026-12-16'])).toEqual([{ day: '2026-12-16', p10: 1050, p90: 1050 }]);
+    expect(arrivalBandWithout(rows, [], ['2026-12-16'])[0]?.p90).toBe(12_050);
+  });
+
+  it('leaves out a day with too few other blocks', () => {
+    const rows = [bucket('2026-12-16', '0', 'canonical', 1000, 20)];
+    expect(arrivalBandWithout(rows, [block('2026-12-16', 1099)], ['2026-12-16'])).toEqual([
+      { day: '2026-12-16', p10: null, p90: null },
+    ]);
   });
 });
 

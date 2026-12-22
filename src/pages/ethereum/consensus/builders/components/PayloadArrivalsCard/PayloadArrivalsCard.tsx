@@ -1,0 +1,112 @@
+import { type JSX, useState } from 'react';
+
+import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { Alert } from '@/components/Feedback/Alert';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
+import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { PopoutCard } from '@/components/Layout/PopoutCard';
+import type { FctBlockPayloadFirstSeenHistogramByBuilderDaily } from '@/api/types.gen';
+import { useThemeColors } from '@/hooks/useThemeColors';
+import {
+  payloadArrivals,
+  type BuilderOperator,
+  type OperatorOf,
+} from '@/pages/ethereum/consensus/builders/utils/builders';
+import { arrivedBy } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
+
+type SlotFilter = 'later' | 'first';
+
+const SLOT_FILTERS: { value: SlotFilter; label: string }[] = [
+  { value: 'later', label: 'Slots 1–31' },
+  { value: 'first', label: 'Slot 0' },
+];
+
+/** Blocks a builder needs before its line is drawn */
+const MIN_BLOCKS = 100;
+
+/** Milliseconds of the slot the chart shows; the payload is due at 6 s */
+const CHART_MS = 7000;
+
+/** Lines differ in dash as well as colour, because operators' fixed colours include near neighbours such as red and rose */
+const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
+
+interface PayloadArrivalsCardProps {
+  rows: FctBlockPayloadFirstSeenHistogramByBuilderDaily[];
+  operatorOf: OperatorOf;
+  colorOf: (operator: BuilderOperator) => string;
+  /** The days the rows cover */
+  scope: string;
+  isLoading: boolean;
+  error: Error | null;
+}
+
+/** The share of each large builder's blocks whose payload had reached beacon nodes by each point of the slot */
+export function PayloadArrivalsCard({
+  rows,
+  operatorOf,
+  colorOf,
+  scope,
+  isLoading,
+  error,
+}: PayloadArrivalsCardProps): JSX.Element {
+  const [slots, setSlots] = useState<SlotFilter>('later');
+  const themeColors = useThemeColors();
+  const builders = payloadArrivals(rows, operatorOf, group => (group === '0') === (slots === 'first')).filter(
+    b => b.blocks >= MIN_BLOCKS
+  );
+
+  return (
+    <PopoutCard
+      title="When payloads arrive, by builder"
+      subtitle={`Share of each builder's blocks whose payload the median reporting node had seen by then. ${scope}`}
+      modalDescription={`The five builders with the most blocks, and at least ${MIN_BLOCKS} of them, in the chosen slots of the epoch. A payload no node reported counts as never arriving.`}
+      anchorId="payload-arrivals"
+      modalSize="full"
+    >
+      {({ inModal }) =>
+        error ? (
+          <Alert variant="error" title="Could not load payload arrivals" description={error.message} />
+        ) : isLoading ? (
+          <LoadingContainer className="h-80" />
+        ) : (
+          <>
+            <SegmentedControl
+              options={SLOT_FILTERS}
+              value={slots}
+              onChange={setSlots}
+              ariaLabel="Slots of the epoch"
+              className="mb-4"
+            />
+            {builders.length === 0 ? (
+              <p className="text-sm text-muted">
+                {rows.length === 0
+                  ? 'No payload arrivals for these days yet.'
+                  : `No builder won ${MIN_BLOCKS} of these blocks in this range.`}
+              </p>
+            ) : (
+              <MultiLineChart
+                series={builders.map((b, i) => ({
+                  name: b.operator.name,
+                  color: colorOf(b.operator),
+                  lineStyle: LINE_STYLES[i % LINE_STYLES.length],
+                  lineWidth: 2,
+                  data: arrivedBy(b.seen, CHART_MS, b.blocks),
+                }))}
+                xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: CHART_MS / 1000, interval: 1 }}
+                yAxis={{ name: '% of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
+                height={inModal ? 600 : 300}
+                showLegend
+                legendPosition="top"
+                endLabels={false}
+                markLines={[
+                  { xValue: 3, label: 'Votes due', color: themeColors.muted, lineStyle: 'dashed' },
+                  { xValue: 6, label: 'Payload due', color: themeColors.muted, lineStyle: 'dashed' },
+                ]}
+              />
+            )}
+          </>
+        )
+      }
+    </PopoutCard>
+  );
+}

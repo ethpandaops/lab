@@ -15,17 +15,19 @@ import { useThemeColors } from '@/hooks/useThemeColors';
 import { firstForkDay, glamsterdamActivation, shiftDay } from '@/utils/glamsterdam';
 import { formatDayLabel } from '@/utils/time';
 import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
+import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { labelName } from '@/pages/ethereum/entities/utils/labels';
-import { operatorName } from '@/pages/ethereum/consensus/builders/utils/builders';
+import { usePayloadHistogram } from '@/pages/ethereum/consensus/builders/hooks/usePayloadHistogram';
+import { operatorName, payloadSenders } from '@/pages/ethereum/consensus/builders/utils/builders';
 import { ClientOutcomesCard } from '@/pages/ethereum/consensus/epoch-boundary/components/ClientOutcomesCard';
 import { EpochBoundarySkeleton } from '@/pages/ethereum/consensus/epoch-boundary/components/EpochBoundarySkeleton';
 import { ShareValue } from '@/pages/ethereum/consensus/epoch-boundary/components/ShareValue';
+import { SlotZeroArrivalCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroArrivalCard';
 import { SlotComparisonCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotComparisonCard';
 import { SlotZeroShareTable } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroShareTable';
 import { SlotZeroTimingCard } from '@/pages/ethereum/consensus/epoch-boundary/components/SlotZeroTimingCard';
 import { useEpochBoundaryData } from '@/pages/ethereum/consensus/epoch-boundary/hooks/useEpochBoundaryData';
-import { usePayloadSenders } from '@/pages/ethereum/consensus/epoch-boundary/hooks/usePayloadSenders';
 import {
   DEFAULT_WINDOW,
   INFERENCE_AGREEMENT,
@@ -37,7 +39,6 @@ import {
   MIN_SAMPLE,
   dailyFirstSeenMedians,
   dailyPoints,
-  emptyPayloads,
   failures,
   firstSeenSummary,
   isWholeDayOnSide,
@@ -63,9 +64,9 @@ const OUTCOMES: { value: Outcome; label: string; count: (c: OutcomeCounts) => nu
 ];
 
 const TREND_SUBTITLES: Record<Outcome, string> = {
-  failed: 'Share of each UTC day’s proposals orphaned or left with an empty payload',
+  failed: 'Share of each UTC day’s proposals orphaned or empty, which landed without their payload',
   orphaned: 'Share of each UTC day’s proposals orphaned',
-  empty: 'Share of each UTC day’s proposals left with an empty payload',
+  empty: 'Share of each UTC day’s proposals whose block landed without its payload',
   missed: 'Share of each UTC day’s proposals with no block seen',
 };
 
@@ -133,7 +134,18 @@ export function IndexPage(): JSX.Element {
     ...new Set([...listedOperators.map(o => o.operator), ...[...clientTopOperators.values()].map(t => t.operator)]),
   ]);
   const topName = top && labelName(labels, top.operator);
-  const senders = usePayloadSenders(days, showsGloas);
+  const gloasDays = useMemo(() => days.filter(day => !!activation && day >= activation.day), [days, activation]);
+  const payloads = usePayloadHistogram(gloasDays, showsGloas);
+  const senders = useMemo(
+    () =>
+      payloadSenders(payloads.rows, payloads.operatorOf)
+        .filter(sender => sender.slot0.empty > 0)
+        .sort((a, b) => b.slot0.empty - a.slot0.empty || b.slot0.blocks - a.slot0.blocks),
+    [payloads.rows, payloads.operatorOf]
+  );
+  const builderEmpties = senders.filter(sender => sender.sender !== null);
+  const emptyCount = builderEmpties.reduce((a, sender) => a + sender.slot0.empty, 0);
+  const emptySeen = builderEmpties.reduce((a, sender) => a + sender.slot0EmptySeen, 0);
 
   // Timing rollups hold a median per day, so they can't split the fork day and leave it out
   const forkDay = fork?.day;
@@ -210,7 +222,6 @@ export function IndexPage(): JSX.Element {
   const firstGloasDay = gloasActive && activation ? firstForkDay(activation) : undefined;
   const late0 = firstSeenSummary(sideFirstSeen, '0', firstGloasDay);
   const lateRest = firstSeenSummary(sideFirstSeen, '2-31', firstGloasDay);
-  const unseen = emptyPayloads(data.payloads, '0', includeDay);
 
   if (data.error) {
     return (
@@ -264,7 +275,7 @@ export function IndexPage(): JSX.Element {
           {!gloasActive && (
             <Alert
               variant="info"
-              description={`Gloas isn't active on ${networkLabel} yet, so no block can lose its payload and empty payloads read n/a.`}
+              description={`Gloas isn't active on ${networkLabel} yet, so no block can land without its payload and empty blocks read n/a.`}
             />
           )}
           {firstCovered && firstCovered > days[0]! && (
@@ -321,23 +332,29 @@ export function IndexPage(): JSX.Element {
             error={data.timingError}
           />
 
-          <Card
-            title="When blocks are first seen"
-            subtitle="Daily median of each canonical block's median arrival across beacon nodes"
+          <SlotZeroArrivalCard
+            days={days}
+            operator={top && topName ? { id: top.operator, name: topName } : undefined}
+            include={includeDay}
+            scope={wholeDayScope}
+            votesDueMs={showsGloas ? 3000 : 4000}
+            forkTime={activation?.timestamp}
+            daily={
+              <MultiLineChart
+                series={[
+                  { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: medianSeconds(medians0) },
+                  { name: 'Slots 2–31', color: themeColors.muted, data: medianSeconds(mediansRest) },
+                ]}
+                xAxis={{ type: 'category', labels: labelsByDay }}
+                yAxis={{ name: 'Seconds from slot start', min: 0, formatter: v => `${v.toFixed(1)} s` }}
+                height={240}
+                showLegend
+                legendPosition="top"
+                connectNulls
+                markLines={forkMarkLines}
+              />
+            }
           >
-            <MultiLineChart
-              series={[
-                { name: 'Slot 0', color: themeColors.primary, lineWidth: 2, data: medianSeconds(medians0) },
-                { name: 'Slots 2–31', color: themeColors.muted, data: medianSeconds(mediansRest) },
-              ]}
-              xAxis={{ type: 'category', labels: labelsByDay }}
-              yAxis={{ name: 'Seconds from slot start', min: 0, formatter: v => `${v.toFixed(1)} s` }}
-              height={240}
-              showLegend
-              legendPosition="top"
-              connectNulls
-              markLines={forkMarkLines}
-            />
             <div className="mt-4 border-t border-border pt-4">
               <h4 className="text-sm/6 font-semibold text-foreground">
                 First seen after votes were due{' '}
@@ -360,7 +377,7 @@ export function IndexPage(): JSX.Element {
                 ))}
               </dl>
             </div>
-          </Card>
+          </SlotZeroArrivalCard>
 
           <div className={clsx('grid gap-4 *:min-w-0', showsGloas && 'lg:grid-cols-2')}>
             <Card title="Orphaned slot-0 blocks, by operator" subtitle="Who proposed them">
@@ -389,30 +406,32 @@ export function IndexPage(): JSX.Element {
               )}
             </Card>
             {showsGloas && (
-              <Card title="Empty slot-0 payloads, by sender" subtitle="Who had to publish them">
-                {senders.error ? (
-                  <Alert variant="error" title="Could not load payload senders" description={senders.error.message} />
-                ) : senders.isLoading ? (
+              <Card
+                title="Empty slot-0 blocks, by payload sender"
+                subtitle="Blocks that landed without their payload, by who had to publish it"
+              >
+                {payloads.error ? (
+                  <Alert variant="error" title="Could not load payload senders" description={payloads.error.message} />
+                ) : payloads.isLoading ? (
                   <LoadingContainer className="h-80" />
-                ) : senders.senders.length === 0 ? (
-                  <p className="text-sm text-muted">No slot-0 payload was left empty in this range.</p>
+                ) : senders.length === 0 ? (
+                  <p className="text-sm text-muted">No slot-0 block landed without its payload in this range.</p>
                 ) : (
                   <div className="flex flex-col gap-4">
                     <SlotZeroShareTable
                       nameHeader="Sender"
                       tone="warning"
-                      rows={senders.senders.slice(0, TABLE_ROWS).map(s => ({
+                      rows={senders.slice(0, TABLE_ROWS).map(s => ({
                         id: s.sender?.key ?? 'self-built',
                         name: s.sender ? operatorName(s.sender) : 'Self-built, by the proposer',
                         slot0: { num: s.slot0.empty, den: s.slot0.blocks },
                         rest: { num: s.rest.empty, den: s.rest.blocks },
                       }))}
                     />
-                    {unseen.empty > 0 && (
+                    {emptyCount > 0 && (
                       <p className="text-xs text-muted">
-                        Beacon nodes saw {unseen.seen.toLocaleString()} of {unseen.empty.toLocaleString()} empty builder
-                        payloads at slot 0{wholeDayScope ? ` (${wholeDayScope.replace(/^From/, 'from')})` : ''}. The
-                        rest never reached them.
+                        Beacon nodes saw {emptySeen.toLocaleString()} of the {emptyCount.toLocaleString()} payloads
+                        builders&apos; empty slot-0 blocks landed without.
                       </p>
                     )}
                   </div>
@@ -435,7 +454,10 @@ export function IndexPage(): JSX.Element {
             <dl className="grid gap-3 text-sm text-muted *:max-w-3xl">
               {[
                 ['Orphaned', "A block was seen but isn't on the finalized chain."],
-                ['Empty', 'The block is canonical, but the next one was built without its payload. Starts at Gloas.'],
+                [
+                  'Empty',
+                  "The block landed, but without its payload: the next block was built without it. It isn't a missed slot. Starts at Gloas.",
+                ],
                 ['Missed', 'No block was seen.'],
                 [
                   'Slots 2–31',
@@ -457,6 +479,7 @@ export function IndexPage(): JSX.Element {
               ))}
             </dl>
           </Disclosure>
+          <StakalyticsCredit />
         </div>
       )}
     </Container>

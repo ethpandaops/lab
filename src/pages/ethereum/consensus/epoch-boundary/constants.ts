@@ -34,8 +34,8 @@ export const CLIENT_TABLE = 'fct_slot_payload_outcome_by_client_daily';
 export const SLOT_TABLE = 'fct_slot_payload_outcome';
 export const PROPOSER_TABLE = 'fct_block_proposer_by_entity';
 export const PROPOSER_CLIENT_TABLE = 'int_slot_proposer_client';
-export const BUILDER_DAYS_TABLE = 'fct_builder_performance_daily';
-export const BUILDER_TABLE = 'dim_builder';
+export const EPOCH_START_TABLE = 'fct_block_first_seen_at_epoch_start';
+export const ARRIVAL_HISTOGRAM_TABLE = 'fct_block_first_seen_histogram_by_slot_in_epoch_daily';
 export const CLIENT_ENTITY_TABLE = 'fct_slot_payload_outcome_by_client_entity_daily';
 
 /**

@@ -11,23 +11,26 @@ import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { getDataVizColors } from '@/utils';
-import {
-  bucketAxis,
-  firstForkDay,
-  rowBucket,
-  spanBuckets,
-  spanLabel,
-  type GlamsterdamWindow,
-} from '@/utils/glamsterdam';
+import { bucketAxis, rowBucket, spanBuckets, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
 import { currentUtcDate } from '@/utils/time';
 import { GLAMSTERDAM_WINDOW_OPTIONS } from '@/utils/glamsterdam-search';
 
 import { BuilderLedgerTable } from './components/BuilderLedgerTable';
 import { BuildersSkeleton } from './components/BuildersSkeleton';
+import { PayloadArrivalsCard } from './components/PayloadArrivalsCard';
 import { SelfBuiltEmptiesCard } from './components/SelfBuiltEmptiesCard';
 import { BUILDERS_TABLES } from './constants';
 import { useBuilderDays } from './hooks/useBuilderDays';
-import { builderLedger, dailyShares, effectiveBuilders, operatorSlots, operatorsOf, weiToEth } from './utils/builders';
+import { usePayloadHistogram } from './hooks/usePayloadHistogram';
+import {
+  builderLedger,
+  dailyShares,
+  effectiveBuilders,
+  operatorSlots,
+  operatorsOf,
+  payloadSenders,
+  weiToEth,
+} from './utils/builders';
 
 const GWEI_PER_ETH = 1e9;
 
@@ -54,10 +57,15 @@ export function IndexPage(): JSX.Element {
   const shares = dailyShares(performance, dayList, operatorOf);
   const ledger = builderLedger(performance, operatorOf);
   const effective = effectiveBuilders(performance, dayList, operatorOf);
-  // Operators' proposals are counted by the day, so by the hour only whole days after the fork's can be split by them
-  const wholeDays = [...new Set(dayList.map(bucket => bucket.slice(0, 10)))].filter(
-    day => activation && day >= firstForkDay(activation) && day < currentUtcDate(nowMs)
+  // Payload arrivals and operators' proposals are counted by the day, so by the hour only the days the range holds
+  // whole. The fork day has no builder before the fork, but proposals of both sides.
+  const daysInView = [...new Set(dayList.map(bucket => bucket.slice(0, 10)))];
+  const payloadDays = daysInView.filter(
+    day =>
+      day < currentUtcDate(nowMs) && (day === activation?.day || grain === 'day' || dayList.includes(`${day}T00:00`))
   );
+  const wholeDays = payloadDays.filter(day => day !== activation?.day);
+  const payloads = usePayloadHistogram(payloadDays);
   const byDay = (field: (d: string) => number | null): (number | null)[] => dayList.map(field);
   const sumDay = (day: string, f: (r: (typeof performance)[number]) => number): number | null => {
     const rows = performance.filter(r => rowBucket(r) === day);
@@ -71,6 +79,7 @@ export function IndexPage(): JSX.Element {
     const slot = slots.get(key) ?? slots.size + rank;
     return palette[slot % palette.length] as string;
   };
+  const ledgerRank = (key: string): number => ledger.findIndex(row => row.operator?.key === key);
   const gweiToEth = (gwei: number | undefined): number | null =>
     gwei === undefined ? null : Number((gwei / GWEI_PER_ETH).toFixed(3));
 
@@ -139,7 +148,30 @@ export function IndexPage(): JSX.Element {
             )}
           </PopoutCard>
 
-          <SelfBuiltEmptiesCard days={wholeDays} performance={performance} />
+          {payloadDays.length > 0 && (
+            <PayloadArrivalsCard
+              rows={payloads.rows}
+              operatorOf={payloads.operatorOf}
+              colorOf={operator => layerColor(operator.key, ledgerRank(operator.key))}
+              scope={`Whole days, ${spanLabel({ from: payloadDays[0]!, to: payloadDays.at(-1)! })}.`}
+              isLoading={payloads.isLoading}
+              error={payloads.error}
+            />
+          )}
+
+          {!payloads.error && (
+            <SelfBuiltEmptiesCard
+              days={wholeDays}
+              senders={
+                payloads.isLoading
+                  ? undefined
+                  : payloadSenders(
+                      payloads.rows.filter(r => wholeDays.includes(r.day_start_date ?? '')),
+                      payloads.operatorOf
+                    )
+              }
+            />
+          )}
 
           <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
             <PopoutCard

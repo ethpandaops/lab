@@ -7,32 +7,30 @@ import { Table } from '@/components/Lists/Table';
 import { useSelfBuiltEmpties } from '@/pages/ethereum/consensus/builders/hooks/useSelfBuiltEmpties';
 import {
   selfBuiltByOperator,
-  type BuilderRecord,
+  type EmptyCount,
+  type PayloadSender,
   type SelfBuiltRow,
 } from '@/pages/ethereum/consensus/builders/utils/builders';
 import { EntityName } from '@/pages/ethereum/entities/components/EntityName';
+import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { formatShare } from '@/utils';
-import { rowBucket, spanLabel } from '@/utils/glamsterdam';
+import { spanLabel } from '@/utils/glamsterdam';
 
 interface SelfBuiltEmptiesCardProps {
   /** The complete UTC days the card covers, oldest first */
   days: string[];
-  /** Every builder's record over the page's range */
-  performance: BuilderRecord[];
+  /** Every payload sender's blocks over those days; undefined until they have loaded */
+  senders: PayloadSender[] | undefined;
 }
 
-/** Self-built blocks whose payload never made it on chain, by the operator that proposed them */
-export function SelfBuiltEmptiesCard({ days, performance }: SelfBuiltEmptiesCardProps): JSX.Element | null {
+/** Self-built blocks that landed without their payload, by the operator that proposed them */
+export function SelfBuiltEmptiesCard({ days, senders }: SelfBuiltEmptiesCardProps): JSX.Element | null {
   const { data, isLoading, error } = useSelfBuiltEmpties(days);
-  const covered = new Set(days);
-  const total = (selfBuild: boolean): { empty: number; blocks: number } =>
-    performance
-      .filter(r => !!r.is_self_build === selfBuild && covered.has(rowBucket(r).slice(0, 10)))
-      .reduce((a, r) => ({ empty: a.empty + (r.withheld_count ?? 0), blocks: a.blocks + (r.blocks_won ?? 0) }), {
-        empty: 0,
-        blocks: 0,
-      });
+  const total = (selfBuilt: boolean): EmptyCount =>
+    (senders ?? [])
+      .filter(s => (s.sender === null) === selfBuilt)
+      .reduce((a, s) => ({ empty: a.empty + s.all.empty, blocks: a.blocks + s.all.blocks }), { empty: 0, blocks: 0 });
   const own = total(true);
   const external = total(false);
   const rows = data ? selfBuiltByOperator(data.proposers, data.proposals, own) : [];
@@ -44,74 +42,77 @@ export function SelfBuiltEmptiesCard({ days, performance }: SelfBuiltEmptiesCard
   );
   const first = days[0];
   const last = days.at(-1);
-  if (!first || !last || own.blocks === 0) return null;
+  if (!first || !last || (senders && own.blocks === 0)) return null;
 
   return (
     <Card
       title="Self-built blocks left empty, by operator"
       subtitle={
         <>
-          Whole days, {spanLabel({ from: first, to: last })}
+          An empty block landed without its payload. Whole days, {spanLabel({ from: first, to: last })}
           {external.blocks > 0 &&
-            `. Builders left ${formatShare(external.empty / external.blocks, 2)} of theirs empty.`}
+            `. ${formatShare(external.empty / external.blocks, 2)} of builders' blocks were empty.`}
         </>
       }
       allowContentOverflow
     >
       {error ? (
         <Alert variant="error" title="Could not load self-built blocks" description={error.message} />
-      ) : isLoading ? (
+      ) : isLoading || !senders ? (
         <LoadingContainer className="h-60" />
       ) : own.empty === 0 ? (
         <p className="text-sm text-muted">Every self-built block kept its payload.</p>
       ) : (
-        <Table<SelfBuiltRow>
-          variant="nested"
-          data={rows}
-          getRowKey={row => row.operator ?? 'everyone-else'}
-          columns={[
-            {
-              header: 'Operator',
-              accessor: row =>
-                row.operator === null ? (
-                  <span className="text-foreground">Everyone else</span>
-                ) : (
-                  <EntityName
-                    id={row.operator}
-                    group="operator"
-                    labels={labels}
-                    className={row.operator === 'unknown' ? 'text-muted' : 'text-foreground'}
+        <div className="flex flex-col gap-4">
+          <Table<SelfBuiltRow>
+            variant="nested"
+            data={rows}
+            getRowKey={row => row.operator ?? 'everyone-else'}
+            columns={[
+              {
+                header: 'Operator',
+                accessor: row =>
+                  row.operator === null ? (
+                    <span className="text-foreground">Everyone else</span>
+                  ) : (
+                    <EntityName
+                      id={row.operator}
+                      group="operator"
+                      labels={labels}
+                      className={row.operator === 'unknown' ? 'text-muted' : 'text-foreground'}
+                    />
+                  ),
+              },
+              {
+                header: 'Left empty',
+                accessor: row => (
+                  <span className="flex flex-col">
+                    <span className="font-semibold text-foreground">
+                      {row.blocks > 0 ? formatShare(shareOf(row), shareOf(row) < 0.01 ? 2 : 1) : 'n/a'}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {row.empty.toLocaleString()} of {row.blocks.toLocaleString()} self-built
+                    </span>
+                  </span>
+                ),
+                cellClassName: 'tabular-nums',
+              },
+              {
+                header: <span className="sr-only">Share against the highest</span>,
+                accessor: row => (
+                  <span
+                    aria-hidden
+                    className="block h-1.5 rounded-full bg-warning"
+                    style={{ width: `${maxShare > 0 ? (shareOf(row) / maxShare) * 100 : 0}%` }}
                   />
                 ),
-            },
-            {
-              header: 'Left empty',
-              accessor: row => (
-                <span className="flex flex-col">
-                  <span className="font-semibold text-foreground">
-                    {row.blocks > 0 ? formatShare(shareOf(row), shareOf(row) < 0.01 ? 2 : 1) : 'n/a'}
-                  </span>
-                  <span className="text-xs text-muted">
-                    {row.empty.toLocaleString()} of {row.blocks.toLocaleString()} self-built
-                  </span>
-                </span>
-              ),
-              cellClassName: 'tabular-nums',
-            },
-            {
-              header: <span className="sr-only">Share against the highest</span>,
-              accessor: row => (
-                <span
-                  aria-hidden
-                  className="block h-1.5 rounded-full bg-warning"
-                  style={{ width: `${maxShare > 0 ? (shareOf(row) / maxShare) * 100 : 0}%` }}
-                />
-              ),
-              cellClassName: 'hidden sm:table-cell sm:w-1/2',
-              headerClassName: 'hidden sm:table-cell',
-            },
-          ]}
-        />
+                cellClassName: 'hidden sm:table-cell sm:w-1/2',
+                headerClassName: 'hidden sm:table-cell',
+              },
+            ]}
+          />
+          <StakalyticsCredit />
+        </div>
       )}
     </Card>
   );

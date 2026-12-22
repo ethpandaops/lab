@@ -1,15 +1,15 @@
 import type {
+  FctBlockFirstSeenAtEpochStart,
   FctBlockFirstSeenBySlotInEpochDaily,
+  FctBlockFirstSeenHistogramBySlotInEpochDaily,
   FctBlockImportBySlotInEpochDaily,
   FctBlockPayloadFirstSeenBySlotInEpochDaily,
-  FctBuilderPerformanceDaily,
   FctSlotPayloadOutcome,
   FctSlotPayloadOutcomeByClientDaily,
   FctSlotPayloadOutcomeByClientEntityDaily,
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
-import type { BuilderOperator, OperatorOf } from '@/pages/ethereum/consensus/builders/utils/builders';
 import { toUtcDate } from '@/utils/time';
 
 /** Slot positions the page compares: slot 0 starts the epoch, slot 1 decides on a late slot 0, slots 2–31 are the baseline */
@@ -229,60 +229,6 @@ export function operatorOutcomes(rows: OutcomeRow[]): OperatorOutcomes[] {
 /** The attributed operator with the most orphaned slot-0 blocks, if one has any */
 export function topOrphanOperator(operators: OperatorOutcomes[]): OperatorOutcomes | undefined {
   return operators.find(o => o.operator !== 'unknown' && o.slot0.orphaned > 0);
-}
-
-/** Canonical blocks whose payload one sender had to publish, and those left empty, at slot 0 and slots 2–31 */
-export interface PayloadSender {
-  /** The builder's operator, or null for proposers that built their own */
-  sender: BuilderOperator | null;
-  slot0: { empty: number; blocks: number };
-  rest: { empty: number; blocks: number };
-}
-
-/**
- * Payload senders with an empty slot-0 payload, the most first. `builderDays` counts every slot of a day, so slots 0
- * and 1 (`firstSlots`, canonical blocks only) are taken out of it for slots 2–31. Days without builder rows are left
- * out of both.
- */
-export function payloadSenders(
-  firstSlots: FctSlotPayloadOutcome[],
-  builderDays: FctBuilderPerformanceDaily[],
-  operatorOf: OperatorOf
-): PayloadSender[] {
-  const senders = new Map<string | null, PayloadSender>();
-  const entryOf = (sender: BuilderOperator | null): PayloadSender => {
-    const key = sender?.key ?? null;
-    const entry = senders.get(key) ?? { sender, slot0: { empty: 0, blocks: 0 }, rest: { empty: 0, blocks: 0 } };
-    senders.set(key, entry);
-    return entry;
-  };
-  for (const r of builderDays) {
-    const { rest } = entryOf(operatorOf(r));
-    rest.blocks += r.blocks_won ?? 0;
-    rest.empty += r.withheld_count ?? 0;
-  }
-  const covered = new Set(builderDays.map(r => r.day_start_date));
-  for (const s of firstSlots) {
-    const day = toUtcDate(s.slot_start_date_time ?? 0);
-    if (!covered.has(day) || (s.builder_index == null && !s.is_self_build)) continue;
-    const { slot0, rest } = entryOf(
-      operatorOf({
-        day_start_date: day,
-        builder_index: s.builder_index ?? undefined,
-        is_self_build: s.is_self_build ?? undefined,
-      })
-    );
-    const empty = Number(s.payload_outcome === 'empty');
-    rest.blocks -= 1;
-    rest.empty -= empty;
-    if (s.slot_in_epoch) continue;
-    slot0.blocks += 1;
-    slot0.empty += empty;
-  }
-  return [...senders.values()]
-    .filter(s => s.slot0.empty > 0)
-    .map(s => ({ ...s, rest: { empty: Math.max(0, s.rest.empty), blocks: Math.max(0, s.rest.blocks) } }))
-    .sort((a, b) => b.slot0.empty - a.slot0.empty || b.slot0.blocks - a.slot0.blocks);
 }
 
 /** Counts with an operator's proposals taken out */
@@ -585,18 +531,92 @@ export function importByClient(
     .sort((a, b) => b.rest.n - a.rest.n);
 }
 
-/** Empty payloads of external-builder blocks in a slot group over the included days, and how many nodes still saw */
-export function emptyPayloads(
-  payloads: FctBlockPayloadFirstSeenBySlotInEpochDaily[],
+/** Milliseconds one bucket of an arrival histogram covers */
+export const ARRIVAL_BUCKET_MS = 100;
+
+/** The last bucket, which holds every later arrival */
+const LAST_ARRIVAL_BUCKET_MS = 12_000;
+
+/** The histogram bucket a time falls in */
+const arrivalBucket = (ms: number): number =>
+  Math.min(Math.floor(ms / ARRIVAL_BUCKET_MS) * ARRIVAL_BUCKET_MS, LAST_ARRIVAL_BUCKET_MS);
+
+/** Blocks by the lower edge of their arrival bucket, in milliseconds */
+export type ArrivalCounts = Map<number, number>;
+
+const countOf = (counts: ArrivalCounts): number => [...counts.values()].reduce((a, b) => a + b, 0);
+
+/** Blocks of a slot group by when they reached beacon nodes, over the included days */
+export function arrivalCounts(
+  rows: FctBlockFirstSeenHistogramBySlotInEpochDaily[],
   group: SlotGroup,
   include: (day: string) => boolean = () => true
-): { empty: number; seen: number } {
-  return payloads
-    .filter(r => r.slot_in_epoch_group === group && include(r.day_start_date ?? ''))
-    .reduce(
-      (acc, r) => ({ empty: acc.empty + (r.empty_payload_count ?? 0), seen: acc.seen + (r.empty_seen_count ?? 0) }),
-      { empty: 0, seen: 0 }
-    );
+): ArrivalCounts {
+  const counts: ArrivalCounts = new Map();
+  for (const r of rows) {
+    if (r.slot_in_epoch_group !== group || !include(r.day_start_date ?? '')) continue;
+    const bucket = r.bucket_lower_ms ?? 0;
+    counts.set(bucket, (counts.get(bucket) ?? 0) + (r.block_count ?? 0));
+  }
+  return counts;
+}
+
+/**
+ * The percent of blocks that had arrived by each bucket edge up to `endMs`, as [seconds, percent] points. `total`
+ * defaults to the blocks counted; pass more when some never arrived. Empty without blocks.
+ */
+export function arrivedBy(counts: ArrivalCounts, endMs: number, total = countOf(counts)): [number, number][] {
+  if (total <= 0) return [];
+  const points: [number, number][] = [[0, 0]];
+  let arrived = 0;
+  for (let from = 0; from < endMs; from += ARRIVAL_BUCKET_MS) {
+    arrived += counts.get(from) ?? 0;
+    points.push([(from + ARRIVAL_BUCKET_MS) / 1000, (arrived / total) * 100]);
+  }
+  return points;
+}
+
+/** The middle of the bucket that holds the `q` quantile, in milliseconds; null below the sample floor */
+function arrivalQuantile(counts: ArrivalCounts, q: number): number | null {
+  const total = countOf(counts);
+  if (total < MIN_SAMPLE) return null;
+  let seen = 0;
+  for (const [bucket, count] of [...counts].sort((a, b) => a[0] - b[0])) {
+    seen += count;
+    if (seen >= q * total) return bucket + ARRIVAL_BUCKET_MS / 2;
+  }
+  return null;
+}
+
+/** One day's 10th and 90th percentile slot-0 arrival, in milliseconds */
+export interface ArrivalBand {
+  day: string;
+  p10: number | null;
+  p90: number | null;
+}
+
+/** When slot-0 blocks other than `own` arrived, day by day: the day's histogram with those blocks taken out */
+export function arrivalBandWithout(
+  rows: FctBlockFirstSeenHistogramBySlotInEpochDaily[],
+  own: FctBlockFirstSeenAtEpochStart[],
+  days: string[]
+): ArrivalBand[] {
+  const byDay = new Map<string, ArrivalCounts>();
+  const move = (day: string, bucket: number, by: number): void => {
+    const counts = byDay.get(day) ?? new Map<number, number>();
+    counts.set(bucket, Math.max(0, (counts.get(bucket) ?? 0) + by));
+    byDay.set(day, counts);
+  };
+  for (const r of rows) {
+    if (r.slot_in_epoch_group === '0') move(r.day_start_date ?? '', r.bucket_lower_ms ?? 0, r.block_count ?? 0);
+  }
+  for (const block of own) {
+    move(toUtcDate(block.slot_start_date_time ?? 0), arrivalBucket(block.first_seen_p50_ms ?? 0), -1);
+  }
+  return days.map(day => {
+    const counts = byDay.get(day) ?? new Map<number, number>();
+    return { day, p10: arrivalQuantile(counts, 0.1), p90: arrivalQuantile(counts, 0.9) };
+  });
 }
 
 /** "2.3%", or "<0.1%" for a small non-zero share; undefined without a denominator */

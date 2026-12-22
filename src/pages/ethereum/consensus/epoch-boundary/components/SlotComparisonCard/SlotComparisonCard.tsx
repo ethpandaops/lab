@@ -86,7 +86,7 @@ export function SlotComparisonCard({
           },
         ]
       : []),
-    { label: 'Empty payload', count: c => c.empty, slot0, before, rest, needsGloas: true },
+    { label: 'Empty', count: c => c.empty, slot0, before, rest, needsGloas: true },
     { label: 'Missed', count: c => c.missed, slot0, before, rest },
   ];
 
@@ -108,7 +108,7 @@ export function SlotComparisonCard({
         ]
       : []),
     ...(gloas
-      ? [{ name: 'Empty payload', color: themeColors.warning, data: positions.map(c => share(c.empty, c.slots)) }]
+      ? [{ name: 'Empty', color: themeColors.warning, data: positions.map(c => share(c.empty, c.slots)) }]
       : []),
   ].map(s => ({ ...s, seriesType: 'bar' as const, stack: 'outcome' }));
   const beforeSeries = positionsBefore
@@ -126,7 +126,10 @@ export function SlotComparisonCard({
     : [];
 
   return (
-    <Card title="Slot 0 against slots 2–31" subtitle={scope}>
+    <Card
+      title="Slot 0 against slots 2–31"
+      subtitle={gloas ? `${scope}. An empty block landed without its payload.` : scope}
+    >
       <div className="grid gap-6 *:min-w-0 lg:grid-cols-2 lg:gap-8">
         <table className="w-full text-left text-xs sm:text-sm">
           <thead>

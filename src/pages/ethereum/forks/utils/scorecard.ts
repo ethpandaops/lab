@@ -272,7 +272,7 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
   {
     id: 'failed',
     label: 'Orphaned or empty slots',
-    note: 'A block was seen, but it or its payload is not on the finalized chain',
+    note: 'A block was seen, but it was orphaned or landed without its payload',
     existsBeforeFork: true,
     link: '/ethereum/consensus/epoch-boundary',
     sources: ['outcomes'],
@@ -295,8 +295,8 @@ export const SCORECARD_METRICS: ScorecardMetric[] = [
   },
   {
     id: 'empty-slots',
-    label: 'Empty slots',
-    note: "Slots whose block is on chain without its payload (EIP-7732's Empty)",
+    label: 'Empty blocks',
+    note: "Slots whose block landed without its payload (EIP-7732's Empty)",
     existsBeforeFork: false,
     link: '/ethereum/consensus/builders',
     sources: ['builders', 'proposalStatus'],

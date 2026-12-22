@@ -1,5 +1,6 @@
 import type {
   DimBuilder,
+  FctBlockPayloadFirstSeenHistogramByBuilderDaily,
   FctBlockProposalByEntityDaily,
   FctBlockProposerByEntity,
   FctBuilderPerformanceDaily,
@@ -35,7 +36,12 @@ export interface BuilderOperator {
 export type BuilderRecord = FctBuilderPerformanceDaily | FctBuilderPerformanceHourly;
 
 /** The operator that built a record's blocks, or null for the proposers' self-builds */
-export type OperatorOf = (row: BuilderRecord) => BuilderOperator | null;
+export type OperatorOf = (
+  row: Pick<BuilderRecord, 'builder_index' | 'is_self_build'> & {
+    day_start_date?: string;
+    hour_start_date_time?: number;
+  }
+) => BuilderOperator | null;
 
 const builderNamed = (index: number): string => `Builder ${index}`;
 
@@ -255,12 +261,10 @@ export function effectiveBuilders(rows: BuilderRecord[], days: string[], operato
   });
 }
 
-/** Self-built blocks of one operator, or of everyone the table doesn't name, and those left empty */
-export interface SelfBuiltRow {
+/** Self-built blocks of one operator, or of everyone the table doesn't name, and those that landed without their payload */
+export interface SelfBuiltRow extends EmptyCount {
   /** The operator organisation; null for everyone else */
   operator: string | null;
-  empty: number;
-  blocks: number;
 }
 
 /**
@@ -271,7 +275,7 @@ export interface SelfBuiltRow {
 export function selfBuiltByOperator(
   proposers: FctBlockProposerByEntity[],
   proposals: FctBlockProposalByEntityDaily[],
-  total: { empty: number; blocks: number },
+  total: EmptyCount,
   top = 6
 ): SelfBuiltRow[] {
   const rows = new Map<string, SelfBuiltRow>();
@@ -292,4 +296,82 @@ export function selfBuiltByOperator(
     blocks: Math.max(0, total.blocks - named.reduce((a, r) => a + r.blocks, 0)),
   };
   return rest.blocks > 0 ? [...named, rest] : named;
+}
+
+/** Blocks and how many of them landed without their payload */
+export interface EmptyCount {
+  empty: number;
+  blocks: number;
+}
+
+/** The canonical blocks whose payload one sender had to publish, at slot 0 and slots 2–31 of the epoch */
+export interface PayloadSender {
+  /** The builder's operator, or null for proposers that built their own */
+  sender: BuilderOperator | null;
+  slot0: EmptyCount;
+  rest: EmptyCount;
+  /** Every slot of the epoch */
+  all: EmptyCount;
+  /** Its blocks at slot 0 whose empty payload a node still saw */
+  slot0EmptySeen: number;
+}
+
+/** Every payload sender's canonical blocks over the rows' days */
+export function payloadSenders(
+  rows: FctBlockPayloadFirstSeenHistogramByBuilderDaily[],
+  operatorOf: OperatorOf
+): PayloadSender[] {
+  const senders = new Map<string | null, PayloadSender>();
+  for (const row of rows) {
+    const sender = operatorOf(row);
+    const key = sender?.key ?? null;
+    const entry = senders.get(key) ?? {
+      sender,
+      slot0: { empty: 0, blocks: 0 },
+      rest: { empty: 0, blocks: 0 },
+      all: { empty: 0, blocks: 0 },
+      slot0EmptySeen: 0,
+    };
+    senders.set(key, entry);
+    const blocks = row.block_count ?? 0;
+    const empty = row.payload_outcome === 'empty' ? blocks : 0;
+    const group = row.slot_in_epoch_group === '0' ? entry.slot0 : row.slot_in_epoch_group === '1' ? null : entry.rest;
+    for (const count of group ? [group, entry.all] : [entry.all]) {
+      count.blocks += blocks;
+      count.empty += empty;
+    }
+    if (row.slot_in_epoch_group === '0' && row.is_seen) entry.slot0EmptySeen += empty;
+  }
+  return [...senders.values()];
+}
+
+/** When one builder's payloads reached beacon nodes */
+export interface BuilderArrivals {
+  operator: BuilderOperator;
+  /** Every canonical block it won, whether or not a node saw the payload */
+  blocks: number;
+  /** Payloads seen, by the lower edge of their arrival bucket in milliseconds */
+  seen: Map<number, number>;
+}
+
+/** The `top` external builders by blocks won in the slots `include` keeps, with when their payloads arrived */
+export function payloadArrivals(
+  rows: FctBlockPayloadFirstSeenHistogramByBuilderDaily[],
+  operatorOf: OperatorOf,
+  include: (slotGroup: string) => boolean,
+  top = 5
+): BuilderArrivals[] {
+  const builders = new Map<string, BuilderArrivals>();
+  for (const row of rows) {
+    const operator = operatorOf(row);
+    if (!operator || !include(row.slot_in_epoch_group ?? '')) continue;
+    const entry = builders.get(operator.key) ?? { operator, blocks: 0, seen: new Map<number, number>() };
+    builders.set(operator.key, entry);
+    const blocks = row.block_count ?? 0;
+    entry.blocks += blocks;
+    if (!row.is_seen) continue;
+    const bucket = row.bucket_lower_ms ?? 0;
+    entry.seen.set(bucket, (entry.seen.get(bucket) ?? 0) + blocks);
+  }
+  return [...builders.values()].sort((a, b) => b.blocks - a.blocks).slice(0, top);
 }
