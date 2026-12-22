@@ -1,4 +1,5 @@
 import { type JSX } from 'react';
+import clsx from 'clsx';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
@@ -10,6 +11,7 @@ import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useGlamsterdam } from '@/hooks/useGlamsterdam';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { CONTROL_CLASS } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import { getDataVizColors } from '@/utils';
 import { bucketAxis, rowBucket, spanBuckets, spanLabel, type GlamsterdamWindow } from '@/utils/glamsterdam';
 import { currentUtcDate, formatDayLabel } from '@/utils/time';
@@ -96,7 +98,7 @@ export function IndexPage(): JSX.Element {
           value={window}
           onChange={value => navigate({ search: prev => ({ ...prev, t: value }), replace: true, resetScroll: false })}
           ariaLabel="Time range"
-          className="mb-6"
+          className={clsx('mb-6', CONTROL_CLASS)}
         />
       )}
 
@@ -155,25 +157,19 @@ export function IndexPage(): JSX.Element {
               colorOf={operator => layerColor(operator.key, ledgerRank(operator.key))}
               scope={
                 activation && payloadDays[0] === activation.day
-                  ? `From the fork on ${formatDayLabel(activation.day)} to the end of ${formatDayLabel(payloadDays.at(-1)!)}.`
-                  : `Whole days, ${spanLabel({ from: payloadDays[0]!, to: payloadDays.at(-1)! })}.`
+                  ? `From the fork, ${formatDayLabel(activation.day)}, to ${formatDayLabel(payloadDays.at(-1)!)}`
+                  : spanLabel({ from: payloadDays[0]!, to: payloadDays.at(-1)! })
+              }
+              slots={search.slots ?? 'later'}
+              onSlotsChange={value =>
+                navigate({
+                  search: prev => ({ ...prev, slots: value === 'first' ? value : undefined }),
+                  replace: true,
+                  resetScroll: false,
+                })
               }
               isLoading={payloads.isLoading}
               error={payloads.error}
-            />
-          )}
-
-          {!payloads.error && (
-            <SelfBuiltEmptiesCard
-              days={wholeDays}
-              senders={
-                payloads.isLoading
-                  ? undefined
-                  : payloadSenders(
-                      payloads.rows.filter(r => wholeDays.includes(r.day_start_date ?? '')),
-                      payloads.operatorOf
-                    )
-              }
             />
           )}
 
@@ -310,6 +306,20 @@ export function IndexPage(): JSX.Element {
               />
             )}
           </PopoutCard>
+
+          {!payloads.error && (
+            <SelfBuiltEmptiesCard
+              days={wholeDays}
+              senders={
+                payloads.isLoading
+                  ? undefined
+                  : payloadSenders(
+                      payloads.rows.filter(r => wholeDays.includes(r.day_start_date ?? '')),
+                      payloads.operatorOf
+                    )
+              }
+            />
+          )}
 
           <BuilderLedgerTable rows={ledger} byOperator={byOperator} rangeLabel={spanLabel(span)} />
         </div>

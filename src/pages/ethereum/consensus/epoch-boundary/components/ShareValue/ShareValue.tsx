@@ -7,13 +7,14 @@ interface ShareValueProps {
   den: number;
   /** Sets the share at headline size */
   headline?: boolean;
+  className?: string;
 }
 
 /** A share over its counts, or the counts alone below the sample floor */
-export function ShareValue({ num, den, headline = false }: ShareValueProps): JSX.Element {
+export function ShareValue({ num, den, headline = false, className }: ShareValueProps): JSX.Element {
   const low = den < MIN_SAMPLE;
   return (
-    <span className="flex flex-col tabular-nums">
+    <span className={clsx('flex flex-col tabular-nums', className)}>
       <span
         className={clsx(
           low ? 'text-xs text-muted sm:text-sm' : 'font-semibold',

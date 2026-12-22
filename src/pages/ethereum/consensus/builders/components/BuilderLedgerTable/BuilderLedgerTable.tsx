@@ -128,11 +128,7 @@ export function BuilderLedgerTable({
   rangeLabel: string;
 }): JSX.Element {
   return (
-    <Card
-      title={`Builder ledger, ${rangeLabel}`}
-      subtitle="An empty block landed without its payload, which EIP-7732 calls Empty"
-      allowContentOverflow
-    >
+    <Card title={`Builder ledger, ${rangeLabel}`} allowContentOverflow>
       <DataTable
         data={rows}
         columns={columns(byOperator)}

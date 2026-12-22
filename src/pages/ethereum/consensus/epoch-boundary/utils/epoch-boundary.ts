@@ -8,6 +8,7 @@ import type {
   FctSlotPayloadOutcomeByEntityDaily,
   FctSlotPayloadOutcomeBySlotInEpochDaily,
 } from '@/api/types.gen';
+import { formatSmartDecimal } from '@/utils/number';
 
 /** Slot positions the page compares: slot 0 starts the epoch, slot 1 decides on a late slot 0, slots 2–31 are the baseline */
 export type SlotGroup = '0' | '1' | '2-31';
@@ -147,6 +148,24 @@ function rowCounts(row: OutcomeRow): OutcomeCounts {
 export function failures(c: OutcomeCounts): number {
   return c.orphaned + c.empty;
 }
+
+/** An outcome the share charts can draw */
+export interface OutcomeView {
+  value: 'orphaned' | 'empty' | 'failed' | 'missed';
+  /** Its button, next to the others */
+  label: string;
+  /** Its name on its own */
+  name: string;
+  count: (counts: OutcomeCounts) => number;
+}
+
+/** The outcomes the share charts can draw; "Both" follows the two it adds up */
+export const OUTCOME_VIEWS: OutcomeView[] = [
+  { value: 'orphaned', label: 'Orphaned', name: 'Orphaned', count: c => c.orphaned },
+  { value: 'empty', label: 'Empty', name: 'Empty', count: c => c.empty },
+  { value: 'failed', label: 'Both', name: 'Orphaned or empty', count: failures },
+  { value: 'missed', label: 'Missed', name: 'Missed', count: c => c.missed },
+];
 
 /** Sums the rows whose slot position matches the group */
 export function sumGroup(rows: OutcomeRow[], group: SlotGroup): OutcomeCounts {
@@ -558,8 +577,7 @@ export function formatRatio(a: number, b: number): string | undefined {
   return `${r.toFixed(r >= 10 ? 0 : 1)}×`;
 }
 
-/** Axis labels for shares in percent, with enough decimals to tell the ticks of a chart under 1% apart */
-export function shareAxisFormatter(series: { data: (number | null)[] }[]): (value: number) => string {
-  const max = Math.max(0, ...series.flatMap(s => s.data.map(v => v ?? 0)));
-  return value => `${value.toFixed(max < 1 ? 2 : 1)}%`;
+/** "0.25%" or "8%": a share in percent on an axis, with only the decimals it needs */
+export function formatShareTick(value: number): string {
+  return `${formatSmartDecimal(value, 2)}%`;
 }

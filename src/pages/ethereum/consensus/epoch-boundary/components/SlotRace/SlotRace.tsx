@@ -25,6 +25,16 @@ const TONES = {
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
 
+/** Whether a lane's points sit far enough apart, on the narrowest lane that names them, to write each name by its time */
+function hasRoomForNames({ seen, head, payload, payloadP90 }: RaceLane, end: number): boolean {
+  return (
+    seen / end > 0.16 &&
+    (head === null || head / end > 0.12) &&
+    (payload === null || (payload - seen) / end > 0.13) &&
+    (payload === null || payloadP90 === null || (payloadP90 - payload) / end > 0.28)
+  );
+}
+
 /** Lanes of when a block is seen, becomes head and gets its payload, against the slot's deadlines */
 export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
   const latest = Math.max(
@@ -33,9 +43,11 @@ export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
   );
   const end = latest / 1000 + 0.4;
   const at = (ms: number): string => `${(ms / (end * 1000)) * 100}%`;
+  const canName = lanes[0] !== undefined && hasRoomForNames(lanes[0], end * 1000);
 
   return (
-    <div className="flex flex-col gap-2 px-2">
+    <div className="@container flex flex-col gap-2 px-2">
+      <RaceLegend lanes={lanes} named={canName} />
       <div className="relative h-4 text-xs text-muted">
         {deadlines.map(d => (
           <span
@@ -58,7 +70,8 @@ export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
           />
         ))}
         <div className="flex flex-col gap-3 py-2">
-          {lanes.map(lane => {
+          {lanes.map((lane, index) => {
+            const named = canName && index === 0;
             const tone = TONES[lane.tone];
             return (
               <div key={lane.label}>
@@ -78,14 +91,22 @@ export function SlotRace({ lanes, deadlines }: SlotRaceProps): JSX.Element {
                     />
                   )}
                   {lane.payloadP90 !== null && (
-                    <Mark ms={lane.payloadP90} at={at} name="90% of payloads seen" shape="tick" tone={lane.tone} />
+                    <Mark ms={lane.payloadP90} at={at} name="90% seen" shape="tick" tone={lane.tone} named={named} />
                   )}
-                  <Mark ms={lane.seen} at={at} name="Block seen" shape="ring" tone={lane.tone} />
+                  <Mark ms={lane.seen} at={at} name="Block seen" shape="ring" tone={lane.tone} named={named} />
                   {lane.head !== null && (
-                    <Mark ms={lane.head} at={at} name="Block is head" shape="dot" tone={lane.tone} above />
+                    <Mark
+                      ms={lane.head}
+                      at={at}
+                      name="Block is head"
+                      shape="dot"
+                      tone={lane.tone}
+                      named={named}
+                      above
+                    />
                   )}
                   {lane.payload !== null && (
-                    <Mark ms={lane.payload} at={at} name="Payload seen" shape="square" tone={lane.tone} />
+                    <Mark ms={lane.payload} at={at} name="Payload seen" shape="square" tone={lane.tone} named={named} />
                   )}
                 </div>
               </div>
@@ -118,6 +139,7 @@ function Mark({
   name,
   shape,
   tone,
+  named,
   above = false,
 }: {
   ms: number;
@@ -125,6 +147,8 @@ function Mark({
   name: string;
   shape: keyof typeof SHAPES;
   tone: RaceLane['tone'];
+  /** Writes the point's name beside its time where the lane is wide enough; the legend names it otherwise */
+  named: boolean;
   above?: boolean;
 }): JSX.Element {
   return (
@@ -146,9 +170,34 @@ function Mark({
         )}
         style={{ left: at(ms) }}
       >
-        <span className="sr-only">{name} </span>
-        {seconds(ms)}
+        <span className={clsx('sr-only', named && '@lg:not-sr-only @lg:whitespace-nowrap')}>{name} </span>
+        <span className="font-medium text-foreground">{seconds(ms)}</span>
       </span>
     </>
+  );
+}
+
+/** What each mark of the race stands for, where the lane doesn't name them itself */
+function RaceLegend({ lanes, named }: { lanes: RaceLane[]; named: boolean }): JSX.Element {
+  const marks = [
+    { name: 'Block seen', className: 'rounded-full border-2 border-foreground', shown: true },
+    { name: 'Block is head', className: 'rounded-full bg-foreground', shown: lanes.some(l => l.head !== null) },
+    {
+      name: 'Payload seen, median to 90%',
+      className: 'rounded-2xs bg-foreground',
+      shown: lanes.some(l => l.payload !== null),
+    },
+  ];
+  return (
+    <ul className={clsx('flex flex-wrap gap-x-4 gap-y-1 pb-2 text-xs text-muted', named && '@lg:hidden')}>
+      {marks
+        .filter(m => m.shown)
+        .map(m => (
+          <li key={m.name} className="flex items-center gap-1.5">
+            <span aria-hidden className={clsx('size-2.5', m.className)} />
+            {m.name}
+          </li>
+        ))}
+    </ul>
   );
 }

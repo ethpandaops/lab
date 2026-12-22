@@ -1,4 +1,5 @@
-import { type JSX, useState } from 'react';
+import type { JSX } from 'react';
+import clsx from 'clsx';
 
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
@@ -6,14 +7,15 @@ import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import type { FctBlockPayloadFirstSeenHistogramByBuilderDaily } from '@/api/types.gen';
-import { useThemeColors } from '@/hooks/useThemeColors';
 import {
   payloadArrivals,
   type BuilderOperator,
   type OperatorOf,
 } from '@/pages/ethereum/consensus/builders/utils/builders';
+import { CONTROL_CLASS } from '@/pages/ethereum/consensus/epoch-boundary/constants';
 import { arrivedBy } from '@/pages/ethereum/consensus/epoch-boundary/utils/epoch-boundary';
 
+/** Slots 1–31 of the epoch, or slot 0 */
 type SlotFilter = 'later' | 'first';
 
 const SLOT_FILTERS: { value: SlotFilter; label: string }[] = [
@@ -27,6 +29,9 @@ const MIN_BLOCKS = 100;
 /** Milliseconds of the slot the chart shows; the payload is due at 6 s */
 const CHART_MS = 7000;
 
+/** The first second by which half of a builder's payloads had arrived, or never */
+const halfArrived = (arrived: [number, number][]): number => arrived.find(([, share]) => share >= 50)?.[0] ?? Infinity;
+
 /** Lines differ in dash as well as colour, because operators' fixed colours include near neighbours such as red and rose */
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
 
@@ -36,6 +41,8 @@ interface PayloadArrivalsCardProps {
   colorOf: (operator: BuilderOperator) => string;
   /** The days the rows cover */
   scope: string;
+  slots: SlotFilter;
+  onSlotsChange: (slots: SlotFilter) => void;
   isLoading: boolean;
   error: Error | null;
 }
@@ -46,20 +53,26 @@ export function PayloadArrivalsCard({
   operatorOf,
   colorOf,
   scope,
+  slots,
+  onSlotsChange,
   isLoading,
   error,
 }: PayloadArrivalsCardProps): JSX.Element {
-  const [slots, setSlots] = useState<SlotFilter>('later');
-  const themeColors = useThemeColors();
-  const builders = payloadArrivals(rows, operatorOf, group => (group === '0') === (slots === 'first')).filter(
-    b => b.blocks >= MIN_BLOCKS
-  );
+  // The legend lists the fastest first, in the order the lines rise
+  const builders = payloadArrivals(rows, operatorOf, group => (group === '0') === (slots === 'first'))
+    .filter(b => b.blocks >= MIN_BLOCKS)
+    .map((b, i) => ({
+      operator: b.operator,
+      lineStyle: LINE_STYLES[i % LINE_STYLES.length],
+      arrived: arrivedBy(b.seen, CHART_MS, b.blocks),
+    }))
+    .sort((a, b) => halfArrived(a.arrived) - halfArrived(b.arrived));
 
   return (
     <PopoutCard
       title="When payloads arrive, by builder"
-      subtitle={`Share of each builder's blocks whose payload the median reporting node had seen by then. ${scope}`}
-      modalDescription={`The five builders with the most blocks, and at least ${MIN_BLOCKS} of them, in the chosen slots of the epoch. A payload no node reported counts as never arriving.`}
+      subtitle={scope}
+      modalDescription={`The five builders with the most blocks, each with ${MIN_BLOCKS} or more. A payload counts once the median reporting node has seen it, and never if none did.`}
       anchorId="payload-arrivals"
       modalSize="full"
     >
@@ -73,9 +86,9 @@ export function PayloadArrivalsCard({
             <SegmentedControl
               options={SLOT_FILTERS}
               value={slots}
-              onChange={setSlots}
+              onChange={onSlotsChange}
               ariaLabel="Slots of the epoch"
-              className="mb-4"
+              className={clsx('mb-4', CONTROL_CLASS)}
             />
             {builders.length === 0 ? (
               <p className="text-sm text-muted">
@@ -85,22 +98,22 @@ export function PayloadArrivalsCard({
               </p>
             ) : (
               <MultiLineChart
-                series={builders.map((b, i) => ({
+                series={builders.map(b => ({
                   name: b.operator.name,
                   color: colorOf(b.operator),
-                  lineStyle: LINE_STYLES[i % LINE_STYLES.length],
+                  lineStyle: b.lineStyle,
                   lineWidth: 2,
-                  data: arrivedBy(b.seen, CHART_MS, b.blocks),
+                  data: b.arrived,
                 }))}
                 xAxis={{ type: 'value', name: 'Slot Time (s)', min: 0, max: CHART_MS / 1000, interval: 1 }}
-                yAxis={{ name: '% of blocks', min: 0, max: 100, formatter: v => `${v}%` }}
+                yAxis={{ name: 'Payloads seen', min: 0, max: 100, formatter: v => `${v}%` }}
                 height={inModal ? 600 : 300}
                 showLegend
                 legendPosition="top"
                 endLabels={false}
                 markLines={[
-                  { xValue: 3, label: 'Votes due', color: themeColors.muted, lineStyle: 'dashed' },
-                  { xValue: 6, label: 'Payload due', color: themeColors.muted, lineStyle: 'dashed' },
+                  { xValue: 3, label: 'Votes due', labelOrientation: 'horizontal' },
+                  { xValue: 6, label: 'Payload due', labelOrientation: 'horizontal' },
                 ]}
               />
             )}

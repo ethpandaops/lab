@@ -2,21 +2,16 @@ import type { JSX } from 'react';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 
-/** Card body heights, in page order: the comparison, the trend, the timing, the first-seen chart, then the tables */
-const CARD_HEIGHTS = [360, 260, 280, 260, 360];
+/** Card bodies in page order, on a phone and beside a sidebar: the comparison, operators, timing, arrivals and clients */
+const BODY_CLASSES = ['h-256 lg:h-164', 'h-86 lg:h-103', 'h-114 lg:h-97', 'h-133 lg:h-82', 'h-140 lg:h-120'];
 
-/**
- * Loading skeleton for the Epoch Boundary page: the same stack of cards, so the layout does
- * not shift when data arrives.
- */
+/** Loading skeleton for the Epoch Boundary page: the same stack of cards at the heights they load to */
 export function EpochBoundarySkeleton(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">
-      {CARD_HEIGHTS.map((height, index) => (
-        <Card key={index} header={<LoadingContainer className="h-6 w-48" />}>
-          <div style={{ height }}>
-            <LoadingContainer className="size-full" />
-          </div>
+      {BODY_CLASSES.map(bodyClassName => (
+        <Card key={bodyClassName} header={<LoadingContainer className="h-6 w-full max-w-md" />}>
+          <LoadingContainer className={bodyClassName} />
         </Card>
       ))}
     </div>
