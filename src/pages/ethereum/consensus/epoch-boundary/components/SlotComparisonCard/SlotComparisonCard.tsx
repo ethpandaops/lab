@@ -1,7 +1,8 @@
-import { type JSX, type ReactNode, useMemo } from 'react';
+import { type JSX, type ReactNode, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Card } from '@/components/Layout/Card';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
+import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { ShareValue } from '@/pages/ethereum/consensus/epoch-boundary/components/ShareValue';
 import {
@@ -21,6 +22,10 @@ import {
 type Count = (c: OutcomeCounts) => number;
 
 const orphaned: Count = c => c.orphaned;
+const missed: Count = c => c.missed;
+
+/** What the chart shows at each slot of the epoch */
+type PositionView = 'failed' | 'missed';
 
 /** One line of the comparison: an outcome, or one operator's share of it */
 interface ComparisonRow {
@@ -48,7 +53,7 @@ interface SlotComparisonCardProps {
   topOperator: { name: string; now: OperatorOutcomes; before: OutcomeCounts | undefined } | undefined;
 }
 
-/** Slot 0 against slots 2–31, outcome by outcome, beside the share of failed proposals at each slot of the epoch */
+/** Slot 0 against slots 2–31, outcome by outcome, beside the share of proposals that failed or were missed at each slot of the epoch */
 export function SlotComparisonCard({
   rows,
   scope,
@@ -56,6 +61,7 @@ export function SlotComparisonCard({
   gloas,
   topOperator,
 }: SlotComparisonCardProps): JSX.Element {
+  const [view, setView] = useState<PositionView>('failed');
   const themeColors = useThemeColors();
   const slot0 = useMemo(() => sumGroup(rows, '0'), [rows]);
   const rest = useMemo(() => sumGroup(rows, '2-31'), [rows]);
@@ -87,12 +93,13 @@ export function SlotComparisonCard({
         ]
       : []),
     { label: 'Empty', count: c => c.empty, slot0, before, rest, needsGloas: true },
-    { label: 'Missed', count: c => c.missed, slot0, before, rest },
+    { label: 'Missed', count: missed, slot0, before, rest },
+    { label: 'Full', count: c => c.full, slot0, before, rest },
   ];
 
   const share = (count: number, slots: number): number | null => (slots > 0 ? (count / slots) * 100 : null);
   const topOrphans = topOperator?.now.slot0.orphaned ?? 0;
-  const series = [
+  const failedSeries = [
     {
       name: topOperator ? 'Orphaned, everyone else' : 'Orphaned',
       color: themeColors.accent,
@@ -110,13 +117,21 @@ export function SlotComparisonCard({
     ...(gloas
       ? [{ name: 'Empty', color: themeColors.warning, data: positions.map(c => share(c.empty, c.slots)) }]
       : []),
-  ].map(s => ({ ...s, seriesType: 'bar' as const, stack: 'outcome' }));
+  ];
+  const missedSeries = [
+    { name: 'Missed', color: themeColors.muted, data: positions.map(c => share(c.missed, c.slots)) },
+  ];
+  const series = (view === 'missed' ? missedSeries : failedSeries).map(s => ({
+    ...s,
+    seriesType: 'bar' as const,
+    stack: 'outcome',
+  }));
   const beforeSeries = positionsBefore
     ? [
         {
           name: 'Before Gloas',
           color: themeColors.foreground,
-          data: positionsBefore.map(c => share(failures(c), c.slots)),
+          data: positionsBefore.map(c => share((view === 'missed' ? missed : failures)(c), c.slots)),
           step: 'middle' as const,
           lineWidth: 1,
           showSymbol: false,
@@ -200,14 +215,26 @@ export function SlotComparisonCard({
           </tbody>
         </table>
 
-        <MultiLineChart
-          series={[...series, ...beforeSeries]}
-          xAxis={{ type: 'category', labels: positions.map((_, i) => String(i)), name: 'Slot in epoch' }}
-          yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter([...series, ...beforeSeries]) }}
-          height={320}
-          showLegend
-          legendPosition="top"
-        />
+        <div>
+          <SegmentedControl
+            options={[
+              { value: 'failed', label: gloas ? 'Orphaned or empty' : 'Orphaned' },
+              { value: 'missed', label: 'Missed' },
+            ]}
+            value={view}
+            onChange={setView}
+            ariaLabel="Outcome at each slot of the epoch"
+            className="mb-4"
+          />
+          <MultiLineChart
+            series={[...series, ...beforeSeries]}
+            xAxis={{ type: 'category', labels: positions.map((_, i) => String(i)), name: 'Slot in epoch' }}
+            yAxis={{ name: 'Proposals (%)', min: 0, formatter: shareAxisFormatter([...series, ...beforeSeries]) }}
+            height={320}
+            showLegend
+            legendPosition="top"
+          />
+        </div>
       </div>
     </Card>
   );
