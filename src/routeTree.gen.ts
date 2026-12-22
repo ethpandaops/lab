@@ -83,6 +83,7 @@ import { Route as EthereumExecutionOverviewRouteImport } from './routes/ethereum
 import { Route as EthereumExecutionLocallyBuiltBlocksRouteImport } from './routes/ethereum/execution/locally-built-blocks'
 import { Route as EthereumExecutionGasProfilerRouteImport } from './routes/ethereum/execution/gas-profiler'
 import { Route as EthereumExecutionGasDimensionsRouteImport } from './routes/ethereum/execution/gas-dimensions'
+import { Route as EthereumExecutionBlockAccessListsRouteImport } from './routes/ethereum/execution/block-access-lists'
 import { Route as EthereumEpochsEpochRouteImport } from './routes/ethereum/epochs/$epoch'
 import { Route as EthereumEntitiesEntityRouteImport } from './routes/ethereum/entities/$entity'
 import { Route as EthereumDataAvailabilityProbesRouteImport } from './routes/ethereum/data-availability/probes'
@@ -511,6 +512,12 @@ const EthereumExecutionGasDimensionsRoute =
     path: '/gas-dimensions',
     getParentRoute: () => EthereumExecutionRoute,
   } as any)
+const EthereumExecutionBlockAccessListsRoute =
+  EthereumExecutionBlockAccessListsRouteImport.update({
+    id: '/block-access-lists',
+    path: '/block-access-lists',
+    getParentRoute: () => EthereumExecutionRoute,
+  } as any)
 const EthereumEpochsEpochRoute = EthereumEpochsEpochRouteImport.update({
   id: '/$epoch',
   path: '/$epoch',
@@ -762,6 +769,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/data-availability/probes': typeof EthereumDataAvailabilityProbesRouteWithChildren
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
   '/ethereum/epochs/$epoch': typeof EthereumEpochsEpochRoute
+  '/ethereum/execution/block-access-lists': typeof EthereumExecutionBlockAccessListsRoute
   '/ethereum/execution/gas-dimensions': typeof EthereumExecutionGasDimensionsRoute
   '/ethereum/execution/gas-profiler': typeof EthereumExecutionGasProfilerRouteWithChildren
   '/ethereum/execution/locally-built-blocks': typeof EthereumExecutionLocallyBuiltBlocksRoute
@@ -852,6 +860,7 @@ export interface FileRoutesByTo {
   '/ethereum/data-availability/partial-columns': typeof EthereumDataAvailabilityPartialColumnsRoute
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
   '/ethereum/epochs/$epoch': typeof EthereumEpochsEpochRoute
+  '/ethereum/execution/block-access-lists': typeof EthereumExecutionBlockAccessListsRoute
   '/ethereum/execution/gas-dimensions': typeof EthereumExecutionGasDimensionsRoute
   '/ethereum/execution/locally-built-blocks': typeof EthereumExecutionLocallyBuiltBlocksRoute
   '/ethereum/execution/overview': typeof EthereumExecutionOverviewRoute
@@ -958,6 +967,7 @@ export interface FileRoutesById {
   '/ethereum/data-availability/probes': typeof EthereumDataAvailabilityProbesRouteWithChildren
   '/ethereum/entities/$entity': typeof EthereumEntitiesEntityRoute
   '/ethereum/epochs/$epoch': typeof EthereumEpochsEpochRoute
+  '/ethereum/execution/block-access-lists': typeof EthereumExecutionBlockAccessListsRoute
   '/ethereum/execution/gas-dimensions': typeof EthereumExecutionGasDimensionsRoute
   '/ethereum/execution/gas-profiler': typeof EthereumExecutionGasProfilerRouteWithChildren
   '/ethereum/execution/locally-built-blocks': typeof EthereumExecutionLocallyBuiltBlocksRoute
@@ -1071,6 +1081,7 @@ export interface FileRouteTypes {
     | '/ethereum/data-availability/probes'
     | '/ethereum/entities/$entity'
     | '/ethereum/epochs/$epoch'
+    | '/ethereum/execution/block-access-lists'
     | '/ethereum/execution/gas-dimensions'
     | '/ethereum/execution/gas-profiler'
     | '/ethereum/execution/locally-built-blocks'
@@ -1161,6 +1172,7 @@ export interface FileRouteTypes {
     | '/ethereum/data-availability/partial-columns'
     | '/ethereum/entities/$entity'
     | '/ethereum/epochs/$epoch'
+    | '/ethereum/execution/block-access-lists'
     | '/ethereum/execution/gas-dimensions'
     | '/ethereum/execution/locally-built-blocks'
     | '/ethereum/execution/overview'
@@ -1266,6 +1278,7 @@ export interface FileRouteTypes {
     | '/ethereum/data-availability/probes'
     | '/ethereum/entities/$entity'
     | '/ethereum/epochs/$epoch'
+    | '/ethereum/execution/block-access-lists'
     | '/ethereum/execution/gas-dimensions'
     | '/ethereum/execution/gas-profiler'
     | '/ethereum/execution/locally-built-blocks'
@@ -1862,6 +1875,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EthereumExecutionGasDimensionsRouteImport
       parentRoute: typeof EthereumExecutionRoute
     }
+    '/ethereum/execution/block-access-lists': {
+      id: '/ethereum/execution/block-access-lists'
+      path: '/block-access-lists'
+      fullPath: '/ethereum/execution/block-access-lists'
+      preLoaderRoute: typeof EthereumExecutionBlockAccessListsRouteImport
+      parentRoute: typeof EthereumExecutionRoute
+    }
     '/ethereum/epochs/$epoch': {
       id: '/ethereum/epochs/$epoch'
       path: '/$epoch'
@@ -2327,6 +2347,7 @@ const EthereumExecutionTimingsRouteWithChildren =
   )
 
 interface EthereumExecutionRouteChildren {
+  EthereumExecutionBlockAccessListsRoute: typeof EthereumExecutionBlockAccessListsRoute
   EthereumExecutionGasDimensionsRoute: typeof EthereumExecutionGasDimensionsRoute
   EthereumExecutionGasProfilerRoute: typeof EthereumExecutionGasProfilerRouteWithChildren
   EthereumExecutionLocallyBuiltBlocksRoute: typeof EthereumExecutionLocallyBuiltBlocksRoute
@@ -2342,6 +2363,8 @@ interface EthereumExecutionRouteChildren {
 }
 
 const EthereumExecutionRouteChildren: EthereumExecutionRouteChildren = {
+  EthereumExecutionBlockAccessListsRoute:
+    EthereumExecutionBlockAccessListsRoute,
   EthereumExecutionGasDimensionsRoute: EthereumExecutionGasDimensionsRoute,
   EthereumExecutionGasProfilerRoute:
     EthereumExecutionGasProfilerRouteWithChildren,

@@ -396,7 +396,7 @@ const GLAMSTERDAM_PAGES = [
   { to: '/ethereum/consensus/builders', label: 'Builders' },
   { to: '/ethereum/consensus/epoch-boundary', label: 'Epoch Boundary' },
   { to: '/ethereum/execution/gas-dimensions', label: 'Gas Dimensions' },
-  { to: '/ethereum/execution/parallelism', label: 'Parallelism' },
+  { to: '/ethereum/execution/block-access-lists', label: 'Block Access Lists' },
   { to: '/ethereum/execution/repricing', label: 'Repricing Watch' },
 ] as const;
 

@@ -66,7 +66,7 @@ export function ScrollAnchor({
   const handleCopyLink = async (e: React.MouseEvent): Promise<void> => {
     e.stopPropagation(); // Prevent triggering scroll
 
-    const url = `${window.location.origin}${window.location.pathname}#${id}`;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${id}`;
     await navigator.clipboard.writeText(url);
 
     setCopied(true);
