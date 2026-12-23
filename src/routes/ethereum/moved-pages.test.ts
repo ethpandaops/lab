@@ -30,6 +30,11 @@ describe('links to pages that moved', () => {
     ['/ethereum/execution/gas-dimensions', '/ethereum/execution/overview?t=30d#gas-chart'],
     ['/ethereum/execution/gas-dimensions?t=7d', '/ethereum/execution/overview?t=7d#gas-chart'],
     ['/ethereum/execution/gas-dimensions?t=7d#state-growth', '/ethereum/execution/state-growth?t=7d#state-growth'],
+    [
+      '/ethereum/execution/gas-profiler/simulate?network=hoodi&block=4240000&txSort=delta',
+      '/ethereum/execution/gas-profiler?network=hoodi',
+    ],
+    ['/ethereum/execution/gas-profiler/simulate', '/ethereum/execution/gas-profiler'],
   ])('%s opens %s', async (from, to) => {
     const opened = new URL(await opens(from), 'http://lab');
     const expected = new URL(to, 'http://lab');
