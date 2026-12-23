@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, screen, userEvent, within } from 'storybook/test';
 
 import { getDataVizColors } from '@/utils';
-import { DEFAULT_SCENARIO, paramsOf, viewOf, type Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
+import { DEFAULT_SCENARIO, paramsOf, withView, type Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 import { simulate, type SimulationInput } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import type { TodayCore } from '@/pages/ethereum/pqai/simulator/utils/today';
 
 import { SimulatorView } from './SimulatorView';
-import type { Answer, TodayCore } from './SimulatorView.types';
+import type { Answer } from './SimulatorView.types';
 
 const DAY = '2026-12-21';
 const holders = Array.from({ length: 24 }, (_, i) => ({ id: `Holder ${i + 1}`, eth: Math.round(4_000_000 / (i + 2)) }));
@@ -17,6 +18,7 @@ const [first, second, third] = holders;
 const input: SimulationInput = {
   groups: holders.map(({ id, eth }, i) => ({
     seed: i + 1,
+    owner: id,
     organisation: id,
     operatorOrganisation: id,
     operator: id,
@@ -29,10 +31,17 @@ const input: SimulationInput = {
   paces: [],
   depositedPerDay: 0,
   exitedPerDay: 0,
+  active: {
+    validators: 700_000,
+    eth: 40_000_000,
+    legacy: 8000,
+    exiting: { validators: 30_000, eth: 960_000 },
+    consolidating: { validators: 40_000, eth: 1_280_000 },
+  },
 };
 const answer = (scenario: Scenario): Answer => ({
   scenario,
-  result: simulate(input, paramsOf(scenario, DAY), viewOf(scenario)),
+  result: simulate(input, paramsOf(scenario, DAY, '2027-01-26'), scenario.by, scenario.runs),
 });
 const today: TodayCore = {
   day: DAY,
@@ -42,6 +51,7 @@ const today: TodayCore = {
   minEth: 32,
   validators: 700_000,
   needed: [2, 2, 3],
+  neededOfAll: [3, 6, 11],
   entities: [first, second, third].flatMap(h =>
     h ? [{ entity: h.id, seats: 1000, coreEth: 2_090_000, total: null }] : []
   ),
@@ -71,6 +81,11 @@ const meta: Meta<typeof SimulatorView> = {
     link: () => 'https://lab.ethpandaops.io/ethereum/pqai/simulator',
     day: DAY,
     today,
+    holders: new Map(holders.map(h => [h.id, { validators: h.eth / 32, eth: h.eth }])),
+    forks: [
+      { day: '2027-01-26', name: 'Glamsterdam', expected: true },
+      { day: DEFAULT_SCENARIO.fork, name: 'Izar', expected: false },
+    ],
     largest,
     charted,
     colors: charted.map((_, i) => CHART_CATEGORICAL_COLORS[i % CHART_CATEGORICAL_COLORS.length] ?? ''),
@@ -93,57 +108,81 @@ type Story = StoryObj<typeof SimulatorView>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('button', { name: 'Nobody merges' }));
-    await expect(args.onScenario).toHaveBeenLastCalledWith({ top: 0, rest: 0, who: null, stake: 100 });
+    await userEvent.click(await canvas.findByRole('button', { name: 'Operator' }));
+    await expect(args.onScenario).toHaveBeenLastCalledWith(withView(DEFAULT_SCENARIO, 'operator_organisation'));
+    await userEvent.click(canvas.getByRole('button', { name: 'Preset: Half merge' }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Nobody merges/ }));
+    await expect(args.onScenario).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0, rest: 0, who: null }));
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Choose who' }));
-    await expect(args.onScenario).toHaveBeenLastCalledWith({ who: largest.slice(0, 10).map(h => h.id) });
-
-    canvas.getByRole('slider', { name: 'Runs of the simulation' }).focus();
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-    await expect(canvas.getByText('Run 2')).toBeVisible();
-    await userEvent.keyboard('{Escape}');
-    await expect(canvas.getByText('Middle value')).toBeVisible();
-
-    const [pile] = canvas.getAllByRole('button', { name: /^Stop finality: \d+ in [1-9]\d* of 200 runs$/ });
-    if (!pile) throw new Error('No runs to pick');
-    await userEvent.click(pile);
-    await expect(pile).toHaveAttribute('aria-pressed', 'true');
-    await expect(canvas.getByText(/picked out/)).toBeVisible();
+    const half = canvas.getByRole('button', { name: /^Pick the head \(½\)/ });
+    await userEvent.click(half);
+    await expect(half).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas.getByRole('img', { name: /can pick the head, in .* of 1,000 runs$/ })).toBeVisible();
   },
 };
 
-/** Two scenarios side by side, the current one with nothing left to chance */
+/** Two scenarios together, the current one with nothing left to chance */
 export const Pinned: Story = {
   args: { scenario: everyone, shown: answer(everyone), pinned: answer(DEFAULT_SCENARIO) },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Pinned: Half merge')).toBeVisible();
-    await expect(canvas.getByText('Nothing is left to chance here, so all 200 runs are the same')).toBeVisible();
-    await userEvent.click(canvas.getByRole('button', { name: 'Unpin' }));
-    await expect(args.onUnpin).toHaveBeenCalled();
+    await expect(canvas.getAllByText('in every run')).toHaveLength(3);
   },
 };
 
-/** The largest organisations picked by name, with the other assumptions open */
-export const ChosenStakers: Story = {
-  args: { scenario: { ...DEFAULT_SCENARIO, who: [first?.id ?? ''], core: 6144 } },
+/** Stakers picked by name, one of them merging less, with the advanced settings open */
+export const Advanced: Story = {
+  args: { scenario: { ...DEFAULT_SCENARIO, who: ['Holder 1'], shares: { 'Holder 1': 40 }, core: 5000 } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText('Holder 2', { selector: 'label' }));
+    await userEvent.click(await canvas.findByRole('button', { name: /^Advanced/ }));
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Holder 2 merges' }));
     await expect(args.onScenario).toHaveBeenLastCalledWith({ who: ['Holder 1', 'Holder 2'] });
-    await userEvent.click(canvas.getByRole('button', { name: /More assumptions/ }));
-    await expect(await canvas.findByRole('slider', { name: 'Exits' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear all' }));
+    await expect(args.onScenario).toHaveBeenLastCalledWith({ who: [] });
+    await expect(canvas.getByRole('slider', { name: 'Stake Holder 1 merges' })).toHaveValue('40');
+    await userEvent.click(canvas.getByRole('switch', { name: "Lido's community module merges" }));
+    await expect(args.onScenario).toHaveBeenLastCalledWith({ csm: 'merges' });
+
+    await userEvent.click(canvas.getByRole('tab', { name: /^Core/ }));
+    const size = canvas.getByRole('textbox', { name: 'Another core size' });
+    await userEvent.clear(size);
+    await userEvent.type(size, '99');
+    await expect(size).toBeInvalid();
+    await expect(args.onScenario).not.toHaveBeenLastCalledWith({ core: 99 });
+    await userEvent.type(size, '99');
+    await expect(args.onScenario).toHaveBeenLastCalledWith({ core: 9999 });
+
+    await userEvent.click(canvas.getByRole('tab', { name: 'Runs' }));
+    fireEvent.input(canvas.getByRole('slider', { name: 'Look at one run' }), { target: { value: '2' } });
+    await expect(canvas.getByText('run 2 of 1,000')).toBeVisible();
+  },
+};
+
+/** Exits outrun everything else, so no validator is left for the core */
+export const EveryoneLeaves: Story = {
+  args: {
+    shown: {
+      ...answer(DEFAULT_SCENARIO),
+      result: simulate({ ...input, groups: [] }, paramsOf(DEFAULT_SCENARIO, DAY, '2027-01-26'), 'owner', 1),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('At this pace, every validator exits before the fork.')).toBeVisible();
+    await expect(canvas.queryByText(/NaN|Infinity/)).toBeNull();
   },
 };
 
 /** The first validators are still loading, so there is nothing to change yet */
 export const Loading: Story = {
-  args: { shown: null, today: null, day: null, largest: [], charted: [], colors: [], running: false },
+  args: { shown: null, today: null, day: null, holders: new Map(), largest: [], charted: [], colors: [] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByRole('button', { name: 'Half merge' })).toBeDisabled();
+    await expect(await canvas.findByRole('button', { name: 'Preset: Half merge' })).toBeDisabled();
     await expect(canvas.getByRole('button', { name: 'Copy link' })).toBeDisabled();
+    await expect(canvas.queryByText(/Invalid/)).toBeNull();
   },
 };
 

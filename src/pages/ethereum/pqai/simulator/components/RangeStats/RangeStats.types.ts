@@ -6,6 +6,8 @@ export interface RangeStat {
   values: number[];
   spread: Spread;
   today: number;
+  /** What today's value is of: the chain, or a core of today's validators, which don't vote that way yet */
+  now: 'Today' | 'Core today';
   pinned: number | null;
   format: (value: number) => string;
   /** The unit `format` ends with, written once in a range */

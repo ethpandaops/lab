@@ -70,12 +70,29 @@ function serve(asked: Record<string, URLSearchParams[]>): void {
     table(
       'fct_validator_stake_by_entity_daily',
       () => [
-        { organisation: 'a', operator_organisation: 'a', credential_type: '0x01', active_validator_count: 10 },
-        { organisation: 'a', operator_organisation: 'a', credential_type: '0x00', active_validator_count: 3 },
+        {
+          organisation: 'a',
+          operator_organisation: 'a',
+          credential_type: '0x01',
+          active_validator_count: 10,
+          active_effective_balance: 320 * GWEI,
+        },
+        {
+          organisation: 'a',
+          operator_organisation: 'a',
+          credential_type: '0x00',
+          active_validator_count: 3,
+          active_effective_balance: 96 * GWEI,
+        },
       ],
       log('entities')
     ),
     table(CORES, () => [{ organisation: 'a', top_n: 7168, day_start_date: '2026-12-21' }], log(CORES)),
+    table(
+      'dim_validator_label',
+      params => [{ role: params.get('role_eq'), label: 'a', kind: 'exchange' }],
+      log('labels')
+    ),
     table(
       'fct_validator_consolidation_by_entity_daily',
       () => [{ organisation: 'a', operator_organisation: 'a', consolidated_effective_balance: 64 * GWEI }],
@@ -116,8 +133,8 @@ describe('useSimulatorData', () => {
 
     expect(result.current).toMatchObject({
       day: '2026-12-21',
-      validators: 13,
-      cores: [{ top_n: 7168 }],
+      today: { validators: 13, cores: [{ top_n: 7168 }], stake: [{ owner: 'a', validators: 10 }, { validators: 3 }] },
+      glamsterdam: { day: '2027-01-26', expected: true },
       withQueues: true,
       supported: true,
       error: null,

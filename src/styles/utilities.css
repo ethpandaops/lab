@@ -114,6 +114,11 @@
   max-height: calc(100dvh - calc(var(--spacing) * --value(number)));
 }
 
+/* svh, so a square sized by it stays put while a phone's browser bars slide away. */
+@utility max-w-svh-less-* {
+  max-width: calc(100svh - calc(var(--spacing) * --value(number)));
+}
+
 /* A share of the viewport height: h-vh-22 is 22vh. */
 @utility h-vh-* {
   height: calc(--value(number) * 1vh);
@@ -271,4 +276,24 @@
 /* A column of controls beside the results they drive. */
 @utility grid-cols-simulator {
   grid-template-columns: --spacing(72) minmax(0, 1fr);
+}
+
+/* The rings, and the answers they show beside them. */
+@utility grid-cols-rings {
+  grid-template-columns: minmax(0, 1fr) --spacing(72);
+}
+
+/* A slider's thumb, sized on the slider so its track can stop at the thumb's centre: slider-thumb-4 is 1rem. */
+@utility slider-thumb-* {
+  --slider-thumb: calc(var(--spacing) * --value(number));
+}
+
+@utility size-slider-thumb {
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+}
+
+/* Cards to swipe through, each short enough that the next one shows. */
+@utility auto-cols-peek {
+  grid-auto-columns: 82%;
 }

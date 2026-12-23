@@ -1,33 +1,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { waitFor } from '@/test-utils';
-
 import { startRunner } from './runner';
 import { DEFAULT_SCENARIO, type Scenario } from './scenario';
 import type { SimulationInput } from './simulation';
 
-const input: SimulationInput = { groups: [], paces: [], depositedPerDay: 0, exitedPerDay: 0 };
+const input = { groups: [] } as unknown as SimulationInput;
 const merging = (top: number): Scenario => ({ ...DEFAULT_SCENARIO, top });
+
+type Message = { id?: number; requests?: Array<{ params: { mergers: { count: number } } }> };
 
 /** Stands in for the browser's worker, which jsdom has none of */
 class FakeWorker {
   static started: FakeWorker[] = [];
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onerror: ((event: { message: string }) => void) | null = null;
-  readonly sent: Array<{ params?: { mergers: number } }> = [];
+  readonly sent: Message[] = [];
   readonly terminate = vi.fn();
   constructor() {
     FakeWorker.started.push(this);
   }
-  postMessage(message: { params?: { mergers: number } }): void {
+  postMessage(message: Message): void {
     this.sent.push(message);
   }
-  /** Scenarios it was asked to run, by how many merge */
-  get asked(): number[] {
-    return this.sent.flatMap(m => (m.params ? [m.params.mergers] : []));
+  /** Scenarios each message asked for, by how many merge */
+  get asked(): number[][] {
+    return this.sent.flatMap(m => (m.requests ? [m.requests.map(r => r.params.mergers.count)] : []));
   }
-  answer(): void {
-    this.onmessage?.({ data: `result ${this.asked.at(-1)}` });
+  /** Answers a message, the newest one unless said, from its first runs or from all of them */
+  answer(from: 'first' | 'all', at = this.sent.length - 1): void {
+    const { id, requests } = this.sent[at] ?? {};
+    const results = requests?.map(r => `${from} ${r.params.mergers.count}`);
+    this.onmessage?.({ data: { id, results, done: from === 'all' } });
   }
 }
 
@@ -35,7 +38,7 @@ describe('startRunner', () => {
   const onAnswer = vi.fn();
   const onError = vi.fn();
   const start = (): { runner: ReturnType<typeof startRunner>; worker: FakeWorker } => {
-    const runner = startRunner(input, '2026-12-21', onAnswer, onError);
+    const runner = startRunner(input, '2026-12-21', '2027-01-26', onAnswer, onError);
     const worker = FakeWorker.started[0];
     if (!worker) throw new Error('No worker started');
     return { runner, worker };
@@ -50,42 +53,66 @@ describe('startRunner', () => {
     onError.mockReset();
   });
 
-  it('runs one scenario at a time and skips to the newest while a control moves', async () => {
+  it('answers from the first runs, then from all of them', () => {
+    const { runner, worker } = start();
+    runner.ask([merging(1)]);
+    worker.answer('first');
+    expect(onAnswer).toHaveBeenLastCalledWith([merging(1)], ['first 1'], false);
+    worker.answer('all');
+    expect(onAnswer).toHaveBeenLastCalledWith([merging(1)], ['all 1'], true);
+  });
+
+  it('waits only for first runs while a control moves, and skips to the newest', () => {
     const { runner, worker } = start();
     for (const top of [1, 2, 3, 4]) runner.ask([merging(top)]);
-    expect(worker.asked).toEqual([1]);
-    worker.answer();
-    await waitFor(() => expect(worker.asked).toEqual([1, 4]));
-    expect(onAnswer).toHaveBeenLastCalledWith([merging(1)], ['result 1']);
-    worker.answer();
-    await waitFor(() => expect(onAnswer).toHaveBeenLastCalledWith([merging(4)], ['result 4']));
+    expect(worker.asked).toEqual([[1]]);
+    worker.answer('first');
+    expect(onAnswer).toHaveBeenLastCalledWith([merging(1)], ['first 1'], false);
+    expect(worker.asked).toEqual([[1], [4]]);
+    worker.answer('first');
+    runner.ask([merging(5)]);
+    expect(worker.asked).toEqual([[1], [4], [5]]);
+
+    // The full answer to 4 was on its way when 5 took over
+    worker.answer('all', 2);
+    expect(onAnswer).toHaveBeenLastCalledWith([merging(4)], ['first 4'], false);
+    worker.answer('all');
+    expect(onAnswer).toHaveBeenLastCalledWith([merging(5)], ['all 5'], true);
     expect(FakeWorker.started).toHaveLength(1);
   });
 
-  it('answers a pinned scenario with the current one, and runs neither again', async () => {
+  it('keeps a pinned scenario whole while the current one changes, and runs neither again', () => {
     const { runner, worker } = start();
     runner.ask([merging(5)]);
-    worker.answer();
-    await waitFor(() => expect(onAnswer).toHaveBeenCalledTimes(1));
-
+    worker.answer('all');
     runner.ask([merging(5), merging(5)]);
-    await waitFor(() => expect(onAnswer).toHaveBeenCalledTimes(2));
-    runner.ask([merging(6), merging(5)]);
-    await waitFor(() => expect(worker.asked).toEqual([5, 6]));
-    worker.answer();
-    await waitFor(() => expect(onAnswer).toHaveBeenLastCalledWith([merging(6), merging(5)], ['result 6', 'result 5']));
+    expect(onAnswer).toHaveBeenLastCalledWith([merging(5), merging(5)], ['all 5', 'all 5'], true);
+    for (const top of [6, 7]) {
+      runner.ask([merging(top), merging(5)]);
+      worker.answer('first');
+      expect(onAnswer).toHaveBeenLastCalledWith([merging(top), merging(5)], [`first ${top}`, 'all 5'], false);
+    }
+    expect(worker.asked).toEqual([[5], [6], [7]]);
   });
 
-  it('reports a worker that fails, and nothing once stopped', async () => {
+  it('runs nothing again when only the orbit seats change, which no result depends on', () => {
+    const { runner, worker } = start();
+    runner.ask([merging(5)]);
+    worker.answer('all');
+    runner.ask([{ ...merging(5), orbit: 2048 }]);
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+    expect(worker.asked).toEqual([[5]]);
+  });
+
+  it('reports a worker that fails, and nothing once stopped', () => {
     const { runner, worker } = start();
     runner.ask([merging(1)]);
     worker.onerror?.({ message: 'out of memory' });
-    await waitFor(() => expect(onError).toHaveBeenCalledWith(new Error('out of memory')));
+    expect(onError).toHaveBeenCalledWith(new Error('out of memory'));
 
     runner.ask([merging(2)]);
     runner.stop();
-    worker.answer();
-    await Promise.resolve();
+    worker.answer('all');
     expect(worker.terminate).toHaveBeenCalledOnce();
     expect(onAnswer).not.toHaveBeenCalled();
   });

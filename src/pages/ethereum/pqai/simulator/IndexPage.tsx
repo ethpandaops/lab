@@ -3,19 +3,19 @@ import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 
 import { Alert } from '@/components/Feedback/Alert';
 import { Container } from '@/components/Layout/Container';
-import { DEFAULT_COUNT_ROLE, ENTITY_HUES } from '@/pages/ethereum/pqai/orbit/constants';
-import { useHolderNames } from '@/pages/ethereum/pqai/orbit/hooks/useHolderNames';
-import { coreDays, crossings } from '@/pages/ethereum/pqai/orbit/utils/core';
+import { ENTITY_HUES } from '@/pages/ethereum/pqai/orbit/constants';
 import { getDataVizColors } from '@/utils';
 import { apiErrorMessage } from '@/utils/api-error';
 
 import { SimulatorHeader } from './components/SimulatorHeader';
-import { SimulatorView, type TodayCore } from './components/SimulatorView';
+import { SimulatorView } from './components/SimulatorView';
 import { useSimulation } from './hooks/useSimulation';
 import { useSimulatorData } from './hooks/useSimulatorData';
+import { useStakerNames } from './hooks/useStakerNames';
 import { chartedHolders } from './utils/colors';
-import { DEFAULT_SCENARIO, viewOf, type Scenario } from './utils/scenario';
+import { DEFAULT_SCENARIO, type Scenario } from './utils/scenario';
 import { changedSearch, fromSearch, fullSearch } from './utils/search';
+import { coreToday, holdersToday, largestDeciders, type TodayCore } from './utils/today';
 
 /** How long a control rests before the address bar follows it */
 const SETTLE_MS = 300;
@@ -29,56 +29,74 @@ export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const router = useRouter();
   const search = useSearch({ from: PATH });
-  const [scenario, setScenario] = useState(() => fromSearch(search, search.by ?? DEFAULT_COUNT_ROLE));
-  const [pinned, setPinned] = useState(() => (search.vs ? fromSearch(search.vs, scenario.by) : null));
+  const [scenarioSet, setScenarioSet] = useState(() => fromSearch(search));
+  const { scenario, pinned } = scenarioSet;
   const settlingRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(settlingRef.current), []);
 
   const data = useSimulatorData(search.day ?? null);
   const scenarios = useMemo(
-    () => (pinned ? [scenario, { ...pinned, by: scenario.by }] : [scenario]),
+    () => (pinned ? [scenario, { ...pinned, by: scenario.by, decider: scenario.decider }] : [scenario]),
     [scenario, pinned]
   );
-  const simulation = useSimulation(data.input, data.day, scenarios);
+  const simulation = useSimulation(data.input, data.day, data.glamsterdam.day, scenarios);
   const [shown = null, shownPin = null] = simulation.answers ?? [];
 
   const answered = shown?.scenario ?? scenario;
-  const view = useMemo(() => viewOf({ ...DEFAULT_SCENARIO, by: answered.by }), [answered.by]);
-  const names = useHolderNames(view);
+  const { by, core } = answered;
+  const splitLido = answered.lido === 'split';
+  const names = useStakerNames(by, splitLido);
   const { DATA_COLORS } = getDataVizColors();
   const palette = useMemo(() => ENTITY_HUES.map(hue => DATA_COLORS[hue]), [DATA_COLORS]);
 
-  const cores = useMemo(() => {
-    const at = (size: number): TodayCore | null => {
-      const day = coreDays(
-        data.cores.filter(row => row.top_n === size),
-        view
-      ).at(-1);
-      if (!day) return null;
-      const needed = crossings(day.entities, day.coreEth).map(c => c.entities?.length ?? null);
-      return { ...day, validators: data.validators, needed };
-    };
-    return { today: at(answered.core), usual: at(DEFAULT_SCENARIO.core) };
-  }, [data.cores, data.validators, view, answered.core]);
-  const charted = useMemo(
-    () =>
-      data.input && cores.usual ? chartedHolders(cores.usual, data.input, view, palette) : { ids: [], colors: [] },
-    [data.input, cores.usual, view, palette]
-  );
-  const largestIds = shown?.result.largest;
+  const { input, today: rows } = data;
+  const today = useMemo(() => rows && coreToday(rows, core, by, splitLido), [rows, core, by, splitLido]);
+  const holders = useMemo(() => holdersToday(rows?.stake ?? [], by, splitLido), [rows, by, splitLido]);
+  const charted = useMemo(() => {
+    if (!rows || !input) return { ids: [], colors: [] };
+    const usual = (view: Scenario['by']): TodayCore | null => coreToday(rows, DEFAULT_SCENARIO.core, view, splitLido);
+    const [own, organisations] = [usual(by), usual('organisation')];
+    if (!own || !organisations) return { ids: [], colors: [] };
+    const like = chartedHolders(organisations, input, 'organisation', splitLido, palette);
+    return by === 'organisation' ? like : chartedHolders(own, input, by, splitLido, palette, like);
+  }, [rows, input, by, splitLido, palette]);
   const largest = useMemo(
-    () => (largestIds ?? []).map(id => ({ id, name: names.organisation(id) })),
-    [largestIds, names]
+    () =>
+      input
+        ? largestDeciders(input, scenario.decider, scenario.lido === 'split').map(id => ({
+            id,
+            name: names.organisation(id),
+          }))
+        : [],
+    [input, scenario.decider, scenario.lido, names]
   );
 
+  const { glamsterdam } = data;
+  const forks = useMemo(
+    () => [
+      { ...glamsterdam, name: 'Glamsterdam' },
+      { day: answered.fork, name: 'Izar', expected: false },
+    ],
+    [glamsterdam, answered.fork]
+  );
+
+  /** `next` with only stakers it lists chosen by name, since owners and organisations list others */
+  const listed = (next: Scenario): Scenario => {
+    if (!input || (next.decider === scenario.decider && next.lido === scenario.lido)) return next;
+    const ids = largestDeciders(input, next.decider, next.lido === 'split');
+    return {
+      ...next,
+      who: next.who?.filter(id => ids.includes(id)) ?? null,
+      shares: Object.fromEntries(Object.entries(next.shares).filter(([id]) => ids.includes(id))),
+    };
+  };
   const change = (next: Scenario, nextPinned: Scenario | null): void => {
-    setScenario(next);
-    setPinned(nextPinned);
+    setScenarioSet({ scenario: next, pinned: nextPinned });
     clearTimeout(settlingRef.current);
     settlingRef.current = setTimeout(() => {
       navigate({
         to: PATH,
-        search: { ...changedSearch(next), day: search.day, vs: nextPinned ? changedSearch(nextPinned) : undefined },
+        search: changedSearch(next, nextPinned, search.day),
         replace: true,
         resetScroll: false,
       });
@@ -92,7 +110,7 @@ export function IndexPage(): JSX.Element {
     return new URL(href, window.location.origin).href;
   };
 
-  const missing = !data.isLoading && (data.day === null || data.cores.length === 0);
+  const missing = !data.isLoading && (data.day === null || rows === null);
   const problem = !data.isLoading && !data.supported ? 'network' : data.error || missing ? 'data' : null;
   if (problem) {
     return (
@@ -115,7 +133,7 @@ export function IndexPage(): JSX.Element {
   return (
     <SimulatorView
       scenario={scenario}
-      onScenario={patch => change({ ...scenario, ...patch }, pinned)}
+      onScenario={patch => change(listed({ ...scenario, ...patch }), pinned)}
       shown={shown}
       running={simulation.running}
       failed={simulation.error !== null}
@@ -125,7 +143,9 @@ export function IndexPage(): JSX.Element {
       onUnpin={() => change(scenario, null)}
       link={link}
       day={data.day}
-      today={cores.today}
+      today={today}
+      holders={holders}
+      forks={forks}
       largest={largest}
       charted={charted.ids}
       colors={charted.colors}
