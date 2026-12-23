@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CountView } from '@/pages/ethereum/pqai/orbit/constants';
 import { entityColors } from '@/pages/ethereum/pqai/orbit/utils/chart';
 import type { CoreDay } from '@/pages/ethereum/pqai/orbit/utils/core';
 
 import { chartedHolders } from './colors';
-import type { StakeGroup } from './simulation';
+import type { SimulationInput, StakeGroup } from './simulation';
 
 /** Sixteen colours that look different */
 const palette = [0x00, 0x66, 0xaa, 0xff].flatMap(r =>
   [0x00, 0x77, 0xdd, 0xff].map(g => `#${((r << 16) | (g << 8) | (255 - r)).toString(16).padStart(6, '0')}`)
 );
-const view: CountView = { by: 'organisation', splitBy: 'operator_organisation', split: [] };
 const core: CoreDay = {
   day: '2026-12-21',
   epoch: 1,
@@ -27,6 +25,7 @@ const core: CoreDay = {
 };
 const group = (organisation: string, eth: number): StakeGroup => ({
   seed: 1,
+  owner: organisation,
   organisation,
   operatorOrganisation: organisation,
   operator: organisation,
@@ -41,8 +40,8 @@ describe('chartedHolders', () => {
   it("gives the core's largest their Orbit colours, then the ones with most stake one of their own", () => {
     const outside = ['p', 'q', 'r', 's', 't'].map((id, i) => group(id, 500 - i));
     const groups = [group('unknown', 9000), group('a', 10), group('g', 498.5), ...outside];
-    const input = { groups, paces: [], depositedPerDay: 0, exitedPerDay: 0 };
-    const { ids, colors } = chartedHolders(core, input, view, palette);
+    const input = { groups } as SimulationInput;
+    const { ids, colors } = chartedHolders(core, input, 'organisation', false, palette);
 
     expect(ids).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'p', 'q', 'g', 'r']);
     const orbit = entityColors([core], palette);

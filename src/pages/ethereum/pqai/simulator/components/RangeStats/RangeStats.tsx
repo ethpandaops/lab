@@ -6,7 +6,7 @@ import type { RangeStatsProps } from './RangeStats.types';
 /** Totals of the core, each with every run on a line, the range most runs fall in, and today's value */
 export function RangeStats({ stats, certain }: RangeStatsProps): JSX.Element {
   return (
-    <div className="grid grid-cols-1 overflow-hidden rounded-sm bg-surface outline -outline-offset-1 outline-border sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 overflow-hidden rounded-sm bg-surface outline -outline-offset-1 outline-border @md:grid-cols-2 @3xl:grid-cols-4">
       {stats.map(s => (
         <section key={s.name} className="flex min-w-0 flex-col gap-2 px-4 py-3.5 shadow-divider sm:px-5">
           <h3 className="text-xs/5 font-medium text-muted">{s.name}</h3>
@@ -39,7 +39,7 @@ export function RangeStats({ stats, certain }: RangeStatsProps): JSX.Element {
                 <dd className="text-right text-foreground">{s.format(s.pinned)}</dd>
               </>
             )}
-            <dt className="text-muted">Today</dt>
+            <dt className="text-muted">{s.now}</dt>
             <dd className="text-right text-foreground">{s.format(s.today)}</dd>
           </dl>
         </section>

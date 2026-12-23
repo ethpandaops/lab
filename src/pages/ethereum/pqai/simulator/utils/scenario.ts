@@ -1,30 +1,45 @@
-import {
-  DEFAULT_CORE_SIZE,
-  DEFAULT_COUNT_ROLE,
-  FORK_DATES,
-  splitRoleOf,
-  type CoreSize,
-  type CountRole,
-  type CountView,
-} from '@/pages/ethereum/pqai/orbit/constants';
+import { DEFAULT_CORE_SIZE, FORK_DATES } from '@/pages/ethereum/pqai/orbit/constants';
 import { formatDayLabel } from '@/utils/time';
 
-import { LARGEST, RUNS, type SimulationParams } from './simulation';
+import type { CountBy, Decider } from './owners';
+import { LARGEST, RUNS, type MergerCount, type SimulationParams } from './simulation';
 
 const DAY_MS = 86_400_000;
 
 /** Max effective balances the fork can bring: today's, and the 8,192 ETH of the Izar spec */
 export const MAX_BALANCES = [2048, 8192] as const;
-export type MaxBalance = (typeof MAX_BALANCES)[number];
+type MaxBalance = (typeof MAX_BALANCES)[number];
+
+/** Whose share of the core the page counts, each with the words for one and many of them and what they have a say in */
+export const VIEWS = [
+  { id: 'owner', label: 'ETH owner', does: 'Decides who merges', one: 'owner', many: 'owners' },
+  {
+    id: 'organisation',
+    label: 'Organisation',
+    does: 'Holds the stake, decides who merges',
+    one: 'organisation',
+    many: 'organisations',
+  },
+  {
+    id: 'operator_organisation',
+    label: 'Operator',
+    does: 'Holds the keys that vote',
+    one: 'operator',
+    many: 'operators',
+  },
+] as const satisfies ReadonlyArray<{ id: CountBy; label: string; does: string; one: string; many: string }>;
+export const viewInfo = (id: CountBy): (typeof VIEWS)[number] => VIEWS.find(v => v.id === id) ?? VIEWS[0];
 
 /** Everything a reader can set. Paces and shares are percentages, so links read plainly */
 export interface Scenario {
-  /** How many of the 20 largest merge, picked at random in each run */
+  /** How many of the 20 largest merge, and which: a random pick in each run, or the ones at either end of the list */
   top: number;
-  /** The organisations that merge, in place of a random pick */
+  pick: MergerCount['pick'];
+  /** The ones that merge by name, in place of a count */
   who: string[] | null;
-  /** Percent of its stake each of the largest merges */
+  /** Percent of its stake each of the largest merges, and the ones that merge another percentage */
   stake: number;
+  shares: Record<string, number>;
   /** Chance, in percent, that any other withdrawal address merges */
   rest: number;
   fork: string;
@@ -33,22 +48,52 @@ export interface Scenario {
   exits: number;
   /** Max effective balance after the fork */
   cap: MaxBalance;
-  core: CoreSize;
-  by: CountRole;
+  core: number;
+  /** Validators outside the core drawn to vote with it each epoch */
+  orbit: number;
+  /** Whether each of Lido's node operators counts, and decides, on its own */
+  lido: 'one' | 'split';
+  /** Whether Lido's community module merges like any other stake, or stays apart */
+  csm: 'apart' | 'merges';
+  runs: number;
+  /** Draws another set of runs */
+  seed: number;
+  by: CountBy;
+  /** Who decides on merging. The owner and organisation views set it, and the operator view keeps the last one */
+  decider: Decider;
 }
+
+/**
+ * Limits of the settings a reader types in. Today's core is known up to `core.max` validators, and the spec's signatures
+ * a block leave room for 14,336 in the core and the orbit together
+ */
+export const LIMITS = {
+  core: { min: 1024, max: 12_000 },
+  orbit: { min: 1, max: 2048 },
+  runs: { min: 50, max: 2000 },
+  seed: { min: 0, max: 999_999 },
+} as const;
 
 export const DEFAULT_SCENARIO: Scenario = {
   top: 10,
+  pick: 'random',
   who: null,
   stake: 100,
+  shares: {},
   rest: 50,
   fork: FORK_DATES[0].day,
   consolidations: 100,
   deposits: 100,
-  exits: 100,
+  exits: 50,
   cap: 8192,
   core: DEFAULT_CORE_SIZE,
-  by: DEFAULT_COUNT_ROLE,
+  orbit: 1024,
+  lido: 'one',
+  csm: 'apart',
+  runs: RUNS,
+  seed: 0,
+  by: 'owner',
+  decider: 'owner',
 };
 
 /** Who merges, by name. A preset sets only these, so it never undoes a fork date or a core size */
@@ -61,48 +106,88 @@ export const PRESETS = [
 export type Preset = (typeof PRESETS)[number];
 
 export const presetOf = (s: Scenario): Preset | undefined =>
-  s.who || s.stake !== 100 ? undefined : PRESETS.find(p => p.top === s.top && p.rest === s.rest);
+  s.who || s.stake !== 100 || s.pick !== 'random' || Object.keys(s.shares).length > 0
+    ? undefined
+    : PRESETS.find(p => p.top === s.top && p.rest === s.rest);
 
-/** The settings under "More assumptions" */
-const MORE_KEYS = ['stake', 'consolidations', 'deposits', 'exits', 'cap', 'core'] as const;
-export const changedCount = (s: Scenario): number => MORE_KEYS.filter(k => s[k] !== DEFAULT_SCENARIO[k]).length;
+/** The tabs under "Advanced", and the settings in each */
+export const ADVANCED = [
+  { id: 'stakers', label: 'Stakers', keys: ['who', 'pick', 'stake', 'shares', 'lido', 'csm'] },
+  { id: 'pace', label: 'Pace', keys: ['consolidations', 'deposits', 'exits'] },
+  { id: 'core', label: 'Core', keys: ['cap', 'core', 'orbit'] },
+  { id: 'runs', label: 'Runs', keys: ['runs', 'seed'] },
+] as const satisfies ReadonlyArray<{ id: string; label: string; keys: ReadonlyArray<keyof Scenario> }>;
+export type AdvancedTab = (typeof ADVANCED)[number]['id'];
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const changedIn = (s: Scenario, tab: AdvancedTab): number =>
+  (ADVANCED.find(t => t.id === tab)?.keys ?? []).filter(k => !same(s[k], DEFAULT_SCENARIO[k])).length;
+export const changedCount = (s: Scenario): number => ADVANCED.reduce((sum, t) => sum + changedIn(s, t.id), 0);
 
 export const isDefault = (s: Scenario): boolean =>
-  JSON.stringify({ ...s, by: null }) === JSON.stringify({ ...DEFAULT_SCENARIO, by: null });
+  JSON.stringify(withView(s, 'owner')) === JSON.stringify(DEFAULT_SCENARIO);
 
 /** Whether who merges is settled, so every run comes out the same */
 export const isCertain = (s: Scenario): boolean =>
-  (s.who !== null || s.top === 0 || s.top === LARGEST) && (s.rest === 0 || s.rest === 100);
+  (s.who !== null || s.pick !== 'random' || s.top === 0 || s.top === LARGEST) && (s.rest === 0 || s.rest === 100);
 
-/** What the simulation is asked for, with validators from `day` */
-export function paramsOf(s: Scenario, day: string): SimulationParams {
+const daysBetween = (from: string, to: string): number =>
+  Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
+
+/** What the simulation is asked for, with validators from `day` and Glamsterdam on `glamsterdam` */
+export function paramsOf(s: Scenario, day: string, glamsterdam: string): SimulationParams {
   return {
-    days: Math.max(0, Math.round((Date.parse(s.fork) - Date.parse(day)) / DAY_MS)),
+    days: daysBetween(day, s.fork),
+    glamsterdam: daysBetween(day, glamsterdam),
+    decider: s.decider,
+    splitLido: s.lido === 'split',
+    communityMerges: s.csm === 'merges',
     consolidationPace: s.consolidations / 100,
     entryPace: s.deposits / 100,
     exitPace: s.exits / 100,
-    mergers: s.who ?? s.top,
+    mergers: s.who ?? { count: s.top, pick: s.pick },
     mergedShare: s.stake / 100,
+    mergedShares: Object.fromEntries(Object.entries(s.shares).map(([id, percent]) => [id, percent / 100])),
     othersChance: s.rest / 100,
     maxBalanceEth: s.cap,
     coreSize: s.core,
+    seed: s.seed,
   };
 }
 
-/** How a scenario counts holders */
-export const viewOf = ({ by }: Scenario): CountView => ({ by, splitBy: splitRoleOf(by), split: [] });
+/** The view a reader switches to. Who decides follows it, except that operators never do */
+export const withView = (s: Scenario, by: CountBy): Scenario => ({
+  ...s,
+  by,
+  decider: by === 'operator_organisation' ? s.decider : by,
+});
+
+/** Epochs until a validator outside the core is drawn to vote, on average, out of `validators` at the fork */
+export const epochsBetweenTurns = (s: Scenario, validators: number): number =>
+  Math.max(1, (validators - s.core) / s.orbit);
 
 /** How many of the largest merge, whichever way they were set */
 export const mergerCount = (s: Scenario): number => s.who?.length ?? s.top;
 
+/** How much of their stake the largest merge, when that isn't all of it */
+export function mergedText(s: Scenario): string {
+  if (Object.keys(s.shares).length > 0) return ' with the shares you set';
+  return s.stake === 100 ? '' : ` with ${s.stake}% of their stake`;
+}
+
 const forkLabel = (day: string): string => FORK_DATES.find(d => d.day === day)?.short ?? formatDayLabel(day);
 
-/** Each setting under "More assumptions", and the fork date, as a short label */
+/** Each setting past who merges, as a short label */
 const DIFFERENCES: Array<(s: Scenario) => string> = [
   s => forkLabel(s.fork),
   s => `core of ${s.core.toLocaleString('en-US')}`,
   s => `${s.cap.toLocaleString('en-US')} ETH max`,
   s => `${s.stake}% of stake`,
+  s => (Object.keys(s.shares).length > 0 ? 'own merge shares' : 'one merge share'),
+  s => (s.lido === 'split' ? 'Lido split' : 'Lido as one'),
+  s => (s.csm === 'merges' ? 'community module merges' : 'community module apart'),
+  s => `${s.runs.toLocaleString('en-US')} runs`,
+  s => `seed ${s.seed}`,
   s => `consolidations ${s.consolidations}%`,
   s => `deposits ${s.deposits}%`,
   s => `exits ${s.exits}%`,
@@ -110,26 +195,10 @@ const DIFFERENCES: Array<(s: Scenario) => string> = [
 
 /** Who merges, and with a scenario beside it, the other settings that set them apart */
 export function scenarioName(s: Scenario, beside: Scenario | null): string {
-  const who = PRESETS.find(p => !s.who && p.top === s.top && p.rest === s.rest)?.label;
+  const picked = s.who || s.pick === 'random' ? '' : `${s.pick} `;
+  const who = PRESETS.find(p => !s.who && !picked && p.top === s.top && p.rest === s.rest)?.label;
   const differences = beside ? DIFFERENCES.filter(text => text(s) !== text(beside)).map(text => text(s)) : [];
-  return [who ?? `${mergerCount(s)} of ${LARGEST} merge, others ${s.rest}%`, ...differences].join(', ');
-}
-
-/** The runs' name when nothing is compared */
-export const runsLabel = (s: Scenario): string => `${forkLabel(s.fork)}, ${RUNS} runs`;
-
-/** The headline's condition, such as "If 10 of the 20 largest stakers merge" */
-export function condition(s: Scenario): string {
-  const n = mergerCount(s);
-  if (n === 0 && s.rest === 0) return 'If nobody merges at the fork';
-  if (n === LARGEST && s.rest === 100 && s.stake === 100) return 'If everyone merges';
-  if (n === 0) return `If none of the ${LARGEST} largest stakers merge`;
-  if (s.who) return n === 1 ? 'If the staker you chose merges' : `If the ${n} stakers you chose merge`;
-  if (n === LARGEST) return `If all ${LARGEST} of the largest stakers merge`;
-  if (n === LARGEST / 2) return `If half of the ${LARGEST} largest stakers merge`;
-  return n === 1
-    ? `If one of the ${LARGEST} largest stakers merges`
-    : `If ${n} of the ${LARGEST} largest stakers merge`;
+  return [who ?? `${picked}${mergerCount(s)} of ${LARGEST} merge, others ${s.rest}%`, ...differences].join(', ');
 }
 
 /** Runs by how many holders it takes, most common first; null is runs where named holders fall short */
@@ -139,18 +208,19 @@ export function tally(needed: Array<number | null>): Array<{ holders: number | n
   return [...counts].map(([holders, runs]) => ({ holders, runs })).sort((a, b) => b.runs - a.runs);
 }
 
-const holdersText = (n: number): string => `${n} ${n === 1 ? 'holder' : 'holders'}`;
+/** The most common holder counts for ⅓, ½ and ⅔ */
+export const usualCounts = (needed: Array<Array<number | null>>): Array<number | null> =>
+  [0, 1, 2].map(t => tally(needed.map(n => n[t] ?? null))[0]?.holders ?? null);
 
-/** The headline's answer, such as "it takes 2 holders to stop finality in every run" */
-export function answer(needed: Array<number | null>, certain: boolean): string {
-  const top = tally(needed)[0];
-  if (!top) return '';
-  const often = top.runs === needed.length ? ' in every run' : ` in ${top.runs} of ${needed.length} runs`;
-  const when = certain ? '' : often;
-  return top.holders === null
-    ? `no group of known holders can stop finality${when}`
-    : `it takes ${holdersText(top.holders)} to stop finality${when}`;
-}
+/** How many runs take `count` holders for one of ⅓, ½ and ⅔, as "472 of 1,000" or "all 1,000" */
+export const runsGiving = (needed: Array<Array<number | null>>, threshold: number, count: number | null): string => {
+  const runs = needed.filter(n => (n[threshold] ?? null) === count).length;
+  const all = needed.length.toLocaleString('en-US');
+  return runs === needed.length ? `all ${all}` : `${runs.toLocaleString('en-US')} of ${all}`;
+};
 
-/** A holder count's label: "2 holders", or "None" when every known holder together falls short */
-export const holdersLabel = (n: number | null): string => (n === null ? 'None' : holdersText(n));
+/** "2 owners", in the view's own words */
+export const countOf = (n: number, by: CountBy): string => {
+  const { one, many } = viewInfo(by);
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+};

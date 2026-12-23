@@ -4,16 +4,21 @@ import { Header } from '@/components/Layout/Header';
 
 import type { SimulatorHeaderProps } from './SimulatorHeader.types';
 
-/** The page's title and question, the same whatever state its data is in */
-export function SimulatorHeader({ children }: SimulatorHeaderProps): JSX.Element {
+/** The page's title and question, the same whatever state its data is in, with what its data is from and its actions */
+export function SimulatorHeader({ note, children }: SimulatorHeaderProps): JSX.Element {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+    <div className="mb-2 flex min-h-11 items-center justify-between gap-4 md:mb-4 md:items-start">
       <Header
         title="Orbit Simulator"
-        description="If big stakers merge their validators, who ends up controlling the core?"
-        className="mb-0!"
+        description={
+          <span className="flex flex-wrap items-center gap-x-3">
+            If big stakers merge their validators, who ends up controlling the core?
+            {note}
+          </span>
+        }
+        className="mb-0! max-md:[&>p]:sr-only"
       />
-      <div className="flex items-center gap-2">{children}</div>
+      {children}
     </div>
   );
 }
