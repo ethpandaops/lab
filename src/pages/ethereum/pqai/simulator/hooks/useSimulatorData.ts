@@ -22,19 +22,21 @@ import type {
   FctValidatorTopNByAttributionDaily,
 } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
+import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
+import { PENCILED_IN_GLOAS } from '@/pages/ethereum/pqai/readiness/constants';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
 import { PACE_WINDOW_DAYS } from '@/pages/ethereum/pqai/simulator/constants';
 import { simulationInput, type SimulationInput } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import { stakeToday, type TodayRows } from '@/pages/ethereum/pqai/simulator/utils/today';
+import { epochToTimestamp } from '@/utils';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
-import { completeUtcDays, currentUtcDate } from '@/utils/time';
+import { completeUtcDays, currentUtcDate, toUtcDate } from '@/utils/time';
 
 const GWEI = 1e9;
 const DAY_MS = 86_400_000;
 /** Tries for the tables the page can do without, before it goes on without them */
 const OPTIONAL_RETRIES = 2;
-
-const NO_CORES: FctValidatorTopNByAttributionDaily[] = [];
 
 type Fetch = Parameters<typeof fetchAllPages>[0];
 
@@ -42,10 +44,10 @@ export interface SimulatorData {
   /** The day the validators are from */
   day: string | null;
   input: SimulationInput | null;
-  /** The core as recorded at every size, on the day and the one before in case the day isn't recorded yet */
-  cores: FctValidatorTopNByAttributionDaily[];
-  /** Active validators, exiting ones included */
-  validators: number;
+  /** What the day's own core and stake are worked out from */
+  today: TodayRows | null;
+  /** The day Glamsterdam activates, and whether the network has only penciled it in */
+  glamsterdam: { day: string; expected: boolean };
   /** Whether the input has the validator queues and exits. Without them, queued stake stays where it is */
   withQueues: boolean;
   /** Whether the network is one the page covers */
@@ -161,15 +163,27 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     true
   );
 
+  const organisations = useValidatorLabels('organisation');
+  const products = useValidatorLabels('allocator');
+  const labels = [organisations, products];
+  const kinds = useMemo(
+    () =>
+      organisations.labels.size > 0 && products.labels.size > 0
+        ? { organisation: organisations.labels, allocator: products.labels }
+        : null,
+    [organisations.labels, products.labels]
+  );
+
   const optionalPending = queues.isLoading || exits.isLoading;
   const withQueues = !!queues.data?.length && !!exits.data?.length;
   const input = useMemo(() => {
     if (!addresses.data?.length || !entities.data || !consolidations.data || !requests.data || !deposits.data) {
       return null;
     }
-    if (optionalPending) return null;
+    if (optionalPending || !kinds) return null;
     const perDay = (gwei: number[]): number => gwei.reduce((sum, v) => sum + v, 0) / GWEI / PACE_WINDOW_DAYS;
     return simulationInput({
+      kinds,
       addresses: addresses.data,
       entities: entities.data,
       queues: withQueues ? (queues.data ?? []) : [],
@@ -192,26 +206,43 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     deposits.data,
     queues.data,
     exits.data,
+    kinds,
     optionalPending,
     withQueues,
   ]);
 
   const required = [latest, addresses, entities, consolidations, requests, deposits, cores];
-  const { data: entityRows } = entities;
-  const validators = useMemo(
-    () => (entityRows ?? []).reduce((sum, row) => sum + (row.active_validator_count ?? 0), 0),
-    [entityRows]
+  const today = useMemo((): TodayRows | null => {
+    if (!addresses.data || !entities.data || !cores.data?.length || !kinds) return null;
+    return {
+      cores: cores.data,
+      addresses: addresses.data,
+      stake: stakeToday(addresses.data, entities.data, kinds),
+      validators: entities.data.reduce((sum, row) => sum + (row.active_validator_count ?? 0), 0),
+      kinds,
+    };
+  }, [addresses.data, entities.data, cores.data, kinds]);
+  const error = [...required.map(q => q.error ?? q.failureReason), ...labels.map(l => l.error)].find(Boolean) ?? null;
+  const scheduled = currentNetwork?.forks?.consensus?.gloas?.epoch;
+  const gloas = scheduled ?? PENCILED_IN_GLOAS[network ?? ''];
+  const genesisTime = currentNetwork?.genesis_time;
+  const glamsterdam = useMemo(
+    () => ({
+      day: genesisTime !== undefined && gloas !== undefined ? toUtcDate(epochToTimestamp(gloas, genesisTime)) : '',
+      expected: scheduled === undefined,
+    }),
+    [genesisTime, gloas, scheduled]
   );
-  const error = required.map(q => q.error ?? q.failureReason).find(Boolean) ?? null;
 
   return {
     day,
     input,
-    cores: cores.data ?? NO_CORES,
-    validators,
+    today,
+    glamsterdam,
     withQueues,
     supported,
-    isLoading: !network || (supported && !error && (optionalPending || required.some(q => q.isLoading))),
+    isLoading:
+      !network || (supported && !error && (optionalPending || [...required, ...labels].some(q => q.isLoading))),
     error,
     refetch: () => [...required, queues, exits].filter(q => q.error ?? q.failureReason).forEach(q => void q.refetch()),
   };

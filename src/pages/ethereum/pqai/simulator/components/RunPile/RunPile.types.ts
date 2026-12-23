@@ -6,8 +6,6 @@ export interface RunPileProps {
   columns: Array<number | null>;
   today: number | null;
   pinned?: number | null;
-  /** Reads as "Stop finality" in the buttons' names */
+  /** What that many holders can do, such as "Stop finality" */
   power: string;
-  selected: number | null | undefined;
-  onSelect: (holders: number | null | undefined) => void;
 }

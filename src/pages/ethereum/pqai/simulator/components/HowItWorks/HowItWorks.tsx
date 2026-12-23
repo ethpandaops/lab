@@ -1,51 +1,119 @@
-import type { JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { XMarkIcon } from '@heroicons/react/20/solid';
+import clsx from 'clsx';
 
-import { Dialog } from '@/components/Overlays/Dialog';
+import { Button } from '@/components/Elements/Button';
 
-import { LARGEST, RUNS } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
+
+import { StepPicture } from './StepPicture';
 import type { HowItWorksProps } from './HowItWorks.types';
 
-/** The method, one click away */
-export function HowItWorks({ open, onClose, day, coreSize }: HowItWorksProps): JSX.Element {
+/**
+ * What a run does, as five pictures with the current settings under them. It opens over the
+ * bottom of the screen, as cards to swipe on a phone, so the chart never moves.
+ */
+export function HowItWorks({
+  id,
+  validators,
+  forkDay,
+  largest,
+  rest,
+  coreSize,
+  runs,
+  unknown,
+  one,
+  onClose,
+}: HowItWorksProps): JSX.Element {
   const steps = [
+    { key: 'today', title: 'Today', text: `${formatCompact(validators.today, 0)} validators` },
     {
-      title: 'Start from today',
-      text: `Every Mainnet validator on ${day}, by withdrawal address. Validators already exiting are left out, and queued consolidations count as done.`,
+      key: 'fork',
+      title: 'Until the fork',
+      text: `${formatCompact(validators.fork, 0)} left on ${formatDayLabel(forkDay)}`,
+    },
+    { key: 'merge', title: 'Some merge', text: `${largest}, ${rest}` },
+    {
+      key: 'core',
+      title: 'Largest fill the core',
+      text: `${coreSize.toLocaleString('en-US')} seats, and only their votes count`,
+      fact: `${unknown} counts in the total, never as one ${one}.`,
     },
     {
-      title: 'Move to the fork',
-      text: 'Consolidations, deposits and exits carry on at the pace of the last 30 days, unless you change it. 0x00 validators leave at the fork.',
+      key: 'repeat',
+      title: 'Repeat',
+      text: `${runs.toLocaleString('en-US')} runs with new merges, a ring each`,
+      fact: 'Similar runs sit together, smoothed a little. They show chance within your settings, not how likely those are.',
     },
-    {
-      title: 'Merge',
-      text: `Each of the ${LARGEST} largest organisations merges or doesn't, as one decision. Everyone else decides address by address. Validators only merge with others run by the same operator.`,
-    },
-    {
-      title: 'Fill the core',
-      text: `The ${coreSize.toLocaleString('en-US')} validators with the most stake take the seats. Only their votes count toward finality.`,
-    },
-    {
-      title: `Repeat ${RUNS} times`,
-      text: 'Each run draws who merges again. The same settings always give the same result.',
-    },
-  ];
+  ] as const;
+  const cardsRef = useRef<HTMLOListElement>(null);
+  const [card, setCard] = useState(0);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const last = card === steps.length - 1;
+  const next = (): void => {
+    if (last) onClose();
+    else
+      cardsRef.current?.children[card + 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  };
+  const onScroll = (): void => {
+    const cards = cardsRef.current;
+    if (!cards) return;
+    const each = (cards.scrollWidth - cards.clientWidth) / (steps.length - 1);
+    if (each > 0) setCard(Math.round(cards.scrollLeft / each));
+  };
   return (
-    <Dialog open={open} onClose={onClose} title="How this works" size="lg">
-      <ol className="flex flex-col gap-4">
-        {steps.map((s, i) => (
-          <li key={s.title} className="flex gap-3">
-            <span className="w-4 shrink-0 text-sm/6 text-muted tabular-nums">{i + 1}</span>
+    <section
+      id={id}
+      aria-label="How this works"
+      className="rounded-sm bg-surface outline -outline-offset-1 outline-border max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:rounded-b-none max-md:transition-transform max-md:duration-300 max-md:motion-reduce:transition-none md:sticky md:bottom-4 md:z-40 max-md:starting:translate-y-full"
+    >
+      <h2 className="px-4 pt-3 text-sm/6 font-semibold text-foreground md:px-5">How this works</h2>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute top-0.5 right-0.5 rounded-sm p-3 text-muted transition-colors hover:bg-muted-10 hover:text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <XMarkIcon className="size-5" />
+      </button>
+      <ol
+        ref={cardsRef}
+        onScroll={onScroll}
+        className="grid gap-x-6 gap-y-4 max-md:snap-x max-md:snap-mandatory max-md:scroll-px-4 max-md:scrollbar-none max-md:auto-cols-peek max-md:grid-flow-col max-md:gap-3 max-md:overflow-x-auto max-md:overscroll-x-contain max-md:px-4 max-md:py-3 md:grid-cols-5 md:p-5 md:pt-3"
+      >
+        {steps.map(s => (
+          <li
+            key={s.key}
+            className="flex items-center gap-4 max-md:min-h-28 max-md:snap-start max-md:rounded-sm max-md:bg-muted-10 max-md:p-4 md:flex-col md:items-start md:gap-2"
+          >
+            <StepPicture step={s.key} />
             <div>
-              <h3 className="text-sm/6 font-semibold text-foreground">{s.title}</h3>
-              <p className="text-sm/6 text-muted">{s.text}</p>
+              <h3 className="text-sm/5 font-semibold text-foreground">{s.title}</h3>
+              <p className="text-xs/5 text-muted tabular-nums">{s.text}</p>
+              {'fact' in s && <p className="mt-1 text-xs/5 text-foreground">{s.fact}</p>}
             </div>
           </li>
         ))}
       </ol>
-      <p className="mt-5 border-t border-border pt-4 text-sm/6 text-foreground">
-        The runs cover chance within your settings. They don&apos;t say how likely the settings are: no staker&apos;s
-        plans are in the data.
-      </p>
-    </Dialog>
+      <div className="flex items-center justify-between px-4 pb-3 md:hidden">
+        <span className="flex gap-1.5" aria-hidden>
+          {steps.map((s, i) => (
+            <span
+              key={s.key}
+              className={clsx('h-1.5 rounded-full transition-all', i === card ? 'w-4 bg-primary' : 'w-1.5 bg-muted-30')}
+            />
+          ))}
+        </span>
+        <Button variant="secondary" size="lg" onClick={next}>
+          {last ? 'Done' : 'Next'}
+        </Button>
+      </div>
+    </section>
   );
 }

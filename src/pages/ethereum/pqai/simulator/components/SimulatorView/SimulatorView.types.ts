@@ -1,15 +1,7 @@
 import type { HolderNames } from '@/pages/ethereum/pqai/orbit/hooks/useHolderNames';
-import type { CoreDay } from '@/pages/ethereum/pqai/orbit/utils/core';
 import type { Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 import type { SimulationResult } from '@/pages/ethereum/pqai/simulator/utils/simulation';
-
-/** The core as recorded, counted as the results are */
-export interface TodayCore extends CoreDay {
-  /** Active validators, in and out of the core */
-  validators: number;
-  /** Fewest holders that pass ⅓, ½ and ⅔ */
-  needed: Array<number | null>;
-}
+import type { TodayCore } from '@/pages/ethereum/pqai/simulator/utils/today';
 
 /** A scenario and the simulation's answer to it */
 export interface Answer {
@@ -34,13 +26,17 @@ export interface SimulatorViewProps {
   /** Day the validators are from */
   day: string | null;
   today: TodayCore | null;
-  /** The largest organisations, largest first, with their names */
+  /** Validators and stake of each holder today */
+  holders: ReadonlyMap<string, { validators: number; eth: number }>;
+  /** The 20 largest, largest first, with their names */
   largest: Array<{ id: string; name: string }>;
   /** Holders with a colour of their own, and those colours */
   charted: string[];
   colors: string[];
   restColor: string;
   names: HolderNames;
+  /** Forks between the snapshot and the simulated one */
+  forks: Array<{ day: string; name: string; expected: boolean }>;
   /** Whether the queue tables could be read */
   withQueues: boolean;
 }

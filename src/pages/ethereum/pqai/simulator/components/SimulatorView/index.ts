@@ -1,2 +1,2 @@
 export { SimulatorView } from './SimulatorView';
-export type { Answer, TodayCore } from './SimulatorView.types';
+export type { Answer } from './SimulatorView.types';
