@@ -4,7 +4,6 @@ import { useParams, useNavigate, Link } from '@tanstack/react-router';
 import { Tab as HeadlessTab } from '@headlessui/react';
 import {
   ArrowLeftIcon,
-  BeakerIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   QueueListIcon,
@@ -1007,17 +1006,11 @@ export function BlockPage(): JSX.Element {
             <Tab hash="transactions">Transactions</Tab>
             <Tab hash="calls">Calls</Tab>
           </ScrollableTabs>
-          <div className="mb-1 flex shrink-0 items-center gap-2">
-            {selectedTabIndex === 2 && <ResourceGasHelp isGlamsterdam={isGlamsterdam} />}
-            <Link
-              to="/ethereum/execution/gas-profiler/simulate"
-              search={{ block: blockNumber }}
-              className="flex items-center gap-1.5 rounded-xs px-3 py-1.5 text-sm text-muted transition-colors hover:bg-primary-10 hover:text-primary"
-            >
-              <BeakerIcon className="size-4" />
-              Simulate
-            </Link>
-          </div>
+          {selectedTabIndex === 2 && (
+            <div className="mb-1 shrink-0">
+              <ResourceGasHelp isGlamsterdam={isGlamsterdam} />
+            </div>
+          )}
         </div>
 
         <HeadlessTab.Panels>

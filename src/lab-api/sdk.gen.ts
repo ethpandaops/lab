@@ -15,12 +15,6 @@ import type {
   GetConfigData,
   GetConfigErrors,
   GetConfigResponses,
-  GetGasScheduleData,
-  GetGasScheduleErrors,
-  GetGasScheduleResponses,
-  SimulateBlockData,
-  SimulateBlockErrors,
-  SimulateBlockResponses,
 } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<
@@ -82,30 +76,4 @@ export const downloadBlob = <ThrowOnError extends boolean = false>(options: Opti
   (options.client ?? client).get<DownloadBlobResponses, DownloadBlobErrors, ThrowOnError>({
     url: '/api/v1/download/{network}/blob',
     ...options,
-  });
-
-/**
- * Read the gas schedule of the fork a block belongs to
- */
-export const getGasSchedule = <ThrowOnError extends boolean = false>(
-  options: Options<GetGasScheduleData, ThrowOnError>
-) =>
-  (options.client ?? client).get<GetGasScheduleResponses, GetGasScheduleErrors, ThrowOnError>({
-    url: '/api/v1/gas-profiler/{network}/gas-schedule',
-    ...options,
-  });
-
-/**
- * Re-execute a block under a modified gas schedule
- */
-export const simulateBlock = <ThrowOnError extends boolean = false>(
-  options: Options<SimulateBlockData, ThrowOnError>
-) =>
-  (options.client ?? client).post<SimulateBlockResponses, SimulateBlockErrors, ThrowOnError>({
-    url: '/api/v1/gas-profiler/{network}/simulate-block',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
   });

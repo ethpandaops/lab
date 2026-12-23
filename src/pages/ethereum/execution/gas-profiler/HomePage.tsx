@@ -2,7 +2,7 @@ import { type JSX, useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearch, useNavigate, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { MagnifyingGlassIcon, BeakerIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
@@ -311,27 +311,6 @@ export function HomePage(): JSX.Element {
     [handleSearch]
   );
 
-  // Handle simulate navigation - block numbers only
-  const handleSimulate = useCallback(() => {
-    const cleanedInput = searchInput.trim().replace(/,/g, '');
-
-    if (!cleanedInput) {
-      navigate({ to: '/ethereum/execution/gas-profiler/simulate' });
-      return;
-    }
-
-    if (isValidBlockNumber(cleanedInput) && !cleanedInput.startsWith('0x')) {
-      const blockNum = parseInt(cleanedInput, 10);
-      navigate({
-        to: '/ethereum/execution/gas-profiler/simulate',
-        search: { block: blockNum },
-      });
-      return;
-    }
-
-    setSearchError('Enter a valid block number');
-  }, [searchInput, navigate]);
-
   // ============================================================================
   // CHART CONFIGS
   // ============================================================================
@@ -402,14 +381,6 @@ export function HomePage(): JSX.Element {
             className="bg-primary px-4 text-sm font-semibold text-on-fill transition-colors hover:bg-primary-90 sm:px-5"
           >
             Search
-          </button>
-          <button
-            type="button"
-            onClick={handleSimulate}
-            className="flex items-center gap-2 border-l border-border px-3 text-sm font-medium text-muted transition-colors hover:bg-primary-5 hover:text-foreground sm:px-4"
-          >
-            <BeakerIcon className="hidden size-4 sm:block" />
-            Simulate
           </button>
         </div>
         <p

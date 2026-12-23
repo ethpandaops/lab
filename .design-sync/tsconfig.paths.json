@@ -8,12 +8,6 @@
       "@/pages/ethereum/execution/gas-profiler/components/ContractInteractionsTable": [
         "src/pages/ethereum/execution/gas-profiler/components/ContractInteractionsTable/index"
       ],
-      "@/pages/ethereum/execution/gas-profiler/components/BlockSimulationResultsV2": [
-        "src/pages/ethereum/execution/gas-profiler/components/BlockSimulationResultsV2/index"
-      ],
-      "@/pages/ethereum/execution/gas-profiler/components/GlamsterdamPresetModal": [
-        "src/pages/ethereum/execution/gas-profiler/components/GlamsterdamPresetModal/index"
-      ],
       "@/pages/ethereum/consensus/overview/components/ConsensusOverviewSkeleton": [
         "src/pages/ethereum/consensus/overview/components/ConsensusOverviewSkeleton/index"
       ],
@@ -67,9 +61,6 @@
       ],
       "@/pages/ethereum/execution/state-expiry/components/ContractTop100List": [
         "src/pages/ethereum/execution/state-expiry/components/ContractTop100List/index"
-      ],
-      "@/pages/ethereum/execution/gas-profiler/components/GasScheduleDrawer": [
-        "src/pages/ethereum/execution/gas-profiler/components/GasScheduleDrawer/index"
       ],
       "@/pages/ethereum/execution/state-growth/components/StateSizeSkeleton": [
         "src/pages/ethereum/execution/state-growth/components/StateSizeSkeleton/index"

@@ -148,72 +148,6 @@ export const zTableBounds = z.object({
  */
 export const zBounds = z.record(z.string(), zTableBounds);
 
-export const zGasParameter = z.object({
-  value: z.number(),
-  description: z.string(),
-});
-
-export const zGasSchedule = z.object({
-  parameters: z.record(z.string(), zGasParameter),
-});
-
-export const zSimulateBlockRequest = z.object({
-  blockNumber: z.int().gte(0),
-  gasSchedule: z.object({
-    overrides: z.record(z.string(), z.number()),
-  }),
-  maxGasLimit: z.optional(z.boolean()),
-});
-
-export const zBlockGasSummary = z.object({
-  gasUsed: z.int(),
-  executionGasUsed: z.optional(z.int()),
-  stateGasUsed: z.optional(z.int()),
-  gasLimit: z.int(),
-  wouldExceedLimit: z.boolean(),
-});
-
-/**
- * An error in a nested call.
- */
-export const zCallError = z.object({
-  depth: z.int(),
-  type: z.string(),
-  error: z.string(),
-  address: z.string(),
-});
-
-export const zTransactionSimulation = z.object({
-  hash: z.string(),
-  index: z.int(),
-  originalStatus: z.string(),
-  simulatedStatus: z.string(),
-  originalGas: z.int(),
-  simulatedGas: z.int(),
-  deltaPercent: z.number(),
-  diverged: z.boolean(),
-  originalReverts: z.int(),
-  simulatedReverts: z.int(),
-  originalErrors: z.optional(z.union([z.array(zCallError), z.null()])),
-  simulatedErrors: z.optional(z.union([z.array(zCallError), z.null()])),
-  error: z.optional(z.string()),
-});
-
-export const zOpcodeGas = z.object({
-  originalCount: z.int(),
-  originalGas: z.int(),
-  simulatedCount: z.int(),
-  simulatedGas: z.int(),
-});
-
-export const zBlockSimulation = z.object({
-  blockNumber: z.int(),
-  original: zBlockGasSummary,
-  simulated: zBlockGasSummary,
-  transactions: z.array(zTransactionSimulation),
-  opcodeBreakdown: z.record(z.string(), zOpcodeGas),
-});
-
 /**
  * A network's `name` from the configuration.
  */
@@ -274,31 +208,3 @@ export const zDownloadBlobData = z.object({
  * The file, named in `Content-Disposition`.
  */
 export const zDownloadBlobResponse = z.string();
-
-export const zGetGasScheduleData = z.object({
-  body: z.optional(z.never()),
-  path: z.object({
-    network: z.string(),
-  }),
-  query: z.object({
-    block: z.int().gte(0),
-  }),
-});
-
-/**
- * The fork's gas parameters.
- */
-export const zGetGasScheduleResponse = zGasSchedule;
-
-export const zSimulateBlockData = z.object({
-  body: zSimulateBlockRequest,
-  path: z.object({
-    network: z.string(),
-  }),
-  query: z.optional(z.never()),
-});
-
-/**
- * Gas used by the block and each transaction, before and after.
- */
-export const zSimulateBlockResponse = zBlockSimulation;

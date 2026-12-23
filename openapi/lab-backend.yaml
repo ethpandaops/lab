@@ -4,9 +4,9 @@ info:
   version: 0.1.0
   description: >-
     The routes lab-backend (github.com/ethpandaops/lab-backend) serves itself,
-    as the UI calls them: configuration, bounds, archive downloads and the gas
-    profiler. Every other `/api/v1/{network}/...` route is proxied to the CBT
-    API, whose own spec generates `src/api`. This spec generates `src/lab-api`:
+    as the UI calls them: configuration, bounds and archive downloads. Every
+    other `/api/v1/{network}/...` route is proxied to the CBT API, whose own
+    spec generates `src/api`. This spec generates `src/lab-api`:
     `pnpm generate:api`. Keep it in step with the backend's handlers in
     `internal/api`; responses are validated against it.
 tags:
@@ -14,8 +14,6 @@ tags:
     description: What the UI needs before it can render.
   - name: download
     description: Beacon blocks and blobs from the archives, as attachments.
-  - name: gas-profiler
-    description: Gas schedules and block simulations from the gas profiler.
 paths:
   /api/v1/config:
     get:
@@ -98,50 +96,6 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/Attachment'
-        default:
-          $ref: '#/components/responses/JsonError'
-  /api/v1/gas-profiler/{network}/gas-schedule:
-    get:
-      operationId: getGasSchedule
-      tags: [gas-profiler]
-      summary: Read the gas schedule of the fork a block belongs to
-      parameters:
-        - $ref: '#/components/parameters/NetworkName'
-        - name: block
-          in: query
-          required: true
-          schema:
-            type: integer
-            minimum: 0
-      responses:
-        '200':
-          description: The fork's gas parameters.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GasSchedule'
-        default:
-          $ref: '#/components/responses/JsonError'
-  /api/v1/gas-profiler/{network}/simulate-block:
-    post:
-      operationId: simulateBlock
-      tags: [gas-profiler]
-      summary: Re-execute a block under a modified gas schedule
-      parameters:
-        - $ref: '#/components/parameters/NetworkName'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SimulateBlockRequest'
-      responses:
-        '200':
-          description: Gas used by the block and each transaction, before and after.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BlockSimulation'
         default:
           $ref: '#/components/responses/JsonError'
 components:
@@ -424,156 +378,3 @@ components:
         max:
           type: integer
           description: The end of the last interval the table holds.
-    GasSchedule:
-      type: object
-      required: [parameters]
-      properties:
-        parameters:
-          type: object
-          description: Gas parameters by name, such as `SLOAD_COLD`.
-          additionalProperties:
-            $ref: '#/components/schemas/GasParameter'
-    GasParameter:
-      type: object
-      required: [value, description]
-      properties:
-        value:
-          type: number
-        description:
-          type: string
-    SimulateBlockRequest:
-      type: object
-      required: [blockNumber, gasSchedule]
-      properties:
-        blockNumber:
-          type: integer
-          minimum: 0
-        gasSchedule:
-          type: object
-          required: [overrides]
-          properties:
-            overrides:
-              type: object
-              description: New values for gas parameters, by name.
-              additionalProperties:
-                type: number
-        maxGasLimit:
-          type: boolean
-          description: Lift the block gas limit, so a block that would exceed it still runs.
-    BlockSimulation:
-      type: object
-      required: [blockNumber, original, simulated, transactions, opcodeBreakdown]
-      properties:
-        blockNumber:
-          type: integer
-        original:
-          $ref: '#/components/schemas/BlockGasSummary'
-        simulated:
-          $ref: '#/components/schemas/BlockGasSummary'
-        transactions:
-          type: array
-          items:
-            $ref: '#/components/schemas/TransactionSimulation'
-        opcodeBreakdown:
-          type: object
-          description: Gas by opcode.
-          additionalProperties:
-            $ref: '#/components/schemas/OpcodeGas'
-    BlockGasSummary:
-      type: object
-      required: [gasUsed, gasLimit, wouldExceedLimit]
-      properties:
-        gasUsed:
-          type: integer
-          description: From Glamsterdam, the larger of executionGasUsed and stateGasUsed.
-        executionGasUsed:
-          type: integer
-          description: Only on blocks from Glamsterdam on.
-        stateGasUsed:
-          type: integer
-          description: Only on blocks from Glamsterdam on that used state gas (EIP-8037).
-        gasLimit:
-          type: integer
-        wouldExceedLimit:
-          type: boolean
-    TransactionSimulation:
-      type: object
-      required:
-        - hash
-        - index
-        - originalStatus
-        - simulatedStatus
-        - originalGas
-        - simulatedGas
-        - deltaPercent
-        - diverged
-        - originalReverts
-        - simulatedReverts
-      properties:
-        hash:
-          type: string
-        index:
-          type: integer
-        originalStatus:
-          type: string
-          examples: [success]
-        simulatedStatus:
-          type: string
-          examples: [success]
-        originalGas:
-          type: integer
-        simulatedGas:
-          type: integer
-        deltaPercent:
-          type: number
-        diverged:
-          type: boolean
-          description: Whether the two executions ran different opcodes.
-        originalReverts:
-          type: integer
-        simulatedReverts:
-          type: integer
-        originalErrors:
-          oneOf:
-            - type: array
-              items:
-                $ref: '#/components/schemas/CallError'
-            - type: 'null'
-        simulatedErrors:
-          oneOf:
-            - type: array
-              items:
-                $ref: '#/components/schemas/CallError'
-            - type: 'null'
-        error:
-          type: string
-          description: Why the transaction failed before the EVM ran, such as "intrinsic gas too low".
-    CallError:
-      type: object
-      description: An error in a nested call.
-      required: [depth, type, error, address]
-      properties:
-        depth:
-          type: integer
-          description: 0 for the top-level call.
-        type:
-          type: string
-          examples: [DELEGATECALL]
-        error:
-          type: string
-          examples: [execution reverted]
-        address:
-          type: string
-          description: The called contract, truncated.
-    OpcodeGas:
-      type: object
-      required: [originalCount, originalGas, simulatedCount, simulatedGas]
-      properties:
-        originalCount:
-          type: integer
-        originalGas:
-          type: integer
-        simulatedCount:
-          type: integer
-        simulatedGas:
-          type: integer
