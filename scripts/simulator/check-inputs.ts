@@ -35,6 +35,7 @@ const CLEAR = 0.1;
 
 const today = new Date().toISOString().slice(0, 10);
 const wrong: string[] = [];
+const problems = (): string => `The simulator's inputs look wrong:\n${wrong.map(line => `- ${line}`).join('\n')}`;
 const sum = <T>(of: T[], eth: (row: T) => number | undefined): number =>
   of.reduce((total, row) => total + (eth(row) ?? 0), 0) / GWEI;
 const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
@@ -82,7 +83,8 @@ if (cores.length === 0) wrong.push(`No core recorded on ${day}, so the page show
 
 const history = { uptake, movement, consolidations };
 const through = recordedThrough(day, history);
-if (through !== day) wrong.push(`What stakers did is only recorded up to ${through ?? 'no day at all'}`);
+if (through === null) wrong.push("The first days of what stakers did aren't recorded, so the page shows no result");
+else if (through !== day) wrong.push(`What stakers did is only recorded up to ${through}`);
 const [firstExit = ''] = exits.map(e => e.day_start_date).sort();
 // A few missing days only show against a month
 for (const [from, over] of [
@@ -170,7 +172,7 @@ if (!before || !now) throw new Error('No input');
 
 function defaultOn({ on, tables }: typeof now): SimulationResult {
   const input = inputOn(on, tables);
-  if (!input) throw new Error(`Nothing stakers did up to ${on} is recorded`);
+  if (!input) throw new Error(problems());
   const glamsterdam = new Date((1_606_824_023 + SPEC.GLOAS_FORK_EPOCH * 384) * 1000).toISOString().slice(0, 10);
   const params = paramsOf(DEFAULT_SCENARIO, on, glamsterdam);
   return simulate(sized(input), params, DEFAULT_SCENARIO.by, RUNS);
@@ -224,6 +226,6 @@ usualCounts(neededOf(result)).forEach((count, i) => {
     wrong.push(`Owners for ${['⅓', '½', '⅔'][i]} of the core since the day before: ${count} against ${usual.holders}`);
 });
 if (wrong.length > 0) {
-  console.error(`The simulator's inputs look wrong:\n${wrong.map(line => `- ${line}`).join('\n')}`);
+  console.error(problems());
   process.exitCode = 1;
 }

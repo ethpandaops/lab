@@ -83,18 +83,20 @@ describe('pastOn', () => {
       staker(FIRST, 'b', 4000, 9000),
       staker(FIRST, 'c', 4000, 2, 0),
       staker(FIRST, 'd', 4000, 1000, 800),
+      staker(FIRST, 'e', 4000, 3000, 30),
       staker(FIRST, 'small', 1999, 1000),
       staker('2025-05-28', 'a', 3000, 0),
     ];
     const consolidations = [
       merged('2025-04-17', 'b', 500),
       merged('2025-04-16', 'c', 500),
+      merged('2025-04-16', 'e', 60),
       merged('2025-05-15', 'a', 1000),
       merged('2025-05-15', 'a', 0),
     ];
     const on = (day: string): unknown => pastOn(day, { uptake, movement: movement(), consolidations }).mergeHistory;
-    // b merged in the four weeks before, and d has stake in the queue. c stopped a day earlier
-    const first = { merging: [0, 0.25, 1], paused: [0, 0.001], near: [0], untouched: [0, 0.25] };
+    // b merged in the four weeks before, and d has stake in the queue. c and e stopped a day earlier, e with some queued
+    const first = { merging: [0, 0.25, 1], paused: [0, 0.001, 0.75], near: [0], untouched: [0, 0.25] };
     expect(on('2025-06-11')).toEqual([first]);
     expect(on('2025-06-10')).toEqual([]);
     expect(on('2025-06-25')).toEqual([first, { merging: [1], paused: [0], near: [0], untouched: [0] }]);
