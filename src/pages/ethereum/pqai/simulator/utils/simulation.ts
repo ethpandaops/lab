@@ -238,22 +238,31 @@ function without(large: number[], leaving: number[]): number[] {
 
 /**
  * The ones of `large` among `count` queued sources that hold `eth` together. The queue has no balances of its own, so
- * these are the neighbours by size that leave closest to 32 ETH for each of the others.
+ * these are neighbours by size, and at most one from elsewhere, that leave closest to 32 ETH for each of the others.
  */
 function largeSources(large: readonly number[], count: number, eth: number): number[] {
   if (eth - count * MIN_VALIDATOR_ETH < LISTED_ETH - 2 * MIN_VALIDATOR_ETH) return [];
   const sorted = [...large].sort((a, b) => b - a);
   const upTo = [0];
   for (const balance of sorted) upTo.push((upTo.at(-1) ?? 0) + balance);
-  let best = { from: 0, to: 0, miss: Math.abs(eth - count * MIN_VALIDATOR_ETH) };
+  let best = { from: 0, to: 0, other: -1, miss: Math.abs(eth - count * MIN_VALIDATOR_ETH) };
   for (let taken = 1; taken <= Math.min(count, sorted.length); taken++) {
     const theirs = eth - (count - taken) * MIN_VALIDATOR_ETH;
-    for (let from = 0; from + taken <= sorted.length; from++) {
-      const miss = Math.abs((upTo[from + taken] ?? 0) - (upTo[from] ?? 0) - theirs);
-      if (miss < best.miss) best = { from, to: from + taken, miss };
+    // The first balance no larger than what is missing, which only grows along the neighbours
+    let next = sorted.length;
+    for (let from = 0; from + taken <= sorted.length + 1; from++) {
+      const to = from + taken - 1;
+      const missing = theirs - ((upTo[to] ?? 0) - (upTo[from] ?? 0));
+      while (next > 0 && (sorted[next - 1] ?? 0) <= missing) next--;
+      const isNeighbour = (at: number): boolean => at >= from && at < to;
+      for (const other of [isNeighbour(next - 1) ? from - 1 : next - 1, isNeighbour(next) ? to : next]) {
+        const miss = Math.abs((sorted[other] ?? Infinity) - missing);
+        if (miss < best.miss) best = { from, to, other, miss };
+      }
     }
   }
-  return sorted.slice(best.from, best.to);
+  const { from, to, other } = best;
+  return sorted.filter((_, i) => (i >= from && i < to) || i === other);
 }
 
 /**
@@ -387,7 +396,7 @@ export function simulationInput(rows: SimulationRows): SimulationInput {
       operatorOrganisation: total.operator,
       operator: total.operator,
       oneAddress: false,
-      smallCount: count,
+      smallCount: Math.max(count, Math.ceil(eth / MAX_BEFORE_FORK_ETH)),
       smallEth: Math.max(eth, count),
       largeEth: [],
       arrivingEth: 0,

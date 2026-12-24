@@ -41,10 +41,11 @@ const today = new Date().toISOString().slice(0, 10);
 const wrong: string[] = [];
 const sum = <T>(of: T[], eth: (row: T) => number | undefined): number =>
   of.reduce((total, row) => total + (eth(row) ?? 0), 0) / GWEI;
+const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
 const compare = (what: string, a: number, b: number, most: number): void => {
   const gap = a === b ? 0 : Math.abs(a / b - 1);
   if (!(gap <= most)) {
-    const [one, other] = [a, b].map(v => Math.round(v).toLocaleString('en-US'));
+    const [one, other] = [a, b].map(whole);
     wrong.push(`${what}: ${one} against ${other}`);
   }
 };
@@ -136,15 +137,21 @@ function defaultOn({ on, tables }: typeof now, from: Measured): SimulationResult
 const neededOf = (r: SimulationResult): Array<Array<number | null>> => r.runs.map(run => run.needed);
 const describe = (r: SimulationResult): string =>
   [
-    `${(r.coreEth.median / 3e6).toFixed(2)}M ETH to revert finality`,
-    `${Math.round(r.validators.median).toLocaleString('en-US')} validators`,
+    `${(r.coreEth.median / 3e6).toFixed(2)}M ETH (${(r.coreEth.low / 3e6).toFixed(2)}M to ${(r.coreEth.high / 3e6).toFixed(2)}M) to revert finality`,
+    `${whole(r.validators.median)} validators (${whole(r.validators.low)} to ${whole(r.validators.high)})`,
     `${usualCounts(neededOf(r)).join(', ')} owners for ⅓, ½ and ⅔`,
   ].join(', ');
 
 /** Compares a default result with another, where only a near tie may change an owner count */
 function compareResults(what: string, from: SimulationResult, to: SimulationResult): void {
-  compare(`ETH in the core ${what}`, to.coreEth.median, from.coreEth.median, MAX_JUMP);
-  compare(`Validators ${what}`, to.validators.median, from.validators.median, MAX_JUMP);
+  for (const [name, of] of [
+    ['ETH in the core', 'coreEth'],
+    ['Validators', 'validators'],
+  ] as const) {
+    compare(`${name} ${what}`, to[of].median, from[of].median, MAX_JUMP);
+    compare(`Low end of ${name} ${what}`, to[of].low, from[of].low, MAX_JUMP);
+    compare(`High end of ${name} ${what}`, to[of].high, from[of].high, MAX_JUMP);
+  }
   usualCounts(neededOf(to)).forEach((count, i) => {
     const counts = tally(neededOf(from).map(n => n[i] ?? null));
     const [usual] = counts;
