@@ -105,16 +105,18 @@ export function fromSearch(search: SimulatorSearch): { scenario: Scenario; pinne
   const { v, by, decider, day, vs, ...settings } = search;
   const isBare = [by, day, vs, ...[...KEYS, 'who' as const].map(k => settings[k])].every(value => value === undefined);
   const defaults = v === LINK_VERSION || isBare ? DEFAULT_SCENARIO : v === 2 ? MONTH_DEFAULTS : FIRST_DEFAULTS;
-  const scenarioOf = (from: ScenarioSearch): Scenario =>
-    withView(
+  const view = by ?? defaults.by;
+  const scenarioOf = (from: ScenarioSearch): Scenario => {
+    const scenario = withView(
       {
         ...defaults,
         ...Object.fromEntries(KEYS.filter(k => from[k] !== undefined).map(k => [k, from[k]])),
         who: from.who ?? null,
-        decider: decider ?? defaults.decider,
       },
-      by ?? defaults.by
+      view
     );
+    return view === 'operator_organisation' ? { ...scenario, decider: decider ?? defaults.decider } : scenario;
+  };
   return { scenario: scenarioOf(settings), pinned: vs ? scenarioOf(vs) : null };
 }
 

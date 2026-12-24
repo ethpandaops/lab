@@ -72,6 +72,7 @@ const params = (more: Partial<SimulationParams> = {}): SimulationParams => ({
   maxBalanceEth: 8192,
   coreSize: 6144,
   seed: 0,
+  spread: 0.05,
   glamsterdam: 0,
   ...more,
 });

@@ -239,7 +239,7 @@ export function SimulatorView({
     median: validators.median,
   });
   const pinnedNeeded = pinned?.result.runs.map(r => r.needed) ?? [];
-  const reset = (): void => change({ ...DEFAULT_SCENARIO, by: scenario.by, decider: scenario.decider });
+  const reset = (): void => change(withView(DEFAULT_SCENARIO, scenario.by));
   const panel = {
     scenario,
     largest,
@@ -364,7 +364,7 @@ export function SimulatorView({
                                   {!certain && (
                                     <>
                                       {percent(heldRow.share.low, 0).replace('%', '')} to{' '}
-                                      {percent(heldRow.share.high, 0)} in 9 of 10 runs
+                                      {percent(heldRow.share.high, 0)} in 90% of runs
                                       <br />
                                     </>
                                   )}

@@ -9,7 +9,7 @@ export const CORE_SIZE_URL = `https://github.com/ethereum/consensus-specs/blob/$
 export const MAGICIANS_POST_URL = 'https://ethereum-magicians.org/t/the-fastest-path-to-pqai-consensus-pq-orbit/30718';
 /** The Izar spec, merged Dec 16 '26, which pencils in an 8,192 ETH max effective balance (EIP-8561) */
 export const IZAR_SPEC_URL = 'https://github.com/ethereum/consensus-specs/pull/6014';
-const EF_PLAN_URL = 'https://pq.ethereum.org/plan/';
+export const EF_PLAN_URL = 'https://pq.ethereum.org/plan/';
 const PQCL_10_URL = 'https://forkcast.org/calls/pqcl/010/';
 
 /** Validators in the core, the only votes finality and fork choice count: the 7,168 in the specs' mainnet config and the sizes under discussion */

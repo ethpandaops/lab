@@ -14,11 +14,14 @@ describe('scenario', () => {
     expect(paramsOf({ ...DEFAULT_SCENARIO, who: [] }, '2026-12-21', '2026-12-01').mergers).toEqual([]);
   });
 
-  it('lets whoever a view counts decide, except operators, who keep the last one', () => {
+  it('lets whoever a view counts decide, and owners in the operator view whichever view came before', () => {
     const byOrganisation = withView(DEFAULT_SCENARIO, 'organisation');
     expect(byOrganisation.decider).toBe('organisation');
-    expect(withView(byOrganisation, 'operator_organisation').decider).toBe('organisation');
-    expect(withView(DEFAULT_SCENARIO, 'operator_organisation').decider).toBe('owner');
+    const byOperator = withView(DEFAULT_SCENARIO, 'operator_organisation');
+    expect(byOperator.decider).toBe('owner');
+    expect(withView(byOrganisation, 'operator_organisation')).toEqual(byOperator);
+    expect(isDefault(byOperator)).toBe(true);
+    expect(isDefault({ ...byOperator, decider: 'organisation' })).toBe(false);
     expect(isDefault(byOrganisation)).toBe(true);
     expect(isDefault({ ...byOrganisation, seed: 1 })).toBe(false);
   });

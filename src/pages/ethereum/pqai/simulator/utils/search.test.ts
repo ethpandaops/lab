@@ -75,6 +75,18 @@ describe('simulator links', () => {
     expect(open({ v: 2, by: 'owner', exits: 100 }).scenario).toMatchObject({ exits: 100, flow: 'lastMonth' });
   });
 
+  it('keeps organisations deciding in an operator link that says so, or is from when they did', () => {
+    const view = { by: 'operator_organisation' } as const;
+    const { scenario } = open({ v: 3, ...view, decider: 'organisation' });
+    expect(scenario).toEqual({ ...DEFAULT_SCENARIO, ...view, decider: 'organisation' });
+    expect(open(changedSearch(scenario, null)).scenario).toEqual(scenario);
+    expect(open(fullSearch(scenario, '2026-12-21', null)).scenario).toEqual(scenario);
+    expect(open(view).scenario.decider).toBe('organisation');
+    expect(open({ v: 2, ...view }).scenario.decider).toBe('owner');
+    expect(open({ v: 3, ...view }).scenario.decider).toBe('owner');
+    expect(open({ v: 3, by: 'owner', decider: 'organisation' }).scenario.decider).toBe('owner');
+  });
+
   it("keeps a link's day in the address bar without taking the scenario back to the first defaults", () => {
     const search = changedSearch(DEFAULT_SCENARIO, null, '2026-12-21');
     expect(search).toEqual({ v: 3, by: 'owner', day: '2026-12-21' });
@@ -82,8 +94,8 @@ describe('simulator links', () => {
   });
 
   it('carries the fork date and the time to register in every link', () => {
-    const scenario: Scenario = { ...DEFAULT_SCENARIO, fork: '2027-06-15', register: 60 };
-    expect(changedSearch(scenario, null)).toMatchObject({ fork: '2027-06-15', register: 60 });
+    const scenario: Scenario = { ...DEFAULT_SCENARIO, fork: '2027-03-31', register: 90 };
+    expect(changedSearch(scenario, null)).toMatchObject({ fork: '2027-03-31', register: 90 });
     expect(open(changedSearch(scenario, null)).scenario).toEqual(scenario);
     expect(fullSearch(DEFAULT_SCENARIO, '2026-12-21', null)).toMatchObject({ fork: '2027-04-30', register: 105 });
     expect(open({ v: 3, by: 'owner', register: 'all' }).scenario.register).toBe('all');

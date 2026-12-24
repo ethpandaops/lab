@@ -35,12 +35,8 @@ const MERGED_ETH = 512;
 const HABIT = 5;
 /** ETH in small validators a staker needs for its merging to be worth following */
 const SMALLEST_STAKER_ETH = 2000;
-/**
- * How far runs stray from the model on the way to the fork: a spread, over `days`, for how many small validators there
- * are and for how many large ones. Sized to make nine in ten runs hold what happened when the model started from past
- * days, and grows with the square root of the time to the fork.
- */
-const MISSES = { days: 126, spread: 0.06 };
+/** The days `spread` is measured over */
+const STRAY_DAYS = 126;
 /** Runs averaged for the one line the timeline draws until the fork */
 const EXPECTED_RUNS = 100;
 
@@ -132,11 +128,16 @@ export interface SimulationParams {
   coreSize: number;
   /** Draws another set of runs. The same seed always draws the same ones */
   seed: number;
+  /**
+   * How far runs stray from the model on the way to the fork, in how many small validators there are and in how many
+   * large ones. It grows with the square root of the time to the fork.
+   */
+  spread: number;
   /** Days from the snapshot to Glamsterdam, which raises how much can leave a day */
   glamsterdam: number;
 }
 
-/** A value's middle run and the range nine in ten runs fall in */
+/** A value's middle run and the range the middle 90% of runs fall in */
 export interface Spread {
   median: number;
   low: number;
@@ -568,9 +569,9 @@ const SMALL_STEP = 0.7548776662466927;
 const LARGE_STEP = 0.5698402909980532;
 
 /** What a run's number of validators is of the model's after `days`, for a `number` from 0 to 1. Half are above it */
-function strayed(days: number, number: number): number {
+function strayed(days: number, spread: number, number: number): number {
   const odds = Math.min(0.995, Math.max(0.005, number));
-  return (odds / (1 - odds)) ** (MISSES.spread * Math.sqrt(days / MISSES.days));
+  return (odds / (1 - odds)) ** (spread * Math.sqrt(days / STRAY_DAYS));
 }
 
 /** The validators of `eth` as its holder would merge it, or null when one validator already holds it */
@@ -818,7 +819,7 @@ export function simulation(
     const mergedBefore = mergedShares(run, params.seed);
 
     const strays = (step: number): number =>
-      strayed(params.days, (draw(MISS, 0, params.seed) + (run + 0.5) * step) % 1);
+      strayed(params.days, params.spread, (draw(MISS, 0, params.seed) + (run + 0.5) * step) % 1);
     const [strayedSmall, strayedLarge] = [strays(SMALL_STEP), strays(LARGE_STEP)];
 
     for (const range of ranges) {

@@ -48,7 +48,7 @@ export function HoldersTable({ rows, names, title, hasPinned, certain, max }: Ho
     },
     {
       id: 'share',
-      header: certain ? 'Every run' : 'Middle, 9 in 10',
+      header: certain ? 'Every run' : 'Middle run, 90% of runs',
       accessorFn: row => row.share.median,
       cell: ({ row }) => (
         <span className="flex flex-col">

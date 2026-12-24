@@ -31,7 +31,7 @@ export function HowItWorks({
       key: 'fork',
       title: 'Until the fork',
       text: `About ${formatCompact(validators.fork, 0)} left on ${formatDayLabel(forkDay)}`,
-      fact: 'Each run repeats what stakers in the same position did before, then strays as far as the model did on past days.',
+      fact: 'Each run repeats what stakers in the same position did before, then strays from it by a random amount.',
     },
     {
       key: 'merge',
@@ -49,7 +49,7 @@ export function HowItWorks({
       key: 'repeat',
       title: 'Repeat',
       text: `${runs.toLocaleString('en-US')} runs with new merges, a ring each`,
-      fact: 'Similar runs sit together, smoothed a little. How far they spread is tested on past days up to the fork. Who merges at it is a guess nothing has tested.',
+      fact: 'Similar runs sit together, smoothed a little. A range says how far runs differ, not how likely it is to hold the real number.',
     },
   ] as const;
   const cardsRef = useRef<HTMLOListElement>(null);

@@ -63,13 +63,19 @@ export interface Scenario {
   /** Draws another set of runs */
   seed: number;
   by: CountBy;
-  /** Who decides on merging. The owner and organisation views set it, and the operator view keeps the last one */
+  /** Who decides on merging. The view sets it, but an operator view opened from an older link can have organisations decide */
   decider: Decider;
 }
 
+/** How far runs stray from the model before the fork. `pnpm simulator:backtest` prints how often each spread held */
+export const SPREAD = 0.1;
+
 /** The last day a fork can be set to */
 export const LAST_FORK_DAY = '2028-12-31';
-/** When stakers are expected to be able to register new keys: mid-January. The default gives them from then to the fork */
+/**
+ * When stakers should be able to register new keys: `EF_PLAN_URL` aims to deploy the contract in mid-January, which isn't
+ * decided yet. The default gives them from then to the fork
+ */
 export const REGISTERING_OPENS = '2027-01-15';
 
 /**
@@ -136,7 +142,7 @@ export const changedIn = (s: Scenario, tab: AdvancedTab): number =>
 export const changedCount = (s: Scenario): number => ADVANCED.reduce((sum, t) => sum + changedIn(s, t.id), 0);
 
 export const isDefault = (s: Scenario): boolean =>
-  JSON.stringify(withView(s, 'owner')) === JSON.stringify(DEFAULT_SCENARIO);
+  JSON.stringify(s) === JSON.stringify(withView(DEFAULT_SCENARIO, s.by));
 
 const daysBetween = (from: string, to: string): number =>
   Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
@@ -145,6 +151,7 @@ const daysBetween = (from: string, to: string): number =>
 export function paramsOf(s: Scenario, day: string, glamsterdam: string): SimulationParams {
   return {
     days: daysBetween(day, s.fork),
+    spread: SPREAD,
     glamsterdam: daysBetween(day, glamsterdam),
     decider: s.decider,
     splitLido: s.lido === 'split',
@@ -164,11 +171,11 @@ export function paramsOf(s: Scenario, day: string, glamsterdam: string): Simulat
   };
 }
 
-/** The view a reader switches to. Who decides follows it, except that operators never do */
+/** The view a reader switches to. Whoever it counts decides, except that owners do where it counts operators */
 export const withView = (s: Scenario, by: CountBy): Scenario => ({
   ...s,
   by,
-  decider: by === 'operator_organisation' ? s.decider : by,
+  decider: by === 'operator_organisation' ? 'owner' : by,
 });
 
 /** Epochs until a validator outside the core is drawn to vote, on average, out of `validators` at the fork */

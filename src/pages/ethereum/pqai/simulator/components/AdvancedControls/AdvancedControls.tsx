@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/Forms/Checkbox';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Toggle } from '@/components/Forms/Toggle';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
+import { EF_PLAN_URL } from '@/pages/ethereum/pqai/orbit/constants';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 import { AssumptionSlider } from '@/pages/ethereum/pqai/simulator/components/AssumptionSlider';
@@ -288,9 +289,21 @@ export function AdvancedControls({
             />
             {registering && (
               <span className="text-xs text-muted">
-                From {formatDayLabel(registering)} to the fork
-                {registering < REGISTERING_OPENS &&
-                  `. That’s before stakers can, as registering should open around ${formatDayLabel(REGISTERING_OPENS)}.`}
+                From {registering === REGISTERING_OPENS ? 'mid-January' : formatDayLabel(registering)} to the fork
+                {registering <= REGISTERING_OPENS && (
+                  <>
+                    . {registering < REGISTERING_OPENS && 'That’s before stakers can. '}The{' '}
+                    <a
+                      href={EF_PLAN_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      EF plan
+                    </a>{' '}
+                    aims to open registering in mid-January, which isn’t decided yet.
+                  </>
+                )}
               </span>
             )}
           </div>
