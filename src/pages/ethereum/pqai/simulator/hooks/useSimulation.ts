@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Answer } from '@/pages/ethereum/pqai/simulator/components/SimulatorView';
 import { startRunner, type Runner } from '@/pages/ethereum/pqai/simulator/utils/runner';
 import type { Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
-import type { SimulationInput } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import type { UnsizedInput } from '@/pages/ethereum/pqai/simulator/utils/tables';
 
 export interface Simulation {
   /** Answers to the latest scenarios run, from their first runs until all are done. Null until the first */
@@ -15,17 +15,14 @@ export interface Simulation {
 }
 
 /** The outcome of the last run and what it was for */
-type Outcome = { input: SimulationInput } & (
-  | { answers: Answer[]; asked: Scenario[]; done: boolean }
-  | { error: unknown }
-);
+type Outcome = { input: UnsizedInput } & ({ answers: Answer[]; asked: Scenario[]; done: boolean } | { error: unknown });
 
 /**
  * Answers to `scenarios` on `input`, the validators on `day`, with Glamsterdam on `glamsterdam`, worked out off the main
  * thread
  */
 export function useSimulation(
-  input: SimulationInput | null,
+  input: UnsizedInput | null,
   day: string | null,
   glamsterdam: string,
   scenarios: Scenario[]

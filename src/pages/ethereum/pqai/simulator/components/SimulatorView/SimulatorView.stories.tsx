@@ -110,6 +110,7 @@ const meta: Meta<typeof SimulatorView> = {
     restColor: DATA_COLORS.slate,
     names: { name: id => id, organisation: id => id, page: () => null },
     withQueues: true,
+    through: DAY,
     span: { nobody: 14_400_000, everyone: 36_900_000 },
     older: false,
   },
@@ -221,12 +222,13 @@ export const Loading: Story = {
   },
 };
 
-/** The queue tables can't be read, and the simulation stopped */
+/** The queue tables can't be read, what stakers did is recorded up to a day before, and the simulation stopped */
 export const Unavailable: Story = {
-  args: { shown: null, withQueues: false, failed: true },
+  args: { shown: null, withQueues: false, through: '2026-12-18', failed: true },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("Validator queues aren't available")).toBeVisible();
+    await expect(canvas.getByText(/^The runs only go by what stakers did up to Dec 18/)).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
     await expect(args.onRetry).toHaveBeenCalled();
   },

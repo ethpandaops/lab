@@ -3,37 +3,39 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import {
   fctValidatorConsolidationByEntityDailyServiceList,
-  fctValidatorExitByEntityDailyServiceList,
-  fctValidatorOperationDailyServiceList,
+  fctValidatorConsolidationUptakeByEntityDailyServiceList,
   fctValidatorQueueByWithdrawalAddressDailyServiceList,
   fctValidatorStakeByEntityDailyServiceList,
   fctValidatorStakeByWithdrawalAddressDailyServiceList,
+  fctValidatorStakeMovementDailyServiceList,
   fctValidatorTopNByAttributionDailyServiceList,
 } from '@/api/sdk.gen';
 import type {
   FctValidatorConsolidationByEntityDaily,
-  FctValidatorExitByEntityDaily,
-  FctValidatorOperationDaily,
+  FctValidatorConsolidationUptakeByEntityDaily,
   FctValidatorQueueByWithdrawalAddressDaily,
   FctValidatorStakeByEntityDaily,
   FctValidatorStakeByWithdrawalAddressDaily,
+  FctValidatorStakeMovementDaily,
   FctValidatorTopNByAttributionDaily,
 } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { PENCILED_IN_GLOAS } from '@/pages/ethereum/pqai/readiness/constants';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
-import measured from '@/pages/ethereum/pqai/simulator/data/measured.json';
-import { DEPOSIT_DAYS, EXIT_DAYS } from '@/pages/ethereum/pqai/simulator/utils/flows';
-import type { SimulationInput } from '@/pages/ethereum/pqai/simulator/utils/simulation';
-import { inputOn } from '@/pages/ethereum/pqai/simulator/utils/tables';
+import { historyDays, recordedThrough } from '@/pages/ethereum/pqai/simulator/utils/history';
+import { STRETCH_DAYS } from '@/pages/ethereum/pqai/simulator/utils/merging';
+import { SMALLEST_STAKER_ETH } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import { inputOn, type UnsizedInput } from '@/pages/ethereum/pqai/simulator/utils/tables';
 import { stakeToday, type TodayRows } from '@/pages/ethereum/pqai/simulator/utils/today';
 import { epochToTimestamp } from '@/utils';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
-import { completeUtcDays, currentUtcDate, toUtcDate } from '@/utils/time';
+import { currentUtcDate, toUtcDate } from '@/utils/time';
 
-const DAY_MS = 86_400_000;
+const GWEI = 1e9;
+/** Days of what stakers could merge in one request, few enough for a page */
+const UPTAKE_DAYS = 30;
 /** Tries for the tables the page can do without, before it goes on without them */
 const OPTIONAL_RETRIES = 2;
 
@@ -42,12 +44,14 @@ type Fetch = Parameters<typeof fetchAllPages>[0];
 export interface SimulatorData {
   /** The day the validators are from */
   day: string | null;
-  input: SimulationInput | null;
+  input: UnsizedInput | null;
   /** What the day's own core and stake are worked out from */
   today: TodayRows | null;
   /** The day Glamsterdam activates, and whether the network has only penciled it in */
   glamsterdam: { day: string; expected: boolean };
-  /** Whether the input has the validator queues and exits. Without them, queued stake stays where it is */
+  /** The last day up to `day` that what stakers did is recorded for, or null when none of it is */
+  through: string | null;
+  /** Whether the input has the validator queues. Without them, queued stake stays where it is */
   withQueues: boolean;
   /** Whether the network is one the page covers */
   supported: boolean;
@@ -74,7 +78,7 @@ function useDayRows<T>(
 
 /**
  * The validators on `asked`, or on the latest complete day recorded by withdrawal address, with the queues they wait in,
- * what merged, was deposited and exited in the time before, and the core on the day. A day that isn't recorded, or isn't over yet,
+ * what stakers did in the time before, and the core on the day. A day that isn't recorded, or isn't over yet,
  * gives the latest one instead.
  */
 export function useSimulatorData(asked: string | null): SimulatorData {
@@ -102,11 +106,40 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     enabled: supported,
   });
   const day = supported ? (latest.data ?? null) : null;
-  const before = useMemo(() => {
-    const last = (days: number): string =>
-      day === null ? '' : completeUtcDays(days, Date.parse(`${day}T00:00:00Z`) + DAY_MS).join(',');
-    return { deposits: last(DEPOSIT_DAYS), exits: last(EXIT_DAYS) };
-  }, [day]);
+  // What stakers did in the past doesn't depend on the day, so it's asked for along with it
+  const uptake = useQuery({
+    queryKey: ['pq-simulator', 'uptake', network],
+    queryFn: async ({ signal }) => {
+      const days = historyDays(daysBefore(currentUtcDate(), STRETCH_DAYS));
+      const parts = Array.from({ length: Math.ceil(days.length / UPTAKE_DAYS) }, (_, i) =>
+        fetchAllPages<FctValidatorConsolidationUptakeByEntityDaily>(
+          fctValidatorConsolidationUptakeByEntityDailyServiceList,
+          {
+            query: {
+              day_start_date_in_values: days.slice(i * UPTAKE_DAYS, (i + 1) * UPTAKE_DAYS).join(','),
+              consolidatable_effective_balance_gte: SMALLEST_STAKER_ETH * GWEI,
+              page_size: 10_000,
+            },
+          },
+          'fct_validator_consolidation_uptake_by_entity_daily',
+          signal
+        )
+      );
+      return (await Promise.all(parts)).flat();
+    },
+    enabled: supported,
+  });
+  const movement = useQuery({
+    queryKey: ['pq-simulator', 'movement', network],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctValidatorStakeMovementDaily>(
+        fctValidatorStakeMovementDailyServiceList,
+        { query: { day_start_date_ne: currentUtcDate(), page_size: 10_000 } },
+        'fct_validator_stake_movement_daily',
+        signal
+      ),
+    enabled: supported,
+  });
 
   const addresses = useDayRows<FctValidatorStakeByWithdrawalAddressDaily>(
     'fct_validator_stake_by_withdrawal_address_daily',
@@ -126,12 +159,6 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     day,
     { day_start_date_ne: currentUtcDate(), consolidated_effective_balance_gt: 0 }
   );
-  const deposits = useDayRows<FctValidatorOperationDaily>(
-    'fct_validator_operation_daily',
-    fctValidatorOperationDailyServiceList,
-    day,
-    { day_start_date_in_values: before.deposits, operation_in_values: 'deposit,top_up' }
-  );
   const cores = useDayRows<FctValidatorTopNByAttributionDaily>(
     'fct_validator_top_n_by_attribution_daily',
     fctValidatorTopNByAttributionDailyServiceList,
@@ -149,13 +176,6 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     { day_start_date_eq: day },
     true
   );
-  const exits = useDayRows<FctValidatorExitByEntityDaily>(
-    'fct_validator_exit_by_entity_daily',
-    fctValidatorExitByEntityDailyServiceList,
-    day,
-    { day_start_date_in_values: before.exits },
-    true
-  );
 
   const organisations = useValidatorLabels('organisation');
   const products = useValidatorLabels('allocator');
@@ -168,35 +188,27 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     [organisations.labels, products.labels]
   );
 
-  const optionalPending = queues.isLoading || exits.isLoading;
-  const withQueues = !!queues.data?.length && !!exits.data?.length;
+  const withQueues = !!queues.data?.length;
+  const history = useMemo(
+    () =>
+      uptake.data && movement.data && consolidations.data
+        ? { uptake: uptake.data, movement: movement.data, consolidations: consolidations.data }
+        : null,
+    [uptake.data, movement.data, consolidations.data]
+  );
+  const through = useMemo(() => (day && history ? recordedThrough(day, history) : null), [day, history]);
   const input = useMemo(() => {
-    if (!day || !addresses.data?.length || !entities.data || !consolidations.data || !deposits.data) return null;
-    if (optionalPending || !kinds) return null;
-    const tables = {
+    if (!day || !addresses.data?.length || !entities.data || !history || queues.isLoading || !kinds) return null;
+    return inputOn(day, {
+      ...history,
       kinds,
       addresses: addresses.data,
       entities: entities.data,
-      queues: withQueues ? (queues.data ?? []) : [],
-      consolidations: consolidations.data,
-      deposits: deposits.data,
-      exits: withQueues ? (exits.data ?? []) : [],
-    };
-    return inputOn(day, tables, measured);
-  }, [
-    day,
-    addresses.data,
-    entities.data,
-    consolidations.data,
-    deposits.data,
-    queues.data,
-    exits.data,
-    kinds,
-    optionalPending,
-    withQueues,
-  ]);
+      queues: queues.data ?? [],
+    });
+  }, [day, addresses.data, entities.data, history, queues.data, queues.isLoading, kinds]);
 
-  const required = [latest, addresses, entities, consolidations, deposits, cores];
+  const required = [latest, addresses, entities, consolidations, uptake, movement, cores];
   const today = useMemo((): TodayRows | null => {
     if (!addresses.data || !entities.data || !cores.data?.length || !kinds) return null;
     return {
@@ -222,13 +234,21 @@ export function useSimulatorData(asked: string | null): SimulatorData {
   return {
     day,
     input,
+    through,
     today,
     glamsterdam,
     withQueues,
     supported,
     isLoading:
-      !network || (supported && !error && (optionalPending || [...required, ...labels].some(q => q.isLoading))),
+      !network ||
+      (supported &&
+        !error &&
+        ([...required, queues, ...labels].some(q => q.isLoading) ||
+          (through === null && [uptake, movement].some(q => q.isFetching)))),
     error,
-    refetch: () => [...required, queues, exits].filter(q => q.error ?? q.failureReason).forEach(q => void q.refetch()),
+    refetch: () => {
+      const failed = [...required, queues].filter(q => q.error ?? q.failureReason);
+      for (const q of failed.length > 0 ? failed : [uptake, movement]) void q.refetch();
+    },
   };
 }

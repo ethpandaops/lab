@@ -21,23 +21,24 @@ Stake with no known owner counts in the totals and never as a holder.
 
 ## Where each number comes from
 
-| What                                                                                                           | Where                                                                                      |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Core size, balance limits, activation and exit limits                                                          | `src/utils/consensus-spec.ts`, compared with consensus-specs every day (`pnpm check:spec`) |
-| Validators, queues, deposits, exits, merges                                                                    | The daily tables `hooks/useSimulatorData.ts` reads                                         |
-| What stakers did in past stretches, the share of new stake in large validators, and how far off forecasts were | `data/measured.json`, written by the backtest when someone runs it                         |
-| How fast stakers register new keys                                                                             | `utils/registration.ts`                                                                    |
-| Fork dates and defaults                                                                                        | `orbit/constants.ts` and `utils/scenario.ts`                                               |
+| What                                                                                        | Where                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Core size, balance limits, activation and exit limits                                       | `src/utils/consensus-spec.ts`, compared with consensus-specs every day (`pnpm check:spec`)                                                                         |
+| Validators, queues, merges                                                                  | The daily tables `hooks/useSimulatorData.ts` reads                                                                                                                 |
+| What stakers did in past stretches                                                          | `fct_validator_consolidation_uptake_by_entity_daily`: what each could merge on a day, and did in the four weeks after. `utils/history.ts` reads it every two weeks |
+| Deposits, exits, the share of new stake in large validators, and how far off forecasts were | `fct_validator_stake_movement_daily`, one row a day                                                                                                                |
+| How fast stakers register new keys                                                          | `utils/registration.ts`                                                                                                                                            |
+| Fork dates and defaults                                                                     | `orbit/constants.ts` and `utils/scenario.ts`                                                                                                                       |
 
-`utils/merging.ts` moves stakers' merging along, `utils/simulation.ts` does the rest of a run, and `utils/tables.ts` turns table rows into its input.
+`utils/history.ts` works out what the past says from the two history tables, `utils/merging.ts` moves stakers' merging along, `utils/simulation.ts` does the rest of a run, and `utils/tables.ts` turns table rows into its input. How far runs stray is worked out in the worker, since it takes making 70 or so past forecasts again.
 
 ## How we know it holds up
 
-`pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It prints how far off it was beside assuming nothing changes, fails if the model does worse on ETH in the core, and adds what has happened since to `data/measured.json`. Nothing runs it on a schedule. It takes about ten minutes.
+`pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It prints how far off it was beside assuming nothing changes, and fails if the model does worse on ETH in the core. Nothing runs it on a schedule. It takes about ten minutes.
 
-`pnpm simulator:check` runs every day. It fails when a table is late, when two tables disagree on the same total, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners, since the day before or since the last `data/measured.json`. On a pull request that changes that file, it prints the default before and after.
+`pnpm simulator:check` runs every day. It fails when a table is late, when what stakers did isn't recorded up to the day, when two tables disagree on the same total, over the last month too, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners since the day before.
 
-The backtest uses today's labels for who is behind past validators, so it knows a little more than anyone did then. `data/measured.json` keeps what it measured before and only gets new entries, so an older link opens on the same history. Empty its lists to measure everything again.
+The backtest uses today's labels for who is behind past validators, so it knows a little more than anyone did then. The history tables keep the labels of the day they were filled, so an older link opens on the same history. Filling them again would move it slightly.
 
 ### What it shows
 
@@ -46,7 +47,7 @@ Up to 23 December 2026, over every start since Electra and how far off the avera
 |                 | Days ahead | Starts | Model | Nothing changes | Range held |
 | --------------- | ---------- | ------ | ----- | --------------- | ---------- |
 | ETH in the core | 56         | 39     | 13.0% | 25.0%           | 89% of 28  |
-| ETH in the core | 126        | 34     | 15.6% | 46.5%           | 78% of 23  |
+| ETH in the core | 126        | 34     | 15.5% | 46.5%           | 78% of 23  |
 | Validators      | 56         | 39     | 5.5%  | 5.5%            | 100% of 28 |
 | Validators      | 126        | 34     | 9.9%  | 8.7%            | 100% of 23 |
 
@@ -63,7 +64,6 @@ The address bar holds the settings that differ from the defaults, and Copy link 
 
 ## When something changes
 
-- **Someone wants fresher history.** Run `pnpm simulator:backtest`, open a pull request with the new `data/measured.json`, and update the table above. Without it, the page still starts from the latest day, but draws on what stakers did up to the last run.
 - **The spec check fails.** Read the diff it links. Change the value or the rule here, then move `SPECS_COMMIT`.
-- **The input check fails.** The message names the table. When a day is missing by withdrawal address, the page falls back to the last one by itself. When only the core table misses it, the page shows the core of the day before as today's.
+- **The input check fails.** The message names the table. When a day is missing by withdrawal address, the page falls back to the last one by itself. When only the core table misses it, the page shows the core of the day before as today's. When what stakers did stops earlier, the page goes on from the last day it has and says which. Without any of it, the page shows no result.
 - **A default or a setting's meaning changes.** Raise `LINK_VERSION` in `utils/search.ts` and keep the old defaults for older links, so they still open the scenario they were copied from. Raise it when the model changes too, so the page says the numbers have.

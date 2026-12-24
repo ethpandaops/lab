@@ -17,7 +17,7 @@ const CHARTED: Record<CountBy, number> = { owner: 10, organisation: 10, operator
  */
 export function chartedHolders(
   core: CoreDay,
-  input: SimulationInput,
+  input: Pick<SimulationInput, 'groups'>,
   by: CountBy,
   splitLido: boolean,
   palette: readonly string[],
