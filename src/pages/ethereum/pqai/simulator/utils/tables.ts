@@ -26,8 +26,8 @@ export const sized = ({ forecasts, ...input }: UnsizedInput): SimulationInput =>
 });
 
 /**
- * The validators on `day`, and what we expect of them from there, knowing only what had happened by then, or by the last
- * day it was recorded. Null when nothing was
+ * The validators on `day` with what each staker had merged by then, and what we expect of them from there. That goes by
+ * what had happened by `day`, or by the last day it was recorded. Null when nothing was
  */
 export function inputOn(day: string, tables: Tables): UnsizedInput | null {
   const { uptake, movement, consolidations, ...rows } = tables;

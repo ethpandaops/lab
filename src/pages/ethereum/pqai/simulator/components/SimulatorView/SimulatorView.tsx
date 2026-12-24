@@ -299,7 +299,7 @@ export function SimulatorView({
           <Alert
             variant="warning"
             className="mb-4"
-            title={`What stakers did is only recorded up to ${formatDayLabel(through)}, so these runs know nothing later.`}
+            title={`The runs only go by what stakers did up to ${formatDayLabel(through)}. Later days aren't recorded yet.`}
           />
         )}
         {older && (

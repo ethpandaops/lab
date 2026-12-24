@@ -228,7 +228,7 @@ export const Unavailable: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("Validator queues aren't available")).toBeVisible();
-    await expect(canvas.getByText(/^What stakers did is only recorded up to Dec 18/)).toBeVisible();
+    await expect(canvas.getByText(/^The runs only go by what stakers did up to Dec 18/)).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
     await expect(args.onRetry).toHaveBeenCalled();
   },
