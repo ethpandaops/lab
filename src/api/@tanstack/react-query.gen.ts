@@ -726,6 +726,8 @@ import {
   fctValidatorConsolidationByEntityDailyServiceList,
   fctValidatorConsolidationDailyServiceGet,
   fctValidatorConsolidationDailyServiceList,
+  fctValidatorConsolidationUptakeByEntityDailyServiceGet,
+  fctValidatorConsolidationUptakeByEntityDailyServiceList,
   fctValidatorCountByCredentialTypeDailyServiceGet,
   fctValidatorCountByCredentialTypeDailyServiceList,
   fctValidatorCountByCredentialTypeWeeklyServiceGet,
@@ -758,6 +760,8 @@ import {
   fctValidatorStakeByLabelDailyServiceList,
   fctValidatorStakeByWithdrawalAddressDailyServiceGet,
   fctValidatorStakeByWithdrawalAddressDailyServiceList,
+  fctValidatorStakeMovementDailyServiceGet,
+  fctValidatorStakeMovementDailyServiceList,
   fctValidatorTopNByAttributionDailyServiceGet,
   fctValidatorTopNByAttributionDailyServiceList,
   fctVerifierCallDailyServiceGet,
@@ -3241,6 +3245,12 @@ import type {
   FctValidatorConsolidationDailyServiceListData,
   FctValidatorConsolidationDailyServiceListError,
   FctValidatorConsolidationDailyServiceListResponse,
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetData,
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetError,
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetResponse,
+  FctValidatorConsolidationUptakeByEntityDailyServiceListData,
+  FctValidatorConsolidationUptakeByEntityDailyServiceListError,
+  FctValidatorConsolidationUptakeByEntityDailyServiceListResponse,
   FctValidatorCountByCredentialTypeDailyServiceGetData,
   FctValidatorCountByCredentialTypeDailyServiceGetError,
   FctValidatorCountByCredentialTypeDailyServiceGetResponse,
@@ -3337,6 +3347,12 @@ import type {
   FctValidatorStakeByWithdrawalAddressDailyServiceListData,
   FctValidatorStakeByWithdrawalAddressDailyServiceListError,
   FctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+  FctValidatorStakeMovementDailyServiceGetData,
+  FctValidatorStakeMovementDailyServiceGetError,
+  FctValidatorStakeMovementDailyServiceGetResponse,
+  FctValidatorStakeMovementDailyServiceListData,
+  FctValidatorStakeMovementDailyServiceListError,
+  FctValidatorStakeMovementDailyServiceListResponse,
   FctValidatorTopNByAttributionDailyServiceGetData,
   FctValidatorTopNByAttributionDailyServiceGetError,
   FctValidatorTopNByAttributionDailyServiceGetResponse,
@@ -25600,6 +25616,126 @@ export const fctValidatorEventServiceGetOptions = (options: Options<FctValidator
       return data;
     },
     queryKey: fctValidatorEventServiceGetQueryKey(options),
+  });
+
+export const fctValidatorConsolidationUptakeByEntityDailyServiceListQueryKey = (
+  options?: Options<FctValidatorConsolidationUptakeByEntityDailyServiceListData>
+) => createQueryKey('fctValidatorConsolidationUptakeByEntityDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Stake each organisation and operator organisation could still consolidate at the end of a day, and how much of it was asked to be consolidated over the 28 days after. Written once those 28 days are over. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorConsolidationUptakeByEntityDailyServiceListOptions = (
+  options?: Options<FctValidatorConsolidationUptakeByEntityDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorConsolidationUptakeByEntityDailyServiceListResponse,
+    FctValidatorConsolidationUptakeByEntityDailyServiceListError,
+    FctValidatorConsolidationUptakeByEntityDailyServiceListResponse,
+    ReturnType<typeof fctValidatorConsolidationUptakeByEntityDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorConsolidationUptakeByEntityDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorConsolidationUptakeByEntityDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorConsolidationUptakeByEntityDailyServiceGetQueryKey = (
+  options: Options<FctValidatorConsolidationUptakeByEntityDailyServiceGetData>
+) => createQueryKey('fctValidatorConsolidationUptakeByEntityDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorConsolidationUptakeByEntityDailyServiceGetOptions = (
+  options: Options<FctValidatorConsolidationUptakeByEntityDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorConsolidationUptakeByEntityDailyServiceGetResponse,
+    FctValidatorConsolidationUptakeByEntityDailyServiceGetError,
+    FctValidatorConsolidationUptakeByEntityDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorConsolidationUptakeByEntityDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorConsolidationUptakeByEntityDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorConsolidationUptakeByEntityDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorStakeMovementDailyServiceListQueryKey = (
+  options?: Options<FctValidatorStakeMovementDailyServiceListData>
+) => createQueryKey('fctValidatorStakeMovementDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Active stake at the end of each day, stake deposited, starting to exit and, in validators under 64 ETH, asked to be consolidated that day, and how large the validators activated over the last two weeks have grown. The latest day is still filling
+ */
+export const fctValidatorStakeMovementDailyServiceListOptions = (
+  options?: Options<FctValidatorStakeMovementDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorStakeMovementDailyServiceListResponse,
+    FctValidatorStakeMovementDailyServiceListError,
+    FctValidatorStakeMovementDailyServiceListResponse,
+    ReturnType<typeof fctValidatorStakeMovementDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeMovementDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeMovementDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorStakeMovementDailyServiceGetQueryKey = (
+  options: Options<FctValidatorStakeMovementDailyServiceGetData>
+) => createQueryKey('fctValidatorStakeMovementDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeMovementDailyServiceGetOptions = (
+  options: Options<FctValidatorStakeMovementDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorStakeMovementDailyServiceGetResponse,
+    FctValidatorStakeMovementDailyServiceGetError,
+    FctValidatorStakeMovementDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorStakeMovementDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorStakeMovementDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorStakeMovementDailyServiceGetQueryKey(options),
   });
 
 export const fctValidatorExitByEntityDailyServiceListQueryKey = (

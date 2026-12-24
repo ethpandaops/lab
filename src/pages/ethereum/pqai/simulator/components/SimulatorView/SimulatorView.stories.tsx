@@ -110,6 +110,7 @@ const meta: Meta<typeof SimulatorView> = {
     restColor: DATA_COLORS.slate,
     names: { name: id => id, organisation: id => id, page: () => null },
     withQueues: true,
+    through: DAY,
     span: { nobody: 14_400_000, everyone: 36_900_000 },
     older: false,
   },

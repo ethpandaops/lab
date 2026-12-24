@@ -1,47 +1,67 @@
 import { describe, expect, it } from 'vitest';
 
-import { inputOn, type Measured, type Tables } from './tables';
+import { addDays, historyDays } from './history';
+import type { SimulationInput } from './simulation';
+import { inputOn, sized, type Tables } from './tables';
 
-const stretch = (start: string, merged: number): Measured['stretches'][number] => ({
-  start,
-  merging: [0, merged],
-  paused: [0],
-  near: [0],
-  untouched: [0],
-});
-const measured: Measured = {
-  through: '2026-12-23',
-  stretches: [stretch('2026-09-30', 0.1), stretch('2026-10-14', 0.2), stretch('2026-10-28', 0.3)],
-  largeDeposits: [
-    { day: '2026-10-28', share: 0.4 },
-    { day: '2026-11-11', share: 0.5 },
-    { day: '2026-11-25', share: 0.6 },
-  ],
-  strays: [
-    { day: '2026-11-11', deposits: 0.001, exits: 0.002, merging: 5 },
-    { day: '2026-11-25', deposits: 0.002, exits: 0.003, merging: 9 },
-  ],
-};
-const nothing: Tables = {
+const GWEI = 1e9;
+/** 100 ETH deposited and 32 asked to merge a day, and one staker that merges a tenth of what it has over each stretch */
+const tables: Tables = {
   kinds: { organisation: new Map(), allocator: new Map() },
   addresses: [],
   entities: [],
   queues: [],
-  consolidations: [],
-  deposits: [],
-  exits: [],
-};
-const on = (day: string): { merged: Array<number | undefined>; share: number; merging: number } => {
-  const { mergeHistory, largeDeposits, strays } = inputOn(day, nothing, measured);
-  return { merged: mergeHistory.map(s => s.merging[1]), share: largeDeposits, merging: strays.merging };
+  consolidations: ['2026-11-25', '2026-12-23', '2026-12-24'].map(day_start_date => ({
+    day_start_date,
+    organisation: 'a',
+    operator_organisation: 'a',
+    consolidated_effective_balance: 32 * GWEI,
+  })),
+  uptake: historyDays('2026-11-25').map((day_start_date, i) => ({
+    day_start_date,
+    organisation: 'a',
+    operator_organisation: 'a',
+    consolidatable_effective_balance: 5000 * GWEI,
+    requested_effective_balance_next_28d: 500 * (i % 2) * GWEI,
+  })),
+  movement: Array.from({ length: 700 }, (_, i) => ({
+    day_start_date: addDays('2025-01-30', i),
+    active_effective_balance: 1e6 * GWEI,
+    deposit_amount: 100 * GWEI,
+    requested_consolidation_effective_balance: 32 * GWEI,
+  })),
 };
 
 describe('inputOn', () => {
   it('leaves out what stakers did after the day, so an older link never knows what came next', () => {
-    expect(on('2026-11-25')).toEqual({ merged: [0.1, 0.2, 0.3], share: 0.6, merging: 9 });
-    // The third stretch ends on 25 November
-    expect(on('2026-11-24')).toEqual({ merged: [0.1, 0.2], share: 0.5, merging: 5 });
-    expect(on('2026-10-28')).toEqual({ merged: [0.1], share: 0.4, merging: 1 });
-    expect(on('2026-10-01')).toEqual({ merged: [], share: 0, merging: 1 });
+    const on = (day: string): number[] => {
+      const input = inputOn(day, tables);
+      return [input?.mergeHistory.length ?? -1, input?.forecasts.length ?? -1];
+    };
+    // Forecasts of 56 and 126 days ahead, from every two weeks
+    expect(on('2026-12-23')).toEqual([41, 39 + 34]);
+    expect(on('2026-12-22')).toEqual([40, 38 + 33]);
+    expect(on('2025-05-14')).toEqual([0, 0]);
+  });
+
+  it('goes on from the last day recorded when what stakers did stops before the day', () => {
+    const until = (day: string): Tables => ({
+      ...tables,
+      movement: tables.movement.filter(m => (m.day_start_date ?? '') <= day),
+    });
+    expect(inputOn('2026-12-23', until('2026-12-20'))).toMatchObject({ deposited: { expected: 100, lastMonth: 100 } });
+    expect(inputOn('2026-12-23', until('2026-12-20'))?.mergeHistory).toHaveLength(40);
+    expect(inputOn('2026-12-23', until('2025-05-01'))).toBeNull();
+  });
+});
+
+describe('sized', () => {
+  it('lets runs stray as far as past forecasts did, or not at all when too few were over', () => {
+    const strays = (day: string): SimulationInput['strays'] | null => {
+      const input = inputOn(day, tables);
+      return input && sized(input).strays;
+    };
+    expect(strays('2025-06-11')).toEqual({ deposits: 0, exits: 0, merging: 1 });
+    expect(strays('2026-12-23')?.merging).toBeGreaterThan(1);
   });
 });

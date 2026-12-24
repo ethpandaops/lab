@@ -698,7 +698,6 @@ describe('simulationInput', () => {
     deposited: daily(0),
     exited: daily(0),
     largeDeposits: 0,
-    strays: { deposits: 0, exits: 0, merging: 1 },
     recentFrom: '2026-11-25',
     ...more,
   });
@@ -789,7 +788,7 @@ describe('simulationInput', () => {
       consolidations: [],
     });
     expect(gone.groups).toMatchObject([{ largeEth: [2008], smallCount: 0, smallEth: 0 }]);
-    const { coreEth, coreShare } = simulate(gone, params(), BY_ORGANISATION);
+    const { coreEth, coreShare } = simulate(input([], gone), params(), BY_ORGANISATION);
     expect([coreEth.median, coreShare.median]).toEqual([2008 + 1932, 1]);
   });
 

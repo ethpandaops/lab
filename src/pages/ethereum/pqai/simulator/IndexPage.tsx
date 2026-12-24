@@ -140,7 +140,14 @@ export function IndexPage(): JSX.Element {
   };
 
   const missing = !data.isLoading && (data.day === null || rows === null);
-  const problem = !data.isLoading && !data.supported ? 'network' : data.error || missing ? 'data' : null;
+  const problem =
+    !data.isLoading && !data.supported
+      ? 'network'
+      : data.error || missing
+        ? 'data'
+        : !data.isLoading && data.through === null
+          ? 'history'
+          : null;
   if (problem) {
     return (
       <Container>
@@ -150,8 +157,10 @@ export function IndexPage(): JSX.Element {
         ) : (
           <Alert
             variant="error"
-            title="Could not load the validators"
-            description={apiErrorMessage(data.error)}
+            title={problem === 'history' ? 'What stakers did in the past is missing' : 'Could not load the data'}
+            description={
+              problem === 'history' ? 'Without it there is nothing to forecast from.' : apiErrorMessage(data.error)
+            }
             actions={[{ label: 'Try again', onClick: data.refetch }]}
           />
         )}
@@ -181,6 +190,7 @@ export function IndexPage(): JSX.Element {
       restColor={DATA_COLORS.slate}
       names={names}
       withQueues={data.isLoading || data.withQueues}
+      through={data.through}
       span={
         nobody && everyone ? { nobody: nobody.result.coreEth.median, everyone: everyone.result.coreEth.median } : null
       }

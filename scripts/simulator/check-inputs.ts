@@ -1,21 +1,18 @@
 /**
  * Looks at what the simulator page reads: whether its tables are fresh, agree with each other, and give about the same
- * default result as the day before, and with the `measured.json` of another commit, `MEASURED_BASE` or the last one.
- * Fails with what looks wrong.
+ * default result as the day before. Fails with what looks wrong.
  */
 import './alias.ts';
 
-import { execFileSync } from 'node:child_process';
-
-import measured from '../../src/pages/ethereum/pqai/simulator/data/measured.json' with { type: 'json' };
 import type { SimulationResult } from '../../src/pages/ethereum/pqai/simulator/utils/simulation.ts';
-import type { Measured, Tables } from '../../src/pages/ethereum/pqai/simulator/utils/tables.ts';
+import type { Tables } from '../../src/pages/ethereum/pqai/simulator/utils/tables.ts';
 
 const { first, rows } = await import('./api.ts');
-const { addDays } = await import('./days.ts');
 const { labelKinds } = await import('./labels.ts');
-const { DEPOSIT_DAYS, EXIT_DAYS } = await import('../../src/pages/ethereum/pqai/simulator/utils/flows.ts');
-const { inputOn } = await import('../../src/pages/ethereum/pqai/simulator/utils/tables.ts');
+const { addDays, historyDays, recordedThrough } =
+  await import('../../src/pages/ethereum/pqai/simulator/utils/history.ts');
+const { STRETCH_DAYS } = await import('../../src/pages/ethereum/pqai/simulator/utils/merging.ts');
+const { inputOn, sized } = await import('../../src/pages/ethereum/pqai/simulator/utils/tables.ts');
 const { simulate } = await import('../../src/pages/ethereum/pqai/simulator/utils/simulation.ts');
 const { DEFAULT_SCENARIO, paramsOf, tally, usualCounts } =
   await import('../../src/pages/ethereum/pqai/simulator/utils/scenario.ts');
@@ -33,7 +30,6 @@ const MAX_JUMP = 0.1;
 const RUNS = 500;
 /** How much less often than the usual one, as a share of runs, an owner count came up before for its change to be news */
 const CLEAR = 0.1;
-const MEASURED = 'src/pages/ethereum/pqai/simulator/data/measured.json';
 
 const today = new Date().toISOString().slice(0, 10);
 const wrong: string[] = [];
@@ -57,36 +53,69 @@ const newest = await first<{ day_start_date: string }>(ADDRESSES, {
 if (!newest) throw new Error(`${ADDRESSES} has nothing for a week`);
 const day = newest.day_start_date;
 if (day < addDays(today, -MAX_AGE_DAYS)) wrong.push(`The newest day in ${ADDRESSES} is ${day}`);
-console.log(`What stakers did is measured up to ${measured.through}`);
 
-const last = (days: number): string => Array.from({ length: days }, (_, i) => addDays(day, -i)).join(',');
-const [consolidations, deposits, exits, kinds, cores] = await Promise.all([
+const past = { day_start_date_ne: today };
+const [consolidations, uptake, movement, deposits, exits, kinds, cores] = await Promise.all([
   rows<Tables['consolidations'][number]>('fct_validator_consolidation_by_entity_daily', {
-    day_start_date_ne: today,
+    ...past,
     consolidated_effective_balance_gt: 0,
   }),
-  rows<Tables['deposits'][number]>('fct_validator_operation_daily', {
-    day_start_date_in_values: last(DEPOSIT_DAYS + 1),
+  rows<Tables['uptake'][number]>('fct_validator_consolidation_uptake_by_entity_daily', {
+    day_start_date_in_values: historyDays(addDays(day, -STRETCH_DAYS)).join(','),
+  }),
+  rows<Tables['movement'][number]>('fct_validator_stake_movement_daily', past),
+  rows<{ day_start_date: string; amount: number }>('fct_validator_operation_daily', {
+    ...past,
     operation_in_values: 'deposit,top_up',
   }),
-  rows<Tables['exits'][number]>('fct_validator_exit_by_entity_daily', {
-    day_start_date_in_values: last(EXIT_DAYS + 1),
-  }),
+  rows<{
+    day_start_date: string;
+    voluntary_exit_effective_balance: number;
+    exit_request_effective_balance: number;
+  }>('fct_validator_exit_by_entity_daily', past),
   labelKinds(),
   rows('fct_validator_top_n_by_attribution_daily', { day_start_date_eq: day, top_n_eq: SPEC.CORE_SIZE }),
 ]);
 if (cores.length === 0) wrong.push(`No core recorded on ${day}, so the page shows the day before's as today's`);
 
-const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' });
-const base = process.env.MEASURED_BASE ?? 'HEAD';
-/** What the page measured from the past at `base`, or null when it had no such file yet. Fails without that commit */
-function measuredBefore(): Measured | null {
-  git('rev-parse', '--verify', `${base}^{commit}`);
-  if (!git('ls-tree', '--name-only', base, MEASURED)) return null;
-  return JSON.parse(git('show', `${base}:${MEASURED}`));
-}
-const baseline = measuredBefore();
-if (!baseline) console.log(`${base} has no ${MEASURED} yet to compare with`);
+const history = { uptake, movement, consolidations };
+const through = recordedThrough(day, history);
+if (through !== day) wrong.push(`What stakers did is only recorded up to ${through ?? 'no day at all'}`);
+const [firstExit = ''] = exits.map(e => e.day_start_date).sort();
+const since = movement.filter(m => (m.day_start_date ?? '') >= firstExit && (m.day_start_date ?? '') <= day);
+compare(
+  'ETH deposited in what stakers did against all deposits',
+  sum(since, m => m.deposit_amount),
+  sum(
+    deposits.filter(d => d.day_start_date >= firstExit && d.day_start_date <= day),
+    d => d.amount
+  ),
+  MAX_GAP
+);
+compare(
+  'ETH exited in what stakers did against all exits',
+  sum(since, m => m.exit_effective_balance),
+  sum(
+    exits.filter(e => e.day_start_date <= day),
+    e => e.voluntary_exit_effective_balance + e.exit_request_effective_balance
+  ),
+  MAX_GAP
+);
+const [stretch = ''] = historyDays(addDays(day, -STRETCH_DAYS)).slice(-1);
+compare(
+  `ETH asked to merge in the ${STRETCH_DAYS} days after ${stretch} by staker against all of it`,
+  sum(
+    uptake.filter(u => u.day_start_date === stretch),
+    u => u.requested_effective_balance_next_28d
+  ),
+  sum(
+    movement.filter(
+      m => (m.day_start_date ?? '') > stretch && (m.day_start_date ?? '') <= addDays(stretch, STRETCH_DAYS)
+    ),
+    m => m.requested_consolidation_effective_balance
+  ),
+  MAX_GAP
+);
 
 const inputs = await Promise.all(
   [addDays(day, -1), day].map(async on => {
@@ -116,20 +145,26 @@ const inputs = await Promise.all(
         sum(totals, t => t.pending_consolidation_source_effective_balance),
         MAX_QUEUE_GAP
       );
-      for (const [name, table] of Object.entries({ deposits, exits })) {
-        if (!table.some(row => row.day_start_date === day)) wrong.push(`No ${name} recorded on ${day}`);
-      }
+      const [moved] = movement.filter(m => m.day_start_date === day);
+      compare(
+        'ETH in what stakers did against all staked ETH',
+        (moved?.active_effective_balance ?? 0) / GWEI,
+        all,
+        MAX_GAP
+      );
     }
-    return { on, tables: { kinds, addresses, entities, queues, consolidations, deposits, exits } };
+    return { on, tables: { ...history, kinds, addresses, entities, queues } };
   })
 );
 const [before, now] = inputs;
 if (!before || !now) throw new Error('No input');
 
-function defaultOn({ on, tables }: typeof now, from: Measured): SimulationResult {
+function defaultOn({ on, tables }: typeof now): SimulationResult {
+  const input = inputOn(on, tables);
+  if (!input) throw new Error(`Nothing stakers did up to ${on} is recorded`);
   const glamsterdam = new Date((1_606_824_023 + SPEC.GLOAS_FORK_EPOCH * 384) * 1000).toISOString().slice(0, 10);
   const params = paramsOf(DEFAULT_SCENARIO, on, glamsterdam);
-  return simulate(inputOn(on, tables, from), params, DEFAULT_SCENARIO.by, RUNS);
+  return simulate(sized(input), params, DEFAULT_SCENARIO.by, RUNS);
 }
 const neededOf = (r: SimulationResult): Array<Array<number | null>> => r.runs.map(run => run.needed);
 const describe = (r: SimulationResult): string =>
@@ -139,34 +174,26 @@ const describe = (r: SimulationResult): string =>
     `${usualCounts(neededOf(r)).join(', ')} owners for ⅓, ½ and ⅔`,
   ].join(', ');
 
-/** Compares a default result with another, where only a near tie may change an owner count */
-function compareResults(what: string, from: SimulationResult, to: SimulationResult): void {
-  for (const [name, of] of [
-    ['ETH in the core', 'coreEth'],
-    ['Validators', 'validators'],
-  ] as const) {
-    compare(`${name} ${what}`, to[of].median, from[of].median, MAX_JUMP);
-    compare(`Low end of ${name} ${what}`, to[of].low, from[of].low, MAX_JUMP);
-    compare(`High end of ${name} ${what}`, to[of].high, from[of].high, MAX_JUMP);
-  }
-  usualCounts(neededOf(to)).forEach((count, i) => {
-    const counts = tally(neededOf(from).map(n => n[i] ?? null));
-    const [usual] = counts;
-    const runs = counts.find(c => c.holders === count)?.runs ?? 0;
-    if (usual && usual.holders !== count && usual.runs - runs > CLEAR * RUNS)
-      wrong.push(`Owners for ${['⅓', '½', '⅔'][i]} of the core ${what}: ${count} against ${usual.holders}`);
-  });
-}
-
-const result = defaultOn(now, measured);
+const result = defaultOn(now);
+const dayBefore = defaultOn(before);
 console.log(`Default on ${day}: ${describe(result)}`);
-const dayBefore = defaultOn(before, measured);
-compareResults('since the day before', dayBefore, result);
-if (baseline && JSON.stringify(baseline) !== JSON.stringify(measured)) {
-  const old = defaultOn(now, baseline);
-  console.log(`With what was measured before: ${describe(old)}`);
-  compareResults('since what was measured before', old, result);
+for (const [name, of] of [
+  ['ETH in the core', 'coreEth'],
+  ['Validators', 'validators'],
+] as const) {
+  const since = 'since the day before';
+  compare(`${name} ${since}`, result[of].median, dayBefore[of].median, MAX_JUMP);
+  compare(`Low end of ${name} ${since}`, result[of].low, dayBefore[of].low, MAX_JUMP);
+  compare(`High end of ${name} ${since}`, result[of].high, dayBefore[of].high, MAX_JUMP);
 }
+// Only a near tie may change an owner count
+usualCounts(neededOf(result)).forEach((count, i) => {
+  const counts = tally(neededOf(dayBefore).map(n => n[i] ?? null));
+  const [usual] = counts;
+  const runs = counts.find(c => c.holders === count)?.runs ?? 0;
+  if (usual && usual.holders !== count && usual.runs - runs > CLEAR * RUNS)
+    wrong.push(`Owners for ${['⅓', '½', '⅔'][i]} of the core since the day before: ${count} against ${usual.holders}`);
+});
 if (wrong.length > 0) {
   console.error(`The simulator's inputs look wrong:\n${wrong.map(line => `- ${line}`).join('\n')}`);
   process.exitCode = 1;

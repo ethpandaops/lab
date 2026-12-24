@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { startRunner } from './runner';
 import { DEFAULT_SCENARIO, type Scenario } from './scenario';
-import type { SimulationInput } from './simulation';
+import type { UnsizedInput } from './tables';
 
-const input = { groups: [] } as unknown as SimulationInput;
+const input = { groups: [] } as unknown as UnsizedInput;
 const merging = (top: number): Scenario => ({ ...DEFAULT_SCENARIO, top });
 
 type Message = { id?: number; requests?: Array<{ params: { mergers: { count: number } } }> };
