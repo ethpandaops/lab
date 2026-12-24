@@ -8,9 +8,13 @@ The page answers one question: when PQ-Orbit forks, who holds the core, the 7,16
 2. **Move stake to the fork date.**
    - Pending deposits land where they were sent. Later ones arrive at the pace of the last 90 days, as more of the validators stakers already run, with a measured share in large ones. The chain lets in 57,600 ETH a day at most.
    - Exits run halfway between last month's pace and last year's, because bursts fade. They take the same share of everyone's stake, smallest validators first.
-   - Each run then strays from this by a random amount, with more or fewer small validators and, apart from that, more or fewer large ones. The amount grows with the square root of the time to the fork. The middle run stays about where it was.
    - Stakers merge their 32 ETH validators the way stakers in the same position did in the past. The past is cut into four-week stretches. A run draws one stretch at a time and gives each staker what one in its position did in it. The positions are: merging now, stopped, not started while others in its organisation are at it, and not started.
-3. **Fork.** Some stakers merge again, now up to 8,192 ETH. This is the setting in the control bar, a guess, and it moves the answer most. By default a random half of the 20 largest do, and half of all other addresses. A merged validator is as full as its holder makes them today. 0x00 validators leave, and so do validators whose staker didn't register a new key in time. Nobody has registered one yet, so that speed is borrowed from how stakers replaced their 0x00 credentials after Capella in 2023.
+   - Each run has its own pace of deposits, exits and merging, as far from what we expect as they were on past days (`STRAYS` in `utils/scenario.ts`). Merging moves a holder's ETH between its own validators, and nothing else but deposits and exits changes how much there is.
+3. **Fork.**
+   - Some stakers merge again, now up to 8,192 ETH, which isn't final. This is the setting in the control bar, a guess, and it moves the answer most. By default a random half of the 20 largest do, and half of all other addresses. A merged validator is as full as its holder makes them today.
+   - The largest merge across withdrawal addresses, as the consensus-specs code allows. EIP-8558's text says the addresses must match, which would make the default 8.6M ETH in place of 8.7M. Rocket Pool and ether.fi only merge within an address, because their contracts can't do more, and so does everyone outside the largest.
+   - Validators on 0x00 credentials leave, and so do those without a new key. Stakers have from mid-January, when the EF plan aims to open registering, to the fork. How fast they do it is borrowed from how they replaced their 0x00 credentials after Capella in 2023. The large ones that were slow then all staked for clients, so only such companies are slow here.
+   - Whoever merges has registered, since the fork merges nothing else. They count among the ones that did it in time, so merging doesn't make more stake register than did after Capella.
 4. **Fill the core.** The largest validators take the seats, and the run counts the fewest holders that pass a third, a half and two thirds of its ETH. Reverting finality costs a third of the core's ETH.
 
 Stake with no known owner counts in the totals and never as a holder.
@@ -29,28 +33,37 @@ Stake with no known owner counts in the totals and never as a holder.
 
 ## How we know it holds up
 
-`pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It runs every month, prints the average error beside that of assuming nothing changes, fails if the model does worse on ETH in the core, and proposes a fresh `data/measured.json`.
+`pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It runs every month, prints how far off it was beside assuming nothing changes, fails if the model does worse on ETH in the core, and proposes a fresh `data/measured.json`.
 
-`pnpm simulator:check` runs every day. It fails when a table is late, when two tables disagree on the same total, or when the default result jumps by more than 10% in a day.
+`pnpm simulator:check` runs every day. It fails when a table is late, when two tables disagree on the same total, or when the default result jumps by more than 10% or takes another number of owners, since the day before or since the last `data/measured.json`. The monthly pull request says what its new file does to the default.
 
 The backtest uses today's labels for who is behind past validators, so it knows a little more than anyone did then. `data/measured.json` keeps what it measured before and only gets new entries, so an older link opens on the same history. Empty its lists to measure everything again.
 
-### What the ranges mean
+### What it shows
 
-The ranges on the page are the middle 90% of runs. **That says how far runs differ, not how likely the range is to hold the real number.** The backtest prints how often they held it, for several amounts of straying:
+Up to 23 December 2026, over every start since Electra and how far off the average forecast was:
 
-- Sized only on forecasts that were already over, the range held what came next 30% of the time in the second half of 2026. More validators merged then than the months before suggested.
-- The amount in use (`SPREAD` in `utils/scenario.ts`) is wider because of that. Over the last year it held the real number 95% of the time, and 87% in the second half, but it was picked knowing those days.
+|                 | Days ahead | Starts | Model | Nothing changes | Range held |
+| --------------- | ---------- | ------ | ----- | --------------- | ---------- |
+| ETH in the core | 56         | 39     | 13.0% | 25.0%           | 87%        |
+| ETH in the core | 126        | 34     | 16.0% | 46.5%           | 77%        |
+| Validators      | 56         | 39     | 5.2%  | 5.5%            | 100%       |
+| Validators      | 126        | 34     | 8.8%  | 8.7%            | 100%       |
+
+- **The model beats assuming nothing changes for ETH in the core, and not for the number of validators.** Since the summer it has forecast too many validators, by 6% at 56 days and 15% at 126, because more of them merged than before.
+- The ranges on the page are the middle 90% of runs. That says how far runs differ, not how likely the range is to hold the real number. Sized only on forecasts that were already over, it held what came next 91% of the time, and 73% since 24 June 2026.
+- ETH in the core is where it misses: 126 days ahead, none of the five starts since then fell inside, though the middle was only 3% off.
+- Starts overlap, so these are few independent tests.
 
 Neither the backtest nor the daily check can test step 3, since no such fork has happened yet. The ranges on the page don't cover how wrong the guess about who merges is.
 
 ## Links
 
-The address bar holds the settings that differ from the defaults, and Copy link holds all of them and the day of the validators, so a link opens the same scenario later. On an older day the model only knows what stakers had done by then. They come after the `#`, which browsers don't send to a server. Older links have them before it and still open.
+The address bar holds the settings that differ from the defaults, and Copy link holds all of them and the day of the validators, so a link opens the same scenario later. When the model has changed since, its numbers are different and the page says so. On an older day the model only knows what stakers had done by then. They come after the `#`, which browsers don't send to a server. Older links have them before it and still open.
 
 ## When something changes
 
 - **The spec check fails.** Read the diff it links. Change the value or the rule here, then move `SPECS_COMMIT`.
 - **The input check fails.** The message names the table. When a day is missing by withdrawal address, the page falls back to the last one by itself. When only the core table misses it, the page shows the core of the day before as today's.
-- **The backtest's ranges hold less often.** Look at its second table, and widen `SPREAD` if stakers have become harder to predict.
-- **A default or a setting's meaning changes.** Raise `LINK_VERSION` in `utils/search.ts` and keep the old defaults for older links, so they still open the scenario they were copied from.
+- **The backtest measures other paces than the ones in use.** Its last line prints both. Change `STRAYS` in `utils/scenario.ts` when they are far apart.
+- **A default or a setting's meaning changes.** Raise `LINK_VERSION` in `utils/search.ts` and keep the old defaults for older links, so they still open the scenario they were copied from. Raise it when the model changes too, so the page says the numbers have.

@@ -24,6 +24,7 @@ describe('simulator links', () => {
       expect(open(changedSearch(viewed, DEFAULT_SCENARIO))).toEqual({
         scenario: viewed,
         pinned: withView({ ...DEFAULT_SCENARIO, decider: viewed.decider }, by),
+        older: false,
       });
     }
   });
@@ -40,7 +41,7 @@ describe('simulator links', () => {
       vs: expect.objectContaining({ who: [], rest: 100, core: 7168 }),
     });
     const opened = open(search);
-    expect(opened).toEqual({ scenario: DEFAULT_SCENARIO, pinned });
+    expect(opened).toEqual({ scenario: DEFAULT_SCENARIO, pinned, older: false });
     expect(isDefault(opened.scenario)).toBe(true);
   });
 
@@ -94,12 +95,19 @@ describe('simulator links', () => {
   });
 
   it('carries the fork date and the time to register in every link', () => {
-    const scenario: Scenario = { ...DEFAULT_SCENARIO, fork: '2027-03-31', register: 90 };
-    expect(changedSearch(scenario, null)).toMatchObject({ fork: '2027-03-31', register: 90 });
+    const scenario: Scenario = { ...DEFAULT_SCENARIO, fork: '2027-05-15', register: 90 };
+    expect(changedSearch(scenario, null)).toMatchObject({ fork: '2027-05-15', register: 90 });
     expect(open(changedSearch(scenario, null)).scenario).toEqual(scenario);
-    expect(fullSearch(DEFAULT_SCENARIO, '2026-12-21', null)).toMatchObject({ fork: '2027-04-30', register: 105 });
+    expect(fullSearch(DEFAULT_SCENARIO, '2026-12-21', null)).toMatchObject({ fork: '2027-04-30', register: 'open' });
     expect(open({ v: 3, by: 'owner', register: 'all' }).scenario.register).toBe('all');
-    expect(open({ v: 3, by: 'owner', register: 999 }).scenario.register).toBe(105);
+    expect(open({ v: 3, by: 'owner', register: 999 }).scenario.register).toBe('open');
+  });
+
+  it('says when a link is from before the model last changed', () => {
+    expect(open({}).older).toBe(false);
+    expect(open({ v: 3, by: 'owner' }).older).toBe(false);
+    expect(open({ v: 2, by: 'owner' }).older).toBe(true);
+    expect(open({ day: '2026-12-21' }).older).toBe(true);
   });
 
   it('ignores what a link gets wrong', () => {

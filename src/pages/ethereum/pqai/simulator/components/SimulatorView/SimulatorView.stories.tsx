@@ -22,6 +22,7 @@ const input: SimulationInput = {
     organisation: id,
     operatorOrganisation: id,
     operator: id,
+    forClients: false,
     oneAddress: true,
     smallCount: eth / 32,
     smallEth: eth,
@@ -74,6 +75,8 @@ const charted = holders.slice(0, 10).map(h => h.id);
 /** Everyone merging and registering on the day of the snapshot, so nothing is left to chance */
 const certain: Scenario = { ...DEFAULT_SCENARIO, top: 20, rest: 100, fork: DAY, register: 'all' };
 
+const tooEarly: Scenario = { ...DEFAULT_SCENARIO, fork: '2026-12-31' };
+
 const meta: Meta<typeof SimulatorView> = {
   title: 'Pages/Ethereum/PQAI/Simulator/SimulatorView',
   component: SimulatorView,
@@ -106,6 +109,8 @@ const meta: Meta<typeof SimulatorView> = {
     restColor: DATA_COLORS.slate,
     names: { name: id => id, organisation: id => id, page: () => null },
     withQueues: true,
+    span: { nobody: 14_400_000, everyone: 36_900_000 },
+    older: false,
   },
   decorators: [
     Story => (
@@ -128,10 +133,12 @@ export const Default: Story = {
     await userEvent.click(await screen.findByRole('option', { name: /^Nobody merges/ }));
     await expect(args.onScenario).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0, rest: 0, who: null }));
 
-    const half = canvas.getByRole('button', { name: /^Pick the head \(½\)/ });
+    const half = canvas.getByRole('button', { name: /^Over ½ of the core/ });
     await userEvent.click(half);
     await expect(half).toHaveAttribute('aria-pressed', 'true');
-    await expect(canvas.getByRole('img', { name: /can pick the head, in .* of 1,000 runs$/ })).toBeVisible();
+    await expect(
+      canvas.getByRole('img', { name: /owners hold over half of the core, in .* of 1,000 runs$/ })
+    ).toBeVisible();
   },
 };
 
@@ -186,6 +193,17 @@ export const EveryoneLeaves: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('At this pace, every validator exits before the fork.')).toBeVisible();
     await expect(canvas.queryByText(/NaN|Infinity/)).toBeNull();
+  },
+};
+
+/** A link from before the model changed, with a fork before anyone can register a new key */
+export const TooEarly: Story = {
+  args: { scenario: tooEarly, shown: answer(tooEarly), older: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('No validator has a new key by the fork.')).toBeVisible();
+    await expect(canvas.getByText('This fork comes before stakers can register new keys.')).toBeVisible();
+    await expect(canvas.getByText(/^The model has changed since this link was made/)).toBeVisible();
   },
 };
 

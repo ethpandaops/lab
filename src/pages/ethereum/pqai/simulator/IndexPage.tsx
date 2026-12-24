@@ -13,7 +13,7 @@ import { useSimulation } from './hooks/useSimulation';
 import { useSimulatorData } from './hooks/useSimulatorData';
 import { useStakerNames } from './hooks/useStakerNames';
 import { chartedHolders } from './utils/colors';
-import { DEFAULT_SCENARIO, type Scenario } from './utils/scenario';
+import { DEFAULT_SCENARIO, mergeExtremes, type Scenario } from './utils/scenario';
 import { changedSearch, fromSearch, fullSearch, simulatorSearchSchema, type SimulatorSearch } from './utils/search';
 import { coreToday, holdersToday, largestDeciders, type TodayCore } from './utils/today';
 
@@ -45,7 +45,7 @@ export function IndexPage(): JSX.Element {
   );
   const toHash = (settings: SimulatorSearch): string => router.options.stringifySearch(settings).slice(1);
   const [scenarioSet, setScenarioSet] = useState(() => fromSearch(search));
-  const { scenario, pinned } = scenarioSet;
+  const { scenario, pinned, older } = scenarioSet;
   /** What the address bar last held that is on screen, so another link opened on the page takes over */
   const [written, setWritten] = useState(hash);
   if (plain(hash) !== plain(written)) {
@@ -57,11 +57,15 @@ export function IndexPage(): JSX.Element {
 
   const data = useSimulatorData(search.day ?? null);
   const scenarios = useMemo(
-    () => (pinned ? [scenario, { ...pinned, by: scenario.by, decider: scenario.decider }] : [scenario]),
+    () => [
+      ...mergeExtremes(scenario),
+      scenario,
+      ...(pinned ? [{ ...pinned, by: scenario.by, decider: scenario.decider }] : []),
+    ],
     [scenario, pinned]
   );
   const simulation = useSimulation(data.input, data.day, data.glamsterdam.day, scenarios);
-  const [shown = null, shownPin = null] = simulation.answers ?? [];
+  const [nobody, everyone, shown = null, shownPin = null] = simulation.answers ?? [];
 
   const answered = shown?.scenario ?? scenario;
   const { by, core } = answered;
@@ -112,7 +116,7 @@ export function IndexPage(): JSX.Element {
     };
   };
   const change = (next: Scenario, nextPinned: Scenario | null): void => {
-    setScenarioSet({ scenario: next, pinned: nextPinned });
+    setScenarioSet({ scenario: next, pinned: nextPinned, older: false });
     clearTimeout(settlingRef.current);
     settlingRef.current = setTimeout(() => {
       const settings = toHash(changedSearch(next, nextPinned, search.day));
@@ -177,6 +181,10 @@ export function IndexPage(): JSX.Element {
       restColor={DATA_COLORS.slate}
       names={names}
       withQueues={data.isLoading || data.withQueues}
+      span={
+        nobody && everyone ? { nobody: nobody.result.coreEth.median, everyone: everyone.result.coreEth.median } : null
+      }
+      older={older}
     />
   );
 }

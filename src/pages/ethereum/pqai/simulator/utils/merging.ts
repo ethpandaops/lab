@@ -39,27 +39,52 @@ function positionOf(recentShare: number, mergedShare: number, othersShare: numbe
 
 const share = (part: number, rest: number): number => (part > 0 ? part / (part + rest) : 0);
 
-/** The position each of `stakers` is in, where `recentEth` is what each merged over the stretch before */
-export function positions(stakers: readonly Staker[]): Position[] {
-  const organisations = new Map<string, { recent: number; small: number }>();
-  for (const s of stakers) {
-    const total = organisations.get(s.organisation) ?? { recent: 0, small: 0 };
-    organisations.set(s.organisation, { recent: total.recent + s.recentEth, small: total.small + s.smallEth });
-  }
-  return stakers.map(s => {
-    const all = organisations.get(s.organisation) ?? { recent: 0, small: 0 };
+/** What each staker has left small, merged over the stretch before and merged in all, and which organisation it is of */
+interface Standing {
+  small: Float64Array;
+  recent: Float64Array;
+  merged: Float64Array;
+  organisation: Uint32Array;
+}
+
+function standingOf(stakers: readonly Staker[]): Standing {
+  const organisations = new Map<string, number>();
+  return {
+    small: Float64Array.from(stakers, s => s.smallEth),
+    recent: Float64Array.from(stakers, s => s.recentEth),
+    merged: Float64Array.from(stakers, s => s.mergedEth),
+    organisation: Uint32Array.from(stakers, s => {
+      const known = organisations.get(s.organisation) ?? organisations.size;
+      organisations.set(s.organisation, known);
+      return known;
+    }),
+  };
+}
+
+function positionsAt({ small, recent, merged, organisation }: Standing): Position[] {
+  const [allSmall, allRecent] = [new Float64Array(small.length), new Float64Array(small.length)];
+  organisation.forEach((o, i) => {
+    allSmall[o] = (allSmall[o] ?? 0) + (small[i] ?? 0);
+    allRecent[o] = (allRecent[o] ?? 0) + (recent[i] ?? 0);
+  });
+  return Array.from(organisation, (o, i) => {
+    const [left, lately] = [small[i] ?? 0, recent[i] ?? 0];
     return positionOf(
-      share(s.recentEth, s.smallEth),
-      share(s.mergedEth, s.smallEth),
-      share(all.recent - s.recentEth, all.small - s.smallEth)
+      share(lately, left),
+      share(merged[i] ?? 0, left),
+      share((allRecent[o] ?? 0) - lately, (allSmall[o] ?? 0) - left)
     );
   });
 }
 
+/** The position each of `stakers` is in, where `recentEth` is what each merged over the stretch before */
+export const positions = (stakers: readonly Staker[]): Position[] => positionsAt(standingOf(stakers));
+
 /** One of `outcomes`, for a `number` from 0 to 1 */
 function pick(outcomes: Outcomes, number: number): number {
-  const [idle = 0, ...active] = outcomes;
-  return active[Math.floor(number * (idle + active.length)) - idle] ?? 0;
+  const idle = outcomes[0] ?? 0;
+  const at = Math.floor(number * (idle + outcomes.length - 1)) - idle;
+  return at < 0 ? 0 : (outcomes[at + 1] ?? 0);
 }
 
 /** Every stretch's outcomes for a position, as one */
@@ -73,42 +98,36 @@ const stretch = hash('stretch');
 /**
  * The share of its small validators' ETH each of `stakers` merges within `days`, for any run. A run goes a stretch at a
  * time: it draws one from the past, gives each staker what one in its position did then, and moves everyone's position
- * along. Drawing the stretch once for everyone keeps quiet and busy times apart.
+ * along. Drawing the stretch once for everyone keeps quiet and busy times apart. A run can go faster or slower than that,
+ * `speed` times as much as `days` allow.
  */
 export function mergedByFork(
   stakers: readonly Staker[],
   history: MergeHistory,
   days: number,
   pace: number
-): (run: number, set: number) => Float64Array {
-  const first = positions(stakers);
+): (run: number, set: number, speed?: number) => Float64Array {
+  const start = standingOf(stakers);
   const all = Object.fromEntries(POSITIONS.map(p => [p, pooled(history, p)])) as Record<Position, Outcomes>;
   const seeds = stakers.map(s => hash(`${s.organisation}\n${s.operatorOrganisation}`));
-  const count = Math.ceil(days / STRETCH_DAYS);
-  return (run, set) => {
-    const merged = new Float64Array(stakers.length);
-    if (history.length === 0 || pace <= 0) return merged;
-    let at = first;
-    let now = stakers;
-    for (let step = 0; step < count; step++) {
-      const part = Math.min(1, days / STRETCH_DAYS - step);
+  return (run, set, speed = 1) => {
+    const stretches = history.length === 0 || pace <= 0 ? 0 : (days * speed) / STRETCH_DAYS;
+    const now = { ...start, small: start.small.slice(), recent: start.recent.slice(), merged: start.merged.slice() };
+    for (let step = 0; step < stretches; step++) {
+      const part = Math.min(1, stretches - step);
       const past = history[Math.floor(draw(stretch + step, run, set) * history.length)];
-      now = now.map((s, i) => {
-        const position = at[i] ?? 'untouched';
+      positionsAt(now).forEach((position, i) => {
         const outcomes = past?.[position] ?? [];
         const drawn = pick(
           (outcomes[0] ?? 0) + outcomes.length - 1 >= ENOUGH ? outcomes : all[position],
           draw(Math.imul((seeds[i] ?? 0) + step, 0x9e3779b1), run, set)
         );
-        const moving = s.smallEth * Math.min(1, drawn * pace * part);
-        return { ...s, smallEth: s.smallEth - moving, recentEth: moving, mergedEth: s.mergedEth + moving };
+        const moving = (now.small[i] ?? 0) * Math.min(1, drawn * pace * part);
+        now.small[i] = (now.small[i] ?? 0) - moving;
+        now.recent[i] = moving;
+        now.merged[i] = (now.merged[i] ?? 0) + moving;
       });
-      at = positions(now);
     }
-    now.forEach((s, i) => {
-      const before = stakers[i]?.smallEth ?? 0;
-      merged[i] = before > 0 ? 1 - s.smallEth / before : 0;
-    });
-    return merged;
+    return start.small.map((before, i) => (before > 0 ? 1 - (now.small[i] ?? 0) / before : 0));
   };
 }

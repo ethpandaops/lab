@@ -34,7 +34,11 @@ import {
   DEFAULT_SCENARIO,
   epochsBetweenTurns,
   mergedText,
+  daysToRegister,
+  MAX_BALANCES,
   mergerCount,
+  passingText,
+  registerDays,
   scenarioName,
   runsGiving,
   usualCounts,
@@ -55,6 +59,8 @@ const WHO: Record<Scenario['by'], string> = {
     "Who the ETH is staked with. A staking company counts its clients' ETH as its own here, and decides who merges in this view.",
   operator_organisation: 'Who runs the validators and holds the keys that sign their votes.',
 };
+/** The most a validator can hold before the fork */
+const TODAYS_CAP = MAX_BALANCES[0];
 /** Smallest share of the core named under the rings, where there is no room beside them */
 const NAMED = 0.018;
 
@@ -80,6 +86,8 @@ export function SimulatorView({
   names,
   forks,
   withQueues,
+  span,
+  older,
 }: SimulatorViewProps): JSX.Element {
   const result = shown?.result ?? null;
   /** What the results on screen answer, which trails the controls while a run is in progress */
@@ -223,6 +231,7 @@ export function SimulatorView({
         : 'Nobody has said who runs these validators.'
   } It counts in the total but never as one ${view.one}, so the ⅔ count can look safer than it is.`;
   const threshold = THRESHOLDS[focus] ?? THRESHOLDS[0];
+  const passing = passingText(threshold, answered.by);
   const activeRun = active === null ? undefined : result?.runs[lines[active]?.run ?? -1];
   const central = activeRun ? (activeRun.needed[focus] ?? null) : (usual[focus] ?? null);
   const total = needed.length.toLocaleString('en-US');
@@ -284,6 +293,16 @@ export function SimulatorView({
             description="Results leave out waiting deposits and consolidations, and count no exits before or after today."
           />
         )}
+        {older && (
+          <Alert
+            variant="info"
+            className="mb-4"
+            title="The model has changed since this link was made, so its numbers have too."
+          />
+        )}
+        {daysToRegister(scenario.fork) === 0 && (
+          <Alert variant="warning" className="mb-4" title="This fork comes before stakers can register new keys." />
+        )}
         {failed && (
           <Alert
             variant="error"
@@ -335,7 +354,9 @@ export function SimulatorView({
                         <SimulatorSkeleton />
                       ) : empty ? (
                         <p className="mx-auto flex min-h-80 max-w-lg items-center justify-center text-center text-xl/7 font-semibold text-balance text-foreground">
-                          At this pace, every validator exits before the fork.
+                          {registerDays(answered) === 0
+                            ? 'No validator has a new key by the fork.'
+                            : 'At this pace, every validator exits before the fork.'}
                         </p>
                       ) : (
                         <CoreRings
@@ -349,7 +370,7 @@ export function SimulatorView({
                           onSelect={pickOut}
                           active={active}
                           onActive={setActive}
-                          label={`${central === null ? 'No group of known' : central} ${central === 1 ? view.one : view.many} can ${threshold.power.toLowerCase()}, ${often}`}
+                          label={`${central === null ? 'No group of known' : central} ${central === 1 ? view.one : view.many} ${passing.verb[central === 1 ? 0 : 1]} ${passing.word}${answered.by === 'operator_organisation' ? '' : ' of the core'}, ${often}`}
                         >
                           {held && active === null ? (
                             <>
@@ -396,15 +417,18 @@ export function SimulatorView({
                                   options={VIEWS.map(v => ({ id: v.id, label: v.label, detail: v.does }))}
                                   onChange={by => change(withView(scenario, by))}
                                 />{' '}
-                                can <br />
+                                {passing.verb[central === 1 ? 0 : 1]} <br />
                                 <WordMenu
-                                  label="What they can do"
+                                  label="How much of the core"
                                   value={threshold.id}
-                                  word={threshold.power.toLowerCase()}
+                                  word={passing.word}
                                   options={THRESHOLDS.map(t => ({
                                     id: t.id,
-                                    label: t.power,
-                                    detail: `Takes ${t.label} of the core`,
+                                    label: passingText(t, answered.by).title,
+                                    detail:
+                                      answered.by === 'operator_organisation'
+                                        ? `Takes ${t.label} of the core`
+                                        : `Enough votes to ${t.power.toLowerCase()}`,
                                   }))}
                                   onChange={id => setFocus(THRESHOLDS.findIndex(t => t.id === id))}
                                 />
@@ -475,7 +499,25 @@ export function SimulatorView({
               <ScenarioControls {...controls} withMergers={false} onAdvanced={() => setSheet('advanced')} />
             </div>
 
-            {settled && !empty && statsRow}
+            {settled && !empty && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-muted">
+                  Assumes: {scenarioName(answered, null).toLowerCase()}, up to {answered.cap.toLocaleString('en-US')}{' '}
+                  ETH a validator{answered.cap > TODAYS_CAP && ' (not final)'}.
+                  {span && (
+                    <>
+                      {' '}
+                      Nobody to everyone merging:{' '}
+                      <span className="font-medium whitespace-nowrap text-foreground tabular-nums">
+                        {formatEth(span.nobody / 3).replace(' ETH', '')} to {formatEth(span.everyone / 3)}
+                      </span>{' '}
+                      to revert finality.
+                    </>
+                  )}
+                </p>
+                {statsRow}
+              </div>
+            )}
             {settled && (
               <div className={clsx('grid gap-4 lg:gap-3 @7xl/page:gap-6', !empty && '@2xl:grid-cols-2')}>
                 <Card title="Validators, today to the fork">
@@ -498,7 +540,7 @@ export function SimulatorView({
                     }
                   >
                     <RulesTable
-                      many={view.many}
+                      view={answered.by}
                       today={{ needed: today.neededOfAll, revertEth: today.networkEth / 3 }}
                       fork={{ needed: result.everyone.needed, revertEth: result.everyone.eth / 3 }}
                     />

@@ -25,6 +25,7 @@ const group = (organisation: string, count: number, eth: number, more: Partial<S
   organisation,
   operatorOrganisation: organisation,
   operator: organisation,
+  forClients: false,
   oneAddress: true,
   smallCount: count,
   smallEth: count * eth,
@@ -51,8 +52,6 @@ const input = (groups: StakeGroup[], more: Partial<SimulationInput> = {}): Simul
   },
   ...more,
 });
-/** Runs stray from the model on the way to the fork, so their middle is a hair off with a thousand of them */
-const expectMiddle = (value: number, expected: number): void => expect(value / expected).toBeCloseTo(1, 2);
 /** A random pick of `count` in each run */
 const any = (count: number): SimulationParams['mergers'] => ({ count, pick: 'random' });
 const params = (more: Partial<SimulationParams> = {}): SimulationParams => ({
@@ -72,7 +71,7 @@ const params = (more: Partial<SimulationParams> = {}): SimulationParams => ({
   maxBalanceEth: 8192,
   coreSize: 6144,
   seed: 0,
-  spread: 0.05,
+  strays: { deposits: 0, exits: 0, merging: 1 },
   glamsterdam: 0,
   ...more,
 });
@@ -93,6 +92,8 @@ describe('simulate', () => {
       ['a', 5000 * 2048],
       ['b', 858 * 1000],
       ['c', 286 * 1000],
+      // No seat for its 32 ETH validators, but it is still there
+      ['d', 0],
     ]);
     expect(result.runs[0]?.needed).toEqual([1, 1, 1]);
   });
@@ -164,7 +165,7 @@ describe('simulate', () => {
     );
     expect(everyone.eth).toBeCloseTo(total * 0.75, 6);
     // c loses a quarter of its 4,096 ETH, all of it from validators of 32
-    expectMiddle(validators.median, 4800 + 75 + 32 + 1);
+    expect(validators.median).toBeCloseTo(4800 + 75 + 32 + 1, 6);
   });
 
   /** One stretch in the past, in which every staker that hadn't started merged this share */
@@ -192,11 +193,11 @@ describe('simulate', () => {
       BY_ORGANISATION
     );
     // Half of a's 204,800 ETH, in validators half the size they could be. c isn't followed, so it stays as it is
-    expectMiddle(validators.median, 3200 + 100 + 100 + 6400);
+    expect(validators.median).toBeCloseTo(3200 + 100 + 100 + 6400, 6);
     expect(smallestSeatEth.median).toBe(1024);
     expect(everyone.eth).toBeCloseTo(2 * 6400 * 32 + 100 * 2048, 3);
     const paused = simulate(input(groups, more), params({ days: 28, consolidationPace: 0 }), BY_ORGANISATION);
-    expectMiddle(paused.validators.median, 2 * 6400 + 100);
+    expect(paused.validators.median).toBeCloseTo(2 * 6400 + 100, 6);
   });
 
   it('merges the same stake at the fork however much of it merged before', () => {
@@ -209,7 +210,7 @@ describe('simulate', () => {
       ).validators.median;
     // 208,896 ETH is 25.5 validators of 8,192
     expect(after(0, {})).toBe(26 + 640);
-    expectMiddle(after(28, {}), 26 + 640);
+    expect(after(28, {})).toBeCloseTo(26 + 640, 6);
     // Half of it, small ones first: 3,264 of the 6,400 with nothing merged before, and all of what is left small after
     expect(after(0, { mergedShare: 0.5 })).toBeCloseTo(13 + (6400 - 3264) + 2 + 640, 6);
     expect(after(28, { mergedShare: 0.5 })).toBeCloseTo(13 + 50 - 1 + 2 + 640, -1);
@@ -227,17 +228,45 @@ describe('simulate', () => {
     expect(run(0).validators.high).toBe(0);
     expect(run(0).everyone.eth).toBe(0);
     expect(run(90).everyone.eth).toBeLessThan(0.9 * run(null).everyone.eth);
-    const { runs, holders } = run(90);
-    // One in ten large stakers got 60% of the way in 90 days after Capella, and the rest all of it
-    const large = holders.find(h => h.entity === 'large')?.validators;
-    expect(large).toMatchObject({ median: 4000, low: 2400 });
-    const others = runs.map(r => r.validators).sort((a, b) => a - b)[500] ?? 0;
+    const others = run(90)
+      .runs.map(r => r.validators)
+      .sort((a, b) => a - b)[500];
     expect(others).toBeGreaterThan(4000 + 0.7 * 4000);
     expect(others).toBeLessThan(4000 + 0.8 * 4000);
     expect(run(180).validators.median).toBeGreaterThan(run(30).validators.median);
-    // Merging doesn't save stake that isn't registered: 40% of it stays out either way
-    const merged = run(90, { mergers: ['large'], coreSize: 100_000 }).holders.find(h => h.entity === 'large');
-    expect(merged?.validators.low).toBeCloseTo(0.6 * 16, 6);
+  });
+
+  it('registers slowly only at large stakers that run validators for clients', () => {
+    const large = (forClients: boolean): Array<number | undefined> => {
+      const { holders } = simulate(
+        input([group('large', 4000, 32, { forClients })]),
+        params({ registerDays: 105 }),
+        BY_ORGANISATION
+      );
+      const { median, low } = holders[0]?.validators ?? {};
+      return [low, median];
+    };
+    // Four of them had done 46%, 67%, 78% and all of it after 105 days, and the other large ones all of it
+    expect(large(false)).toEqual([4000, 4000]);
+    expect(large(true)[0]).toBeCloseTo(0.46 * 4000, 6);
+    expect(large(true)[1]).toBeLessThan(0.8 * 4000);
+  });
+
+  it('counts whoever merges at the fork as registered, without registering more of the stake than did in the past', () => {
+    const groups = Array.from({ length: 2000 }, () => group('unknown', 10, 32));
+    const registered = (othersChance: number, registerDays: number): number =>
+      simulate(input(groups), params({ registerDays, othersChance, coreSize: 1_000_000 }), BY_ORGANISATION, 20).coreEth
+        .median /
+      (2000 * 320);
+    // After 105 days 68% of validators nobody is named for had been done
+    expect(registered(0, 105)).toBeCloseTo(0.68, 1);
+    expect(registered(0.5, 105)).toBeCloseTo(0.68, 1);
+    expect(registered(0.9, 105)).toBeCloseTo(0.9, 1);
+    expect(registered(1, 105)).toBe(1);
+    expect(registered(1, 1)).toBe(1);
+    // With no time to register, nobody can merge either
+    expect(registered(0.5, 0)).toBe(0);
+    expect(registered(1, 0)).toBe(0);
   });
 
   it('brings new stake in as large and small validators, no faster than the chain lets it', () => {
@@ -259,7 +288,7 @@ describe('simulate', () => {
     );
     const landed = full.holders.find(h => h.entity === 'd');
     expect(landed?.eth).toBe(115_200);
-    expectMiddle(landed?.validators.median ?? 0, 3600);
+    expect(landed?.validators.median ?? 0).toBeCloseTo(3600, 6);
     expect(full.everyone.eth).toBeCloseTo(total + 115_200, 3);
   });
 
@@ -288,7 +317,7 @@ describe('simulate', () => {
       BY_ORGANISATION
     );
     const left = 1 - 10_000 / (20_000 * 2048 + 64_000);
-    expectMiddle(validators.median, 20_000 * left + 1000);
+    expect(validators.median).toBeCloseTo(20_000 * left + 1000, 6);
   });
 
   it('counts holders by operator organisation, and leaves unattributed stake out of the holders that pass', () => {
@@ -359,9 +388,24 @@ describe('simulate', () => {
       BY_ORGANISATION
     );
     expect(split.largest).toEqual(['lido/1/1', 'b', 'lido/1/2']);
-    expect(split.holders.map(h => h.entity)).toEqual(['lido/1/1']);
+    expect(split.holders.filter(h => h.share.high > 0).map(h => h.entity)).toEqual(['lido/1/1']);
     expect(split.validators.median).toBe(2 + 256 + 256);
     expect(simulate(input(groups), params({ splitLido: true }), BY_OPERATOR).holders[0]?.entity).toBe('lido');
+  });
+
+  it('only merges validators at one address where their contracts allow no more, all at once', () => {
+    const at = (organisation: string): StakeGroup[] => [
+      group(organisation, 1, 32),
+      group(organisation, 1, 32, { oneAddress: false }),
+      group(organisation, 256, 32),
+      group(organisation, 256, 32),
+    ];
+    const merged = (organisation: string): number =>
+      simulate(input(at(organisation)), params({ mergers: [organisation] }), BY_ORGANISATION).validators.median;
+    expect(merged('rocket-pool')).toBe(1 + 1 + 1 + 1);
+    expect(merged('etherfi')).toBe(1 + 1 + 1 + 1);
+    // 16,448 ETH in one place is two of 8,192 and one of 64
+    expect(merged('b')).toBe(3);
   });
 
   it('lets each node operator of a split Lido decide at an address they share, and nobody else', () => {
@@ -406,8 +450,8 @@ describe('simulate', () => {
         params({ days: 28, communityMerges }),
         BY_ORGANISATION
       ).validators.median;
-    expectMiddle(early(false), 512);
-    expectMiddle(early(true), 256 + 4);
+    expect(early(false)).toBeCloseTo(512, 6);
+    expect(early(true)).toBeCloseTo(256 + 4, 6);
 
     const crowd = Array.from({ length: 20 }, (_, i) => group(`big-${i}`, 1000, 32));
     const byChance = simulate(
@@ -469,37 +513,82 @@ describe('simulate', () => {
       { day: 3, validators: 13_600 + 1000 },
       { day: 4, validators: 13_600 + 1000 },
     ]);
-    expectMiddle(validators.median, 13_600);
+    expect(validators.median).toBeCloseTo(13_600, 6);
   });
 });
 
 describe('runs on the way to the fork', () => {
-  const validators = (days: number, runs = 1000): SimulationResult =>
+  const groups = [
+    group('a', 40_000, 32, { largeEth: Array(1000).fill(2048) }),
+    group('b', 30_000, 32),
+    group('c', 0, 0, { largeEth: Array(3000).fill(1900) }),
+  ];
+  const stakers = [
+    { organisation: 'a', operatorOrganisation: 'a', smallEth: 40_000 * 32, recentEth: 0, mergedEth: 0 },
+    { organisation: 'b', operatorOrganisation: 'b', smallEth: 30_000 * 32, recentEth: 0, mergedEth: 0 },
+  ];
+  const mergeHistory = [
+    { merging: [1, 0.2, 0.4, 0.9], paused: [2, 0.1, 0.3], near: [3, 0.5], untouched: [3, 0.2, 0.6] },
+  ];
+  const total = 70_000 * 32 + 1000 * 2048 + 3000 * 1900;
+  const strays = { deposits: 0.0009, exits: 0.0014, merging: 11 };
+  const run = (
+    days: number,
+    more: Partial<SimulationInput> = {},
+    set: Partial<SimulationParams> = {}
+  ): SimulationResult =>
     simulate(
-      input([group('a', 100_000, 32), group('b', 0, 0, { largeEth: Array(5000).fill(2048) })]),
-      params({ days }),
-      BY_ORGANISATION,
-      runs
+      input(groups, { stakers, mergeHistory, ...more }),
+      params({ days, strays, coreSize: 1_000_000, ...set }),
+      BY_ORGANISATION
     );
+  const wide = ({ low, high }: { low: number; high: number }): number => high - low;
 
-  it('are all the same with no time to go, and stray further the more there is', () => {
-    const [none, month, year] = [validators(0), validators(30), validators(360)];
-    expect(none.validators).toEqual({ median: 105_000, low: 105_000, high: 105_000 });
-    const wide = (r: SimulationResult): number => r.validators.high - r.validators.low;
-    expect(wide(month)).toBeGreaterThan(1000);
-    expect(wide(year) / wide(month)).toBeGreaterThan(3);
-    expect(wide(year) / wide(month)).toBeLessThan(4);
+  it('keep every holder its ETH, whatever merges before the fork or at it', () => {
+    const still = { deposits: 0, exits: 0, merging: 11 };
+    expect(wide(run(126, {}, { strays: still }).validators)).toBeGreaterThan(10_000);
+    for (const set of [
+      {},
+      { mergers: any(2) },
+      { mergers: ['a'], mergedShare: 0.4 },
+      { mergers: any(3), othersChance: 1 },
+    ]) {
+      const { runs, holders, shares } = run(126, {}, { strays: still, ...set });
+      runs.forEach((r, i) => {
+        expect(r.coreEth / total).toBeCloseTo(1, 9);
+        holders.forEach(({ entity }, k) => {
+          const own = groups.find(g => g.organisation === entity);
+          const eth = (own?.smallEth ?? 0) + (own?.largeEth.reduce((sum, e) => sum + e, 0) ?? 0);
+          expect((shares[i * holders.length + k] ?? 0) * r.coreEth).toBeCloseTo(eth, -1);
+        });
+      });
+    }
   });
 
-  it('keep the middle, and small and large validators stray apart', () => {
-    const { validators: count, coreEth, everyone, runs } = validators(126);
-    expectMiddle(count.median, 105_000);
-    expectMiddle(coreEth.median, 5000 * 2048 + 1144 * 32);
-    expect(everyone.eth).toBeCloseTo(100_000 * 32 + 5000 * 2048, 3);
-    const above = runs.filter(r => r.validators > count.median);
-    const both = above.filter(r => r.coreEth > coreEth.median).length / above.length;
-    expect(both).toBeGreaterThan(0.4);
-    expect(both).toBeLessThan(0.6);
+  it('only gain ETH as fast as the chain lets deposits in, and only lose what exits', () => {
+    const flows = { deposited: daily(30_000), exited: daily(20_000) };
+    const { runs, coreEth } = run(100, flows);
+    const most = total + 100 * 57_600;
+    for (const r of runs) {
+      expect(r.coreEth).toBeGreaterThanOrEqual(0);
+      expect(r.coreEth).toBeLessThanOrEqual(most);
+    }
+    expect(wide(coreEth)).toBeGreaterThan(100 * 0.0014 * total);
+    // Turned off, neither moves anything in any run
+    const off = run(100, flows, { entryPace: 0, exitPace: 0 });
+    expect(off.coreEth.low / total).toBeCloseTo(1, 9);
+    expect(off.coreEth.high / total).toBeCloseTo(1, 9);
+  });
+
+  it('are all the same with no time to go, and stray further the more there is', () => {
+    const flows = { deposited: daily(10_000), exited: daily(10_000) };
+    const [none, month, half] = [run(0, flows), run(30, flows), run(180, flows)];
+    expect(wide(none.validators)).toBe(0);
+    expect(wide(month.coreEth)).toBeGreaterThan(0);
+    expect(wide(half.coreEth)).toBeGreaterThan(3 * wide(month.coreEth));
+    expect(run(180, { stakers: [] }, { consolidationPace: 0, entryPace: 0, exitPace: 0 }).validators.low).toBe(
+      none.validators.low
+    );
   });
 });
 
@@ -624,7 +713,44 @@ describe('simulationInput', () => {
     const settled = simulate(input(groups), params({ days: 1 }), BY_ORGANISATION);
     // b's validator fills up with what consolidates into it, and each deposit becomes a validator
     expect(settled.smallestSeatEth.median).toBe(32);
-    expectMiddle(settled.validators.median, 70 + 3 + 2 + 1 + 4);
+    expect(settled.validators.median).toBeCloseTo(70 + 3 + 2 + 1 + 4, 6);
+  });
+
+  it('counts large validators queued to merge once, at the target, and as nothing a staker merged of its small ones', () => {
+    const all = rows();
+    const address = { ...key('0x1', 'a'), epoch: 5, validator_count: 5, effective_balance: 4100 * GWEI };
+    const queue = {
+      ...key('0x1', 'a'),
+      epoch: 5,
+      consolidation_source_count: 2,
+      consolidation_source_effective_balance: 1932 * GWEI,
+      active_consolidation_source_count: 2,
+      active_consolidation_source_effective_balance: 1932 * GWEI,
+      consolidation_target_effective_balance: 1932 * GWEI,
+    };
+    const { groups, stakers } = simulationInput({
+      ...all,
+      addresses: [{ ...address, large_effective_balances: [2008, 1900].map(e => e * GWEI) }],
+      queues: [queue],
+      entities: [],
+      consolidations: [],
+    });
+    expect(groups).toMatchObject([{ largeEth: [2008], smallCount: 2, smallEth: 160, arrivingEth: 1932 }]);
+    expect(stakers).toEqual([]);
+
+    // The same when nothing but large ones is left: no small validators of no ETH
+    const gone = simulationInput({
+      ...all,
+      addresses: [
+        { ...address, effective_balance: 3908 * GWEI, large_effective_balances: [2008, 1900].map(e => e * GWEI) },
+      ],
+      queues: [queue],
+      entities: [],
+      consolidations: [],
+    });
+    expect(gone.groups).toMatchObject([{ largeEth: [2008], smallCount: 0, smallEth: 0 }]);
+    const { coreEth, coreShare } = simulate(gone, params(), BY_ORGANISATION);
+    expect([coreEth.median, coreShare.median]).toEqual([2008 + 1932, 1]);
   });
 
   it('counts everyone active on the day, and the ones that will be gone at the fork', () => {

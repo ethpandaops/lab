@@ -32,6 +32,10 @@ jobs:
       - name: Run the backtest
         shell: bash
         run: pnpm simulator:backtest | tee backtest.log
+      # A result that looks wrong still becomes a pull request, which says so
+      - name: Compare the default with the one before
+        shell: bash
+        run: pnpm simulator:check 2>&1 | tee check.log || true
       # Pull requests opened with the workflow's own token don't start other
       # workflows, so nothing would test them.
       - name: Get a token that lets the pull request run its checks
@@ -56,5 +60,11 @@ jobs:
           git commit -m "chore(pqai): refresh what the simulator measured from the past"
           gh auth setup-git
           git push origin "$branch"
-          sed -n '/^Simulator backtest/,$p' backtest.log > body.md
+          {
+            echo 'The default result with the new measurements, and with the ones before:'
+            echo
+            sed -n '/^\(Default\|With\|The simulator\|- \)/s/^\(- \)\{0,1\}/- /p' check.log
+            echo
+            sed -n '/^Simulator backtest/,$p' backtest.log
+          } > body.md
           gh pr create --title "chore(pqai): refresh what the simulator measured from the past" --body-file body.md

@@ -11,8 +11,14 @@ import { EF_PLAN_URL } from '@/pages/ethereum/pqai/orbit/constants';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 import { AssumptionSlider } from '@/pages/ethereum/pqai/simulator/components/AssumptionSlider';
-import { REGISTER_DAYS } from '@/pages/ethereum/pqai/simulator/utils/registration';
-import { DEFAULT_SCENARIO, MAX_BALANCES, LIMITS, type Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
+import {
+  daysToRegister,
+  DEFAULT_SCENARIO,
+  LIMITS,
+  MAX_BALANCES,
+  registerDays,
+  type Scenario,
+} from '@/pages/ethereum/pqai/simulator/utils/scenario';
 
 import type { AdvancedControlsProps } from './AdvancedControls.types';
 
@@ -52,10 +58,8 @@ function partOfMonth(day: string): string {
   return date.getUTCDate() <= 20 ? `mid-${month}` : `late ${month}`;
 }
 
-/** One stop past the longest time the slider offers */
-const ALL_REGISTER = REGISTER_DAYS + 1;
 const REGISTER_HINT =
-  'Validators need a new key by the fork, and ones without it exit. Nobody has done this before, so the speed is borrowed from Capella in 2023, when stakers could first replace their 0x00 withdrawal credentials. After 105 days, 96% of validators at large stakers had, 82% at small ones and 69% where nobody is named.';
+  'Validators without a new key by the fork exit. The speed is borrowed from Capella in 2023, when stakers could first replace their 0x00 credentials. After 105 days nearly all large stakers had, but two thirds or less where companies stake for clients or nobody is named.';
 
 const PICKS: Array<{ value: PickMode | 'chosen'; label: string }> = [
   { value: 'random', label: 'Random' },
@@ -135,7 +139,8 @@ export function AdvancedControls({
 }: AdvancedControlsProps): JSX.Element {
   const rowId = useId();
   const mode = scenario.who ? 'chosen' : scenario.pick;
-  const registering = scenario.register === 'all' ? null : daysBefore(scenario.fork, scenario.register);
+  const allowed = daysToRegister(scenario.fork);
+  const days = registerDays(scenario);
   const merging = new Set(scenario.who);
   const setStake = (id: string, percentage: number): void => {
     const { [id]: _, ...others } = scenario.shares;
@@ -281,16 +286,16 @@ export function AdvancedControls({
               disabled={disabled}
               label="Time to register new keys"
               hint={REGISTER_HINT}
-              value={scenario.register === 'all' ? ALL_REGISTER : scenario.register}
-              valueText={scenario.register === 'all' ? 'Everyone makes it' : `${scenario.register} days`}
-              max={ALL_REGISTER}
+              value={days ?? allowed + 1}
+              valueText={days === null ? 'Everyone makes it' : `${days} days`}
+              max={allowed + 1}
               step={1}
-              defaultValue={DEFAULT_SCENARIO.register === 'all' ? ALL_REGISTER : DEFAULT_SCENARIO.register}
-              onChange={days => onChange({ register: days === ALL_REGISTER ? 'all' : days })}
+              defaultValue={allowed}
+              onChange={value => onChange({ register: value > allowed ? 'all' : value === allowed ? 'open' : value })}
             />
-            {registering && (
+            {days !== null && (
               <span className="text-xs text-muted">
-                From {partOfMonth(registering)} to the fork. The{' '}
+                {days > 0 && `From ${partOfMonth(daysBefore(scenario.fork, days))} to the fork. `}The{' '}
                 <a
                   href={EF_PLAN_URL}
                   target="_blank"
@@ -324,7 +329,7 @@ export function AdvancedControls({
               onChange={core => onChange({ core })}
             />
           </Field>
-          <Field label="Largest validator allowed">
+          <Field label="Largest validator allowed" hint="2,048 ETH is today’s limit. 8,192 is proposed, and not final.">
             <SegmentedControl
               ariaLabel="Largest validator allowed"
               value={String(scenario.cap)}

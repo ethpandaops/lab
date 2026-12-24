@@ -29,6 +29,7 @@ const group = (organisation: string, eth: number): StakeGroup => ({
   organisation,
   operatorOrganisation: organisation,
   operator: organisation,
+  forClients: false,
   oneAddress: true,
   smallCount: 1,
   smallEth: eth,

@@ -3,7 +3,7 @@ import clsx from 'clsx';
 
 import { THRESHOLDS } from '@/pages/ethereum/pqai/orbit/constants';
 import { RunPile } from '@/pages/ethereum/pqai/simulator/components/RunPile';
-import { countOf, tally } from '@/pages/ethereum/pqai/simulator/utils/scenario';
+import { countOf, passingText, tally } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 
 import type { AnswersProps } from './Answers.types';
 
@@ -45,7 +45,7 @@ export function Answers({ view, needed, today, pinned, certain, focus, onFocus }
               )}
             >
               <span className={clsx('text-xs/5 font-medium', inFocus ? 'text-primary' : 'text-muted')}>
-                {t.power} ({t.label})
+                {passingText(t, view).title}
               </span>
               <span
                 className={clsx(
@@ -65,7 +65,7 @@ export function Answers({ view, needed, today, pinned, certain, focus, onFocus }
             </button>
             <div className="min-w-0 flex-1">
               <RunPile
-                power={t.power}
+                power={passingText(t, view).title}
                 needed={counts}
                 runs={counts.length}
                 columns={columns}

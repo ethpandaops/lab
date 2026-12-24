@@ -29,7 +29,7 @@ const scenarioSchema = z.object({
   exits: whole(0, 200),
   flow: z.enum(['expected', 'lastMonth']).optional().catch(undefined),
   register: z
-    .union([z.number().int().min(0).max(REGISTER_DAYS), z.literal('all')])
+    .union([z.number().int().min(0).max(REGISTER_DAYS), z.enum(['open', 'all'])])
     .optional()
     .catch(undefined),
   cap: z
@@ -100,8 +100,11 @@ const FIRST_DEFAULTS: Scenario = {
   decider: 'organisation',
 };
 
-/** The scenarios in the address bar, with the defaults of the link's time for what they leave out */
-export function fromSearch(search: SimulatorSearch): { scenario: Scenario; pinned: Scenario | null } {
+/**
+ * The scenarios in the address bar, with the defaults of the link's time for what they leave out, and whether the link is
+ * from before the model last changed
+ */
+export function fromSearch(search: SimulatorSearch): { scenario: Scenario; pinned: Scenario | null; older: boolean } {
   const { v, by, decider, day, vs, ...settings } = search;
   const isBare = [by, day, vs, ...[...KEYS, 'who' as const].map(k => settings[k])].every(value => value === undefined);
   const defaults = v === LINK_VERSION || isBare ? DEFAULT_SCENARIO : v === 2 ? MONTH_DEFAULTS : FIRST_DEFAULTS;
@@ -117,7 +120,7 @@ export function fromSearch(search: SimulatorSearch): { scenario: Scenario; pinne
     );
     return view === 'operator_organisation' ? { ...scenario, decider: decider ?? defaults.decider } : scenario;
   };
-  return { scenario: scenarioOf(settings), pinned: vs ? scenarioOf(vs) : null };
+  return { scenario: scenarioOf(settings), pinned: vs ? scenarioOf(vs) : null, older: v !== LINK_VERSION && !isBare };
 }
 
 const viewSearch = ({ by, decider }: Scenario): Pick<SimulatorSearch, 'by' | 'decider'> => ({

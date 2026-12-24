@@ -1,9 +1,14 @@
-import { DEFAULT_CORE_SIZE, FORK_DATES, MAX_EFFECTIVE_BALANCE_ETH } from '@/pages/ethereum/pqai/orbit/constants';
+import {
+  DEFAULT_CORE_SIZE,
+  FORK_DATES,
+  MAX_EFFECTIVE_BALANCE_ETH,
+  type Threshold,
+} from '@/pages/ethereum/pqai/orbit/constants';
 import { SPEC, specEth } from '@/utils/consensus-spec';
 import { formatDayLabel } from '@/utils/time';
 
 import type { CountBy, Decider } from './owners';
-import { LARGEST, RUNS, type MergerCount, type SimulationParams } from './simulation';
+import { LARGEST, RUNS, type MergerCount, type SimulationParams, type Strays } from './simulation';
 
 const DAY_MS = 86_400_000;
 
@@ -30,6 +35,27 @@ export const VIEWS = [
 ] as const satisfies ReadonlyArray<{ id: CountBy; label: string; does: string; one: string; many: string }>;
 export const viewInfo = (id: CountBy): (typeof VIEWS)[number] => VIEWS.find(v => v.id === id) ?? VIEWS[0];
 
+/** How much of the core's ETH passes each threshold, in words */
+const HOLDING = { third: 'over a third', half: 'over half', 'two-thirds': 'two thirds' } as const;
+const HOLDING_SHORT = {
+  third: 'Over ⅓ of the core',
+  half: 'Over ½ of the core',
+  'two-thirds': '⅔ of the core',
+} as const;
+
+/**
+ * What passing a threshold means in a view. Votes are signed by operators, so only they can use them, and in the other
+ * views it says how much of the core's ETH is theirs
+ */
+export function passingText(
+  t: Threshold,
+  by: CountBy
+): { title: string; verb: [one: string, many: string]; word: string } {
+  return by === 'operator_organisation'
+    ? { title: `${t.power} (${t.label})`, verb: ['can', 'can'], word: t.power.toLowerCase() }
+    : { title: HOLDING_SHORT[t.id], verb: ['holds', 'hold'], word: HOLDING[t.id] };
+}
+
 /** Everything a reader can set. Paces and shares are percentages, so links read plainly */
 export interface Scenario {
   /** How many of the 20 largest merge, and which: a random pick in each run, or the ones at either end of the list */
@@ -48,8 +74,8 @@ export interface Scenario {
   exits: number;
   /** What deposits and exits are a percentage of: what we expect until the fork, or the last month's pace in older links */
   flow: SimulationParams['flow'];
-  /** Days stakers have to register the new key every validator needs, unless all of them make it */
-  register: number | 'all';
+  /** Days stakers have to register the new key every validator needs: all there are, fewer, or enough for everyone */
+  register: 'open' | number | 'all';
   /** Max effective balance after the fork */
   cap: number;
   core: number;
@@ -67,11 +93,16 @@ export interface Scenario {
   decider: Decider;
 }
 
-/** How far runs stray from the model before the fork. `pnpm simulator:backtest` prints how often each spread held */
-export const SPREAD = 0.1;
+/**
+ * How far off what we'd have expected was on past days, over 56 and 126 days: nine in ten times deposits and exits were
+ * within 0.1% and 0.14% of all stake a day, and merging within 8 times. `pnpm simulator:backtest` measures them again
+ */
+export const STRAYS: Strays = { deposits: 0.001, exits: 0.0014, merging: 8 };
 
 /** The last day a fork can be set to */
 export const LAST_FORK_DAY = '2028-12-31';
+/** When stakers can start to register new keys: `EF_PLAN_URL` aims for mid-January, which isn't decided */
+const REGISTERING_OPENS = '2027-01-15';
 
 /**
  * Limits of the settings a reader types in. Today's core is known up to `core.max` validators, and the spec's signatures
@@ -96,8 +127,7 @@ export const DEFAULT_SCENARIO: Scenario = {
   deposits: 100,
   exits: 100,
   flow: 'expected',
-  // From mid-January, when `EF_PLAN_URL` aims to open registering, though that isn't decided, to the end of April
-  register: 105,
+  register: 'open',
   cap: MAX_BALANCES[1],
   core: DEFAULT_CORE_SIZE,
   orbit: SPEC.ORBIT_SIZE,
@@ -123,6 +153,22 @@ export const presetOf = (s: Scenario): Preset | undefined =>
     ? undefined
     : PRESETS.find(p => p.top === s.top && p.rest === s.rest);
 
+/** Runs behind the two ends of the range that merging spans, enough for their middle */
+const EXTREME_RUNS = 100;
+
+/** A scenario with nobody merging at the fork, and with everyone */
+export const mergeExtremes = (s: Scenario): Scenario[] =>
+  [0, LARGEST].map(top => ({
+    ...s,
+    top,
+    pick: 'random',
+    who: null,
+    stake: 100,
+    shares: {},
+    rest: top > 0 ? 100 : 0,
+    runs: EXTREME_RUNS,
+  }));
+
 /** The tabs under "Advanced", and the settings in each */
 export const ADVANCED = [
   { id: 'stakers', label: 'Stakers', keys: ['who', 'pick', 'stake', 'shares', 'lido', 'csm'] },
@@ -143,11 +189,18 @@ export const isDefault = (s: Scenario): boolean =>
 const daysBetween = (from: string, to: string): number =>
   Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
 
+/** Days between registering opening and the fork: none when the fork comes first */
+export const daysToRegister = (fork: string): number => daysBetween(REGISTERING_OPENS, fork);
+
+/** The days a scenario gives stakers to register, no more than its fork date leaves them, or null when all make it */
+export const registerDays = ({ register, fork }: Pick<Scenario, 'register' | 'fork'>): number | null =>
+  register === 'all' ? null : Math.min(register === 'open' ? Infinity : register, daysToRegister(fork));
+
 /** What the simulation is asked for, with validators from `day` and Glamsterdam on `glamsterdam` */
 export function paramsOf(s: Scenario, day: string, glamsterdam: string): SimulationParams {
   return {
     days: daysBetween(day, s.fork),
-    spread: SPREAD,
+    strays: STRAYS,
     glamsterdam: daysBetween(day, glamsterdam),
     decider: s.decider,
     splitLido: s.lido === 'split',
@@ -160,7 +213,7 @@ export function paramsOf(s: Scenario, day: string, glamsterdam: string): Simulat
     mergedShare: s.stake / 100,
     mergedShares: Object.fromEntries(Object.entries(s.shares).map(([id, percent]) => [id, percent / 100])),
     othersChance: s.rest / 100,
-    registerDays: s.register === 'all' ? null : s.register,
+    registerDays: registerDays(s),
     maxBalanceEth: s.cap,
     coreSize: s.core,
     seed: s.seed,
@@ -201,7 +254,7 @@ const DIFFERENCES: Array<(s: Scenario) => string> = [
   s => `${s.runs.toLocaleString('en-US')} runs`,
   s => `seed ${s.seed}`,
   s => `consolidations ${s.consolidations}%`,
-  s => (s.register === 'all' ? 'everyone registers' : `${s.register} days to register`),
+  s => (s.register === 'all' ? 'everyone registers' : `${registerDays(s)} days to register`),
   s => `deposits ${s.deposits}%`,
   s => `exits ${s.exits}%`,
   s => (s.flow === 'lastMonth' ? "last month's pace" : 'expected pace'),

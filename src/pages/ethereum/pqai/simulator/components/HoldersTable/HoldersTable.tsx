@@ -48,7 +48,7 @@ export function HoldersTable({ rows, names, title, hasPinned, certain, max }: Ho
     },
     {
       id: 'share',
-      header: certain ? 'Every run' : 'Middle run, 90% of runs',
+      header: certain ? 'Every run' : 'Middle run and range',
       accessorFn: row => row.share.median,
       cell: ({ row }) => (
         <span className="flex flex-col">
@@ -97,7 +97,7 @@ export function HoldersTable({ rows, names, title, hasPinned, certain, max }: Ho
     },
     {
       id: 'passing',
-      header: `Runs needed for ${THRESHOLDS.map(t => t.label).join(', ')}`,
+      header: `Runs where it’s needed for ${THRESHOLDS.map(t => t.label).join(', ')}`,
       accessorFn: row => row.passing[0] ?? 0,
       cell: ({ row }) => (
         <dl className="grid w-36 grid-cols-3">

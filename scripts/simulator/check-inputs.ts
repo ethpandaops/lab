@@ -1,11 +1,15 @@
 /**
  * Looks at what the simulator page reads: whether its tables are fresh, agree with each other, and give about the same
- * default result as the day before. Fails with what looks wrong.
+ * default result as the day before, and with the `measured.json` of another commit, `MEASURED_BASE` or the last one.
+ * Fails with what looks wrong.
  */
 import './alias.ts';
 
+import { execFileSync } from 'node:child_process';
+
 import measured from '../../src/pages/ethereum/pqai/simulator/data/measured.json' with { type: 'json' };
-import type { Tables } from '../../src/pages/ethereum/pqai/simulator/utils/tables.ts';
+import type { SimulationResult } from '../../src/pages/ethereum/pqai/simulator/utils/simulation.ts';
+import type { Measured, Tables } from '../../src/pages/ethereum/pqai/simulator/utils/tables.ts';
 
 const { first, rows } = await import('./api.ts');
 const { addDays } = await import('./days.ts');
@@ -13,7 +17,8 @@ const { labelKinds } = await import('./labels.ts');
 const { DEPOSIT_DAYS, EXIT_DAYS } = await import('../../src/pages/ethereum/pqai/simulator/utils/flows.ts');
 const { inputOn } = await import('../../src/pages/ethereum/pqai/simulator/utils/tables.ts');
 const { simulate } = await import('../../src/pages/ethereum/pqai/simulator/utils/simulation.ts');
-const { DEFAULT_SCENARIO, paramsOf } = await import('../../src/pages/ethereum/pqai/simulator/utils/scenario.ts');
+const { DEFAULT_SCENARIO, paramsOf, tally, usualCounts } =
+  await import('../../src/pages/ethereum/pqai/simulator/utils/scenario.ts');
 const { SPEC } = await import('../../src/utils/consensus-spec.ts');
 
 const GWEI = 1e9;
@@ -28,6 +33,9 @@ const MAX_JUMP = 0.1;
 /** The monthly backtest rewrites what was measured, so a file older than this means it stopped */
 const MAX_MEASURED_DAYS = 45;
 const RUNS = 500;
+/** How much less often than the usual one, as a share of runs, an owner count came up before for its change to be news */
+const CLEAR = 0.1;
+const MEASURED = 'src/pages/ethereum/pqai/simulator/data/measured.json';
 
 const today = new Date().toISOString().slice(0, 10);
 const wrong: string[] = [];
@@ -71,7 +79,20 @@ const [consolidations, deposits, exits, kinds, cores] = await Promise.all([
 ]);
 if (cores.length === 0) wrong.push(`No core recorded on ${day}, so the page shows the day before's as today's`);
 
-const results = await Promise.all(
+/** What the page measured from the past at another commit, or null when it had no such file yet */
+function measuredAt(commit: string): Measured | null {
+  try {
+    return JSON.parse(execFileSync('git', ['show', `${commit}:${MEASURED}`], { encoding: 'utf8', stdio: 'pipe' }));
+  } catch {
+    return null;
+  }
+}
+
+const base = process.env.MEASURED_BASE ?? 'HEAD';
+const measuredBefore = measuredAt(base);
+if (!measuredBefore) console.log(`No ${MEASURED} at ${base} to compare with`);
+
+const inputs = await Promise.all(
   [addDays(day, -1), day].map(async on => {
     const [addresses, entities, queues, credentials, totals] = await Promise.all([
       rows<Tables['addresses'][number]>(ADDRESSES, { day_start_date_eq: on, validator_count_gt: 0 }),
@@ -103,19 +124,47 @@ const results = await Promise.all(
         if (!table.some(row => row.day_start_date === day)) wrong.push(`No ${name} recorded on ${day}`);
       }
     }
-    const input = inputOn(on, { kinds, addresses, entities, queues, consolidations, deposits, exits }, measured);
-    const glamsterdam = new Date((1_606_824_023 + SPEC.GLOAS_FORK_EPOCH * 384) * 1000).toISOString().slice(0, 10);
-    return simulate(input, paramsOf(DEFAULT_SCENARIO, on, glamsterdam), DEFAULT_SCENARIO.by, RUNS);
+    return { on, tables: { kinds, addresses, entities, queues, consolidations, deposits, exits } };
   })
 );
-const [before, now] = results;
-if (!before || !now) throw new Error('No result');
-compare('ETH in the core since the day before', now.coreEth.median, before.coreEth.median, MAX_JUMP);
-compare('Validators since the day before', now.validators.median, before.validators.median, MAX_JUMP);
+const [before, now] = inputs;
+if (!before || !now) throw new Error('No input');
 
-console.log(
-  `${day}: ${Math.round(now.coreEth.median).toLocaleString('en-US')} ETH in the core, ${Math.round(now.validators.median).toLocaleString('en-US')} validators`
-);
+function defaultOn({ on, tables }: typeof now, from: Measured): SimulationResult {
+  const glamsterdam = new Date((1_606_824_023 + SPEC.GLOAS_FORK_EPOCH * 384) * 1000).toISOString().slice(0, 10);
+  const params = paramsOf(DEFAULT_SCENARIO, on, glamsterdam);
+  return simulate(inputOn(on, tables, from), params, DEFAULT_SCENARIO.by, RUNS);
+}
+const neededOf = (r: SimulationResult): Array<Array<number | null>> => r.runs.map(run => run.needed);
+const describe = (r: SimulationResult): string =>
+  [
+    `${(r.coreEth.median / 3e6).toFixed(2)}M ETH to revert finality`,
+    `${Math.round(r.validators.median).toLocaleString('en-US')} validators`,
+    `${usualCounts(neededOf(r)).join(', ')} owners for ⅓, ½ and ⅔`,
+  ].join(', ');
+
+/** Compares a default result with another, where only a near tie may change an owner count */
+function compareResults(what: string, from: SimulationResult, to: SimulationResult): void {
+  compare(`ETH in the core ${what}`, to.coreEth.median, from.coreEth.median, MAX_JUMP);
+  compare(`Validators ${what}`, to.validators.median, from.validators.median, MAX_JUMP);
+  usualCounts(neededOf(to)).forEach((count, i) => {
+    const counts = tally(neededOf(from).map(n => n[i] ?? null));
+    const [usual] = counts;
+    const runs = counts.find(c => c.holders === count)?.runs ?? 0;
+    if (usual && usual.holders !== count && usual.runs - runs > CLEAR * RUNS)
+      wrong.push(`Owners for ${['⅓', '½', '⅔'][i]} of the core ${what}: ${count} against ${usual.holders}`);
+  });
+}
+
+const result = defaultOn(now, measured);
+console.log(`Default on ${day}: ${describe(result)}`);
+const dayBefore = defaultOn(before, measured);
+compareResults('since the day before', dayBefore, result);
+if (measuredBefore && JSON.stringify(measuredBefore) !== JSON.stringify(measured)) {
+  const old = defaultOn(now, measuredBefore);
+  console.log(`With what was measured before: ${describe(old)}`);
+  compareResults('since what was measured before', old, result);
+}
 if (wrong.length > 0) {
   console.error(`The simulator's inputs look wrong:\n${wrong.map(line => `- ${line}`).join('\n')}`);
   process.exitCode = 1;

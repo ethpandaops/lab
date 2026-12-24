@@ -77,6 +77,8 @@ export interface History {
   inputOn: (day: string) => SimulationInput;
   stretches: Array<{ start: string } & MergeHistory[number]>;
   largeDepositsOn: (day: string) => number;
+  /** ETH deposited, and ETH that asked to exit, or to merge out of a small validator, after one day and up to another */
+  movedBetween: (after: string, to: string) => { deposited: number; exited: number; merged: number };
 }
 
 export async function readHistory(lastDay: string): Promise<History> {
@@ -356,14 +358,19 @@ export async function readHistory(lastDay: string): Promise<History> {
     return input;
   }
 
+  /** Small validators that asked to merge after a day and up to another */
+  const mergedBetween = (after: string, to: string): Validator[] =>
+    [...validators.values()].filter(
+      v => v.merges > epochOf(after) && v.merges <= epochOf(to) && v.mergedEth < SMALL_ETH
+    );
+
   // Oldest first, so each input only knows the stretches before it
   for (const start of days) {
     const end = addDays(start, STRETCH_DAYS);
     if (end > lastDay) break;
     const { stakers } = inputOn(start);
     const merged = new Map<string, number>();
-    for (const v of validators.values()) {
-      if (v.merges <= epochOf(start) || v.merges > epochOf(end) || v.mergedEth >= SMALL_ETH) continue;
+    for (const v of mergedBetween(start, end)) {
       const key = pairKey(v.roles.organisation, v.roles.operator_organisation);
       merged.set(key, (merged.get(key) ?? 0) + v.mergedEth);
     }
@@ -383,5 +390,19 @@ export async function readHistory(lastDay: string): Promise<History> {
     stretches.push({ start, ...outcomes });
   }
 
-  return { days, inputOn, stretches, largeDepositsOn };
+  const movedBetween: History['movedBetween'] = (after, to) => {
+    const within = (day: string | undefined): boolean => !!day && day > after && day <= to;
+    const total = (gwei: number[]): number => gwei.reduce((sum, v) => sum + v, 0) / GWEI;
+    return {
+      deposited: total(operations.filter(o => within(o.day_start_date)).map(o => o.amount ?? 0)),
+      exited: total(
+        exits
+          .filter(e => within(e.day_start_date))
+          .map(e => (e.voluntary_exit_effective_balance ?? 0) + (e.exit_request_effective_balance ?? 0))
+      ),
+      merged: mergedBetween(after, to).reduce((sum, v) => sum + v.mergedEth, 0),
+    };
+  };
+
+  return { days, inputOn, stretches, largeDepositsOn, movedBetween };
 }
