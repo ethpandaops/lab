@@ -8,7 +8,7 @@ The page answers one question: when PQ-Orbit forks, who holds the core, the 7,16
 2. **Move stake to the fork date.**
    - Pending deposits land where they were sent. Later ones arrive at the pace of the last 90 days, as more of the validators stakers already run, with a measured share in large ones. The chain lets in 57,600 ETH a day at most.
    - Exits run halfway between last month's pace and last year's, because bursts fade. They take the same share of everyone's stake, smallest validators first.
-   - Each run then strays from this, with more or fewer small validators and, apart from that, more or fewer large ones. How far is sized so that 9 in 10 runs hold what happened when the model starts from past days, and grows with the square root of the time to the fork. The middle run stays where it was.
+   - Each run then strays from this, with more or fewer small validators and, apart from that, more or fewer large ones. How far is sized to make 9 in 10 runs hold what happened when the model starts from past days, which over the last year they did 83% to 91% of the time. It grows with the square root of the time to the fork. The middle run stays where it was.
    - Stakers merge their 32 ETH validators the way stakers in the same position did in the past. The past is cut into four-week stretches. A run draws one stretch at a time and gives each staker what one in its position did in it. The positions are: merging now, stopped, not started while others in its organisation are at it, and not started.
 3. **Fork.** Some stakers merge again, now up to 8,192 ETH. This is the setting in the control bar, a guess, and it moves the answer most. By default a random half of the 20 largest do, and half of all other addresses. A merged validator is as full as its holder makes them today. 0x00 validators leave, and so do validators whose staker didn't register a new key in time. Nobody has registered one yet, so that speed is borrowed from how stakers replaced their 0x00 credentials after Capella in 2023.
 4. **Fill the core.** The largest validators take the seats, and the run counts the fewest holders that pass a third, a half and two thirds of its ETH. Reverting finality costs a third of the core's ETH.
@@ -44,5 +44,5 @@ The address bar holds the settings that differ from the defaults, and Copy link 
 ## When something changes
 
 - **The spec check fails.** Read the diff it links. Change the value or the rule here, then move `SPECS_COMMIT`.
-- **The input check fails.** The message names the table. When a day is missing by withdrawal address, the page falls back to the last one by itself. When only the core table misses it, the page can't open.
+- **The input check fails.** The message names the table. When a day is missing by withdrawal address, the page falls back to the last one by itself. When only the core table misses it, the page shows the core of the day before as today's.
 - **A default or a setting's meaning changes.** Raise `LINK_VERSION` in `utils/search.ts` and keep the old defaults for older links, so they still open the scenario they were copied from.

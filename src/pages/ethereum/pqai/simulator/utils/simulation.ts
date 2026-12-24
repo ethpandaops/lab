@@ -37,7 +37,7 @@ const HABIT = 5;
 const SMALLEST_STAKER_ETH = 2000;
 /**
  * How far runs stray from the model on the way to the fork: a spread, over `days`, for how many small validators there
- * are and for how many large ones. Sized so that nine in ten runs hold what happened when the model started from past
+ * are and for how many large ones. Sized to make nine in ten runs hold what happened when the model started from past
  * days, and grows with the square root of the time to the fork.
  */
 const MISSES = { days: 126, spread: 0.06 };

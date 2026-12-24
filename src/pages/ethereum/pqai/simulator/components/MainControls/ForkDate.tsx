@@ -34,7 +34,10 @@ export function ForkDate({ scenario, snapshotDay, inRow = false, onChange }: For
       min={snapshotDay}
       max={LAST_FORK_DAY}
       value={scenario.fork}
-      onChange={event => event.target.value && onChange({ fork: event.target.value })}
+      onChange={event => {
+        const day = event.target.value;
+        if (day && day <= LAST_FORK_DAY) onChange({ fork: day });
+      }}
       className="h-8 rounded-sm border border-border bg-surface px-2 text-sm text-foreground"
     />
   );

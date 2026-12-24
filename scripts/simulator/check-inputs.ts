@@ -69,7 +69,7 @@ const [consolidations, deposits, exits, kinds, cores] = await Promise.all([
   labelKinds(),
   rows('fct_validator_top_n_by_attribution_daily', { day_start_date_eq: day, top_n_eq: SPEC.CORE_SIZE }),
 ]);
-if (cores.length === 0) wrong.push(`No core recorded on ${day}, and the page can't open without it`);
+if (cores.length === 0) wrong.push(`No core recorded on ${day}, so the page shows the day before's as today's`);
 
 const results = await Promise.all(
   [addDays(day, -1), day].map(async on => {
