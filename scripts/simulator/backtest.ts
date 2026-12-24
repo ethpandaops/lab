@@ -90,7 +90,7 @@ if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMM
 
 const measured = {
   through: lastDay,
-  largeDeposits: Math.round(history.largeDepositsOn(lastDay) * 100) / 100,
+  largeDeposits: history.days.map(day => ({ day, share: Math.round(history.largeDepositsOn(day) * 100) / 100 })),
   stretches: history.stretches,
 };
 writeFileSync(MEASURED, `${JSON.stringify(measured)}\n`);

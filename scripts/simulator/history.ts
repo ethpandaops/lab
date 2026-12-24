@@ -24,8 +24,11 @@ const GENESIS = 1_606_824_023;
 const EPOCH_SECONDS = 384;
 const EPOCHS_PER_DAY = 225;
 const DAY_MS = 86_400_000;
-/** The first whole day validators could hold more than 32 ETH and merge */
-const FIRST_DAY = '2025-05-08';
+/**
+ * The first snapshot, once validators could hold more than 32 ETH and merge. The others follow from it whatever the last
+ * day is, so measuring again later doesn't change what an older link opens
+ */
+const FIRST_DAY = '2025-05-14';
 const ELECTRA_EPOCH = 364_032;
 /** Days between the snapshots history is rebuilt on */
 const STEP_DAYS = 14;
@@ -78,7 +81,7 @@ export interface History {
 
 export async function readHistory(lastDay: string): Promise<History> {
   const days: string[] = [];
-  for (let day = lastDay; day >= FIRST_DAY; day = addDays(day, -STEP_DAYS)) days.unshift(day);
+  for (let day = FIRST_DAY; day <= lastDay; day = addDays(day, STEP_DAYS)) days.push(day);
 
   const validators = new Map<number, Validator>();
   const known = new Map<string, string>();
@@ -344,11 +347,10 @@ export async function readHistory(lastDay: string): Promise<History> {
   function inputOn(day: string): SimulationInput {
     const made = inputs.get(day);
     if (made) return made;
-    const known = stretches.filter(s => addDays(s.start, STRETCH_DAYS) <= day);
     const input = pageInput(
       day,
       { kinds, ...tablesOn(day), consolidations, deposits: operations, exits },
-      { through: day, stretches: known, largeDeposits: largeDepositsOn(day) }
+      { through: day, stretches, largeDeposits: [{ day, share: largeDepositsOn(day) }] }
     );
     inputs.set(day, input);
     return input;

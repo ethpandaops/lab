@@ -39,7 +39,7 @@ Neither check can test step 3, since no such fork has happened yet. The ranges o
 
 ## Links
 
-The address bar holds the settings that differ from the defaults, and Copy link holds all of them and the day of the validators, so a link opens the same scenario later. They come after the `#`, which browsers don't send to a server. Older links have them before it and still open.
+The address bar holds the settings that differ from the defaults, and Copy link holds all of them and the day of the validators, so a link opens the same scenario later. On an older day the model only knows what stakers had done by then. They come after the `#`, which browsers don't send to a server. Older links have them before it and still open.
 
 ## When something changes
 
