@@ -30,9 +30,15 @@ export function HowItWorks({
     {
       key: 'fork',
       title: 'Until the fork',
-      text: `${formatCompact(validators.fork, 0)} left on ${formatDayLabel(forkDay)}`,
+      text: `About ${formatCompact(validators.fork, 0)} left on ${formatDayLabel(forkDay)}`,
+      fact: 'Each run repeats what stakers in the same position did before, then strays from it by a random amount.',
     },
-    { key: 'merge', title: 'Some merge', text: `${largest}, ${rest}` },
+    {
+      key: 'merge',
+      title: 'Some merge at the fork',
+      text: `${largest}, ${rest}`,
+      fact: 'Validators without a new key leave.',
+    },
     {
       key: 'core',
       title: 'Largest fill the core',
@@ -43,7 +49,7 @@ export function HowItWorks({
       key: 'repeat',
       title: 'Repeat',
       text: `${runs.toLocaleString('en-US')} runs with new merges, a ring each`,
-      fact: 'Similar runs sit together, smoothed a little. They show chance within your settings, not how likely those are.',
+      fact: 'Similar runs sit together, smoothed a little. A range says how far runs differ, not how likely it is to hold the real number.',
     },
   ] as const;
   const cardsRef = useRef<HTMLOListElement>(null);

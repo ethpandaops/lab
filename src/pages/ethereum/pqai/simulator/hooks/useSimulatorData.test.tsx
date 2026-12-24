@@ -60,8 +60,8 @@ function serve(asked: Record<string, URLSearchParams[]>): void {
           ...key,
           day_start_date,
           epoch: 5,
-          validator_count: 10,
-          effective_balance: 320 * GWEI,
+          validator_count: 110,
+          effective_balance: 3520 * GWEI,
           large_effective_balances: [],
         }));
       },
@@ -74,8 +74,8 @@ function serve(asked: Record<string, URLSearchParams[]>): void {
           organisation: 'a',
           operator_organisation: 'a',
           credential_type: '0x01',
-          active_validator_count: 10,
-          active_effective_balance: 320 * GWEI,
+          active_validator_count: 110,
+          active_effective_balance: 3520 * GWEI,
         },
         {
           organisation: 'a',
@@ -95,26 +95,30 @@ function serve(asked: Record<string, URLSearchParams[]>): void {
     ),
     table(
       'fct_validator_consolidation_by_entity_daily',
-      () => [{ organisation: 'a', operator_organisation: 'a', consolidated_effective_balance: 64 * GWEI }],
+      () =>
+        ['2025-06-01', '2026-11-24', '2026-12-22'].map(day_start_date => ({
+          day_start_date,
+          organisation: 'a',
+          operator_organisation: 'a',
+          consolidated_effective_balance: 64 * GWEI,
+        })),
       log('consolidations')
-    ),
-    table(
-      'fct_validator_consolidation_daily',
-      () => [{ queued_effective_balance: 6000 * GWEI }, { queued_effective_balance: 3000 * GWEI }],
-      log('requests')
     ),
     table(
       'fct_validator_operation_daily',
       () => [
-        { operation: 'deposit', amount: 5000 * GWEI },
-        { operation: 'top_up', amount: 1000 * GWEI },
+        { day_start_date: '2026-12-21', operation: 'deposit', amount: 5000 * GWEI },
+        { day_start_date: '2026-10-01', operation: 'top_up', amount: 4000 * GWEI },
       ],
       log('operations')
     ),
     table(QUEUES, () => [{ ...key, epoch: 5, exit_count: 4, exit_effective_balance: 128 * GWEI }], log(QUEUES)),
     table(
       EXITS,
-      () => [{ voluntary_exit_effective_balance: 600 * GWEI, exit_request_effective_balance: 0 }],
+      () => [
+        { day_start_date: '2026-12-01', voluntary_exit_effective_balance: 600 * GWEI },
+        { day_start_date: '2026-01-10', exit_request_effective_balance: 14_000 * GWEI },
+      ],
       log(EXITS)
     )
   );
@@ -125,7 +129,7 @@ describe('useSimulatorData', () => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW);
   });
 
-  it("reads the latest day with its queues, and the month before it for stake's pace", async () => {
+  it('reads the latest day with its queues, and what moved before it', async () => {
     const asked: Record<string, URLSearchParams[]> = {};
     serve(asked);
     const { result } = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
@@ -133,20 +137,23 @@ describe('useSimulatorData', () => {
 
     expect(result.current).toMatchObject({
       day: '2026-12-21',
-      today: { validators: 13, cores: [{ top_n: 7168 }], stake: [{ owner: 'a', validators: 10 }, { validators: 3 }] },
+      today: { validators: 113, cores: [{ top_n: 7168 }], stake: [{ owner: 'a', validators: 110 }, { validators: 3 }] },
       glamsterdam: { day: '2027-01-26', expected: true },
       withQueues: true,
       supported: true,
       error: null,
       input: {
-        groups: [{ organisation: 'a', smallCount: 6, smallEth: 192 }],
-        paces: [{ organisation: 'a', consolidatingEth: 300 }],
-        depositedPerDay: 200,
-        exitedPerDay: 20,
+        groups: [{ organisation: 'a', smallCount: 106, smallEth: 3392 }],
+        // The day after the snapshot isn't counted, and only the one within four weeks of it is recent
+        stakers: [{ organisation: 'a', smallEth: 3392, recentEth: 64, mergedEth: 128 }],
+        deposited: { expected: 100, lastMonth: 5000 / 30 },
+        // Halfway between 20 a day over the month and 40 a day over the year
+        exited: { expected: 30, lastMonth: 20 },
       },
     });
     const days = asked[EXITS]?.[0]?.get('day_start_date_in_values')?.split(',') ?? [];
-    expect([days[0], days.at(-1), days.length]).toEqual(['2026-11-22', '2026-12-21', 30]);
+    expect([days[0], days.at(-1), days.length]).toEqual(['2025-12-22', '2026-12-21', 365]);
+    expect(asked.consolidations?.[0]?.get('day_start_date_ne')).toBe('2026-12-22');
     expect(asked[QUEUES]?.[0]?.get('day_start_date_eq')).toBe('2026-12-21');
     expect(asked[CORES]?.[0]?.get('day_start_date_in_values')).toBe('2026-12-20,2026-12-21');
   });
@@ -179,7 +186,7 @@ describe('useSimulatorData', () => {
       withQueues: false,
       isLoading: false,
       error: null,
-      input: { groups: [{ smallCount: 10 }], exitedPerDay: 0 },
+      input: { groups: [{ smallCount: 110 }], exited: { expected: 0, lastMonth: 0 } },
     });
   });
 

@@ -4,11 +4,12 @@ import {
   changedCount,
   changedIn,
   DEFAULT_SCENARIO,
-  isCertain,
   isDefault,
   paramsOf,
+  registerDays,
   scenarioName,
   withView,
+  type Scenario,
 } from './scenario';
 
 describe('scenario', () => {
@@ -23,20 +24,27 @@ describe('scenario', () => {
     expect(paramsOf({ ...DEFAULT_SCENARIO, who: [] }, '2026-12-21', '2026-12-01').mergers).toEqual([]);
   });
 
-  it('lets whoever a view counts decide, except operators, who keep the last one', () => {
-    const byOrganisation = withView(DEFAULT_SCENARIO, 'organisation');
-    expect(byOrganisation.decider).toBe('organisation');
-    expect(withView(byOrganisation, 'operator_organisation').decider).toBe('organisation');
-    expect(withView(DEFAULT_SCENARIO, 'operator_organisation').decider).toBe('owner');
-    expect(isDefault(byOrganisation)).toBe(true);
-    expect(isDefault({ ...byOrganisation, seed: 1 })).toBe(false);
+  it('gives stakers the time between registering opening and the fork, or less', () => {
+    const days = (fork: string, register: Scenario['register'] = 'open'): number | null =>
+      registerDays({ fork, register });
+    expect(days('2027-04-30')).toBe(105);
+    expect(days('2028-01-15')).toBe(365);
+    expect(days('2026-12-31')).toBe(0);
+    expect(days('2027-04-30', 40)).toBe(40);
+    expect(days('2027-04-30', 200)).toBe(105);
+    expect(days('2026-12-31', 'all')).toBeNull();
   });
 
-  it('only calls a scenario certain when no merge is left to chance', () => {
-    expect(isCertain(DEFAULT_SCENARIO)).toBe(false);
-    expect(isCertain({ ...DEFAULT_SCENARIO, top: 20, rest: 0 })).toBe(true);
-    expect(isCertain({ ...DEFAULT_SCENARIO, top: 20, rest: 95 })).toBe(false);
-    expect(isCertain({ ...DEFAULT_SCENARIO, who: ['a'], rest: 100 })).toBe(true);
+  it('lets whoever a view counts decide, and owners in the operator view whichever view came before', () => {
+    const byOrganisation = withView(DEFAULT_SCENARIO, 'organisation');
+    expect(byOrganisation.decider).toBe('organisation');
+    const byOperator = withView(DEFAULT_SCENARIO, 'operator_organisation');
+    expect(byOperator.decider).toBe('owner');
+    expect(withView(byOrganisation, 'operator_organisation')).toEqual(byOperator);
+    expect(isDefault(byOperator)).toBe(true);
+    expect(isDefault({ ...byOperator, decider: 'organisation' })).toBe(false);
+    expect(isDefault(byOrganisation)).toBe(true);
+    expect(isDefault({ ...byOrganisation, seed: 1 })).toBe(false);
   });
 
   it('counts the changed settings by the tab they are in', () => {

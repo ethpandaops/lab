@@ -35,9 +35,13 @@ export function ownerOf(
   if (!known(row.organisation)) return UNATTRIBUTED;
   const forClients = known(row.allocator)
     ? CLIENT_PRODUCTS.has(kinds.allocator.get(row.allocator)?.kind ?? '')
-    : CLIENT_COMPANIES.has(kinds.organisation.get(row.organisation)?.kind ?? '');
+    : stakesForClients(row.organisation, kinds);
   return forClients ? UNATTRIBUTED : row.organisation;
 }
+
+/** Whether an organisation runs validators for clients, whichever of them are its own */
+export const stakesForClients = (organisation: string | undefined, kinds: LabelKinds): boolean =>
+  CLIENT_COMPANIES.has(kinds.organisation.get(organisation ?? '')?.kind ?? '');
 
 /** Who stands behind some validators */
 export interface Behind {
@@ -50,6 +54,14 @@ export interface Behind {
 
 /** Whether validators are in Lido's community module, which hundreds of small node operators run at 32 ETH each */
 export const isCommunity = ({ operator }: Behind): boolean => operator.startsWith(`${LIDO}/3/`);
+
+/**
+ * Holders whose contracts only merge validators at one withdrawal address: each Rocket Pool minipool is a contract of
+ * its own, and an ether.fi EigenPod rejects a merge into another pod
+ */
+const BY_ADDRESS = new Set(['rocket-pool', 'etherfi']);
+export const mergesByAddress = ({ owner, organisation }: Behind): boolean =>
+  BY_ADDRESS.has(owner) || BY_ADDRESS.has(organisation);
 
 /** The holder some validators count under. With Lido split, each of its node operators is a holder of its own */
 export function holderBehind(behind: Behind, by: CountBy, splitLido: boolean): string {

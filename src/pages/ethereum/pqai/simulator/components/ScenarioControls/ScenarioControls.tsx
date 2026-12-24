@@ -14,6 +14,7 @@ import {
   changedIn,
   DEFAULT_SCENARIO,
   isDefault,
+  withView,
   type AdvancedTab,
 } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 
@@ -36,7 +37,7 @@ export function ScenarioControls({
 }: ScenarioControlsProps): JSX.Element {
   const changed = changedCount(scenario);
   const [tab, setTab] = useState<AdvancedTab>('stakers');
-  const reset = (): void => onChange({ ...DEFAULT_SCENARIO, by: scenario.by, decider: scenario.decider });
+  const reset = (): void => onChange(withView(DEFAULT_SCENARIO, scenario.by));
 
   return (
     <Card

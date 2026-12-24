@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 export const ByOrganisation: Story = {
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: /Open the simulator/ });
-    await expect(link).toHaveAttribute('href', '/ethereum/pqai/simulator?v=2&by=organisation');
+    await expect(link).toHaveAttribute('href', '/ethereum/pqai/simulator?v=3&by=organisation');
   },
 };
 
@@ -42,6 +42,6 @@ export const LidoSplit: Story = {
   args: { view: { by: 'organisation', splitBy: 'operator_organisation', split: ['lido', 'bitmine'] } },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: /Open the simulator/ });
-    await expect(link).toHaveAttribute('href', '/ethereum/pqai/simulator?v=2&lido=split&by=organisation');
+    await expect(link).toHaveAttribute('href', '/ethereum/pqai/simulator?v=3&lido=split&by=organisation');
   },
 };

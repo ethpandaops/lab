@@ -7,9 +7,18 @@ import { Checkbox } from '@/components/Forms/Checkbox';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Toggle } from '@/components/Forms/Toggle';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
+import { EF_PLAN_URL } from '@/pages/ethereum/pqai/orbit/constants';
+import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 import { AssumptionSlider } from '@/pages/ethereum/pqai/simulator/components/AssumptionSlider';
-import { DEFAULT_SCENARIO, MAX_BALANCES, LIMITS, type Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
+import {
+  daysToRegister,
+  DEFAULT_SCENARIO,
+  LIMITS,
+  MAX_BALANCES,
+  registerDays,
+  type Scenario,
+} from '@/pages/ethereum/pqai/simulator/utils/scenario';
 
 import type { AdvancedControlsProps } from './AdvancedControls.types';
 
@@ -25,15 +34,32 @@ const PACES = [
   {
     key: 'consolidations',
     label: 'Consolidations',
-    hint: 'Each staker stops once its small validators run out.',
+    hint: 'In each run, stakers do what others in their position did in past four-week stretches: some start merging, some keep going, some stop.',
   },
-  { key: 'deposits', label: 'Deposits', hint: undefined },
+  {
+    key: 'deposits',
+    label: 'Deposits',
+    hint: 'We expect the pace of the last 90 days, in the validator sizes new stake has been coming in.',
+  },
   {
     key: 'exits',
     label: 'Exits',
-    hint: "Exits hit their highest pace of the year in December '26, so we start at half the last 30 days' pace.",
+    hint: "Bursts of exits fade, so we expect halfway between the last month's pace and the last year's.",
   },
 ] as const;
+/** What deposits and exits are of in links from before we expected anything but last month's pace */
+const LAST_MONTH = "Against the last 30 days' pace, as in the link you opened. Reset to use what we expect.";
+
+/** A day as roughly as the plan names them, such as "mid-January 2027" */
+function partOfMonth(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  if (date.getUTCDate() <= 10) return `early ${month}`;
+  return date.getUTCDate() <= 20 ? `mid-${month}` : `late ${month}`;
+}
+
+const REGISTER_HINT =
+  'Validators without a new key by the fork exit. The speed is borrowed from Capella in 2023, when stakers could first replace their 0x00 credentials. After 105 days nearly all large stakers had, but two thirds or less where companies stake for clients or nobody is named.';
 
 const PICKS: Array<{ value: PickMode | 'chosen'; label: string }> = [
   { value: 'random', label: 'Random' },
@@ -113,6 +139,8 @@ export function AdvancedControls({
 }: AdvancedControlsProps): JSX.Element {
   const rowId = useId();
   const mode = scenario.who ? 'chosen' : scenario.pick;
+  const allowed = daysToRegister(scenario.fork);
+  const days = registerDays(scenario);
   const merging = new Set(scenario.who);
   const setStake = (id: string, percentage: number): void => {
     const { [id]: _, ...others } = scenario.shares;
@@ -236,13 +264,15 @@ export function AdvancedControls({
 
       {tab === 'pace' && (
         <div className="flex flex-col gap-3">
-          <span className="text-xs text-muted">Until the fork, against the last 30 days.</span>
+          <span className="text-xs text-muted">
+            Until the fork, against {scenario.flow === 'lastMonth' ? 'the last month' : 'what we expect'}.
+          </span>
           {PACES.map(({ key, label, hint }) => (
             <AssumptionSlider
               key={key}
               disabled={disabled}
               label={label}
-              hint={hint}
+              hint={scenario.flow === 'lastMonth' && key !== 'consolidations' ? LAST_MONTH : hint}
               value={scenario[key]}
               valueText={`${scenario[key]}%`}
               max={200}
@@ -251,6 +281,33 @@ export function AdvancedControls({
               onChange={value => onChange({ [key]: value })}
             />
           ))}
+          <div className="flex flex-col border-t border-border pt-3">
+            <AssumptionSlider
+              disabled={disabled}
+              label="Time to register new keys"
+              hint={REGISTER_HINT}
+              value={days ?? allowed + 1}
+              valueText={days === null ? 'Everyone makes it' : `${days} days`}
+              max={allowed + 1}
+              step={1}
+              defaultValue={allowed}
+              onChange={value => onChange({ register: value > allowed ? 'all' : value === allowed ? 'open' : value })}
+            />
+            {days !== null && (
+              <span className="text-xs text-muted">
+                {days > 0 && `From ${partOfMonth(daysBefore(scenario.fork, days))} to the fork. `}The{' '}
+                <a
+                  href={EF_PLAN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  EF plan
+                </a>{' '}
+                aims to open registering in mid-January, which isn’t decided yet.
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -272,7 +329,7 @@ export function AdvancedControls({
               onChange={core => onChange({ core })}
             />
           </Field>
-          <Field label="Largest validator allowed">
+          <Field label="Largest validator allowed" hint="2,048 ETH is today’s limit. 8,192 is proposed, and not final.">
             <SegmentedControl
               ariaLabel="Largest validator allowed"
               value={String(scenario.cap)}

@@ -371,6 +371,7 @@ function NavLink({
         covered && navItemActiveClassName
       )}
       activeProps={{ className: navItemActiveClassName }}
+      aria-current={covered ? 'true' : undefined}
     >
       <Icon className="size-4 shrink-0" />
       {!collapsed && <span>{page.name}</span>}

@@ -14,7 +14,7 @@ export function MergeSlider({ scenario, inRow = false, onChange }: RowControlPro
   const hint = [
     `How many of the ${LARGEST} largest merge.`,
     `Each ${scenario.decider} decides once for all its ETH${scenario.lido === 'split' ? ", and so does each of Lido's node operators" : ''}.`,
-    'Validators only merge with others run by the same operator.',
+    'Validators only merge with others run by the same operator, and at Rocket Pool and ether.fi only within one address.',
     ...(scenario.csm === 'apart' ? ["Lido's community module stays apart unless you turn it on under Advanced."] : []),
   ].join(' ');
   return (

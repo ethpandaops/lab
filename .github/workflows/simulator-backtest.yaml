@@ -1,0 +1,70 @@
+name: Simulator backtest
+
+# Scores the PQ-Orbit simulator against what happened since, and proposes what
+# it measured from the past month as a pull request.
+on:
+  schedule:
+    - cron: '23 5 2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    name: Backtest the simulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run the backtest
+        shell: bash
+        run: pnpm simulator:backtest | tee backtest.log
+      # A result that looks wrong still becomes a pull request, which says so
+      - name: Compare the default with the one before
+        shell: bash
+        run: pnpm simulator:check 2>&1 | tee check.log || true
+      # Pull requests opened with the workflow's own token don't start other
+      # workflows, so nothing would test them.
+      - name: Get a token that lets the pull request run its checks
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Propose what it measured
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          file=src/pages/ethereum/pqai/simulator/data/measured.json
+          git diff --quiet -- "$file" && exit 0
+          branch="simulator/measured-$(date -u +%F)-$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add "$file"
+          git commit -m "chore(pqai): refresh what the simulator measured from the past"
+          gh auth setup-git
+          git push origin "$branch"
+          {
+            echo 'The default result with the new measurements, and with the ones before:'
+            echo
+            sed -n '/^\(Default\|With\|The simulator\|- \)/s/^\(- \)\{0,1\}/- /p' check.log
+            echo
+            sed -n '/^Simulator backtest/,$p' backtest.log
+          } > body.md
+          gh pr create --title "chore(pqai): refresh what the simulator measured from the past" --body-file body.md

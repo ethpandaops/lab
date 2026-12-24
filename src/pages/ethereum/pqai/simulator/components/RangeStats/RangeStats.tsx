@@ -22,7 +22,7 @@ export function RangeStats({ stats, certain }: RangeStatsProps): JSX.Element {
             color="var(--color-primary)"
           />
           <dl className="grid grid-cols-auto-1fr gap-x-3 text-xs/5 tabular-nums">
-            <dt className="text-muted">{certain ? 'Every run' : '9 in 10 runs'}</dt>
+            <dt className="text-muted">{certain ? 'Every run' : 'Middle 90% of runs'}</dt>
             <dd className="text-right text-foreground">
               {certain ? (
                 'The same'

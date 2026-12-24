@@ -39,4 +39,8 @@ export interface SimulatorViewProps {
   forks: Array<{ day: string; name: string; expected: boolean }>;
   /** Whether the queue tables could be read */
   withQueues: boolean;
+  /** ETH in the core when nobody merges at the fork, and when everyone does, with the other settings as they are */
+  span: { nobody: number; everyone: number } | null;
+  /** Whether the page was opened from a link made before the model last changed */
+  older: boolean;
 }

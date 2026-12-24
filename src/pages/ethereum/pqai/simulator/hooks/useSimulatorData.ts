@@ -3,7 +3,6 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import {
   fctValidatorConsolidationByEntityDailyServiceList,
-  fctValidatorConsolidationDailyServiceList,
   fctValidatorExitByEntityDailyServiceList,
   fctValidatorOperationDailyServiceList,
   fctValidatorQueueByWithdrawalAddressDailyServiceList,
@@ -13,7 +12,6 @@ import {
 } from '@/api/sdk.gen';
 import type {
   FctValidatorConsolidationByEntityDaily,
-  FctValidatorConsolidationDaily,
   FctValidatorExitByEntityDaily,
   FctValidatorOperationDaily,
   FctValidatorQueueByWithdrawalAddressDaily,
@@ -25,15 +23,16 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { PENCILED_IN_GLOAS } from '@/pages/ethereum/pqai/readiness/constants';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
-import { PACE_WINDOW_DAYS } from '@/pages/ethereum/pqai/simulator/constants';
-import { simulationInput, type SimulationInput } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import measured from '@/pages/ethereum/pqai/simulator/data/measured.json';
+import { DEPOSIT_DAYS, EXIT_DAYS } from '@/pages/ethereum/pqai/simulator/utils/flows';
+import type { SimulationInput } from '@/pages/ethereum/pqai/simulator/utils/simulation';
+import { inputOn } from '@/pages/ethereum/pqai/simulator/utils/tables';
 import { stakeToday, type TodayRows } from '@/pages/ethereum/pqai/simulator/utils/today';
 import { epochToTimestamp } from '@/utils';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { completeUtcDays, currentUtcDate, toUtcDate } from '@/utils/time';
 
-const GWEI = 1e9;
 const DAY_MS = 86_400_000;
 /** Tries for the tables the page can do without, before it goes on without them */
 const OPTIONAL_RETRIES = 2;
@@ -75,7 +74,7 @@ function useDayRows<T>(
 
 /**
  * The validators on `asked`, or on the latest complete day recorded by withdrawal address, with the queues they wait in,
- * the pace stake moved at over the month before, and the core on the day. A day that isn't recorded, or isn't over yet,
+ * what merged, was deposited and exited in the time before, and the core on the day. A day that isn't recorded, or isn't over yet,
  * gives the latest one instead.
  */
 export function useSimulatorData(asked: string | null): SimulatorData {
@@ -103,10 +102,11 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     enabled: supported,
   });
   const day = supported ? (latest.data ?? null) : null;
-  const month = useMemo(
-    () => (day === null ? '' : completeUtcDays(PACE_WINDOW_DAYS, Date.parse(`${day}T00:00:00Z`) + DAY_MS).join(',')),
-    [day]
-  );
+  const before = useMemo(() => {
+    const last = (days: number): string =>
+      day === null ? '' : completeUtcDays(days, Date.parse(`${day}T00:00:00Z`) + DAY_MS).join(',');
+    return { deposits: last(DEPOSIT_DAYS), exits: last(EXIT_DAYS) };
+  }, [day]);
 
   const addresses = useDayRows<FctValidatorStakeByWithdrawalAddressDaily>(
     'fct_validator_stake_by_withdrawal_address_daily',
@@ -124,19 +124,13 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     'fct_validator_consolidation_by_entity_daily',
     fctValidatorConsolidationByEntityDailyServiceList,
     day,
-    { day_start_date_in_values: month }
-  );
-  const requests = useDayRows<FctValidatorConsolidationDaily>(
-    'fct_validator_consolidation_daily',
-    fctValidatorConsolidationDailyServiceList,
-    day,
-    { day_start_date_in_values: month }
+    { day_start_date_ne: currentUtcDate(), consolidated_effective_balance_gt: 0 }
   );
   const deposits = useDayRows<FctValidatorOperationDaily>(
     'fct_validator_operation_daily',
     fctValidatorOperationDailyServiceList,
     day,
-    { day_start_date_in_values: month, operation_in_values: 'deposit,top_up' }
+    { day_start_date_in_values: before.deposits, operation_in_values: 'deposit,top_up' }
   );
   const cores = useDayRows<FctValidatorTopNByAttributionDaily>(
     'fct_validator_top_n_by_attribution_daily',
@@ -159,7 +153,7 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     'fct_validator_exit_by_entity_daily',
     fctValidatorExitByEntityDailyServiceList,
     day,
-    { day_start_date_in_values: month },
+    { day_start_date_in_values: before.exits },
     true
   );
 
@@ -177,32 +171,23 @@ export function useSimulatorData(asked: string | null): SimulatorData {
   const optionalPending = queues.isLoading || exits.isLoading;
   const withQueues = !!queues.data?.length && !!exits.data?.length;
   const input = useMemo(() => {
-    if (!addresses.data?.length || !entities.data || !consolidations.data || !requests.data || !deposits.data) {
-      return null;
-    }
+    if (!day || !addresses.data?.length || !entities.data || !consolidations.data || !deposits.data) return null;
     if (optionalPending || !kinds) return null;
-    const perDay = (gwei: number[]): number => gwei.reduce((sum, v) => sum + v, 0) / GWEI / PACE_WINDOW_DAYS;
-    return simulationInput({
+    const tables = {
       kinds,
       addresses: addresses.data,
       entities: entities.data,
       queues: withQueues ? (queues.data ?? []) : [],
       consolidations: consolidations.data,
-      requestedPerDay: perDay(requests.data.map(r => r.queued_effective_balance ?? 0)),
-      depositedPerDay: perDay(deposits.data.map(d => d.amount ?? 0)),
-      exitedPerDay: withQueues
-        ? perDay(
-            (exits.data ?? []).map(
-              e => (e.voluntary_exit_effective_balance ?? 0) + (e.exit_request_effective_balance ?? 0)
-            )
-          )
-        : 0,
-    });
+      deposits: deposits.data,
+      exits: withQueues ? (exits.data ?? []) : [],
+    };
+    return inputOn(day, tables, measured);
   }, [
+    day,
     addresses.data,
     entities.data,
     consolidations.data,
-    requests.data,
     deposits.data,
     queues.data,
     exits.data,
@@ -211,7 +196,7 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     withQueues,
   ]);
 
-  const required = [latest, addresses, entities, consolidations, requests, deposits, cores];
+  const required = [latest, addresses, entities, consolidations, deposits, cores];
   const today = useMemo((): TodayRows | null => {
     if (!addresses.data || !entities.data || !cores.data?.length || !kinds) return null;
     return {

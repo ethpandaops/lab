@@ -1,4 +1,9 @@
-import { DEFAULT_CORE_SIZE, FORK_DATES, MAX_EFFECTIVE_BALANCE_ETH } from '@/pages/ethereum/pqai/orbit/constants';
+import {
+  DEFAULT_CORE_SIZE,
+  FORK_DATES,
+  MAX_EFFECTIVE_BALANCE_ETH,
+  type Threshold,
+} from '@/pages/ethereum/pqai/orbit/constants';
 import { SPEC, specEth } from '@/utils/consensus-spec';
 import { formatDayLabel } from '@/utils/time';
 
@@ -30,6 +35,27 @@ export const VIEWS = [
 ] as const satisfies ReadonlyArray<{ id: CountBy; label: string; does: string; one: string; many: string }>;
 export const viewInfo = (id: CountBy): (typeof VIEWS)[number] => VIEWS.find(v => v.id === id) ?? VIEWS[0];
 
+/** How much of the core's ETH passes each threshold, in words */
+const HOLDING = { third: 'over a third', half: 'over half', 'two-thirds': 'two thirds' } as const;
+const HOLDING_SHORT = {
+  third: 'Over ⅓ of the core',
+  half: 'Over ½ of the core',
+  'two-thirds': '⅔ of the core',
+} as const;
+
+/**
+ * What passing a threshold means in a view. Votes are signed by operators, so only they can use them, and in the other
+ * views it says how much of the core's ETH is theirs
+ */
+export function passingText(
+  t: Threshold,
+  by: CountBy
+): { title: string; verb: [one: string, many: string]; word: string } {
+  return by === 'operator_organisation'
+    ? { title: `${t.power} (${t.label})`, verb: ['can', 'can'], word: t.power.toLowerCase() }
+    : { title: HOLDING_SHORT[t.id], verb: ['holds', 'hold'], word: HOLDING[t.id] };
+}
+
 /** Everything a reader can set. Paces and shares are percentages, so links read plainly */
 export interface Scenario {
   /** How many of the 20 largest merge, and which: a random pick in each run, or the ones at either end of the list */
@@ -46,6 +72,10 @@ export interface Scenario {
   consolidations: number;
   deposits: number;
   exits: number;
+  /** What deposits and exits are a percentage of: what we expect until the fork, or the last month's pace in older links */
+  flow: SimulationParams['flow'];
+  /** Days stakers have to register the new key every validator needs: all there are, fewer, or enough for everyone */
+  register: 'open' | number | 'all';
   /** Max effective balance after the fork */
   cap: number;
   core: number;
@@ -59,9 +89,14 @@ export interface Scenario {
   /** Draws another set of runs */
   seed: number;
   by: CountBy;
-  /** Who decides on merging. The owner and organisation views set it, and the operator view keeps the last one */
+  /** Who decides on merging. The view sets it, but an operator view opened from an older link can have organisations decide */
   decider: Decider;
 }
+
+/** The last day a fork can be set to */
+export const LAST_FORK_DAY = '2028-12-31';
+/** When stakers can start to register new keys: `EF_PLAN_URL` aims for mid-January, which isn't decided */
+const REGISTERING_OPENS = '2027-01-15';
 
 /**
  * Limits of the settings a reader types in. Today's core is known up to `core.max` validators, and the spec's signatures
@@ -84,7 +119,9 @@ export const DEFAULT_SCENARIO: Scenario = {
   fork: FORK_DATES[0].day,
   consolidations: 100,
   deposits: 100,
-  exits: 50,
+  exits: 100,
+  flow: 'expected',
+  register: 'open',
   cap: MAX_BALANCES[1],
   core: DEFAULT_CORE_SIZE,
   orbit: SPEC.ORBIT_SIZE,
@@ -110,10 +147,26 @@ export const presetOf = (s: Scenario): Preset | undefined =>
     ? undefined
     : PRESETS.find(p => p.top === s.top && p.rest === s.rest);
 
+/** Runs behind the two ends of the range that merging spans, enough for their middle */
+const EXTREME_RUNS = 200;
+
+/** A scenario with nobody merging at the fork, and with everyone */
+export const mergeExtremes = (s: Scenario): Scenario[] =>
+  [0, LARGEST].map(top => ({
+    ...s,
+    top,
+    pick: 'random',
+    who: null,
+    stake: 100,
+    shares: {},
+    rest: top > 0 ? 100 : 0,
+    runs: EXTREME_RUNS,
+  }));
+
 /** The tabs under "Advanced", and the settings in each */
 export const ADVANCED = [
   { id: 'stakers', label: 'Stakers', keys: ['who', 'pick', 'stake', 'shares', 'lido', 'csm'] },
-  { id: 'pace', label: 'Pace', keys: ['consolidations', 'deposits', 'exits'] },
+  { id: 'pace', label: 'Pace', keys: ['consolidations', 'deposits', 'exits', 'flow', 'register'] },
   { id: 'core', label: 'Core', keys: ['cap', 'core', 'orbit'] },
   { id: 'runs', label: 'Runs', keys: ['runs', 'seed'] },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; keys: ReadonlyArray<keyof Scenario> }>;
@@ -125,14 +178,17 @@ export const changedIn = (s: Scenario, tab: AdvancedTab): number =>
 export const changedCount = (s: Scenario): number => ADVANCED.reduce((sum, t) => sum + changedIn(s, t.id), 0);
 
 export const isDefault = (s: Scenario): boolean =>
-  JSON.stringify(withView(s, 'owner')) === JSON.stringify(DEFAULT_SCENARIO);
-
-/** Whether who merges is settled, so every run comes out the same */
-export const isCertain = (s: Scenario): boolean =>
-  (s.who !== null || s.pick !== 'random' || s.top === 0 || s.top === LARGEST) && (s.rest === 0 || s.rest === 100);
+  JSON.stringify(s) === JSON.stringify(withView(DEFAULT_SCENARIO, s.by));
 
 const daysBetween = (from: string, to: string): number =>
   Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
+
+/** Days between registering opening and the fork: none when the fork comes first */
+export const daysToRegister = (fork: string): number => daysBetween(REGISTERING_OPENS, fork);
+
+/** The days a scenario gives stakers to register, no more than its fork date leaves them, or null when all make it */
+export const registerDays = ({ register, fork }: Pick<Scenario, 'register' | 'fork'>): number | null =>
+  register === 'all' ? null : Math.min(register === 'open' ? Infinity : register, daysToRegister(fork));
 
 /** What the simulation is asked for, with validators from `day` and Glamsterdam on `glamsterdam` */
 export function paramsOf(s: Scenario, day: string, glamsterdam: string): SimulationParams {
@@ -145,21 +201,23 @@ export function paramsOf(s: Scenario, day: string, glamsterdam: string): Simulat
     consolidationPace: s.consolidations / 100,
     entryPace: s.deposits / 100,
     exitPace: s.exits / 100,
+    flow: s.flow,
     mergers: s.who ?? { count: s.top, pick: s.pick },
     mergedShare: s.stake / 100,
     mergedShares: Object.fromEntries(Object.entries(s.shares).map(([id, percent]) => [id, percent / 100])),
     othersChance: s.rest / 100,
+    registerDays: registerDays(s),
     maxBalanceEth: s.cap,
     coreSize: s.core,
     seed: s.seed,
   };
 }
 
-/** The view a reader switches to. Who decides follows it, except that operators never do */
+/** The view a reader switches to. Whoever it counts decides, except that owners do where it counts operators */
 export const withView = (s: Scenario, by: CountBy): Scenario => ({
   ...s,
   by,
-  decider: by === 'operator_organisation' ? s.decider : by,
+  decider: by === 'operator_organisation' ? 'owner' : by,
 });
 
 /** Epochs until a validator outside the core is drawn to vote, on average, out of `validators` at the fork */
@@ -189,8 +247,10 @@ const DIFFERENCES: Array<(s: Scenario) => string> = [
   s => `${s.runs.toLocaleString('en-US')} runs`,
   s => `seed ${s.seed}`,
   s => `consolidations ${s.consolidations}%`,
+  s => (s.register === 'all' ? 'everyone registers' : `${registerDays(s)} days to register`),
   s => `deposits ${s.deposits}%`,
   s => `exits ${s.exits}%`,
+  s => (s.flow === 'lastMonth' ? "last month's pace" : 'expected pace'),
 ];
 
 /** Who merges, and with a scenario beside it, the other settings that set them apart */

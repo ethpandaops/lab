@@ -3,21 +3,25 @@ import type { JSX } from 'react';
 import { THRESHOLDS } from '@/pages/ethereum/pqai/orbit/constants';
 import { formatEth } from '@/pages/ethereum/pqai/orbit/utils/format';
 
+import { passingText, viewInfo } from '@/pages/ethereum/pqai/simulator/utils/scenario';
+
 import type { RuleSet, RulesTableProps } from './RulesTable.types';
 
 /** The three answers and the cost of reverting under today's rules, where every validator votes */
-export function RulesTable({ many, today, fork }: RulesTableProps): JSX.Element {
+export function RulesTable({ view, today, fork }: RulesTableProps): JSX.Element {
   const rows: Array<{ id: string; label: string; value: (s: RuleSet) => string }> = [
     ...THRESHOLDS.map((t, i) => ({
       id: t.id,
-      label: `${t.power} (${t.label})`,
+      label: passingText(t, view).title.replace('the core', 'all stake'),
       value: (s: RuleSet) => s.needed[i]?.toLocaleString('en-US') ?? 'None',
     })),
     { id: 'revert', label: 'Slashed to revert finality', value: s => formatEth(s.revertEth) },
   ];
   return (
     <table className="w-full text-sm">
-      <caption className="sr-only">How many {many} each takes, and the cost of reverting finality</caption>
+      <caption className="sr-only">
+        How many {viewInfo(view).many} each takes, and the cost of reverting finality
+      </caption>
       <thead className="text-xs text-muted">
         <tr>
           <td />
