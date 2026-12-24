@@ -25,7 +25,7 @@ Stake with no known owner counts in the totals and never as a holder.
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Core size, balance limits, activation and exit limits                                                          | `src/utils/consensus-spec.ts`, compared with consensus-specs every day (`pnpm check:spec`) |
 | Validators, queues, deposits, exits, merges                                                                    | The daily tables `hooks/useSimulatorData.ts` reads                                         |
-| What stakers did in past stretches, the share of new stake in large validators, and how far off forecasts were | `data/measured.json`, written by the backtest every month                                  |
+| What stakers did in past stretches, the share of new stake in large validators, and how far off forecasts were | `data/measured.json`, written by the backtest when someone runs it                         |
 | How fast stakers register new keys                                                                             | `utils/registration.ts`                                                                    |
 | Fork dates and defaults                                                                                        | `orbit/constants.ts` and `utils/scenario.ts`                                               |
 
@@ -33,9 +33,9 @@ Stake with no known owner counts in the totals and never as a holder.
 
 ## How we know it holds up
 
-`pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It runs every month, prints how far off it was beside assuming nothing changes, fails if the model does worse on ETH in the core, and proposes a fresh `data/measured.json`.
+`pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It prints how far off it was beside assuming nothing changes, fails if the model does worse on ETH in the core, and adds what has happened since to `data/measured.json`. Nothing runs it on a schedule. It takes about ten minutes.
 
-`pnpm simulator:check` runs every day. It fails when a table is late, when two tables disagree on the same total, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners, since the day before or since the last `data/measured.json`. The monthly pull request says what its new file does to the default.
+`pnpm simulator:check` runs every day. It fails when a table is late, when two tables disagree on the same total, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners, since the day before or since the last `data/measured.json`. On a pull request that changes that file, it prints the default before and after.
 
 The backtest uses today's labels for who is behind past validators, so it knows a little more than anyone did then. `data/measured.json` keeps what it measured before and only gets new entries, so an older link opens on the same history. Empty its lists to measure everything again.
 
@@ -63,6 +63,7 @@ The address bar holds the settings that differ from the defaults, and Copy link 
 
 ## When something changes
 
+- **Someone wants fresher history.** Run `pnpm simulator:backtest`, open a pull request with the new `data/measured.json`, and update the table above. Without it, the page still starts from the latest day, but draws on what stakers did up to the last run.
 - **The spec check fails.** Read the diff it links. Change the value or the rule here, then move `SPECS_COMMIT`.
 - **The input check fails.** The message names the table. When a day is missing by withdrawal address, the page falls back to the last one by itself. When only the core table misses it, the page shows the core of the day before as today's.
 - **A default or a setting's meaning changes.** Raise `LINK_VERSION` in `utils/search.ts` and keep the old defaults for older links, so they still open the scenario they were copied from. Raise it when the model changes too, so the page says the numbers have.
