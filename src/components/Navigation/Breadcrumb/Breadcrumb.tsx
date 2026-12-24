@@ -30,6 +30,13 @@ import type { BreadcrumbProps, BreadcrumbItem } from './Breadcrumb.types';
  * });
  * ```
  *
+ * @example A page that belongs to another one its path isn't under
+ * ```tsx
+ * beforeLoad: () => ({
+ *   getBreadcrumb: () => ({ label: 'Simulator', parent: { label: 'Orbit', path: '/ethereum/pqai/orbit' } }),
+ * })
+ * ```
+ *
  * @example Opt-out of breadcrumbs
  * ```tsx
  * export const Route = createFileRoute('/ethereum/live')({
@@ -59,7 +66,7 @@ export function Breadcrumb({ className, separator = '/', showHome = true }: Brea
       // Keep if it's the first occurrence of this pathname
       return array.findIndex(m => m.pathname === match.pathname) === index;
     })
-    .map((match, index, array) => {
+    .flatMap((match, index, array) => {
       const breadcrumbConfig = match.context.getBreadcrumb!();
       // Check clickable property (default to true if not specified)
       const clickable: boolean =
@@ -68,12 +75,14 @@ export function Breadcrumb({ className, separator = '/', showHome = true }: Brea
           : true;
       // Get label with fallback (routes with show: false are already filtered out)
       const label = 'label' in breadcrumbConfig ? breadcrumbConfig.label || '' : '';
-      return {
+      const crumb = {
         label,
         path: match.pathname,
         isActive: index === array.length - 1, // Last item is active
         clickable,
       };
+      const parent = 'parent' in breadcrumbConfig ? breadcrumbConfig.parent : undefined;
+      return parent ? [{ ...parent, isActive: false, clickable: true }, crumb] : [crumb];
     });
 
   // Don't render if no breadcrumbs or only one breadcrumb

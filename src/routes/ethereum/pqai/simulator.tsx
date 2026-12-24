@@ -7,7 +7,7 @@ export const Route = createFileRoute('/ethereum/pqai/simulator')({
   component: IndexPage,
   validateSearch: simulatorSearchSchema,
   beforeLoad: () => ({
-    getBreadcrumb: () => ({ label: 'Orbit Simulator' }),
+    getBreadcrumb: () => ({ label: 'Simulator', parent: { label: 'Orbit', path: '/ethereum/pqai/orbit' } }),
   }),
   head: () => ({
     meta: [

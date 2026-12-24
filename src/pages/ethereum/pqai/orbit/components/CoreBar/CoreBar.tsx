@@ -7,6 +7,7 @@ import { useThemeColors } from '@/hooks/useThemeColors';
 import { THRESHOLDS, thresholdTitle } from '@/pages/ethereum/pqai/orbit/constants';
 import { CHARTED_ENTITIES } from '@/pages/ethereum/pqai/orbit/utils/chart';
 import { HolderName } from '@/pages/ethereum/pqai/orbit/components/HolderName';
+import { SimulatorLink } from '@/pages/ethereum/pqai/orbit/components/SimulatorLink';
 import type { Crossing, RankedEntity } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { formatEth, percent } from '@/pages/ethereum/pqai/orbit/utils/format';
 import { getDataVizColors } from '@/utils';
@@ -92,6 +93,7 @@ export function CoreBar({
   baseline,
   label,
   projected = false,
+  simulate,
   names,
 }: CoreBarProps): JSX.Element {
   const themeColors = useThemeColors();
@@ -119,7 +121,7 @@ export function CoreBar({
   const today = projected ? ', today' : '';
 
   return (
-    <Card>
+    <Card footer={simulate && <SimulatorLink segments={segments} view={simulate} />}>
       <div className="flex flex-col gap-6">
         <div className="flex gap-3">
           {baseline && (

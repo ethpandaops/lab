@@ -189,6 +189,8 @@ interface NavItem {
   tables?: string[];
   /** The networks the page covers, when it covers only some */
   networks?: string[];
+  /** Pages reached from this one that the menu doesn't list, on which it is the current item */
+  covers?: string[];
   /** Nested pages, opened from a chevron beside the item (or the item's icon in the collapsed rail) */
   children?: NavGroup[];
 }
@@ -212,7 +214,13 @@ function clientGroup(label: string, clients: readonly string[]): NavGroup {
 const ethereumPostQuantumPages: NavItem[] = [
   { name: 'Readiness', to: '/ethereum/pqai/readiness', icon: KeyIcon },
   { name: 'Bunker Mode', to: '/ethereum/pqai/bunker-mode', icon: EyeSlashIcon },
-  { name: 'Orbit', to: '/ethereum/pqai/orbit', icon: ViewfinderCircleIcon, networks: ['mainnet'] },
+  {
+    name: 'Orbit',
+    to: '/ethereum/pqai/orbit',
+    icon: ViewfinderCircleIcon,
+    networks: ['mainnet'],
+    covers: ['/ethereum/pqai/simulator'],
+  },
 ];
 
 /** Who runs Ethereum: its nodes, the entities staking, the clients they run and the forks those clients ship */
@@ -348,6 +356,7 @@ function NavLink({
   inDrawer?: boolean;
 }): JSX.Element {
   const Icon = page.icon;
+  const covered = useRouterState({ select: state => page.covers?.includes(state.location.pathname) ?? false });
 
   const link = (
     <Link
@@ -358,7 +367,8 @@ function NavLink({
       className={clsx(
         navItemClassName,
         collapsed ? 'justify-center p-2' : 'px-2 py-1 text-sm/5 font-medium',
-        page.children && 'flex-1'
+        page.children && 'flex-1',
+        covered && navItemActiveClassName
       )}
       activeProps={{ className: navItemActiveClassName }}
     >

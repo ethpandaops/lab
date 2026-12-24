@@ -219,6 +219,7 @@ export function IndexPage(): JSX.Element {
                     crossings={facts.crossed}
                     coreEth={last.coreEth}
                     networkEth={last.networkEth}
+                    simulate={view}
                   />
                 </InspectSection>
                 <CoreChange

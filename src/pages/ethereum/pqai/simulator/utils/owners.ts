@@ -9,7 +9,7 @@ export type CountBy = 'owner' | CountRole;
 export type Decider = Exclude<CountBy, 'operator_organisation'>;
 
 /** The liquid staking protocol whose node operators can count one by one */
-const LIDO = 'lido';
+export const LIDO = 'lido';
 
 /** Staking products, and companies when the product isn't known, that run ETH for clients they don't name */
 const CLIENT_PRODUCTS = new Set(['staking_service', 'direct_staking', 'custody_staking', 'provider']);
