@@ -3,12 +3,10 @@ import clsx from 'clsx';
 
 import { THRESHOLDS } from '@/pages/ethereum/pqai/orbit/constants';
 import { RunPile } from '@/pages/ethereum/pqai/simulator/components/RunPile';
+import { pileColumns } from '@/pages/ethereum/pqai/simulator/utils/columns';
 import { countOf, passingText, tally } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 
 import type { AnswersProps } from './Answers.types';
-
-/** Fewest columns a pile chart draws, so small counts keep their size */
-const MIN_COLUMNS = 5;
 
 const often = (runs: number, all: number): string =>
   runs === all
@@ -27,11 +25,6 @@ export function Answers({ view, needed, today, pinned, certain, focus, onFocus }
         const [top] = tally(counts);
         const [pinnedTop] = pinned ? tally(pinned.map(n => n[i] ?? null)) : [];
         const now = today[i] ?? null;
-        const seen = [now, pinnedTop?.holders, ...new Set(counts)].flatMap(n => (n == null ? [] : [n]));
-        const first = Math.max(1, Math.min(...seen) - 1);
-        const length = Math.max(MIN_COLUMNS, Math.max(...seen) - first + 1);
-        const columns: Array<number | null> = Array.from({ length }, (_, n) => first + n);
-        if (counts.includes(null)) columns.push(null);
         const inFocus = i === focus;
         return (
           <section key={t.id} className="flex min-w-0 items-end gap-3">
@@ -68,7 +61,7 @@ export function Answers({ view, needed, today, pinned, certain, focus, onFocus }
                 power={passingText(t, view).title}
                 needed={counts}
                 runs={counts.length}
-                columns={columns}
+                columns={pileColumns(counts, [now, pinnedTop?.holders ?? null])}
                 today={now}
                 pinned={pinned ? (pinnedTop?.holders ?? null) : undefined}
               />
