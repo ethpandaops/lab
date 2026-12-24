@@ -759,27 +759,24 @@ describe('simulationInput', () => {
     expect(groups).toMatchObject([{ largeEth: [2008], smallCount: 2, smallEth: 160, arrivingEth: 1932 }]);
     expect(stakers).toEqual([]);
 
-    // Two of four that are nearly alike
-    const alike = simulationInput({
-      ...all,
-      addresses: [
-        {
-          ...address,
-          effective_balance: 7264 * GWEI,
-          large_effective_balances: [1809, 1808, 1808, 1807].map(e => e * GWEI),
-        },
-      ],
-      queues: [
-        {
-          ...queue,
-          active_consolidation_source_effective_balance: 3615 * GWEI,
-          consolidation_target_effective_balance: 3615 * GWEI,
-        },
-      ],
-      entities: [],
-      consolidations: [],
-    });
-    expect(alike.groups).toMatchObject([{ largeEth: [1809, 1808], smallCount: 1, smallEth: 32 }]);
+    const left = (large: number[], queued: number): number[] =>
+      simulationInput({
+        ...all,
+        addresses: [
+          {
+            ...address,
+            effective_balance: (large.reduce((sum, e) => sum + e, 0) + 32) * GWEI,
+            validator_count: large.length + 1,
+            large_effective_balances: large.map(e => e * GWEI),
+          },
+        ],
+        queues: [{ ...queue, active_consolidation_source_effective_balance: queued * GWEI }],
+        entities: [],
+        consolidations: [],
+      }).groups[0]?.largeEth ?? [];
+    // Two of four that are nearly alike, and two that aren't
+    expect(left([1809, 1808, 1808, 1807], 1808 + 1807)).toEqual([1809, 1808]);
+    expect(left([2048, 1024, 600], 2048 + 600)).toEqual([1024]);
 
     // The same when nothing but large ones is left: no small validators of no ETH
     const gone = simulationInput({
@@ -794,6 +791,25 @@ describe('simulationInput', () => {
     expect(gone.groups).toMatchObject([{ largeEth: [2008], smallCount: 0, smallEth: 0 }]);
     const { coreEth, coreShare } = simulate(gone, params(), BY_ORGANISATION);
     expect([coreEth.median, coreShare.median]).toEqual([2008 + 1932, 1]);
+  });
+
+  it('never leaves more ETH outside the listed addresses than its validators can hold', () => {
+    const { groups } = simulationInput({
+      ...rows(),
+      addresses: [],
+      queues: [],
+      consolidations: [],
+      entities: [
+        {
+          organisation: 'a',
+          operator_organisation: 'a',
+          credential_type: '0x02',
+          active_validator_count: 1,
+          active_effective_balance: 5312 * GWEI,
+        },
+      ],
+    });
+    expect(groups).toMatchObject([{ smallCount: 3, smallEth: 5312 }]);
   });
 
   it('counts everyone active on the day, and the ones that will be gone at the fork', () => {
