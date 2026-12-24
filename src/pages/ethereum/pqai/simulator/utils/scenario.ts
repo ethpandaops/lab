@@ -8,7 +8,7 @@ import { SPEC, specEth } from '@/utils/consensus-spec';
 import { formatDayLabel } from '@/utils/time';
 
 import type { CountBy, Decider } from './owners';
-import { LARGEST, RUNS, type MergerCount, type SimulationParams, type Strays } from './simulation';
+import { LARGEST, RUNS, type MergerCount, type SimulationParams } from './simulation';
 
 const DAY_MS = 86_400_000;
 
@@ -92,12 +92,6 @@ export interface Scenario {
   /** Who decides on merging. The view sets it, but an operator view opened from an older link can have organisations decide */
   decider: Decider;
 }
-
-/**
- * How far off what we'd have expected was on past days, over 56 and 126 days: nine in ten times deposits and exits were
- * within 0.1% and 0.14% of all stake a day, and merging within 8 times. `pnpm simulator:backtest` measures them again
- */
-export const STRAYS: Strays = { deposits: 0.001, exits: 0.0014, merging: 8 };
 
 /** The last day a fork can be set to */
 export const LAST_FORK_DAY = '2028-12-31';
@@ -200,7 +194,6 @@ export const registerDays = ({ register, fork }: Pick<Scenario, 'register' | 'fo
 export function paramsOf(s: Scenario, day: string, glamsterdam: string): SimulationParams {
   return {
     days: daysBetween(day, s.fork),
-    strays: STRAYS,
     glamsterdam: daysBetween(day, glamsterdam),
     decider: s.decider,
     splitLido: s.lido === 'split',

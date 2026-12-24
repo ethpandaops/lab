@@ -352,7 +352,7 @@ export async function readHistory(lastDay: string): Promise<History> {
     const input = pageInput(
       day,
       { kinds, ...tablesOn(day), consolidations, deposits: operations, exits },
-      { through: day, stretches, largeDeposits: [{ day, share: largeDepositsOn(day) }] }
+      { through: day, stretches, largeDeposits: [{ day, share: largeDepositsOn(day) }], strays: [] }
     );
     inputs.set(day, input);
     return input;

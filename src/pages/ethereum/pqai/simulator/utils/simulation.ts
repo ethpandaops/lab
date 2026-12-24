@@ -38,9 +38,10 @@ export const RUNS = 1000;
 export const FIRST_RUNS = 200;
 /** Holders whose share of the core is kept for each run: this many with the most of it, and as many with the most stake */
 const SHARED = 25;
-/** Validators this large count as large new stake, and show how full their holder makes a merged one */
+/** Validators this large count as large new stake */
 const LARGE_ETH = 1024;
-const MERGED_ETH = 512;
+/** Validators from this size on are listed one by one, and show how full their holder makes a merged one */
+const LISTED_ETH = 512;
 /** Large validators a holder needs before its own habit counts and not everyone's average */
 const HABIT = 5;
 /** ETH in small validators a staker needs for its merging to be worth following */
@@ -80,6 +81,8 @@ export interface SimulationInput {
   exited: Flow;
   /** Share of newly deposited ETH that arrives in large validators */
   largeDeposits: number;
+  /** How far runs stray from what we expect until the fork */
+  strays: Strays;
   /** Active validators on the day, and those of them that won't be there at the fork */
   active: {
     validators: number;
@@ -147,8 +150,6 @@ export interface SimulationParams {
   coreSize: number;
   /** Draws another set of runs. The same seed always draws the same ones */
   seed: number;
-  /** How far runs stray from what we expect until the fork */
-  strays: Strays;
   /** Days from the snapshot to Glamsterdam, which raises how much can leave a day */
   glamsterdam: number;
 }
@@ -237,18 +238,22 @@ function without(large: number[], leaving: number[]): number[] {
 
 /**
  * The ones of `large` among `count` queued sources that hold `eth` together. The queue has no balances of its own, so
- * these are the largest that leave at least 32 ETH for each of the others.
+ * these are the neighbours by size that leave closest to 32 ETH for each of the others.
  */
 function largeSources(large: readonly number[], count: number, eth: number): number[] {
-  const found: number[] = [];
-  let [others, left] = [count, eth];
-  for (const balance of [...large].sort((a, b) => b - a)) {
-    if (others < 1 || left - balance < (others - 1) * MIN_VALIDATOR_ETH) continue;
-    found.push(balance);
-    others -= 1;
-    left -= balance;
+  if (eth - count * MIN_VALIDATOR_ETH < LISTED_ETH - 2 * MIN_VALIDATOR_ETH) return [];
+  const sorted = [...large].sort((a, b) => b - a);
+  const upTo = [0];
+  for (const balance of sorted) upTo.push((upTo.at(-1) ?? 0) + balance);
+  let best = { from: 0, to: 0, miss: Math.abs(eth - count * MIN_VALIDATOR_ETH) };
+  for (let taken = 1; taken <= Math.min(count, sorted.length); taken++) {
+    const theirs = eth - (count - taken) * MIN_VALIDATOR_ETH;
+    for (let from = 0; from + taken <= sorted.length; from++) {
+      const miss = Math.abs((upTo[from + taken] ?? 0) - (upTo[from] ?? 0) - theirs);
+      if (miss < best.miss) best = { from, to: from + taken, miss };
+    }
   }
-  return found;
+  return sorted.slice(best.from, best.to);
 }
 
 /**
@@ -274,6 +279,7 @@ export interface SimulationRows {
   deposited: Flow;
   exited: Flow;
   largeDeposits: number;
+  strays: Strays;
   /** First day of the stretch before the snapshot */
   recentFrom: string;
 }
@@ -401,6 +407,7 @@ export function simulationInput(rows: SimulationRows): SimulationInput {
     deposited: rows.deposited,
     exited: rows.exited,
     largeDeposits: rows.largeDeposits,
+    strays: rows.strays,
     active: {
       validators: validatorsOf(entities),
       eth: sum(entities.map(row => (row.active_effective_balance ?? 0) / GWEI)),
@@ -467,7 +474,7 @@ function fullness(groups: StakeGroup[]): SimulationInput['fullness'] {
   for (const { organisation, largeEth } of groups) {
     const total = totals.get(organisation) ?? { count: 0, eth: 0, squared: 0 };
     for (const eth of largeEth) {
-      if (eth < MERGED_ETH) continue;
+      if (eth < LISTED_ETH) continue;
       total.count += 1;
       total.eth += eth;
       total.squared += eth * eth;
@@ -537,7 +544,7 @@ interface Flows {
 /**
  * What stake does on the way to the fork, all but its merging. Pending deposits land where they were sent, and later
  * ones as more of the validators stakers already run, large and small, all no faster than the chain activates them.
- * Exits take the same share of everyone's stake.
+ * Exits take the same share of everyone's stake, and of what is left of it each day.
  */
 function stakeUntilFork(
   input: SimulationInput,
@@ -573,7 +580,7 @@ function stakeUntilFork(
       return {
         growSmall: 1 + (added - addedLarge) / Math.max(1, total - large),
         growLarge: 1 + addedLarge / Math.max(1, large),
-        exits: Math.min(1, left / Math.max(1, total + added)),
+        exits: 1 - Math.exp(-left / Math.max(1, total + added)),
       };
     },
   };
@@ -793,7 +800,6 @@ export function simulation(
   const parts = new Map<string, Part>();
   const large = new Set(largest);
   const { mergers } = params;
-  const drawnShare = 'count' in mergers && mergers.pick === 'random' ? mergers.count / Math.max(1, largest.length) : 0;
   groups.forEach(({ group, validators, canMerge }, i) => {
     const decider = deciderOf(group);
     const decides = large.has(decider);
@@ -824,7 +830,6 @@ export function simulation(
         organisation: group.organisation,
         forClients: group.forClients,
         address: group.seed,
-        mergeChance: merges ? (decides ? drawnShare : params.othersChance) : 0,
       },
     });
   });
@@ -865,7 +870,8 @@ export function simulation(
       if ((flat.eth[i] ?? 0) < part.size) below += (expectedCount[i] ?? 0) * (flat.eth[i] ?? 0);
     const eth = below * share;
     if (eth > MIN_VALIDATOR_ETH) for (const [each, count] of packed(eth, part.size)) flat.add(part.holder, each, count);
-    return { ...part, start, end, mergedEnd: flat.length, eth, share };
+    const mergedEnd = flat.length;
+    return { ...part, start, end, mergedEnd, eth, share };
   });
   const lines = {
     eth: Float64Array.from(flat.eth),
@@ -896,6 +902,14 @@ export function simulation(
     params.registerDays === null
       ? null
       : registeredByFork(params.registerDays, organisation => organisations.get(organisation) ?? 0);
+  /** The chance that one of the largest is picked to merge, or null when the same ones are in every run */
+  const pickChance =
+    'count' in mergers && mergers.pick === 'random' ? Math.min(1, mergers.count / Math.max(1, largest.length)) : null;
+  /**
+   * One run. The fork only merges validators with a new key, so of the ones like it no more merge than register in time.
+   * The ones that do are among the ones that registered, which leaves fewer of those among the rest: merging moves no
+   * more stake into the fork than after Capella. One of the largest merges the part it registered.
+   */
   const advance = (): void => {
     const run = results.length;
     if (run >= runs) return;
@@ -903,8 +917,8 @@ export function simulation(
 
     const strays = (what: keyof Strays): number =>
       strayed((draw(STRAY, 0, params.seed) + (run + 0.5) * STEPS[what]) % 1);
-    const moved = flows(strays('deposits') * params.strays.deposits, strays('exits') * params.strays.exits);
-    const mergedBefore = mergedShares(run, params.seed, params.strays.merging ** strays('merging'));
+    const moved = flows(strays('deposits') * input.strays.deposits, strays('exits') * input.strays.exits);
+    const mergedBefore = mergedShares(run, params.seed, input.strays.merging ** strays('merging'));
 
     for (const { decider, seed, start, end, mergedEnd, eth, share, size, holder, registrant } of ranges) {
       const stake = stakeMoved(lines, start, end, moved, present);
@@ -917,11 +931,14 @@ export function simulation(
         present[i] = apart;
         present[into] = (present[into] ?? 0) + ((here - apart) * (lines.eth[i] ?? 0)) / (lines.eth[into] ?? 1);
       }
-      const merges =
-        mergedEnd > end &&
-        (decider === null ? draw(seed, run, params.seed) < params.othersChance : merging.has(decider));
-      const registered =
-        registers && (!merges || params.registerDays === 0) ? registers(registrant, run, params.seed) : 1;
+      const picked = decider !== null && merging.has(decider);
+      const chance = mergedEnd === end ? 0 : decider === null ? params.othersChance : (pickChance ?? Number(picked));
+      const inTime = registers?.rate(registrant, run, params.seed) ?? 1;
+      const both = Math.min(chance, inTime);
+      const merges = both > 0 && (decider === null ? draw(seed, run, params.seed) < both : picked);
+      const registered = merges
+        ? both / (decider === null ? both : chance)
+        : (registers?.among(registrant, both < 1 ? (inTime - both) / (1 - both) : 0, run, params.seed) ?? 1);
       registeredEth[holder] = (registeredEth[holder] ?? 0) + stake * registered;
       let below = 0;
       for (let i = start; i < end; i++) {

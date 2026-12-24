@@ -60,40 +60,48 @@ function speedsAfter(days: number): Speeds {
   };
 }
 
-/** Whose validators register, at which address, and the chance that they merge at the fork */
+/** Whose validators register, and at which address */
 export interface Registrant {
   organisation: string;
   /** Whether the organisation stakes for clients */
   forClients: boolean;
   address: number;
-  mergeChance: number;
 }
 
-/**
- * The share of a registrant's validators that have a new key by the fork when they don't merge there, for any run, when
- * stakers have `days` to register one. Large organisations each get as far as one like them did then. At small ones,
- * nearly all of which then did all their validators or none, everything registers or nothing does. Where nobody is
- * named each address goes its own way, and the ones too small to be listed go together.
- *
- * Whoever merges has registered, since the fork merges nothing else. So that this doesn't make stakers faster than they
- * were then, the ones that merge are counted among the ones that did it, which leaves fewer of them among the rest.
- */
-export function registeredByFork(
-  days: number,
-  ethOf: (organisation: string) => number
-): (registrant: Registrant, run: number, set: number) => number {
+export interface Registration {
+  /**
+   * The share of validators like a registrant's that have a new key by the fork in a run. Large organisations each get
+   * as far as one like them did then
+   */
+  rate: (registrant: Registrant, run: number, set: number) => number;
+  /**
+   * The share of a registrant's own when `share` of the ones like it have one. At small organisations, nearly all of
+   * which did all their validators or none after Capella, everything registers or nothing does. Where nobody is named
+   * each address goes its own way, and the ones too small to be listed go together
+   */
+  among: (registrant: Registrant, share: number, run: number, set: number) => number;
+}
+
+/** Who registers a new key when stakers have `days` to */
+export function registeredByFork(days: number, ethOf: (organisation: string) => number): Registration {
   const speeds = speedsAfter(days);
   const salt = hash('register');
   const seeds = new Map<string, number>();
-  return ({ organisation, forClients, address, mergeChance }, run, set) => {
-    const amongRest = (share: number): number =>
-      days > 0 && mergeChance < 1 ? Math.max(0, (share - mergeChance) / (1 - mergeChance)) : 0;
-    if (organisation === UNATTRIBUTED) return draw(address ^ salt, run, set) < amongRest(speeds.unnamed) ? 1 : 0;
+  const drawFor = ({ organisation, address }: Registrant, run: number, set: number): number => {
+    if (organisation === UNATTRIBUTED) return draw(address ^ salt, run, set);
     const seed = seeds.get(organisation) ?? hash(organisation) ^ salt;
     seeds.set(organisation, seed);
-    const number = draw(seed, run, set);
-    if (ethOf(organisation) < LARGE_ETH) return number < amongRest(speeds.small) ? 1 : 0;
-    const large = forClients ? speeds.clients : speeds.own;
-    return amongRest(large[Math.floor(number * large.length)] ?? 0);
+    return draw(seed, run, set);
+  };
+  const isLarge = ({ organisation }: Registrant): boolean =>
+    organisation !== UNATTRIBUTED && ethOf(organisation) >= LARGE_ETH;
+  return {
+    rate: (registrant, run, set) => {
+      if (!isLarge(registrant)) return registrant.organisation === UNATTRIBUTED ? speeds.unnamed : speeds.small;
+      const large = registrant.forClients ? speeds.clients : speeds.own;
+      return large[Math.floor(drawFor(registrant, run, set) * large.length)] ?? 0;
+    },
+    among: (registrant, share, run, set) =>
+      isLarge(registrant) ? share : Number(drawFor(registrant, run, set) < share),
   };
 }

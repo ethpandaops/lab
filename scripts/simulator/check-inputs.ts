@@ -79,18 +79,16 @@ const [consolidations, deposits, exits, kinds, cores] = await Promise.all([
 ]);
 if (cores.length === 0) wrong.push(`No core recorded on ${day}, so the page shows the day before's as today's`);
 
-/** What the page measured from the past at another commit, or null when it had no such file yet */
-function measuredAt(commit: string): Measured | null {
-  try {
-    return JSON.parse(execFileSync('git', ['show', `${commit}:${MEASURED}`], { encoding: 'utf8', stdio: 'pipe' }));
-  } catch {
-    return null;
-  }
-}
-
+const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' });
 const base = process.env.MEASURED_BASE ?? 'HEAD';
-const measuredBefore = measuredAt(base);
-if (!measuredBefore) console.log(`No ${MEASURED} at ${base} to compare with`);
+/** What the page measured from the past at `base`, or null when it had no such file yet. Fails without that commit */
+function measuredBefore(): Measured | null {
+  git('rev-parse', '--verify', `${base}^{commit}`);
+  if (!git('ls-tree', '--name-only', base, MEASURED)) return null;
+  return JSON.parse(git('show', `${base}:${MEASURED}`));
+}
+const baseline = measuredBefore();
+if (!baseline) console.log(`${base} has no ${MEASURED} yet to compare with`);
 
 const inputs = await Promise.all(
   [addDays(day, -1), day].map(async on => {
@@ -160,8 +158,8 @@ const result = defaultOn(now, measured);
 console.log(`Default on ${day}: ${describe(result)}`);
 const dayBefore = defaultOn(before, measured);
 compareResults('since the day before', dayBefore, result);
-if (measuredBefore && JSON.stringify(measuredBefore) !== JSON.stringify(measured)) {
-  const old = defaultOn(now, measuredBefore);
+if (baseline && JSON.stringify(baseline) !== JSON.stringify(measured)) {
+  const old = defaultOn(now, baseline);
   console.log(`With what was measured before: ${describe(old)}`);
   compareResults('since what was measured before', old, result);
 }

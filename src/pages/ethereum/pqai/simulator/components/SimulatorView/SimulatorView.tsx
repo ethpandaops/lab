@@ -301,7 +301,11 @@ export function SimulatorView({
           />
         )}
         {daysToRegister(scenario.fork) === 0 && (
-          <Alert variant="warning" className="mb-4" title="This fork comes before stakers can register new keys." />
+          <Alert
+            variant="warning"
+            className="mb-4"
+            title={`This fork comes before registering new keys is due to open, around mid-January.${scenario.register === 'all' ? ' These numbers assume everyone registers.' : ''}`}
+          />
         )}
         {failed && (
           <Alert

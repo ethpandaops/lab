@@ -45,6 +45,7 @@ const input: SimulationInput = {
   deposited: { expected: 0, lastMonth: 0 },
   exited: { expected: 0, lastMonth: 0 },
   largeDeposits: 0,
+  strays: { deposits: 0, exits: 0, merging: 1 },
   active: {
     validators: 700_000,
     eth: 40_000_000,
@@ -202,7 +203,9 @@ export const TooEarly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('No validator has a new key by the fork.')).toBeVisible();
-    await expect(canvas.getByText('This fork comes before stakers can register new keys.')).toBeVisible();
+    await expect(
+      canvas.getByText('This fork comes before registering new keys is due to open, around mid-January.')
+    ).toBeVisible();
     await expect(canvas.getByText(/^The model has changed since this link was made/)).toBeVisible();
   },
 };
