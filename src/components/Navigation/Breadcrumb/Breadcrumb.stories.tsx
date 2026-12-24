@@ -11,8 +11,8 @@ import {
 import { expect } from 'storybook/test';
 import { Breadcrumb } from './Breadcrumb';
 
-/** A matched route: its full path and the label its `getBreadcrumb()` returns. */
-type Crumb = [path: string, label: string];
+/** A matched route: its full path, and the label and any parent page its `getBreadcrumb()` returns. */
+type Crumb = [path: string, label: string, parent?: { label: string; path: string }];
 
 /**
  * Loads a memory router at the last crumb's path. Each crumb is a route nested in the one before
@@ -21,12 +21,12 @@ type Crumb = [path: string, label: string];
 async function loadTrail(crumbs: Crumb[]): Promise<{ router: AnyRouter }> {
   const rootRoute = createRootRoute();
   let parent: AnyRoute = rootRoute;
-  const routes = crumbs.map(([path, label]) => {
+  const routes = crumbs.map(([path, label, page]) => {
     const parentRoute = parent;
     parent = createRoute({
       getParentRoute: () => parentRoute,
       path: path.slice(path.lastIndexOf('/') + 1),
-      beforeLoad: () => ({ getBreadcrumb: () => ({ label }) }),
+      beforeLoad: () => ({ getBreadcrumb: () => ({ label, parent: page }) }),
     });
     return parent;
   });
@@ -95,6 +95,27 @@ export const DeepHierarchy: Story = {
         ['/ethereum/data-availability/custody', 'Custody'],
       ]),
   ],
+};
+
+/**
+ * A page that belongs to another one its path isn't under, which links back to it
+ */
+export const WithParentPage: Story = {
+  loaders: [
+    () =>
+      loadTrail([
+        ['/ethereum', 'Ethereum'],
+        ['/ethereum/simulator', 'Simulator', { label: 'Orbit', path: '/ethereum/orbit' }],
+      ]),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+      '/',
+      '/ethereum',
+      '/ethereum/orbit',
+    ]);
+    await expect(canvas.getByText('Simulator')).toHaveAttribute('aria-current', 'page');
+  },
 };
 
 /**

@@ -29,6 +29,7 @@ interface MyRouterContext {
     label?: string;
     show?: boolean;
     clickable?: boolean; // Whether the breadcrumb should be a link (default: true)
+    parent?: { label: string; path: string }; // A page it belongs to that its own path isn't under
   };
 }
 
