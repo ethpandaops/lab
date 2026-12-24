@@ -382,7 +382,8 @@ const canMergeSmall = (g: StakeGroup): boolean =>
 
 /**
  * Who merges before the fork. The queue holds what was asked for, so stake still in it counts as merged over the last
- * stretch, with what the queue moved in that time.
+ * stretch, with what the queue moved in that time. Only merges of 32 ETH validators count, since those are what is
+ * predicted: `merged_effective_balance` is nearly all stake that already sat in large validators.
  */
 function stakersOf(rows: SimulationRows, groups: StakeGroup[]): Staker[] {
   const stakers = new Map<string, Staker>();

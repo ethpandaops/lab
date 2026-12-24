@@ -72,11 +72,6 @@ export const SPREAD = 0.1;
 
 /** The last day a fork can be set to */
 export const LAST_FORK_DAY = '2028-12-31';
-/**
- * When stakers should be able to register new keys: `EF_PLAN_URL` aims to deploy the contract in mid-January, which isn't
- * decided yet. The default gives them from then to the fork
- */
-export const REGISTERING_OPENS = '2027-01-15';
 
 /**
  * Limits of the settings a reader types in. Today's core is known up to `core.max` validators, and the spec's signatures
@@ -101,6 +96,7 @@ export const DEFAULT_SCENARIO: Scenario = {
   deposits: 100,
   exits: 100,
   flow: 'expected',
+  // From mid-January, when `EF_PLAN_URL` aims to open registering, though that isn't decided, to the end of April
   register: 105,
   cap: MAX_BALANCES[1],
   core: DEFAULT_CORE_SIZE,

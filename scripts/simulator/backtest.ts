@@ -122,6 +122,7 @@ const sizedOn = (among: Score[]): number => {
 };
 /** Each start sized only on forecasts that were over by then */
 const unseen = recent.map(s => Number(s.held[sizedOn(scores.filter(past => past.end <= s.start))]));
+const once = sizedOn(scores.filter(s => s.end <= half));
 lines.push(
   '',
   `How often the range held for starts before ${half} and since, by how far runs stray:`,
@@ -133,7 +134,7 @@ lines.push(
       `| ${spread}${spread === SPREAD ? ', in use' : ''} | ${[older, recent, scores].map(among => percent(holds(among, i))).join(' | ')} |`
   ),
   '',
-  `On days it wasn't sized on, the range held ${percent(mean(unseen))} of the time since ${half}, sized for each start on the forecasts over by then, and ${percent(holds(recent, sizedOn(older)))} sized once on the starts before (${SPREADS[sizedOn(older)]}).`
+  `On days it wasn't sized on, the range held ${percent(mean(unseen))} of the time since ${half}, sized for each start on the forecasts over by then, and ${percent(holds(recent, once))} sized once on the ones over by that day (${SPREADS[once]}).`
 );
 const report = lines.join('\n');
 console.log(report);

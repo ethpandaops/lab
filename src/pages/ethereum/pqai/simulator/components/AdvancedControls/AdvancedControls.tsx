@@ -12,14 +12,7 @@ import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 import { AssumptionSlider } from '@/pages/ethereum/pqai/simulator/components/AssumptionSlider';
 import { REGISTER_DAYS } from '@/pages/ethereum/pqai/simulator/utils/registration';
-import {
-  DEFAULT_SCENARIO,
-  MAX_BALANCES,
-  LIMITS,
-  REGISTERING_OPENS,
-  type Scenario,
-} from '@/pages/ethereum/pqai/simulator/utils/scenario';
-import { formatDayLabel } from '@/utils/time';
+import { DEFAULT_SCENARIO, MAX_BALANCES, LIMITS, type Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 
 import type { AdvancedControlsProps } from './AdvancedControls.types';
 
@@ -50,6 +43,14 @@ const PACES = [
 ] as const;
 /** What deposits and exits are of in links from before we expected anything but last month's pace */
 const LAST_MONTH = "Against the last 30 days' pace, as in the link you opened. Reset to use what we expect.";
+
+/** A day as roughly as the plan names them, such as "mid-January 2027" */
+function partOfMonth(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  if (date.getUTCDate() <= 10) return `early ${month}`;
+  return date.getUTCDate() <= 20 ? `mid-${month}` : `late ${month}`;
+}
 
 /** One stop past the longest time the slider offers */
 const ALL_REGISTER = REGISTER_DAYS + 1;
@@ -289,21 +290,16 @@ export function AdvancedControls({
             />
             {registering && (
               <span className="text-xs text-muted">
-                From {registering === REGISTERING_OPENS ? 'mid-January' : formatDayLabel(registering)} to the fork
-                {registering <= REGISTERING_OPENS && (
-                  <>
-                    . {registering < REGISTERING_OPENS && 'That’s before stakers can. '}The{' '}
-                    <a
-                      href={EF_PLAN_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      EF plan
-                    </a>{' '}
-                    aims to open registering in mid-January, which isn’t decided yet.
-                  </>
-                )}
+                From {partOfMonth(registering)} to the fork. The{' '}
+                <a
+                  href={EF_PLAN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  EF plan
+                </a>{' '}
+                aims to open registering in mid-January, which isn’t decided yet.
               </span>
             )}
           </div>
