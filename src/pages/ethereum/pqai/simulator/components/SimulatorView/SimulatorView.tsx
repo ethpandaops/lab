@@ -33,7 +33,6 @@ import { coreLines, holderRuns, MORE, partsOrder, REST, todayLine } from '@/page
 import {
   DEFAULT_SCENARIO,
   epochsBetweenTurns,
-  isCertain,
   mergedText,
   mergerCount,
   scenarioName,
@@ -112,9 +111,11 @@ export function SimulatorView({
   const pinnedLines = useMemo(() => pinned && coreLines(pinned.result, order, focus), [pinned, order, focus]);
   const now = useMemo(() => today && todayLine(today, order, focus), [today, order, focus]);
 
-  const certain = isCertain(answered);
   /** What the numbers below the rings show. They catch up once the rings have moved, so a slider stays smooth */
   const details = useDeferredValue(result);
+  const [firstRun] = details?.runs ?? [];
+  const certain =
+    details?.runs.every(r => r.coreEth === firstRun?.coreEth && r.validators === firstRun.validators) ?? false;
   const rows = useMemo((): HolderRow[] => {
     if (!details || !today) return [];
     return details.holders

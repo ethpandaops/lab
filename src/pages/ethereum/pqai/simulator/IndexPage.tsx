@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 
 import { Alert } from '@/components/Feedback/Alert';
 import { Container } from '@/components/Layout/Container';
@@ -14,23 +14,44 @@ import { useSimulatorData } from './hooks/useSimulatorData';
 import { useStakerNames } from './hooks/useStakerNames';
 import { chartedHolders } from './utils/colors';
 import { DEFAULT_SCENARIO, type Scenario } from './utils/scenario';
-import { changedSearch, fromSearch, fullSearch } from './utils/search';
+import { changedSearch, fromSearch, fullSearch, simulatorSearchSchema, type SimulatorSearch } from './utils/search';
 import { coreToday, holdersToday, largestDeciders, type TodayCore } from './utils/today';
 
 /** How long a control rests before the address bar follows it */
 const SETTLE_MS = 300;
 const PATH = '/ethereum/pqai/simulator';
 
+/** A hash as the router and the address bar both read it, whichever of them escaped it */
+function plain(hash: string): string {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
+}
+
 /**
  * Who would hold the Orbit core on the day of the fork, over many runs that differ in who merges their validators,
- * against the core today. The scenario lives here and follows into the URL once a control comes to rest.
+ * against the core today. The scenario lives here and follows into the URL once a control comes to rest, after its # so
+ * that what a reader tries stays in the browser. Links with it before the # still open.
  */
 export function IndexPage(): JSX.Element {
   const navigate = useNavigate();
   const router = useRouter();
-  const search = useSearch({ from: PATH });
+  const { hash, searchStr } = useLocation();
+  const search = useMemo(
+    () => simulatorSearchSchema.parse(router.options.parseSearch(hash ? `?${hash}` : searchStr)),
+    [router, hash, searchStr]
+  );
+  const toHash = (settings: SimulatorSearch): string => router.options.stringifySearch(settings).slice(1);
   const [scenarioSet, setScenarioSet] = useState(() => fromSearch(search));
   const { scenario, pinned } = scenarioSet;
+  /** What the address bar last held that is on screen, so another link opened on the page takes over */
+  const [written, setWritten] = useState(hash);
+  if (plain(hash) !== plain(written)) {
+    setWritten(hash);
+    setScenarioSet(fromSearch(search));
+  }
   const settlingRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(settlingRef.current), []);
 
@@ -94,9 +115,12 @@ export function IndexPage(): JSX.Element {
     setScenarioSet({ scenario: next, pinned: nextPinned });
     clearTimeout(settlingRef.current);
     settlingRef.current = setTimeout(() => {
+      const settings = toHash(changedSearch(next, nextPinned, search.day));
+      setWritten(settings);
       navigate({
         to: PATH,
-        search: changedSearch(next, nextPinned, search.day),
+        search: {},
+        hash: settings,
         replace: true,
         resetScroll: false,
       });
@@ -105,7 +129,8 @@ export function IndexPage(): JSX.Element {
   const link = (): string => {
     const { href } = router.buildLocation({
       to: PATH,
-      search: fullSearch(scenario, data.day ?? '', pinned),
+      search: {},
+      hash: toHash(fullSearch(scenario, data.day ?? '', pinned)),
     });
     return new URL(href, window.location.origin).href;
   };

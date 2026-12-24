@@ -27,10 +27,23 @@ const input: SimulationInput = {
     smallEth: eth,
     largeEth: i < 3 ? Array.from({ length: 1000 }, () => 2048) : [],
     arrivingEth: 0,
+    deposits: { starting: [], eth: 0 },
   })),
-  paces: [],
-  depositedPerDay: 0,
-  exitedPerDay: 0,
+  stakers: holders.map(({ id, eth }) => ({
+    organisation: id,
+    operatorOrganisation: id,
+    smallEth: eth,
+    recentEth: 0,
+    mergedEth: 0,
+  })),
+  mergeHistory: [
+    { merging: [0], paused: [0], near: [0], untouched: [1] },
+    { merging: [0], paused: [0], near: [0], untouched: [2, 0.4, 0.9] },
+  ],
+  fullness: { average: 1, own: {} },
+  deposited: { expected: 0, lastMonth: 0 },
+  exited: { expected: 0, lastMonth: 0 },
+  largeDeposits: 0,
   active: {
     validators: 700_000,
     eth: 40_000_000,
@@ -58,7 +71,8 @@ const today: TodayCore = {
 };
 const { CHART_CATEGORICAL_COLORS, DATA_COLORS } = getDataVizColors();
 const charted = holders.slice(0, 10).map(h => h.id);
-const everyone: Scenario = { ...DEFAULT_SCENARIO, top: 20, rest: 100 };
+/** Everyone merging and registering on the day of the snapshot, so nothing is left to chance */
+const certain: Scenario = { ...DEFAULT_SCENARIO, top: 20, rest: 100, fork: DAY, register: 'all' };
 
 const meta: Meta<typeof SimulatorView> = {
   title: 'Pages/Ethereum/PQAI/Simulator/SimulatorView',
@@ -123,10 +137,10 @@ export const Default: Story = {
 
 /** Two scenarios together, the current one with nothing left to chance */
 export const Pinned: Story = {
-  args: { scenario: everyone, shown: answer(everyone), pinned: answer(DEFAULT_SCENARIO) },
+  args: { scenario: certain, shown: answer(certain), pinned: answer(DEFAULT_SCENARIO) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('Pinned: Half merge')).toBeVisible();
+    await expect(await canvas.findByText(/^Pinned: Half merge/)).toBeVisible();
     await expect(canvas.getAllByText('in every run')).toHaveLength(3);
   },
 };

@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  changedCount,
-  changedIn,
-  DEFAULT_SCENARIO,
-  isCertain,
-  isDefault,
-  paramsOf,
-  scenarioName,
-  withView,
-} from './scenario';
+import { changedCount, changedIn, DEFAULT_SCENARIO, isDefault, paramsOf, scenarioName, withView } from './scenario';
 
 describe('scenario', () => {
   it('counts the days from the snapshot to the fork, and none when the fork has passed', () => {
@@ -30,13 +21,6 @@ describe('scenario', () => {
     expect(withView(DEFAULT_SCENARIO, 'operator_organisation').decider).toBe('owner');
     expect(isDefault(byOrganisation)).toBe(true);
     expect(isDefault({ ...byOrganisation, seed: 1 })).toBe(false);
-  });
-
-  it('only calls a scenario certain when no merge is left to chance', () => {
-    expect(isCertain(DEFAULT_SCENARIO)).toBe(false);
-    expect(isCertain({ ...DEFAULT_SCENARIO, top: 20, rest: 0 })).toBe(true);
-    expect(isCertain({ ...DEFAULT_SCENARIO, top: 20, rest: 95 })).toBe(false);
-    expect(isCertain({ ...DEFAULT_SCENARIO, who: ['a'], rest: 100 })).toBe(true);
   });
 
   it('counts the changed settings by the tab they are in', () => {

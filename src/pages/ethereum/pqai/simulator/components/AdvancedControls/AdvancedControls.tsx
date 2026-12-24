@@ -7,9 +7,18 @@ import { Checkbox } from '@/components/Forms/Checkbox';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Toggle } from '@/components/Forms/Toggle';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
+import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 import { AssumptionSlider } from '@/pages/ethereum/pqai/simulator/components/AssumptionSlider';
-import { DEFAULT_SCENARIO, MAX_BALANCES, LIMITS, type Scenario } from '@/pages/ethereum/pqai/simulator/utils/scenario';
+import { REGISTER_DAYS } from '@/pages/ethereum/pqai/simulator/utils/registration';
+import {
+  DEFAULT_SCENARIO,
+  MAX_BALANCES,
+  LIMITS,
+  REGISTERING_OPENS,
+  type Scenario,
+} from '@/pages/ethereum/pqai/simulator/utils/scenario';
+import { formatDayLabel } from '@/utils/time';
 
 import type { AdvancedControlsProps } from './AdvancedControls.types';
 
@@ -25,15 +34,26 @@ const PACES = [
   {
     key: 'consolidations',
     label: 'Consolidations',
-    hint: 'Each staker stops once its small validators run out.',
+    hint: 'In each run, stakers do what others in their position did in past four-week stretches: some start merging, some keep going, some stop.',
   },
-  { key: 'deposits', label: 'Deposits', hint: undefined },
+  {
+    key: 'deposits',
+    label: 'Deposits',
+    hint: 'We expect the pace of the last 90 days, in the validator sizes new stake has been coming in.',
+  },
   {
     key: 'exits',
     label: 'Exits',
-    hint: "Exits hit their highest pace of the year in December '26, so we start at half the last 30 days' pace.",
+    hint: "Bursts of exits fade, so we expect halfway between the last month's pace and the last year's.",
   },
 ] as const;
+/** What deposits and exits are of in links from before we expected anything but last month's pace */
+const LAST_MONTH = "Against the last 30 days' pace, as in the link you opened. Reset to use what we expect.";
+
+/** One stop past the longest time the slider offers */
+const ALL_REGISTER = REGISTER_DAYS + 1;
+const REGISTER_HINT =
+  'Validators need a new key by the fork, and ones without it exit. Nobody has done this before, so the speed is borrowed from Capella in 2023, when stakers could first replace their 0x00 withdrawal credentials. After 105 days, 96% of validators at large stakers had, 82% at small ones and 69% where nobody is named.';
 
 const PICKS: Array<{ value: PickMode | 'chosen'; label: string }> = [
   { value: 'random', label: 'Random' },
@@ -113,6 +133,7 @@ export function AdvancedControls({
 }: AdvancedControlsProps): JSX.Element {
   const rowId = useId();
   const mode = scenario.who ? 'chosen' : scenario.pick;
+  const registering = scenario.register === 'all' ? null : daysBefore(scenario.fork, scenario.register);
   const merging = new Set(scenario.who);
   const setStake = (id: string, percentage: number): void => {
     const { [id]: _, ...others } = scenario.shares;
@@ -236,13 +257,15 @@ export function AdvancedControls({
 
       {tab === 'pace' && (
         <div className="flex flex-col gap-3">
-          <span className="text-xs text-muted">Until the fork, against the last 30 days.</span>
+          <span className="text-xs text-muted">
+            Until the fork, against {scenario.flow === 'lastMonth' ? 'the last month' : 'what we expect'}.
+          </span>
           {PACES.map(({ key, label, hint }) => (
             <AssumptionSlider
               key={key}
               disabled={disabled}
               label={label}
-              hint={hint}
+              hint={scenario.flow === 'lastMonth' && key !== 'consolidations' ? LAST_MONTH : hint}
               value={scenario[key]}
               valueText={`${scenario[key]}%`}
               max={200}
@@ -251,6 +274,26 @@ export function AdvancedControls({
               onChange={value => onChange({ [key]: value })}
             />
           ))}
+          <div className="flex flex-col border-t border-border pt-3">
+            <AssumptionSlider
+              disabled={disabled}
+              label="Time to register new keys"
+              hint={REGISTER_HINT}
+              value={scenario.register === 'all' ? ALL_REGISTER : scenario.register}
+              valueText={scenario.register === 'all' ? 'Everyone makes it' : `${scenario.register} days`}
+              max={ALL_REGISTER}
+              step={1}
+              defaultValue={DEFAULT_SCENARIO.register === 'all' ? ALL_REGISTER : DEFAULT_SCENARIO.register}
+              onChange={days => onChange({ register: days === ALL_REGISTER ? 'all' : days })}
+            />
+            {registering && (
+              <span className="text-xs text-muted">
+                From {formatDayLabel(registering)} to the fork
+                {registering < REGISTERING_OPENS &&
+                  `. That’s before stakers can, as registering should open around ${formatDayLabel(REGISTERING_OPENS)}.`}
+              </span>
+            )}
+          </div>
         </div>
       )}
 

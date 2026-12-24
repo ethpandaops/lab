@@ -46,6 +46,10 @@ export interface Scenario {
   consolidations: number;
   deposits: number;
   exits: number;
+  /** What deposits and exits are a percentage of: what we expect until the fork, or the last month's pace in older links */
+  flow: SimulationParams['flow'];
+  /** Days stakers have to register the new key every validator needs, unless all of them make it */
+  register: number | 'all';
   /** Max effective balance after the fork */
   cap: number;
   core: number;
@@ -62,6 +66,11 @@ export interface Scenario {
   /** Who decides on merging. The owner and organisation views set it, and the operator view keeps the last one */
   decider: Decider;
 }
+
+/** The last day a fork can be set to */
+export const LAST_FORK_DAY = '2028-12-31';
+/** When stakers are expected to be able to register new keys: mid-January. The default gives them from then to the fork */
+export const REGISTERING_OPENS = '2027-01-15';
 
 /**
  * Limits of the settings a reader types in. Today's core is known up to `core.max` validators, and the spec's signatures
@@ -84,7 +93,9 @@ export const DEFAULT_SCENARIO: Scenario = {
   fork: FORK_DATES[0].day,
   consolidations: 100,
   deposits: 100,
-  exits: 50,
+  exits: 100,
+  flow: 'expected',
+  register: 105,
   cap: MAX_BALANCES[1],
   core: DEFAULT_CORE_SIZE,
   orbit: SPEC.ORBIT_SIZE,
@@ -113,7 +124,7 @@ export const presetOf = (s: Scenario): Preset | undefined =>
 /** The tabs under "Advanced", and the settings in each */
 export const ADVANCED = [
   { id: 'stakers', label: 'Stakers', keys: ['who', 'pick', 'stake', 'shares', 'lido', 'csm'] },
-  { id: 'pace', label: 'Pace', keys: ['consolidations', 'deposits', 'exits'] },
+  { id: 'pace', label: 'Pace', keys: ['consolidations', 'deposits', 'exits', 'flow', 'register'] },
   { id: 'core', label: 'Core', keys: ['cap', 'core', 'orbit'] },
   { id: 'runs', label: 'Runs', keys: ['runs', 'seed'] },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; keys: ReadonlyArray<keyof Scenario> }>;
@@ -126,10 +137,6 @@ export const changedCount = (s: Scenario): number => ADVANCED.reduce((sum, t) =>
 
 export const isDefault = (s: Scenario): boolean =>
   JSON.stringify(withView(s, 'owner')) === JSON.stringify(DEFAULT_SCENARIO);
-
-/** Whether who merges is settled, so every run comes out the same */
-export const isCertain = (s: Scenario): boolean =>
-  (s.who !== null || s.pick !== 'random' || s.top === 0 || s.top === LARGEST) && (s.rest === 0 || s.rest === 100);
 
 const daysBetween = (from: string, to: string): number =>
   Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
@@ -145,10 +152,12 @@ export function paramsOf(s: Scenario, day: string, glamsterdam: string): Simulat
     consolidationPace: s.consolidations / 100,
     entryPace: s.deposits / 100,
     exitPace: s.exits / 100,
+    flow: s.flow,
     mergers: s.who ?? { count: s.top, pick: s.pick },
     mergedShare: s.stake / 100,
     mergedShares: Object.fromEntries(Object.entries(s.shares).map(([id, percent]) => [id, percent / 100])),
     othersChance: s.rest / 100,
+    registerDays: s.register === 'all' ? null : s.register,
     maxBalanceEth: s.cap,
     coreSize: s.core,
     seed: s.seed,
@@ -189,8 +198,10 @@ const DIFFERENCES: Array<(s: Scenario) => string> = [
   s => `${s.runs.toLocaleString('en-US')} runs`,
   s => `seed ${s.seed}`,
   s => `consolidations ${s.consolidations}%`,
+  s => (s.register === 'all' ? 'everyone registers' : `${s.register} days to register`),
   s => `deposits ${s.deposits}%`,
   s => `exits ${s.exits}%`,
+  s => (s.flow === 'lastMonth' ? "last month's pace" : 'expected pace'),
 ];
 
 /** Who merges, and with a scenario beside it, the other settings that set them apart */

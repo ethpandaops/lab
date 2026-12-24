@@ -7,8 +7,8 @@
 // reserves 6 GiB of address space, which Linux refuses on machines with less
 // memory plus swap than that.
 export default {
-  entry: ['src/routes/**/*.tsx'],
-  project: ['src/**/*.{ts,tsx,css,mdx}'],
+  entry: ['src/routes/**/*.tsx', 'scripts/**/*.ts'],
+  project: ['src/**/*.{ts,tsx,css,mdx}', 'scripts/**/*.ts'],
   // Generated from the CBT and lab-backend OpenAPI specs; they export every
   // operation and type whether or not the app uses them.
   ignore: ['src/api/**', 'src/lab-api/**'],

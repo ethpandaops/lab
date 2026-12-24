@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import { COUNT_ROLES } from '@/pages/ethereum/pqai/orbit/constants';
 
-import { DEFAULT_SCENARIO, LIMITS, MAX_BALANCES, withView, type Scenario } from './scenario';
+import { DEFAULT_SCENARIO, LAST_FORK_DAY, LIMITS, MAX_BALANCES, withView, type Scenario } from './scenario';
+import { REGISTER_DAYS } from './registration';
 import { LARGEST } from './simulation';
 
 const whole = (min: number, max: number): z.ZodCatch<z.ZodOptional<z.ZodNumber>> =>
@@ -18,10 +19,19 @@ const scenarioSchema = z.object({
   /** The ones that merge another percentage of their stake than `stake` */
   shares: z.record(z.string(), z.number().int().min(0).max(100)).optional().catch(undefined),
   rest: whole(0, 100),
-  fork: z.iso.date().optional().catch(undefined),
+  fork: z.iso
+    .date()
+    .refine(day => day <= LAST_FORK_DAY)
+    .optional()
+    .catch(undefined),
   consolidations: whole(0, 200),
   deposits: whole(0, 200),
   exits: whole(0, 200),
+  flow: z.enum(['expected', 'lastMonth']).optional().catch(undefined),
+  register: z
+    .union([z.number().int().min(0).max(REGISTER_DAYS), z.literal('all')])
+    .optional()
+    .catch(undefined),
   cap: z
     .union(MAX_BALANCES.map(b => z.literal(b)))
     .optional()
@@ -36,10 +46,13 @@ const scenarioSchema = z.object({
 type ScenarioSearch = z.infer<typeof scenarioSchema>;
 
 /** Written into every link, so one without it is known to be from before these defaults */
-const LINK_VERSION = 2;
+const LINK_VERSION = 3;
 
 export const simulatorSearchSchema = scenarioSchema.extend({
-  v: z.literal(LINK_VERSION).optional().catch(undefined),
+  v: z
+    .union([z.literal(2), z.literal(LINK_VERSION)])
+    .optional()
+    .catch(undefined),
   by: z
     .enum(['owner', ...COUNT_ROLES.map(r => r.id)])
     .optional()
@@ -63,6 +76,8 @@ const KEYS = [
   'consolidations',
   'deposits',
   'exits',
+  'flow',
+  'register',
   'cap',
   'core',
   'orbit',
@@ -72,9 +87,12 @@ const KEYS = [
   'seed',
 ] as const;
 
+/** The defaults that links of version 2 left out, from when paces were of the last month's and everyone registered */
+const MONTH_DEFAULTS: Scenario = { ...DEFAULT_SCENARIO, exits: 50, flow: 'lastMonth', register: 'all' };
+
 /** The defaults that links without a version left out, from when the page opened on organisations */
 const FIRST_DEFAULTS: Scenario = {
-  ...DEFAULT_SCENARIO,
+  ...MONTH_DEFAULTS,
   exits: 100,
   runs: 200,
   csm: 'merges',
@@ -86,7 +104,7 @@ const FIRST_DEFAULTS: Scenario = {
 export function fromSearch(search: SimulatorSearch): { scenario: Scenario; pinned: Scenario | null } {
   const { v, by, decider, day, vs, ...settings } = search;
   const isBare = [by, day, vs, ...[...KEYS, 'who' as const].map(k => settings[k])].every(value => value === undefined);
-  const defaults = v === undefined && !isBare ? FIRST_DEFAULTS : DEFAULT_SCENARIO;
+  const defaults = v === LINK_VERSION || isBare ? DEFAULT_SCENARIO : v === 2 ? MONTH_DEFAULTS : FIRST_DEFAULTS;
   const scenarioOf = (from: ScenarioSearch): Scenario =>
     withView(
       {

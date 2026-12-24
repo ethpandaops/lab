@@ -34,6 +34,7 @@ const group = (organisation: string, eth: number): StakeGroup => ({
   smallEth: eth,
   largeEth: [],
   arrivingEth: 0,
+  deposits: { starting: [], eth: 0 },
 });
 
 describe('chartedHolders', () => {

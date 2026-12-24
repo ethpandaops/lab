@@ -5,6 +5,7 @@ import { FORK_DATES } from '@/pages/ethereum/pqai/orbit/constants';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { ForkGlyph } from '@/pages/ethereum/pqai/simulator/components/Glyphs';
 import { WordMenu } from '@/pages/ethereum/pqai/simulator/components/WordMenu';
+import { LAST_FORK_DAY } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 
 import type { ForkDateProps } from './MainControls.types';
@@ -31,13 +32,14 @@ export function ForkDate({ scenario, snapshotDay, inRow = false, onChange }: For
       type="date"
       aria-label="Fork date"
       min={snapshotDay}
-      max="2028-12-31"
+      max={LAST_FORK_DAY}
       value={scenario.fork}
       onChange={event => event.target.value && onChange({ fork: event.target.value })}
       className="h-8 rounded-sm border border-border bg-surface px-2 text-sm text-foreground"
     />
   );
-  const rule = '0x00 validators leave at the fork. Until then stake moves at the paces under Pace.';
+  const rule =
+    'Pick any date. Merges still in the queue by then go through at the fork, and validators on 0x00 credentials or without a new key leave. Until then stake moves at the paces under Pace.';
   if (inRow) {
     return (
       <div className="flex shrink-0 items-center gap-2 text-sm">
