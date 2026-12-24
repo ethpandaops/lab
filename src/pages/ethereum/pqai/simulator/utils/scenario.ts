@@ -154,7 +154,7 @@ export const presetOf = (s: Scenario): Preset | undefined =>
     : PRESETS.find(p => p.top === s.top && p.rest === s.rest);
 
 /** Runs behind the two ends of the range that merging spans, enough for their middle */
-const EXTREME_RUNS = 100;
+const EXTREME_RUNS = 200;
 
 /** A scenario with nobody merging at the fork, and with everyone */
 export const mergeExtremes = (s: Scenario): Scenario[] =>
