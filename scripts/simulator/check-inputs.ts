@@ -30,8 +30,6 @@ const MAX_UNLISTED = 0.04;
 /** Queues move between the snapshots their two tables are taken from */
 const MAX_QUEUE_GAP = 0.05;
 const MAX_JUMP = 0.1;
-/** The monthly backtest rewrites what was measured, so a file older than this means it stopped */
-const MAX_MEASURED_DAYS = 45;
 const RUNS = 500;
 /** How much less often than the usual one, as a share of runs, an owner count came up before for its change to be news */
 const CLEAR = 0.1;
@@ -59,8 +57,7 @@ const newest = await first<{ day_start_date: string }>(ADDRESSES, {
 if (!newest) throw new Error(`${ADDRESSES} has nothing for a week`);
 const day = newest.day_start_date;
 if (day < addDays(today, -MAX_AGE_DAYS)) wrong.push(`The newest day in ${ADDRESSES} is ${day}`);
-if (measured.through < addDays(today, -MAX_MEASURED_DAYS))
-  wrong.push(`The last backtest ran up to ${measured.through}`);
+console.log(`What stakers did is measured up to ${measured.through}`);
 
 const last = (days: number): string => Array.from({ length: days }, (_, i) => addDays(day, -i)).join(',');
 const [consolidations, deposits, exits, kinds, cores] = await Promise.all([

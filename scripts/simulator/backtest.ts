@@ -4,7 +4,7 @@
  */
 import './alias.ts';
 
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 import type {
   SimulationInput,
@@ -187,9 +187,7 @@ lines.push(
   '',
   `The range held ${heldOf(scores)}, and ${heldOf(scores.filter(s => s.start >= half))} since ${half}. Each start was sized only on forecasts that were over by then.`
 );
-const report = lines.join('\n');
-console.log(report);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+console.log(lines.join('\n'));
 
 /**
  * What was measured before stays as it is, though labels have changed since, so an older day still opens on what it did.
