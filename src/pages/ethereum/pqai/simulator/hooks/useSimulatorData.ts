@@ -239,7 +239,12 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     glamsterdam,
     withQueues,
     supported,
-    isLoading: !network || (supported && !error && [...required, queues, ...labels].some(q => q.isLoading)),
+    isLoading:
+      !network ||
+      (supported &&
+        !error &&
+        ([...required, queues, ...labels].some(q => q.isLoading) ||
+          (through === null && [uptake, movement].some(q => q.isFetching)))),
     error,
     refetch: () => {
       const failed = [...required, queues].filter(q => q.error ?? q.failureReason);

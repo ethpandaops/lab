@@ -60,6 +60,9 @@ export interface Past {
 export const addDays = (day: string, days: number): string =>
   new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 
+/** The first day of what moved that the past on FIRST_DAY looks back to, for the sizes of new stake */
+const MOVED_FROM = addDays(FIRST_DAY, -STEP_DAYS * Math.ceil(NEW_STAKE_DAYS / STEP_DAYS));
+
 /** The days up to `day` that the past is cut at, oldest first */
 export function historyDays(day: string): string[] {
   const days: string[] = [];
@@ -67,15 +70,14 @@ export function historyDays(day: string): string[] {
   return days;
 }
 
-/** The last day up to `day` with every day before it recorded, or null when nothing is */
+/** The last day up to `day` with every day before it recorded, or null when the first ones aren't */
 export function recordedThrough(day: string, { uptake, movement }: HistoryRows): string | null {
   const moved = new Set(movement.map(row => row.day_start_date));
   const started = new Set(uptake.map(row => row.day_start_date));
-  if (!moved.has(FIRST_DAY) || !started.has(FIRST_DAY)) return null;
   const missing = historyDays(addDays(day, -STRETCH_DAYS)).find(start => !started.has(start));
   let through = missing === undefined ? day : addDays(missing, STRETCH_DAYS - 1);
-  for (let on = FIRST_DAY; on <= through; on = addDays(on, 1)) if (!moved.has(on)) through = addDays(on, -1);
-  return through;
+  for (let on = MOVED_FROM; on <= through; on = addDays(on, 1)) if (!moved.has(on)) through = addDays(on, -1);
+  return started.has(FIRST_DAY) && through >= FIRST_DAY ? through : null;
 }
 
 /** Who could merge on each day the past is cut at, and what they did over the stretch after */

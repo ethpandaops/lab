@@ -36,7 +36,7 @@ Stake with no known owner counts in the totals and never as a holder.
 
 `pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It prints how far off it was beside assuming nothing changes, and fails if the model does worse on ETH in the core. Nothing runs it on a schedule. It takes about ten minutes.
 
-`pnpm simulator:check` runs every day. It fails when a table is late, when what stakers did isn't recorded up to the day, when two tables disagree on the same total, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners since the day before.
+`pnpm simulator:check` runs every day. It fails when a table is late, when what stakers did isn't recorded up to the day, when two tables disagree on the same total, over the last month too, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners since the day before.
 
 The backtest uses today's labels for who is behind past validators, so it knows a little more than anyone did then. The history tables keep the labels of the day they were filled, so an older link opens on the same history. Filling them again would move it slightly.
 
@@ -47,7 +47,7 @@ Up to 23 December 2026, over every start since Electra and how far off the avera
 |                 | Days ahead | Starts | Model | Nothing changes | Range held |
 | --------------- | ---------- | ------ | ----- | --------------- | ---------- |
 | ETH in the core | 56         | 39     | 13.0% | 25.0%           | 89% of 28  |
-| ETH in the core | 126        | 34     | 15.6% | 46.5%           | 78% of 23  |
+| ETH in the core | 126        | 34     | 15.5% | 46.5%           | 78% of 23  |
 | Validators      | 56         | 39     | 5.5%  | 5.5%            | 100% of 28 |
 | Validators      | 126        | 34     | 9.9%  | 8.7%            | 100% of 23 |
 

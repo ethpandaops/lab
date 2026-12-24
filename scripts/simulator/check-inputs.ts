@@ -13,7 +13,7 @@ const { addDays, historyDays, recordedThrough } =
   await import('../../src/pages/ethereum/pqai/simulator/utils/history.ts');
 const { STRETCH_DAYS } = await import('../../src/pages/ethereum/pqai/simulator/utils/merging.ts');
 const { inputOn, sized } = await import('../../src/pages/ethereum/pqai/simulator/utils/tables.ts');
-const { simulate } = await import('../../src/pages/ethereum/pqai/simulator/utils/simulation.ts');
+const { simulate, SMALLEST_STAKER_ETH } = await import('../../src/pages/ethereum/pqai/simulator/utils/simulation.ts');
 const { DEFAULT_SCENARIO, paramsOf, tally, usualCounts } =
   await import('../../src/pages/ethereum/pqai/simulator/utils/scenario.ts');
 const { SPEC } = await import('../../src/utils/consensus-spec.ts');
@@ -27,6 +27,8 @@ const MAX_UNLISTED = 0.04;
 /** Queues move between the snapshots their two tables are taken from */
 const MAX_QUEUE_GAP = 0.05;
 const MAX_JUMP = 0.1;
+/** The ETH that could merge also changes with deposits and exits over the up to six weeks since the last stretch began */
+const MAX_SHIFT = 0.2;
 const RUNS = 500;
 /** How much less often than the usual one, as a share of runs, an owner count came up before for its change to be news */
 const CLEAR = 0.1;
@@ -82,25 +84,32 @@ const history = { uptake, movement, consolidations };
 const through = recordedThrough(day, history);
 if (through !== day) wrong.push(`What stakers did is only recorded up to ${through ?? 'no day at all'}`);
 const [firstExit = ''] = exits.map(e => e.day_start_date).sort();
-const since = movement.filter(m => (m.day_start_date ?? '') >= firstExit && (m.day_start_date ?? '') <= day);
-compare(
-  'ETH deposited in what stakers did against all deposits',
-  sum(since, m => m.deposit_amount),
-  sum(
-    deposits.filter(d => d.day_start_date >= firstExit && d.day_start_date <= day),
-    d => d.amount
-  ),
-  MAX_GAP
-);
-compare(
-  'ETH exited in what stakers did against all exits',
-  sum(since, m => m.exit_effective_balance),
-  sum(
-    exits.filter(e => e.day_start_date <= day),
-    e => e.voluntary_exit_effective_balance + e.exit_request_effective_balance
-  ),
-  MAX_GAP
-);
+// A few missing days only show against a month
+for (const [from, over] of [
+  [firstExit, ''],
+  [addDays(day, 1 - 30), ' over the last 30 days'],
+] as const) {
+  const within = (on = ''): boolean => on >= from && on <= day;
+  const since = movement.filter(m => within(m.day_start_date));
+  compare(
+    `ETH deposited in what stakers did against all deposits${over}`,
+    sum(since, m => m.deposit_amount),
+    sum(
+      deposits.filter(d => within(d.day_start_date)),
+      d => d.amount
+    ),
+    MAX_GAP
+  );
+  compare(
+    `ETH exited in what stakers did against all exits${over}`,
+    sum(since, m => m.exit_effective_balance),
+    sum(
+      exits.filter(e => within(e.day_start_date)),
+      e => e.voluntary_exit_effective_balance + e.exit_request_effective_balance
+    ),
+    MAX_GAP
+  );
+}
 const [stretch = ''] = historyDays(addDays(day, -STRETCH_DAYS)).slice(-1);
 compare(
   `ETH asked to merge in the ${STRETCH_DAYS} days after ${stretch} by staker against all of it`,
@@ -173,6 +182,26 @@ const describe = (r: SimulationResult): string =>
     `${whole(r.validators.median)} validators (${whole(r.validators.low)} to ${whole(r.validators.high)})`,
     `${usualCounts(neededOf(r)).join(', ')} owners for ⅓, ½ and ⅔`,
   ].join(', ');
+
+const input = inputOn(day, now.tables);
+if (input) {
+  compare(
+    `ETH that could merge on ${stretch}, without what did since, against ${day}`,
+    sum(
+      uptake.filter(
+        u => u.day_start_date === stretch && (u.consolidatable_effective_balance ?? 0) >= SMALLEST_STAKER_ETH * GWEI
+      ),
+      u => u.consolidatable_effective_balance
+    ) -
+      sum(
+        movement.filter(m => (m.day_start_date ?? '') > stretch && (m.day_start_date ?? '') <= day),
+        m => m.requested_consolidation_effective_balance
+      ),
+    input.stakers.reduce((total, staker) => total + staker.smallEth, 0),
+    MAX_SHIFT
+  );
+  if (input.largeDeposits === 0) wrong.push('No new stake in large validators in what stakers did');
+}
 
 const result = defaultOn(now);
 const dayBefore = defaultOn(before);

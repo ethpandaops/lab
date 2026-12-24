@@ -69,6 +69,10 @@ describe('recordedThrough', () => {
     expect(recordedThrough('2026-05-20', rows)).toBe('2026-05-12');
     expect(recordedThrough('2026-04-29', { ...rows, uptake: [] })).toBeNull();
     expect(recordedThrough('2026-04-29', { ...rows, movement: [] })).toBeNull();
+    // The tables fill from the latest day back, so the first days come last
+    expect(recordedThrough('2026-04-29', without('2025-02-04'))).toBe('2026-04-29');
+    expect(recordedThrough('2026-04-29', without('2025-02-05'))).toBeNull();
+    expect(recordedThrough('2026-04-29', without('2025-05-14'))).toBeNull();
   });
 });
 
@@ -99,8 +103,8 @@ describe('pastOn', () => {
   it('takes the sizes of new stake from the 90 days up to two weeks before, on the days the past is cut at', () => {
     const day = '2025-10-01';
     const activated = (at: number, eth: number): number[] => Array.from({ length: 15 }, (_, i) => (i === at ? eth : 0));
-    const share = (cut: number, at: number): number =>
-      pastOn(day, {
+    const share = (cut: number, at: number, asked = day): number =>
+      pastOn(asked, {
         uptake: quiet(day),
         consolidations: [],
         movement: movement({
@@ -118,27 +122,40 @@ describe('pastOn', () => {
     expect(share(13, 0)).toBe(0);
     expect(share(98, 5)).toBe(0.5);
     expect(share(98, 6)).toBe(0);
+    // Between two cuts it stays that of the one before
+    expect(share(14, 0, addDays(day, 13))).toBe(0.5);
+    expect(share(1, 0, addDays(day, 13))).toBe(0);
   });
 
-  it('only counts exits since Electra, and says how far off past forecasts of them were', () => {
-    const day = '2025-07-09';
-    const { exited, forecasts } = pastOn(day, {
+  it('only counts exits since Electra, and says how far off past forecasts were', () => {
+    const day = '2025-07-12';
+    const end = '2025-07-09';
+    const { deposited, exited, forecasts } = pastOn(day, {
       uptake: quiet(day),
       consolidations: [],
       movement: movement({
         '2025-05-06': { exit_effective_balance: 7300 * GWEI },
         '2025-05-07': { exit_effective_balance: 7300 * GWEI },
         '2025-05-15': { exit_effective_balance: 5600 * GWEI, requested_consolidation_effective_balance: 64 * GWEI },
-        [day]: { exit_effective_balance: 5600 * GWEI, requested_consolidation_effective_balance: 32 * GWEI },
-        '2025-07-10': { exit_effective_balance: 9e6 * GWEI },
+        [FIRST]: { active_effective_balance: 2e6 * GWEI, deposit_amount: 4500 * GWEI },
+        [end]: {
+          exit_effective_balance: 5600 * GWEI,
+          requested_consolidation_effective_balance: 32 * GWEI,
+          deposit_amount: 8400 * GWEI,
+        },
+        '2025-07-11': { deposit_amount: 90_000 * GWEI },
+        '2025-07-13': { exit_effective_balance: 9e6 * GWEI, deposit_amount: 9e6 * GWEI },
       }),
     });
     expect(exited).toEqual({ lastMonth: 5600 / 30, expected: (5600 / 30 + 18_500 / 365) / 2 });
+    expect(deposited).toEqual({ lastMonth: 98_400 / 30, expected: 102_900 / 90 });
     expect(forecasts).toHaveLength(1);
     // Halfway between 7,300 ETH over the month and over the year, against 11,200 over the 56 days
     const expected = (7300 / 30 + 7300 / 365) / 2;
-    expect(forecasts[0]).toMatchObject({ days: 56, merged: 96, deposits: 0, mergeHistory: [] });
-    expect(forecasts[0]?.exits).toBeCloseTo(Math.abs(200 - expected) / 1e6, 12);
+    expect(forecasts[0]).toMatchObject({ days: 56, merged: 96, mergeHistory: [] });
+    expect(forecasts[0]?.exits).toBeCloseTo(Math.abs(200 - expected) / 2e6, 12);
+    // 4,500 ETH over the 90 days up to the start, against 8,400 over the 56 days after it
+    expect(forecasts[0]?.deposits).toBeCloseTo((150 - 50) / 2e6, 12);
   });
 });
 

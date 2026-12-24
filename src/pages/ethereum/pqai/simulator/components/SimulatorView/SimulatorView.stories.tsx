@@ -222,12 +222,13 @@ export const Loading: Story = {
   },
 };
 
-/** The queue tables can't be read, and the simulation stopped */
+/** The queue tables can't be read, what stakers did is recorded up to a day before, and the simulation stopped */
 export const Unavailable: Story = {
-  args: { shown: null, withQueues: false, failed: true },
+  args: { shown: null, withQueues: false, through: '2026-12-18', failed: true },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("Validator queues aren't available")).toBeVisible();
+    await expect(canvas.getByText(/^What stakers did is only recorded up to Dec 18/)).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
     await expect(args.onRetry).toHaveBeenCalled();
   },

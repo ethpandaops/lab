@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { http, HttpResponse, type HttpHandler, type JsonBodyType } from 'msw';
+import { delay, http, HttpResponse, type HttpHandler, type JsonBodyType } from 'msw';
 import type { JSX, ReactNode } from 'react';
 
 import { NetworkContext } from '@/contexts/NetworkContext';
@@ -220,18 +220,32 @@ describe('useSimulatorData', () => {
     expect(empty.result.current).toMatchObject({ day: '2026-12-21', through: null, input: null, error: null });
   });
 
-  it('reports a failed read while the app keeps retrying it, instead of loading forever', async () => {
+  it('loads again when asked to after nothing of what stakers did was recorded', async () => {
     serve({});
-    server.use(
-      http.get('*/fct_validator_stake_by_entity_daily', () => HttpResponse.json({ message: 'down' }, { status: 500 }))
-    );
-    const { result } = renderHook(() => useSimulatorData(null), {
-      client: createQueryClient({ retryDelay: 60_000 }),
-      wrapper: wrapperFor(network('mainnet')),
-    });
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.isLoading).toBe(false);
+    server.use(table(UPTAKE, () => [], []));
+    const { result } = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
+    await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, through: null }));
+
+    serve({});
+    server.use(http.get(`*/${UPTAKE}`, () => delay(200)));
+    result.current.refetch();
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+    await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, through: '2026-12-21' }));
   });
+
+  it.each(['fct_validator_stake_by_entity_daily', UPTAKE, MOVEMENT])(
+    'reports a failed read of %s while the app keeps retrying it, instead of loading forever',
+    async name => {
+      serve({});
+      server.use(http.get(`*/${name}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })));
+      const { result } = renderHook(() => useSimulatorData(null), {
+        client: createQueryClient({ retryDelay: 60_000 }),
+        wrapper: wrapperFor(network('mainnet')),
+      });
+      await waitFor(() => expect(result.current.error).not.toBeNull());
+      expect(result.current.isLoading).toBe(false);
+    }
+  );
 
   it('reads nothing on another network', () => {
     const { result } = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('hoodi')) });
