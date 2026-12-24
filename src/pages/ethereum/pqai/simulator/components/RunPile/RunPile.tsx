@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 
-import { columnLabel, inColumn, labelledColumns } from '@/pages/ethereum/pqai/simulator/utils/columns';
+import { columnLabel, inColumn, labelledColumns, NONE_GAP } from '@/pages/ethereum/pqai/simulator/utils/columns';
 import type { RunPileProps } from './RunPile.types';
 
 /** Dots across a pile, and the grid step and dot size in the drawing's units */
@@ -36,7 +36,11 @@ export function RunPile({ needed, runs, columns, today, pinned, power }: RunPile
         const count = counts[i] ?? 0;
         const label = columnLabel(column);
         return (
-          <div key={label} className="flex min-w-0 flex-1 flex-col items-center pt-1 text-center">
+          <div
+            key={label}
+            className="flex min-w-0 flex-1 flex-col items-center pt-1 text-center"
+            style={column.from === Infinity ? { marginLeft: NONE_GAP } : undefined}
+          >
             <span className="sr-only">{`${power}: ${label} in ${count} of ${runs} runs`}</span>
             <span
               aria-hidden
