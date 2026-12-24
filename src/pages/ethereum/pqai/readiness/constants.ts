@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { SPEC } from '@/utils/consensus-spec';
+
 /** Range the readiness page measures pace, churn use and entity progress over; `all` starts at Electra */
 export type ReadinessRange = '30d' | '90d' | '1y' | 'all';
 
@@ -24,6 +26,6 @@ export const readinessSearchSchema = z.object({
 });
 
 /** Glamsterdam's mainnet epoch as penciled in (Jan 26 2027), used until the network config schedules the fork */
-export const PENCILED_IN_GLOAS: Record<string, number> = { mainnet: 505_600 };
+export const PENCILED_IN_GLOAS: Record<string, number> = { mainnet: SPEC.GLOAS_FORK_EPOCH };
 
 export const ACDT_106_URL = 'https://forkcast.org/calls/acdt/106/';

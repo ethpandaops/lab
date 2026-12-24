@@ -1,4 +1,5 @@
-import { DEFAULT_CORE_SIZE, FORK_DATES } from '@/pages/ethereum/pqai/orbit/constants';
+import { DEFAULT_CORE_SIZE, FORK_DATES, MAX_EFFECTIVE_BALANCE_ETH } from '@/pages/ethereum/pqai/orbit/constants';
+import { SPEC, specEth } from '@/utils/consensus-spec';
 import { formatDayLabel } from '@/utils/time';
 
 import type { CountBy, Decider } from './owners';
@@ -7,8 +8,7 @@ import { LARGEST, RUNS, type MergerCount, type SimulationParams } from './simula
 const DAY_MS = 86_400_000;
 
 /** Max effective balances the fork can bring: today's, and the 8,192 ETH of the Izar spec */
-export const MAX_BALANCES = [2048, 8192] as const;
-type MaxBalance = (typeof MAX_BALANCES)[number];
+export const MAX_BALANCES = [MAX_EFFECTIVE_BALANCE_ETH, specEth(SPEC.MAX_EFFECTIVE_BALANCE_IZAR)] as const;
 
 /** Whose share of the core the page counts, each with the words for one and many of them and what they have a say in */
 export const VIEWS = [
@@ -47,7 +47,7 @@ export interface Scenario {
   deposits: number;
   exits: number;
   /** Max effective balance after the fork */
-  cap: MaxBalance;
+  cap: number;
   core: number;
   /** Validators outside the core drawn to vote with it each epoch */
   orbit: number;
@@ -85,9 +85,9 @@ export const DEFAULT_SCENARIO: Scenario = {
   consolidations: 100,
   deposits: 100,
   exits: 50,
-  cap: 8192,
+  cap: MAX_BALANCES[1],
   core: DEFAULT_CORE_SIZE,
-  orbit: 1024,
+  orbit: SPEC.ORBIT_SIZE,
   lido: 'one',
   csm: 'apart',
   runs: RUNS,

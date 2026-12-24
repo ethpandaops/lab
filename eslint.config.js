@@ -231,6 +231,12 @@ export default defineConfig(
     rules: { 'no-restricted-imports': 'off' },
   },
   {
+    // Node runs scripts as they are and doesn't know the @/ alias.
+    files: ['scripts/**/*.ts'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  {
     // Route files export the Route object; Storybook config is not hot-reloaded.
     files: ['src/routes/**/*.{ts,tsx}', '.storybook/**/*.{ts,tsx}'],
     rules: {

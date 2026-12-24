@@ -277,7 +277,7 @@ export function AdvancedControls({
               ariaLabel="Largest validator allowed"
               value={String(scenario.cap)}
               options={MAX_BALANCES.map(c => ({ value: String(c), label: `${c.toLocaleString('en-US')} ETH` }))}
-              onChange={c => onChange({ cap: Number(c) as Scenario['cap'] })}
+              onChange={c => onChange({ cap: Number(c) })}
             />
           </Field>
           <div className="flex flex-col">

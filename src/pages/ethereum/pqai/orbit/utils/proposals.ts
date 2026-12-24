@@ -1,5 +1,6 @@
 import { CORE_SIZES, MAX_EFFECTIVE_BALANCE_ETH, type CoreSize } from '@/pages/ethereum/pqai/orbit/constants';
 import type { CredentialDay } from '@/pages/ethereum/validators/hooks/useCredentialHistory';
+import { SPEC, specEth } from '@/utils/consensus-spec';
 
 import { byCoreStake, crossings, isAggregate, type CoreDay, type CoreEntity } from './core';
 import {
@@ -11,7 +12,7 @@ import {
 } from './fork-rules';
 import { projectFrom } from './pace';
 
-const MERGED_MAX_ETH = 8192;
+const MERGED_MAX_ETH = specEth(SPEC.MAX_EFFECTIVE_BALANCE_IZAR);
 const DAY_MS = 86_400_000;
 
 /** Rule sets under discussion for the post-quantum fork, compared side by side */

@@ -7,15 +7,16 @@ import type {
 import { UNATTRIBUTED } from '@/pages/ethereum/entities/utils/labels';
 import { crossings, isAggregate, type CoreEntity } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { consolidationChurnEth, EPOCHS_PER_DAY, exitChurnEth } from '@/utils/churn';
+import { SPEC, specEth } from '@/utils/consensus-spec';
 
 import { holderBehind, isCommunity, ownerOf, type Behind, type CountBy, type Decider, type LabelKinds } from './owners';
 
 const GWEI = 1e9;
 const MIN_VALIDATOR_ETH = 32;
 /** Max effective balance until the fork */
-const MAX_BEFORE_FORK_ETH = 2048;
+const MAX_BEFORE_FORK_ETH = specEth(SPEC.MAX_EFFECTIVE_BALANCE_ELECTRA);
 /** ETH of deposits the chain can activate per epoch, Gloas's cap included */
-const ACTIVATION_CHURN_ETH = 256;
+const ACTIVATION_CHURN_ETH = specEth(SPEC.MAX_PER_EPOCH_ACTIVATION_CHURN_LIMIT_GLOAS);
 /** Largest owners or organisations whose merging is a choice of its own; everyone else merges address by address */
 export const LARGEST = 20;
 /** Runs behind a result unless a reader asks for another number */
