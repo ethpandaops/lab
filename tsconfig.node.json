@@ -27,6 +27,7 @@
     "vitest.config.ts",
     "knip.ts",
     "openapi-ts.config.ts",
+    "scripts/**/*.ts",
     ".storybook/main.ts",
     ".storybook/vite.config.ts"
   ],

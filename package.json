@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --project unit --coverage",
     "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint",
     "typecheck": "tsc -b",
+    "check:spec": "node scripts/check-spec.ts",
     "knip": "KNIP_DISABLE_RAW_TRANSFER=1 knip",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

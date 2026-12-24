@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
+import { SPEC, specEth, SPECS_COMMIT } from '@/utils/consensus-spec';
+
 /** PQ-Orbit in the Izar spec, at the commit this page follows */
-const SPECS_COMMIT = '506893535ecb17afed0ba9b19b25d37b5c39b064';
 export const SPEC_URL = `https://github.com/ethereum/consensus-specs/blob/${SPECS_COMMIT}/specs/izar/beacon-chain.md#new-compute_core_indices_and_update_churn`;
 /** Mainnet's CORE_SIZE */
 export const CORE_SIZE_URL = `https://github.com/ethereum/consensus-specs/blob/${SPECS_COMMIT}/configs/mainnet.yaml#L160`;
@@ -14,10 +15,10 @@ const PQCL_10_URL = 'https://forkcast.org/calls/pqcl/010/';
 /** Validators in the core, the only votes finality and fork choice count: the 7,168 in the specs' mainnet config and the sizes under discussion */
 export const CORE_SIZES = [6144, 7168, 8192] as const;
 export type CoreSize = (typeof CORE_SIZES)[number];
-export const DEFAULT_CORE_SIZE: CoreSize = 7168;
+export const DEFAULT_CORE_SIZE: CoreSize = SPEC.CORE_SIZE;
 
 /** Today's max effective balance, which ranks the core */
-export const MAX_EFFECTIVE_BALANCE_ETH = 2048;
+export const MAX_EFFECTIVE_BALANCE_ETH = specEth(SPEC.MAX_EFFECTIVE_BALANCE_ELECTRA);
 
 /**
  * Balance the calculator gives validators outside the withdrawal-address table: 0x00 validators, which hold at most

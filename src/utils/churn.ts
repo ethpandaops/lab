@@ -1,7 +1,7 @@
-const CHURN_LIMIT_QUOTIENT = 65_536;
-const CHURN_LIMIT_QUOTIENT_GLOAS = 32_768;
-const MIN_PER_EPOCH_CHURN_LIMIT_ETH = 128;
-const MAX_PER_EPOCH_ACTIVATION_EXIT_CHURN_LIMIT_ETH = 256;
+import { SPEC, specEth } from './consensus-spec';
+
+const MIN_PER_EPOCH_CHURN_LIMIT_ETH = specEth(SPEC.MIN_PER_EPOCH_CHURN_LIMIT_ELECTRA);
+const MAX_PER_EPOCH_ACTIVATION_EXIT_CHURN_LIMIT_ETH = specEth(SPEC.MAX_PER_EPOCH_ACTIVATION_EXIT_CHURN_LIMIT);
 
 /** Epochs in a UTC day: 225 epochs of 32 twelve-second slots */
 export const EPOCHS_PER_DAY = 225;
@@ -12,9 +12,8 @@ export const EPOCHS_PER_DAY = 225;
  * Both round down to whole ETH, as the specs do.
  */
 export function consolidationChurnEth(totalActiveEth: number, fork: 'electra' | 'gloas'): number {
-  const churn = Math.floor(totalActiveEth / CHURN_LIMIT_QUOTIENT);
-  if (fork === 'gloas') return churn;
-  const balanceChurn = Math.max(MIN_PER_EPOCH_CHURN_LIMIT_ETH, churn);
+  if (fork === 'gloas') return Math.floor(totalActiveEth / SPEC.CONSOLIDATION_CHURN_LIMIT_QUOTIENT);
+  const balanceChurn = Math.max(MIN_PER_EPOCH_CHURN_LIMIT_ETH, Math.floor(totalActiveEth / SPEC.CHURN_LIMIT_QUOTIENT));
   return balanceChurn - Math.min(MAX_PER_EPOCH_ACTIVATION_EXIT_CHURN_LIMIT_ETH, balanceChurn);
 }
 
@@ -23,7 +22,7 @@ export function consolidationChurnEth(totalActiveEth: number, fork: 'electra' | 
  * activations; Gloas (EIP-8061) derives them from the total stake alone. Both round down to whole ETH, as the specs do.
  */
 export function exitChurnEth(totalActiveEth: number, fork: 'electra' | 'gloas'): number {
-  const quotient = fork === 'gloas' ? CHURN_LIMIT_QUOTIENT_GLOAS : CHURN_LIMIT_QUOTIENT;
+  const quotient = fork === 'gloas' ? SPEC.CHURN_LIMIT_QUOTIENT_GLOAS : SPEC.CHURN_LIMIT_QUOTIENT;
   const churn = Math.max(MIN_PER_EPOCH_CHURN_LIMIT_ETH, Math.floor(totalActiveEth / quotient));
   return fork === 'gloas' ? churn : Math.min(MAX_PER_EPOCH_ACTIVATION_EXIT_CHURN_LIMIT_ETH, churn);
 }
