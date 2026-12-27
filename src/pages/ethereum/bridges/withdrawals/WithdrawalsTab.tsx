@@ -27,8 +27,9 @@ import { ExceptionsTable } from './components/ExceptionsTable';
 import { WithdrawalsChart } from './components/WithdrawalsChart';
 import { WithdrawalsSkeleton } from './components/WithdrawalsSkeleton';
 import { WithdrawalsTable } from './components/WithdrawalsTable';
+import { useSettledClaims } from './hooks/useSettledClaims';
 import { useUncheckedChains } from './hooks/useUncheckedChains';
-import { isRejected, rejectedState, WAITING_STATES, waitingState } from './utils/withdrawals';
+import { isRejected, REJECTED_STATE, WAITING_STATES, waitingState } from './utils/withdrawals';
 
 const TABLES = [BRIDGE_GATES.withdrawals, BRIDGE_GATES.opWithdrawals];
 
@@ -74,9 +75,10 @@ export function WithdrawalsTab(): JSX.Element {
   const pastWindow = useWithdrawals({ ...open, open_past_window_eq: true }, enabled);
   const reproving = useWithdrawals({ ...open, needs_reproof_eq: true }, enabled);
 
+  const unsentClaims = useSettledClaims(notSent.rows, enabled);
   const unchecked = useUncheckedChains(OP_CHAINS, today + DAY_SECONDS, enabled);
 
-  const reads = [daily, finalized, notSent, pastWindow, reproving, unchecked];
+  const reads = [daily, finalized, notSent, unsentClaims, pastWindow, reproving, unchecked];
   const error = reads.find(read => read.error)?.error;
   const isLoading = status === 'loading' || reads.some(read => read.isLoading);
   const ofChain = <T extends { chain?: string }>(rows: T[]): T[] =>
@@ -91,7 +93,7 @@ export function WithdrawalsTab(): JSX.Element {
     .sort((a, b) => (a.last_proven_date_time ?? 0) - (b.last_proven_date_time ?? 0));
   const opStack = !chains || chains.some(id => OP_CHAINS.includes(id));
   const chartRows = ofChain(daily.rows);
-  const unsent = ofChain(notSent.rows);
+  const unsent = ofChain(unsentClaims.rows);
   const rejected = unsent.filter(isRejected);
   const uncheckedNames = unchecked.rows.filter(id => !chains || chains.includes(id)).map(id => BRIDGE_CHAINS[id]);
 
@@ -145,7 +147,7 @@ export function WithdrawalsTab(): JSX.Element {
               title="Rejected claims"
               subtitle="Claims with no matching message on the rollup, which Ethereum's dispute games turned down"
               emptyMessage="No rejected claims"
-              state={rejectedState}
+              state={() => REJECTED_STATE}
               hideGame
             />
           )}

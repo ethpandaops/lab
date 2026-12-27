@@ -88,7 +88,7 @@ const phoneHidden = (column: DataTableColumn<FctOpWithdrawal>): DataTableColumn<
   meta: { ...column.meta, columnClassName: 'hidden sm:table-cell' },
 });
 
-/** A list of open OP Stack withdrawals, oldest proof first, with the status of the dispute game their latest proof points at */
+/** A list of open OP Stack withdrawals, oldest proof first, with the status of the dispute game behind the claim shown */
 export function ExceptionsTable({
   rows,
   title,
