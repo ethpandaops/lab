@@ -30,13 +30,13 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 }
 
 const claim = (hash: string, submitters: string[], first: number, last: number): FctOpWithdrawal => ({
+  chain: 'op_mainnet',
   withdrawal_hash: hash,
   proof_submitters: submitters,
   first_proven_block_number: first,
   last_proven_block_number: last,
   finalized: false,
   latest_proof_dispute_game_status: 'challenger_wins',
-  last_proof_transaction_hash: `${hash}-${last}`,
 });
 
 const proof = (hash: string, submitter: string, block: number, game: string): IntOpWithdrawalProof => ({
@@ -44,8 +44,7 @@ const proof = (hash: string, submitter: string, block: number, game: string): In
   proof_submitter: submitter,
   block_number: block,
   dispute_game_address: game,
-  transaction_hash: `${hash}-${block}`,
-  portal: '0xop',
+  portal: '0xbeb5fc579115071764c7423a4f12edde41f106ed',
 });
 
 describe('useSettledClaims', () => {

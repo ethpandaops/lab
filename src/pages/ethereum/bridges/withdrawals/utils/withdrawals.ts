@@ -29,6 +29,13 @@ export const REJECTED_STATE = { label: 'Rejected, nothing paid out', color: 'gra
   color: BadgeColor;
 };
 
+/** The bridge contract on Ethereum that takes each OP Stack chain's claims */
+const OP_PORTALS: Record<string, string> = {
+  base: '0x49048044d57e1c92a77f79988d21fa8faf74e97e',
+  op_mainnet: '0xbeb5fc579115071764c7423a4f12edde41f106ed',
+  unichain: '0x0bd48f6b86a26d3a217d0fa6ffe2b491b956a7a2',
+};
+
 /** Whether the latest claim of a withdrawal was rejected while somebody else claimed it too */
 export const claimedByOthers = (withdrawal: FctOpWithdrawal): boolean =>
   isRejected(withdrawal) && (withdrawal.proof_submitters?.length ?? 0) > 1;
@@ -51,9 +58,10 @@ export function settleClaims(
   return withdrawals.map(withdrawal => {
     if (!claimedByOthers(withdrawal)) return withdrawal;
     const claims = oldestFirst.filter(proof => proof.withdrawal_hash === withdrawal.withdrawal_hash);
-    const portal = claims.find(proof => proof.transaction_hash === withdrawal.last_proof_transaction_hash)?.portal;
     const latest = new Map(
-      claims.filter(proof => proof.portal === portal).map(proof => [proof.proof_submitter ?? proof.caller, proof])
+      claims
+        .filter(proof => proof.portal === OP_PORTALS[withdrawal.chain ?? ''])
+        .map(proof => [proof.proof_submitter ?? proof.caller, proof])
     );
     const standing = [...latest.values()].filter(proof => statusOf(proof) !== 'challenger_wins');
     const claim = standing.find(proof => statusOf(proof) === 'defender_wins') ?? standing[0];

@@ -29,6 +29,7 @@ describe('isRejected', () => {
 });
 
 describe('settleClaims', () => {
+  const OP_PORTAL = '0xbeb5fc579115071764c7423a4f12edde41f106ed';
   const games = [
     { game_address: '0xlost', status: 'challenger_wins' },
     { game_address: '0xwon', status: 'defender_wins' },
@@ -36,21 +37,22 @@ describe('settleClaims', () => {
   ];
   /** The status, day and transaction shown for a withdrawal claimed by [who, against which game, on which portal] */
   const shown = (...claims: [who: string | null, game: string, portal?: string][]): unknown[] => {
-    const proofs = claims.map(([who, game, portal = '0xop'], i) => ({
+    const proofs = claims.map(([who, game, portal = OP_PORTAL], i) => ({
       withdrawal_hash: '0xw',
       proof_submitter: who,
       caller: who ?? `0xcaller${i}`,
       portal,
-      block_number: 5,
-      log_index: i,
+      block_number: 5 + i,
+      log_index: 9 - i,
       block_date_time: 100 + i,
       transaction_hash: `0xtx${i}`,
       dispute_game_address: game,
     }));
-    const last = proofs.map(proof => proof.portal).lastIndexOf('0xop');
+    const last = proofs.map(proof => proof.portal).lastIndexOf(OP_PORTAL);
     const [row] = settleClaims(
       [
         {
+          chain: 'op_mainnet',
           withdrawal_hash: '0xw',
           finalized: false,
           proof_submitters: ['0xa', '0xb'],
