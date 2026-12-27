@@ -183,6 +183,7 @@ describe('changeEvents', () => {
 
   it('marks as affecting funds pauses, custody and verifier changes, and upgrades and new owners of contracts that hold funds', () => {
     expect(affectsFunds(change({}))).toBe(true);
+    expect(affectsFunds(change({ role: 'l2_output_oracle' }))).toBe(true);
     expect(affectsFunds(change({ role: 'system_config', label: 'SystemConfig' }))).toBe(false);
     expect(affectsFunds(change({ event_name: 'upgrade_announced' }))).toBe(false);
     expect(affectsFunds(change({ previous_value: '' }))).toBe(false);
@@ -365,6 +366,51 @@ describe('changeEvents', () => {
     );
     expect(blacklist).toMatchObject({ groups: ['upgrades', 'control', 'proof', 'setup'], affectsFunds: true });
     expect(blacklist?.details).toContain('2 dispute games blacklisted on AnchorStateRegistry.');
+  });
+
+  it('says which safeguard of a rollup changed, and marks it as affecting funds', () => {
+    const safeguard = (
+      event_name: string,
+      new_value: string,
+      over: Partial<FctBridgeContractChange> = {}
+    ): FctBridgeContractChange =>
+      change({
+        change_type: 'safeguard',
+        role: 'l2_output_oracle',
+        label: 'OPSuccinctL2OutputOracle',
+        event_name,
+        previous_value: '',
+        new_value,
+        ...over,
+      });
+    const read = (...rows: FctBridgeContractChange[]): ChangeEvent | undefined => changeEvents(rows, undefined)[0];
+    expect(
+      read(safeguard('optimistic_mode_set', 'false'), safeguard('finalization_period_seconds_set', '3600'))
+    ).toMatchObject({
+      groups: ['proof'],
+      affectsFunds: true,
+      sentence:
+        'Optimistic mode switched off for OPSuccinctL2OutputOracle. Withdrawal finalization period set to 1 hour on OPSuccinctL2OutputOracle.',
+    });
+    expect(
+      read(
+        safeguard('optimistic_mode_set', 'false', { log_index: 2 }),
+        safeguard('optimistic_mode_set', 'true', { log_index: 1 })
+      )?.sentence
+    ).toBe('Optimistic mode switched on and off for OPSuccinctL2OutputOracle.');
+    expect(
+      ['120', '43200', '302400', '604800'].map(
+        seconds => read(safeguard('finalization_period_seconds_set', seconds, { label: 'Oracle' }))?.sentence
+      )
+    ).toEqual([
+      'Withdrawal finalization period set to 2 minutes on Oracle.',
+      'Withdrawal finalization period set to 12 hours on Oracle.',
+      'Withdrawal finalization period set to 3.5 days on Oracle.',
+      'Withdrawal finalization period set to 7 days on Oracle.',
+    ]);
+    expect(read(safeguard('new_safeguard_set', '1', { label: 'Oracle' }))?.sentence).toBe(
+      'Safeguard changed on Oracle.'
+    );
   });
 
   it('counts contracts when chains share a label', () => {

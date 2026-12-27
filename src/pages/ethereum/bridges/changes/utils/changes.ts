@@ -46,6 +46,7 @@ const CHANGE_TYPES = [
   'custody',
   'pause',
   'unpause',
+  'safeguard',
   'owner',
   'admin',
   'permission',
@@ -143,6 +144,24 @@ const notice = (seconds: string): string => {
   return `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`;
 };
 
+/** "2 minutes", "12 hours" or "3.5 days", from seconds */
+const wait = (seconds: string): string => {
+  const value = Number(seconds);
+  const [size, unit] =
+    value >= 2 * DAY_SECONDS ? [DAY_SECONDS, 'day'] : value >= 3600 ? [3600, 'hour'] : [60, 'minute'];
+  const count = value / size;
+  return `${count.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${unit}${count === 1 ? '' : 's'}`;
+};
+
+/** "on", "off" or "on and off": each switch of a transaction, in the order it makes them */
+const switched = (rows: FctBridgeContractChange[]): string =>
+  list(
+    [...rows]
+      .sort((a, b) => (a.log_index ?? 0) - (b.log_index ?? 0))
+      .map(row => (row.new_value === 'true' ? 'on' : 'off'))
+      .filter((state, i, states) => state !== states[i - 1])
+  );
+
 /**
  * The AddressManager entry that legacy OP Stack chains resolve their L1CrossDomainMessenger implementation through,
  * keccak256("OVM_L1CrossDomainMessenger"), so setting it upgrades the messenger
@@ -182,6 +201,14 @@ const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractCha
   lockbox_authorized: subject => `Lockbox authorized on ${subject}`,
   owner_function_called: subject => `Admin action on ${subject}`,
   target_call_executed: subject => `Admin action on ${subject}`,
+  optimistic_mode_set: (subject, rows) => `Optimistic mode switched ${switched(rows)} for ${subject}`,
+  enforced_batch_mode_set: (subject, rows) => `Enforced batch mode switched ${switched(rows)} for ${subject}`,
+  disabled_proof_systems_set: subject => `Required proof systems changed on ${subject}`,
+  finalization_period_seconds_set: (subject, rows) =>
+    `Withdrawal finalization period set to ${list(numeric(rows.map(row => row.new_value)).map(wait))} on ${subject}`,
+  withdrawal_limit_set: subject => `Withdrawal limit changed on ${subject}`,
+  state_root_set: subject => `State root replaced by the owner on ${subject}`,
+  verification_key_set: subject => `Verification key changed on ${subject}`,
   desert_mode: subject => `${subject} entered desert mode: exits by proof only`,
 };
 
@@ -209,6 +236,7 @@ export const TYPE_GROUPS: Record<ChangeType, ChangeGroup> = {
   permission: 'control',
   pause: 'pauses',
   unpause: 'pauses',
+  safeguard: 'proof',
   verifier: 'proof',
   game_type: 'proof',
   dvn_config: 'proof',
@@ -234,6 +262,7 @@ const FUND_ROLES = new Set([
   'bridge',
   'outbox',
   'rollup',
+  'l2_output_oracle',
   'governance',
   'verifier',
   'dispute_game_factory',
@@ -284,6 +313,8 @@ function clauses(type: ChangeType, rows: FctBridgeContractChange[]): string[] {
       return [contracts(rows, subject => `${many ? 'Admins' : 'Admin'} changed on ${subject}`)];
     case 'permission':
       return [contracts(rows, subject => `Permissions changed on ${subject}`)];
+    case 'safeguard':
+      return [contracts(rows, subject => `${many ? 'Safeguards' : 'Safeguard'} changed on ${subject}`)];
     case 'verifier':
       return [contracts(rows, subject => `Verifier changed on ${subject}`)];
     case 'game_type':
