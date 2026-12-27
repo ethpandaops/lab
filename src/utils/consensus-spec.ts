@@ -1,5 +1,5 @@
 /** The consensus-specs commit whose rules the PQ-Orbit pages follow. Their links to it name a line of the config */
-export const SPECS_COMMIT = '51803c2f41f84883a442a33faa5cd90dbee8bcbf';
+export const SPECS_COMMIT = 'b7568632697193ad344fb4146e6596f7c37fc225';
 
 /**
  * Mainnet values in the consensus-specs configs and presets, under the specs' own names and in their own units (Gwei
