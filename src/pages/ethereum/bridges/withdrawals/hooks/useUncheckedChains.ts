@@ -24,7 +24,6 @@ export function useUncheckedChains(
             query: {
               chain_eq: chain,
               finalized_eq: false,
-              l2_sent_confirmed_false_eq: false,
               last_proven_date_time_lt: before,
               order_by: 'last_proven_date_time',
               page_size: 1,
