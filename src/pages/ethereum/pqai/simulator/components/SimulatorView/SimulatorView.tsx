@@ -49,6 +49,7 @@ import {
 } from '@/pages/ethereum/pqai/simulator/utils/scenario';
 import { LARGEST, type SimulationResult, type Spread } from '@/pages/ethereum/pqai/simulator/utils/simulation';
 import { formatCompact } from '@/pages/ethereum/validators/utils/overview';
+import { formatDayLabel } from '@/utils/time';
 
 import type { SimulatorViewProps } from './SimulatorView.types';
 
@@ -85,6 +86,7 @@ export function SimulatorView({
   restColor,
   names,
   forks,
+  through,
   withQueues,
   span,
   older,
@@ -290,7 +292,14 @@ export function SimulatorView({
             variant="warning"
             className="mb-4"
             title="Validator queues aren't available"
-            description="Results leave out waiting deposits and consolidations, and count no exits before or after today."
+            description="Results leave out the deposits, exits and consolidations waiting in them."
+          />
+        )}
+        {day && through && through < day && (
+          <Alert
+            variant="warning"
+            className="mb-4"
+            title={`The runs only go by what stakers did up to ${formatDayLabel(through)}. Later days aren't recorded yet.`}
           />
         )}
         {older && (

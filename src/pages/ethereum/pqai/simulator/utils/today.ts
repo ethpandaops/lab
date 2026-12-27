@@ -155,7 +155,11 @@ function largestListed(rows: TodayRows, size: number, holder: (row: Attributed) 
 }
 
 /** The largest owners or organisations a reader can choose from, largest first: the ones the simulation decides for */
-export function largestDeciders(input: SimulationInput, decider: Decider, splitLido: boolean): string[] {
+export function largestDeciders(
+  input: Pick<SimulationInput, 'groups'>,
+  decider: Decider,
+  splitLido: boolean
+): string[] {
   const stake = new Map<string, number>();
   for (const group of input.groups) {
     const id = holderBehind(group, decider, splitLido);

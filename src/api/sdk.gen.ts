@@ -2169,6 +2169,12 @@ import type {
   FctValidatorConsolidationDailyServiceListData,
   FctValidatorConsolidationDailyServiceListErrors,
   FctValidatorConsolidationDailyServiceListResponses,
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetData,
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors,
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses,
+  FctValidatorConsolidationUptakeByEntityDailyServiceListData,
+  FctValidatorConsolidationUptakeByEntityDailyServiceListErrors,
+  FctValidatorConsolidationUptakeByEntityDailyServiceListResponses,
   FctValidatorCountByCredentialTypeDailyServiceGetData,
   FctValidatorCountByCredentialTypeDailyServiceGetErrors,
   FctValidatorCountByCredentialTypeDailyServiceGetResponses,
@@ -2265,6 +2271,12 @@ import type {
   FctValidatorStakeByWithdrawalAddressDailyServiceListData,
   FctValidatorStakeByWithdrawalAddressDailyServiceListErrors,
   FctValidatorStakeByWithdrawalAddressDailyServiceListResponses,
+  FctValidatorStakeMovementDailyServiceGetData,
+  FctValidatorStakeMovementDailyServiceGetErrors,
+  FctValidatorStakeMovementDailyServiceGetResponses,
+  FctValidatorStakeMovementDailyServiceListData,
+  FctValidatorStakeMovementDailyServiceListErrors,
+  FctValidatorStakeMovementDailyServiceListResponses,
   FctValidatorTopNByAttributionDailyServiceGetData,
   FctValidatorTopNByAttributionDailyServiceGetErrors,
   FctValidatorTopNByAttributionDailyServiceGetResponses,
@@ -4653,6 +4665,10 @@ import {
   zFctValidatorConsolidationDailyServiceGetResponse,
   zFctValidatorConsolidationDailyServiceListData,
   zFctValidatorConsolidationDailyServiceListResponse,
+  zFctValidatorConsolidationUptakeByEntityDailyServiceGetData,
+  zFctValidatorConsolidationUptakeByEntityDailyServiceGetResponse,
+  zFctValidatorConsolidationUptakeByEntityDailyServiceListData,
+  zFctValidatorConsolidationUptakeByEntityDailyServiceListResponse,
   zFctValidatorCountByCredentialTypeDailyServiceGetData,
   zFctValidatorCountByCredentialTypeDailyServiceGetResponse,
   zFctValidatorCountByCredentialTypeDailyServiceListData,
@@ -4717,6 +4733,10 @@ import {
   zFctValidatorStakeByWithdrawalAddressDailyServiceGetResponse,
   zFctValidatorStakeByWithdrawalAddressDailyServiceListData,
   zFctValidatorStakeByWithdrawalAddressDailyServiceListResponse,
+  zFctValidatorStakeMovementDailyServiceGetData,
+  zFctValidatorStakeMovementDailyServiceGetResponse,
+  zFctValidatorStakeMovementDailyServiceListData,
+  zFctValidatorStakeMovementDailyServiceListResponse,
   zFctValidatorTopNByAttributionDailyServiceGetData,
   zFctValidatorTopNByAttributionDailyServiceGetResponse,
   zFctValidatorTopNByAttributionDailyServiceListData,
@@ -9373,7 +9393,7 @@ export const fctBlockGraffitiClientVersionPairDailyServiceGet = <ThrowOnError ex
 /**
  * List records
  *
- * Graffiti of every block of the unfinalized chain with the consensus and execution clients it names, parsed as fct_block_graffiti does. Forks may put several block roots at one slot
+ * Graffiti of every block of the unfinalized chain with the consensus and execution clients it names, parsed as fct_block_graffiti does. Forks may put several block roots at one slot. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctBlockGraffitiHeadServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctBlockGraffitiHeadServiceListData, ThrowOnError>
@@ -17329,7 +17349,7 @@ export const fctSlotPayloadOutcomeBySlotInEpochDailyServiceGet = <ThrowOnError e
 /**
  * List records
  *
- * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer and entity, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical
+ * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer with its organisation and operator, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export const fctSlotSummaryServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<FctSlotSummaryServiceListData, ThrowOnError>
@@ -19018,6 +19038,46 @@ export const fctValidatorConsolidationDailyServiceGet = <ThrowOnError extends bo
 /**
  * List records
  *
+ * Stake each organisation and operator organisation could still consolidate at the end of a day, and how much of it was asked to be consolidated over the 28 days after. Written once those 28 days are over. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorConsolidationUptakeByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorConsolidationUptakeByEntityDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorConsolidationUptakeByEntityDailyServiceListResponses,
+    FctValidatorConsolidationUptakeByEntityDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorConsolidationUptakeByEntityDailyServiceListData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctValidatorConsolidationUptakeByEntityDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_consolidation_uptake_by_entity_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorConsolidationUptakeByEntityDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorConsolidationUptakeByEntityDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses,
+    FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorConsolidationUptakeByEntityDailyServiceGetData.parseAsync(data),
+    responseValidator: async data =>
+      await zFctValidatorConsolidationUptakeByEntityDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_consolidation_uptake_by_entity_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Validators and stake by withdrawal credential type, one snapshot per day
  */
 export const fctValidatorCountByCredentialTypeDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -19626,6 +19686,44 @@ export const fctValidatorStakeByWithdrawalAddressDailyServiceGet = <ThrowOnError
     responseValidator: async data =>
       await zFctValidatorStakeByWithdrawalAddressDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_stake_by_withdrawal_address_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Active stake at the end of each day, stake deposited, starting to exit and, in validators under 64 ETH, asked to be consolidated that day, and how large the validators activated over the last two weeks have grown. The latest day is still filling
+ */
+export const fctValidatorStakeMovementDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorStakeMovementDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorStakeMovementDailyServiceListResponses,
+    FctValidatorStakeMovementDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorStakeMovementDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorStakeMovementDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_stake_movement_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorStakeMovementDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorStakeMovementDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorStakeMovementDailyServiceGetResponses,
+    FctValidatorStakeMovementDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorStakeMovementDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorStakeMovementDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_stake_movement_daily/{day_start_date}',
     ...options,
   });
 

@@ -1,6 +1,7 @@
 import { paramsOf, type Scenario } from './scenario';
-import type { SimulationInput, SimulationResult } from './simulation';
+import type { SimulationResult } from './simulation';
 import type { SimulationRequest, SimulatorAnswer, SimulatorMessage } from './simulation.worker';
+import type { UnsizedInput } from './tables';
 
 export interface Runner {
   /** Answers all of `scenarios` together. Only the newest ask waits while the first runs of another are under way */
@@ -22,7 +23,7 @@ interface Ask {
  * answer are kept, so pinning a scenario or dropping a pinned one runs nothing.
  */
 export function startRunner(
-  input: SimulationInput,
+  input: UnsizedInput,
   day: string,
   glamsterdam: string,
   onAnswer: (scenarios: Scenario[], results: SimulationResult[], done: boolean) => void,

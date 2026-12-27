@@ -37,6 +37,8 @@ export interface SimulatorViewProps {
   names: HolderNames;
   /** Forks between the snapshot and the simulated one */
   forks: Array<{ day: string; name: string; expected: boolean }>;
+  /** The last day what stakers did is recorded for, up to the day the validators are from */
+  through: string | null;
   /** Whether the queue tables could be read */
   withQueues: boolean;
   /** ETH in the core when nobody merges at the fork, and when everyone does, with the other settings as they are */

@@ -11,7 +11,7 @@ const ENOUGH = 3;
  * Where a staker is in merging its 32 ETH validators: at it over the last stretch, stopped after having started, not
  * started while others in its organisation are at it, or not started at all
  */
-export const POSITIONS = ['merging', 'paused', 'near', 'untouched'] as const;
+const POSITIONS = ['merging', 'paused', 'near', 'untouched'] as const;
 export type Position = (typeof POSITIONS)[number];
 
 /** How many stakers merged nothing over a stretch, and the share of what they had left that each of the others merged */
@@ -30,14 +30,6 @@ export interface Staker {
   recentEth: number;
   mergedEth: number;
 }
-
-function positionOf(recentShare: number, mergedShare: number, othersShare: number): Position {
-  if (recentShare >= STARTED) return 'merging';
-  if (mergedShare >= STARTED) return 'paused';
-  return othersShare >= STARTED ? 'near' : 'untouched';
-}
-
-const share = (part: number, rest: number): number => (part > 0 ? part / (part + rest) : 0);
 
 /** What each staker has left small, merged over the stretch before and merged in all, and which organisation it is of */
 interface Standing {
@@ -61,24 +53,31 @@ function standingOf(stakers: readonly Staker[]): Standing {
   };
 }
 
-function positionsAt({ small, recent, merged, organisation }: Standing): Position[] {
-  const [allSmall, allRecent] = [new Float64Array(small.length), new Float64Array(small.length)];
-  organisation.forEach((o, i) => {
-    allSmall[o] = (allSmall[o] ?? 0) + (small[i] ?? 0);
-    allRecent[o] = (allRecent[o] ?? 0) + (recent[i] ?? 0);
-  });
-  return Array.from(organisation, (o, i) => {
-    const [left, lately] = [small[i] ?? 0, recent[i] ?? 0];
-    return positionOf(
-      share(lately, left),
-      share(merged[i] ?? 0, left),
-      share((allRecent[o] ?? 0) - lately, (allSmall[o] ?? 0) - left)
-    );
-  });
+const started = (part: number, rest: number): boolean => part > 0 && part / (part + rest) >= STARTED;
+
+/** Writes the position each staker is in to `into`, as its place in `POSITIONS`, with room in `sums` for two totals each */
+function place({ small, recent, merged, organisation }: Standing, into: Uint8Array, sums: Float64Array): void {
+  const count = small.length;
+  sums.fill(0);
+  for (let i = 0; i < count; i++) {
+    const o = organisation[i] ?? 0;
+    sums[o] = (sums[o] ?? 0) + (small[i] ?? 0);
+    sums[count + o] = (sums[count + o] ?? 0) + (recent[i] ?? 0);
+  }
+  for (let i = 0; i < count; i++) {
+    const [left, lately, o] = [small[i] ?? 0, recent[i] ?? 0, organisation[i] ?? 0];
+    if (started(lately, left)) into[i] = 0;
+    else if (started(merged[i] ?? 0, left)) into[i] = 1;
+    else into[i] = started((sums[count + o] ?? 0) - lately, (sums[o] ?? 0) - left) ? 2 : 3;
+  }
 }
 
 /** The position each of `stakers` is in, where `recentEth` is what each merged over the stretch before */
-export const positions = (stakers: readonly Staker[]): Position[] => positionsAt(standingOf(stakers));
+export function positions(stakers: readonly Staker[]): Position[] {
+  const places = new Uint8Array(stakers.length);
+  place(standingOf(stakers), places, new Float64Array(2 * stakers.length));
+  return Array.from(places, at => POSITIONS[at] ?? 'untouched');
+}
 
 /** One of `outcomes`, for a `number` from 0 to 1 */
 function pick(outcomes: Outcomes, number: number): number {
@@ -108,26 +107,33 @@ export function mergedByFork(
   pace: number
 ): (run: number, set: number, speed?: number) => Float64Array {
   const start = standingOf(stakers);
-  const all = Object.fromEntries(POSITIONS.map(p => [p, pooled(history, p)])) as Record<Position, Outcomes>;
-  const seeds = stakers.map(s => hash(`${s.organisation}\n${s.operatorOrganisation}`));
+  const all = POSITIONS.map(p => pooled(history, p));
+  const past = history.map(stretch =>
+    POSITIONS.map((p, at) => ((stretch[p][0] ?? 0) + stretch[p].length - 1 >= ENOUGH ? stretch[p] : (all[at] ?? [])))
+  );
+  const seeds = Int32Array.from(stakers, s => hash(`${s.organisation}\n${s.operatorOrganisation}`));
+  const [small, recent, merged] = [start.small.slice(), start.recent.slice(), start.merged.slice()];
+  const now = { ...start, small, recent, merged };
+  const places = new Uint8Array(stakers.length);
+  const sums = new Float64Array(2 * stakers.length);
   return (run, set, speed = 1) => {
     const stretches = history.length === 0 || pace <= 0 ? 0 : (days * speed) / STRETCH_DAYS;
-    const now = { ...start, small: start.small.slice(), recent: start.recent.slice(), merged: start.merged.slice() };
+    small.set(start.small);
+    recent.set(start.recent);
+    merged.set(start.merged);
     for (let step = 0; step < stretches; step++) {
       const part = Math.min(1, stretches - step);
-      const past = history[Math.floor(draw(stretch + step, run, set) * history.length)];
-      positionsAt(now).forEach((position, i) => {
-        const outcomes = past?.[position] ?? [];
-        const drawn = pick(
-          (outcomes[0] ?? 0) + outcomes.length - 1 >= ENOUGH ? outcomes : all[position],
-          draw(Math.imul((seeds[i] ?? 0) + step, 0x9e3779b1), run, set)
-        );
-        const moving = (now.small[i] ?? 0) * Math.min(1, drawn * pace * part);
-        now.small[i] = (now.small[i] ?? 0) - moving;
-        now.recent[i] = moving;
-        now.merged[i] = (now.merged[i] ?? 0) + moving;
-      });
+      const drawn = past[Math.floor(draw(stretch + step, run, set) * history.length)] ?? [];
+      place(now, places, sums);
+      for (let i = 0; i < places.length; i++) {
+        const share = pick(drawn[places[i] ?? 0] ?? [], draw(Math.imul((seeds[i] ?? 0) + step, 0x9e3779b1), run, set));
+        const left = small[i] ?? 0;
+        const moving = left * Math.min(1, share * pace * part);
+        small[i] = left - moving;
+        recent[i] = moving;
+        merged[i] = (merged[i] ?? 0) + moving;
+      }
     }
-    return start.small.map((before, i) => (before > 0 ? 1 - (now.small[i] ?? 0) / before : 0));
+    return start.small.map((before, i) => (before > 0 ? 1 - (small[i] ?? 0) / before : 0));
   };
 }

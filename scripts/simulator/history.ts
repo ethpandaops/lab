@@ -1,22 +1,16 @@
 import type {
   FctValidatorConsolidationByEntityDaily,
-  FctValidatorExitByEntityDaily,
-  FctValidatorOperationDaily,
+  FctValidatorConsolidationUptakeByEntityDaily,
   FctValidatorQueueByWithdrawalAddressDaily,
   FctValidatorStakeByEntityDaily,
   FctValidatorStakeByWithdrawalAddressDaily,
+  FctValidatorStakeMovementDaily,
 } from '../../src/api/types.gen.ts';
-import {
-  POSITIONS,
-  positions,
-  STRETCH_DAYS,
-  type MergeHistory,
-  type Position,
-} from '../../src/pages/ethereum/pqai/simulator/utils/merging.ts';
-import { pairKey, type SimulationInput } from '../../src/pages/ethereum/pqai/simulator/utils/simulation.ts';
-import { inputOn as pageInput } from '../../src/pages/ethereum/pqai/simulator/utils/tables.ts';
+import { addDays, historyDays } from '../../src/pages/ethereum/pqai/simulator/utils/history.ts';
+import { STRETCH_DAYS } from '../../src/pages/ethereum/pqai/simulator/utils/merging.ts';
+import { pairKey, SMALLEST_STAKER_ETH } from '../../src/pages/ethereum/pqai/simulator/utils/simulation.ts';
+import type { Tables } from '../../src/pages/ethereum/pqai/simulator/utils/tables.ts';
 import { each, rows } from './api.ts';
-import { addDays } from './days.ts';
 import { labelKinds } from './labels.ts';
 
 const GWEI = 1e9;
@@ -24,18 +18,10 @@ const GENESIS = 1_606_824_023;
 const EPOCH_SECONDS = 384;
 const EPOCHS_PER_DAY = 225;
 const DAY_MS = 86_400_000;
-/**
- * The first snapshot, once validators could hold more than 32 ETH and merge. The others follow from it whatever the last
- * day is, so measuring again later doesn't change what an older link opens
- */
-const FIRST_DAY = '2025-05-14';
 const ELECTRA_EPOCH = 364_032;
-/** Days between the snapshots history is rebuilt on */
-const STEP_DAYS = 14;
 const SMALL_ETH = 64;
-const LARGE_ETH = 1024;
-/** How long deposits are looked back over for the sizes new stake comes in */
-const NEW_STAKE_DAYS = 90;
+/** How long before validators could merge events still matter: a deposit can wait that long */
+const DAYS_BEFORE = 90;
 /** Validators read in one request, few enough for a page */
 const BATCH = 8000;
 const EVENT_BATCH = 100_000;
@@ -69,21 +55,15 @@ const epochOf = (day: string): number =>
 
 type Event = { validator_index: number; epoch: number; amount: number | null; counterparty_validator_index: number };
 
-/** Every validator since they could merge, with what each did and when, to rebuild what the page reads on any past day */
+/** What the page would have read on past days: the validators then, rebuilt from their events, and what came before */
 export interface History {
-  /** Snapshots, oldest first */
+  /** The days the past is cut at, oldest first */
   days: string[];
-  /** What the page would have read on a snapshot, knowing only the stretches that were over */
-  inputOn: (day: string) => SimulationInput;
-  stretches: Array<{ start: string } & MergeHistory[number]>;
-  largeDepositsOn: (day: string) => number;
-  /** ETH deposited, and ETH that asked to exit, or to merge out of a small validator, after one day and up to another */
-  movedBetween: (after: string, to: string) => { deposited: number; exited: number; merged: number };
+  tablesOn: (day: string) => Tables;
 }
 
 export async function readHistory(lastDay: string): Promise<History> {
-  const days: string[] = [];
-  for (let day = FIRST_DAY; day <= lastDay; day = addDays(day, STEP_DAYS)) days.push(day);
+  const days = historyDays(lastDay);
 
   const validators = new Map<number, Validator>();
   const known = new Map<string, string>();
@@ -176,7 +156,7 @@ export async function readHistory(lastDay: string): Promise<History> {
       }
     });
   };
-  const recent = ELECTRA_EPOCH - NEW_STAKE_DAYS * EPOCHS_PER_DAY;
+  const recent = ELECTRA_EPOCH - DAYS_BEFORE * EPOCHS_PER_DAY;
   await events('consolidation_source', recent, (v, e) => {
     if (e.epoch >= v.merges) return;
     v.merges = e.epoch;
@@ -221,11 +201,14 @@ export async function readHistory(lastDay: string): Promise<History> {
       consolidated_effective_balance_gt: 0,
     }
   );
-  const exits = await rows<FctValidatorExitByEntityDaily>('fct_validator_exit_by_entity_daily', since);
-  const operations = await rows<FctValidatorOperationDaily>('fct_validator_operation_daily', {
-    ...since,
-    operation_in_values: 'deposit,top_up',
-  });
+  const uptake = await rows<FctValidatorConsolidationUptakeByEntityDaily>(
+    'fct_validator_consolidation_uptake_by_entity_daily',
+    {
+      day_start_date_in_values: historyDays(addDays(lastDay, -STRETCH_DAYS)).join(','),
+      consolidatable_effective_balance_gte: SMALLEST_STAKER_ETH * GWEI,
+    }
+  );
+  const movement = await rows<FctValidatorStakeMovementDaily>('fct_validator_stake_movement_daily', since);
   const queued = new Map(
     (await rows<{ day_start_date: string; pending_deposit_amount: number }>('fct_validator_queue_daily', since)).map(
       q => [q.day_start_date, q.pending_deposit_amount / GWEI]
@@ -235,12 +218,7 @@ export async function readHistory(lastDay: string): Promise<History> {
 
   const ethOn = (v: Validator, day: string): number => v.balances?.get(day) ?? 32;
 
-  /** The page's own tables on a past day, for the validators there then */
-  function tablesOn(day: string): {
-    addresses: FctValidatorStakeByWithdrawalAddressDaily[];
-    entities: FctValidatorStakeByEntityDaily[];
-    queues: FctValidatorQueueByWithdrawalAddressDaily[];
-  } {
+  function tablesOn(day: string): Tables {
     const epoch = epochOf(day);
     const addresses = new Map<
       string,
@@ -324,85 +302,15 @@ export async function readHistory(lastDay: string): Promise<History> {
       add(queueOf(v), 'deposit_amount', d.eth * GWEI);
     }
     return {
+      kinds,
+      uptake,
+      movement,
+      consolidations,
       addresses: [...addresses.values()].filter(row => row.effective_balance >= SMALL_ETH * GWEI),
       entities: [...entities.values()],
       queues: [...queues.values()],
     };
   }
 
-  /** Share of the ETH activated lately that came in large validators, leaving time for each to be on a snapshot */
-  function largeDepositsOn(day: string): number {
-    const to = epochOf(day) - STEP_DAYS * EPOCHS_PER_DAY;
-    let [all, big] = [0, 0];
-    for (const v of validators.values()) {
-      if (v.active > to || v.active <= to - NEW_STAKE_DAYS * EPOCHS_PER_DAY) continue;
-      const first = days.find(d => epochOf(d) >= v.active);
-      const eth = first ? ethOn(v, first) : 32;
-      all += eth;
-      if (eth >= LARGE_ETH) big += eth;
-    }
-    return all > 0 ? big / all : 0;
-  }
-
-  const stretches: History['stretches'] = [];
-  const inputs = new Map<string, SimulationInput>();
-  function inputOn(day: string): SimulationInput {
-    const made = inputs.get(day);
-    if (made) return made;
-    const input = pageInput(
-      day,
-      { kinds, ...tablesOn(day), consolidations, deposits: operations, exits },
-      { through: day, stretches, largeDeposits: [{ day, share: largeDepositsOn(day) }], strays: [] }
-    );
-    inputs.set(day, input);
-    return input;
-  }
-
-  /** Small validators that asked to merge after a day and up to another */
-  const mergedBetween = (after: string, to: string): Validator[] =>
-    [...validators.values()].filter(
-      v => v.merges > epochOf(after) && v.merges <= epochOf(to) && v.mergedEth < SMALL_ETH
-    );
-
-  // Oldest first, so each input only knows the stretches before it
-  for (const start of days) {
-    const end = addDays(start, STRETCH_DAYS);
-    if (end > lastDay) break;
-    const { stakers } = inputOn(start);
-    const merged = new Map<string, number>();
-    for (const v of mergedBetween(start, end)) {
-      const key = pairKey(v.roles.organisation, v.roles.operator_organisation);
-      merged.set(key, (merged.get(key) ?? 0) + v.mergedEth);
-    }
-    const outcomes = Object.fromEntries(POSITIONS.map(p => [p, [0]])) as Record<Position, number[]>;
-    positions(stakers).forEach((position, i) => {
-      const staker = stakers[i];
-      if (!staker) return;
-      const eth = merged.get(pairKey(staker.organisation, staker.operatorOrganisation)) ?? 0;
-      const share = Math.round(Math.min(1, eth / staker.smallEth) * 1000) / 1000;
-      if (share > 0) outcomes[position].push(share);
-      else outcomes[position][0] = (outcomes[position][0] ?? 0) + 1;
-    });
-    for (const position of POSITIONS) {
-      const [idle = 0, ...shares] = outcomes[position];
-      outcomes[position] = [idle, ...shares.sort((a, b) => a - b)];
-    }
-    stretches.push({ start, ...outcomes });
-  }
-
-  const movedBetween: History['movedBetween'] = (after, to) => {
-    const within = (day: string | undefined): boolean => !!day && day > after && day <= to;
-    const total = (gwei: number[]): number => gwei.reduce((sum, v) => sum + v, 0) / GWEI;
-    return {
-      deposited: total(operations.filter(o => within(o.day_start_date)).map(o => o.amount ?? 0)),
-      exited: total(
-        exits
-          .filter(e => within(e.day_start_date))
-          .map(e => (e.voluntary_exit_effective_balance ?? 0) + (e.exit_request_effective_balance ?? 0))
-      ),
-      merged: mergedBetween(after, to).reduce((sum, v) => sum + v.mergedEth, 0),
-    };
-  };
-
-  return { days, inputOn, stretches, largeDepositsOn, movedBetween };
+  return { days, tablesOn };
 }

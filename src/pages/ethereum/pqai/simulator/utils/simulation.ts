@@ -45,7 +45,7 @@ const LISTED_ETH = 512;
 /** Large validators a holder needs before its own habit counts and not everyone's average */
 const HABIT = 5;
 /** ETH in small validators a staker needs for its merging to be worth following */
-const SMALLEST_STAKER_ETH = 2000;
+export const SMALLEST_STAKER_ETH = 2000;
 /** Runs averaged for the one line the timeline draws until the fork */
 const EXPECTED_RUNS = 100;
 
@@ -200,7 +200,7 @@ export interface SimulationResult {
   timeline: Array<{ day: number; validators: number }>;
 }
 
-const label = (value: string | undefined): string => value || UNATTRIBUTED;
+export const label = (value: string | undefined): string => value || UNATTRIBUTED;
 export const pairKey = (organisation: string, operatorOrganisation: string): string =>
   `${organisation}\n${operatorOrganisation}`;
 const sum = (values: readonly number[]): number => values.reduce((total, v) => total + v, 0);
@@ -288,7 +288,6 @@ export interface SimulationRows {
   deposited: Flow;
   exited: Flow;
   largeDeposits: number;
-  strays: Strays;
   /** First day of the stretch before the snapshot */
   recentFrom: string;
 }
@@ -299,7 +298,7 @@ export interface SimulationRows {
  * stake is counted at its target: the fork applies every consolidation still queued. 0x00 validators can't register a
  * post-quantum key, so the fork exits them.
  */
-export function simulationInput(rows: SimulationRows): SimulationInput {
+export function simulationInput(rows: SimulationRows): Omit<SimulationInput, 'strays'> {
   const queues = new Map(latestSnapshot(rows.queues).map(row => [groupKey(row), row]));
   const listed = new Map<string, { count: number; eth: number }>();
   const groups: StakeGroup[] = [];
@@ -416,7 +415,6 @@ export function simulationInput(rows: SimulationRows): SimulationInput {
     deposited: rows.deposited,
     exited: rows.exited,
     largeDeposits: rows.largeDeposits,
-    strays: rows.strays,
     active: {
       validators: validatorsOf(entities),
       eth: sum(entities.map(row => (row.active_effective_balance ?? 0) / GWEI)),

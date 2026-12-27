@@ -7,6 +7,7 @@ import {
   type SimulationParams,
   type SimulationResult,
 } from './simulation';
+import { sized, type UnsizedInput } from './tables';
 
 /** A scenario to run */
 export interface SimulationRequest {
@@ -16,7 +17,7 @@ export interface SimulationRequest {
 }
 
 /** The validators, sent once, and then the scenarios to run on them. New ones replace any still running */
-export type SimulatorMessage = { input: SimulationInput } | { id: number; requests: SimulationRequest[] };
+export type SimulatorMessage = { input: UnsizedInput } | { id: number; requests: SimulationRequest[] };
 
 /** Results for the scenarios asked for: from the first runs of each, and again from all of them */
 export interface SimulatorAnswer {
@@ -56,7 +57,7 @@ async function run(id: number, from: SimulationInput, requests: SimulationReques
 
 self.onmessage = ({ data }: MessageEvent<SimulatorMessage>): void => {
   if ('input' in data) {
-    input = data.input;
+    input = sized(data.input);
     return;
   }
   if (!input) throw new Error('No validators to simulate');

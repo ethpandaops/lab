@@ -4,8 +4,8 @@ const GWEI = 1e9;
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30;
 /** Days of deposits and of exits the expected paces look back over */
-export const DEPOSIT_DAYS = 90;
-export const EXIT_DAYS = 365;
+const DEPOSIT_DAYS = 90;
+const EXIT_DAYS = 365;
 
 /** What moved on a day, in Gwei */
 interface Moved {

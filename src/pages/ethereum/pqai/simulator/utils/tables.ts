@@ -1,64 +1,44 @@
 import type {
-  FctValidatorConsolidationByEntityDaily,
-  FctValidatorExitByEntityDaily,
-  FctValidatorOperationDaily,
   FctValidatorQueueByWithdrawalAddressDaily,
   FctValidatorStakeByEntityDaily,
   FctValidatorStakeByWithdrawalAddressDaily,
 } from '@/api/types.gen';
 
-import { depositFlow, exitFlow } from './flows';
-import { STRETCH_DAYS, type MergeHistory } from './merging';
+import { addDays, pastOn, recordedThrough, straysOf, type HistoryRows, type PastForecast } from './history';
+import { STRETCH_DAYS } from './merging';
 import type { LabelKinds } from './owners';
-import { simulationInput, type SimulationInput, type Strays } from './simulation';
+import { simulationInput, type SimulationInput } from './simulation';
 
-const DAY_MS = 86_400_000;
-
-/** What the backtest measured from the past, up to `through` */
-export interface Measured {
-  through: string;
-  /** By the day each starts, for `STRETCH_DAYS` */
-  stretches: Array<{ start: string } & MergeHistory[number]>;
-  /** Share of newly activated ETH that came in large validators before each day, oldest first */
-  largeDeposits: Array<{ day: string; share: number }>;
-  /** How far off nine in ten forecasts that were over by each day were at most, oldest first */
-  strays: Array<{ day: string } & Strays>;
-}
-
-/** Rows of the tables a simulation starts from: the day's own, and what moved before it, which may go past it */
-export interface Tables {
+/** Rows of the tables a simulation starts from: the day's own, and what was recorded before it, which may go past it */
+export interface Tables extends HistoryRows {
   kinds: LabelKinds;
   addresses: FctValidatorStakeByWithdrawalAddressDaily[];
   entities: FctValidatorStakeByEntityDaily[];
   queues: FctValidatorQueueByWithdrawalAddressDaily[];
-  consolidations: FctValidatorConsolidationByEntityDaily[];
-  deposits: FctValidatorOperationDaily[];
-  exits: FctValidatorExitByEntityDaily[];
 }
 
-const daysBefore = (day: string, days: number): string =>
-  new Date(Date.parse(day) - days * DAY_MS).toISOString().slice(0, 10);
+/** An input whose runs have yet to be sized on how far off past forecasts were, which takes a moment */
+export type UnsizedInput = Omit<SimulationInput, 'strays'> & { forecasts: PastForecast[] };
 
-/** The validators on `day`, and what we expect of them from there, knowing only what had happened by then */
-export function inputOn(day: string, tables: Tables, measured: Measured): SimulationInput {
-  const { deposits, exits, consolidations, ...rows } = tables;
-  return simulationInput({
+export const sized = ({ forecasts, ...input }: UnsizedInput): SimulationInput => ({
+  ...input,
+  strays: straysOf(forecasts) ?? { deposits: 0, exits: 0, merging: 1 },
+});
+
+/**
+ * The validators on `day` with what each staker had merged by then, and what we expect of them from there. That goes by
+ * what had happened by `day`, or by the last day it was recorded. Null when nothing was
+ */
+export function inputOn(day: string, tables: Tables): UnsizedInput | null {
+  const { uptake, movement, consolidations, ...rows } = tables;
+  const through = recordedThrough(day, tables);
+  if (through === null) return null;
+  const { forecasts, ...past } = pastOn(through, { uptake, movement, consolidations });
+  const input = simulationInput({
     ...rows,
+    ...past,
     consolidations: consolidations.filter(c => (c.day_start_date ?? '') <= day),
-    recentFrom: daysBefore(day, STRETCH_DAYS - 1),
-    mergeHistory: measured.stretches.filter(s => s.start <= daysBefore(day, STRETCH_DAYS)),
-    largeDeposits: measured.largeDeposits.filter(d => d.day <= day).at(-1)?.share ?? 0,
-    strays: measured.strays.filter(s => s.day <= day).at(-1) ?? { deposits: 0, exits: 0, merging: 1 },
-    deposited: depositFlow(
-      deposits.map(d => ({ day: d.day_start_date, gwei: d.amount ?? 0 })),
-      day
-    ),
-    exited: exitFlow(
-      exits.map(e => ({
-        day: e.day_start_date,
-        gwei: (e.voluntary_exit_effective_balance ?? 0) + (e.exit_request_effective_balance ?? 0),
-      })),
-      day
-    ),
+    recentFrom: addDays(day, 1 - STRETCH_DAYS),
   });
+  return { ...input, forecasts };
 }

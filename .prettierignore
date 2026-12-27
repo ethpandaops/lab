@@ -5,6 +5,3 @@ public/mockServiceWorker.js
 public/data/
 .design-sync/
 src/lab-api/
-
-# Written by the simulator backtest
-src/pages/ethereum/pqai/simulator/data/measured.json
