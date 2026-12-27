@@ -144,23 +144,23 @@ const notice = (seconds: string): string => {
   return `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`;
 };
 
-/** "2 minutes", "12 hours" or "7 days", from seconds */
+/** "2 minutes", "12 hours" or "3.5 days", from seconds */
 const wait = (seconds: string): string => {
   const value = Number(seconds);
-  if (value >= 2 * DAY_SECONDS) return notice(seconds);
-  const [count, unit] = value >= 3600 ? [value / 3600, 'hour'] : [value / 60, 'minute'];
-  return `${count.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${count === 1 ? unit : `${unit}s`}`;
+  const [size, unit] =
+    value >= 2 * DAY_SECONDS ? [DAY_SECONDS, 'day'] : value >= 3600 ? [3600, 'hour'] : [60, 'minute'];
+  const count = value / size;
+  return `${count.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${unit}${count === 1 ? '' : 's'}`;
 };
 
-/** "on", "off", or "on and off" when a transaction does both, in the order it does them */
+/** "on", "off" or "on and off": each switch of a transaction, in the order it makes them */
 const switched = (rows: FctBridgeContractChange[]): string =>
-  list([
-    ...new Set(
-      [...rows]
-        .sort((a, b) => (a.log_index ?? 0) - (b.log_index ?? 0))
-        .map(row => (row.new_value === 'true' ? 'on' : 'off'))
-    ),
-  ]);
+  list(
+    [...rows]
+      .sort((a, b) => (a.log_index ?? 0) - (b.log_index ?? 0))
+      .map(row => (row.new_value === 'true' ? 'on' : 'off'))
+      .filter((state, i, states) => state !== states[i - 1])
+  );
 
 /**
  * The AddressManager entry that legacy OP Stack chains resolve their L1CrossDomainMessenger implementation through,
@@ -201,13 +201,14 @@ const EVENT_PHRASES: Record<string, (subject: string, rows: FctBridgeContractCha
   lockbox_authorized: subject => `Lockbox authorized on ${subject}`,
   owner_function_called: subject => `Admin action on ${subject}`,
   target_call_executed: subject => `Admin action on ${subject}`,
-  optimistic_mode_set: (subject, rows) => `Payouts without a proof switched ${switched(rows)} for ${subject}`,
-  enforced_batch_mode_set: (subject, rows) => `Proofs from anyone switched ${switched(rows)} for ${subject}`,
+  optimistic_mode_set: (subject, rows) => `Optimistic mode switched ${switched(rows)} for ${subject}`,
+  enforced_batch_mode_set: (subject, rows) => `Enforced batch mode switched ${switched(rows)} for ${subject}`,
   disabled_proof_systems_set: subject => `Required proof systems changed on ${subject}`,
   finalization_period_seconds_set: (subject, rows) =>
-    `Wait before payouts set to ${list(numeric(rows.map(row => row.new_value)).map(wait))} on ${subject}`,
+    `Withdrawal finalization period set to ${list(numeric(rows.map(row => row.new_value)).map(wait))} on ${subject}`,
   withdrawal_limit_set: subject => `Withdrawal limit changed on ${subject}`,
-  state_root_set: subject => `State root set by hand on ${subject}`,
+  state_root_set: subject => `State root replaced by the owner on ${subject}`,
+  verification_key_set: subject => `Verification key changed on ${subject}`,
   desert_mode: subject => `${subject} entered desert mode: exits by proof only`,
 };
 

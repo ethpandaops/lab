@@ -183,6 +183,7 @@ describe('changeEvents', () => {
 
   it('marks as affecting funds pauses, custody and verifier changes, and upgrades and new owners of contracts that hold funds', () => {
     expect(affectsFunds(change({}))).toBe(true);
+    expect(affectsFunds(change({ role: 'l2_output_oracle' }))).toBe(true);
     expect(affectsFunds(change({ role: 'system_config', label: 'SystemConfig' }))).toBe(false);
     expect(affectsFunds(change({ event_name: 'upgrade_announced' }))).toBe(false);
     expect(affectsFunds(change({ previous_value: '' }))).toBe(false);
@@ -389,22 +390,23 @@ describe('changeEvents', () => {
       groups: ['proof'],
       affectsFunds: true,
       sentence:
-        'Payouts without a proof switched off for OPSuccinctL2OutputOracle. Wait before payouts set to 1 hour on OPSuccinctL2OutputOracle.',
+        'Optimistic mode switched off for OPSuccinctL2OutputOracle. Withdrawal finalization period set to 1 hour on OPSuccinctL2OutputOracle.',
     });
     expect(
       read(
         safeguard('optimistic_mode_set', 'false', { log_index: 2 }),
         safeguard('optimistic_mode_set', 'true', { log_index: 1 })
       )?.sentence
-    ).toBe('Payouts without a proof switched on and off for OPSuccinctL2OutputOracle.');
+    ).toBe('Optimistic mode switched on and off for OPSuccinctL2OutputOracle.');
     expect(
-      ['120', '43200', '604800'].map(
+      ['120', '43200', '302400', '604800'].map(
         seconds => read(safeguard('finalization_period_seconds_set', seconds, { label: 'Oracle' }))?.sentence
       )
     ).toEqual([
-      'Wait before payouts set to 2 minutes on Oracle.',
-      'Wait before payouts set to 12 hours on Oracle.',
-      'Wait before payouts set to 7 days on Oracle.',
+      'Withdrawal finalization period set to 2 minutes on Oracle.',
+      'Withdrawal finalization period set to 12 hours on Oracle.',
+      'Withdrawal finalization period set to 3.5 days on Oracle.',
+      'Withdrawal finalization period set to 7 days on Oracle.',
     ]);
     expect(read(safeguard('new_safeguard_set', '1', { label: 'Oracle' }))?.sentence).toBe(
       'Safeguard changed on Oracle.'
