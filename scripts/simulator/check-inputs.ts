@@ -9,7 +9,7 @@ import type { Tables } from '../../src/pages/ethereum/pqai/simulator/utils/table
 
 const { first, rows } = await import('./api.ts');
 const { labelKinds } = await import('./labels.ts');
-const { addDays, historyDays, recordedThrough } =
+const { addDays, historyDays, processedThrough, recordedThrough } =
   await import('../../src/pages/ethereum/pqai/simulator/utils/history.ts');
 const { STRETCH_DAYS } = await import('../../src/pages/ethereum/pqai/simulator/utils/merging.ts');
 const { inputOn, sized } = await import('../../src/pages/ethereum/pqai/simulator/utils/tables.ts');
@@ -58,7 +58,11 @@ const day = newest.day_start_date;
 if (day < addDays(today, -MAX_AGE_DAYS)) wrong.push(`The newest day in ${ADDRESSES} is ${day}`);
 
 const past = { day_start_date_ne: today };
-const [consolidations, uptake, movement, deposits, exits, kinds, cores] = await Promise.all([
+const [processed, consolidations, uptake, movement, deposits, exits, kinds, cores] = await Promise.all([
+  rows<{ position: number; interval: number }>('admin_cbt_incremental', {
+    database_eq: 'mainnet',
+    table_eq: 'fct_validator_consolidation_by_entity_daily',
+  }),
   rows<Tables['consolidations'][number]>('fct_validator_consolidation_by_entity_daily', {
     ...past,
     consolidated_effective_balance_gt: 0,
@@ -85,6 +89,8 @@ const history = { uptake, movement, consolidations };
 const through = recordedThrough(day, history);
 if (through === null) wrong.push("The first days of what stakers did aren't recorded, so the page shows no result");
 else if (through !== day) wrong.push(`What stakers did is only recorded up to ${through}`);
+const merged = processedThrough(processed);
+if (merged === null || merged < day) wrong.push(`What stakers merged is only recorded up to ${merged ?? 'no day'}`);
 const [firstExit = ''] = exits.map(e => e.day_start_date).sort();
 // A few missing days only show against a month
 for (const [from, over] of [

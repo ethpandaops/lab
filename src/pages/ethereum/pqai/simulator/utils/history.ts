@@ -1,4 +1,5 @@
 import type {
+  AdminCbtIncremental,
   FctValidatorConsolidationByEntityDaily,
   FctValidatorConsolidationUptakeByEntityDaily,
   FctValidatorStakeMovementDaily,
@@ -78,6 +79,18 @@ export function recordedThrough(day: string, { uptake, movement }: HistoryRows):
   let through = missing === undefined ? day : addDays(missing, STRETCH_DAYS - 1);
   for (let on = MOVED_FROM; on <= through; on = addDays(on, 1)) if (!moved.has(on)) through = addDays(on, -1);
   return started.has(FIRST_DAY) && through >= FIRST_DAY ? through : null;
+}
+
+/**
+ * The last day a table's rows reach, by the stretches of time processed for it, or null when they leave out the start.
+ * Its rows alone can't say, since a day on which nothing happened has none
+ */
+export function processedThrough(stretches: AdminCbtIncremental[]): string | null {
+  const from = Date.parse(EXITS_FROM) / 1000;
+  let end = from;
+  for (const { position = 0, interval = 0 } of [...stretches].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)))
+    if (position <= end) end = Math.max(end, position + interval);
+  return end > from ? new Date((end - 1) * 1000).toISOString().slice(0, 10) : null;
 }
 
 /** Who could merge on each day the past is cut at, and what they did over the stretch after */

@@ -44,6 +44,9 @@ const QUEUES = 'fct_validator_queue_by_withdrawal_address_daily';
 const UPTAKE = 'fct_validator_consolidation_uptake_by_entity_daily';
 const MOVEMENT = 'fct_validator_stake_movement_daily';
 const CORES = 'fct_validator_top_n_by_attribution_daily';
+const PROCESSED = 'admin_cbt_incremental';
+/** One stretch processed, from before validators could merge up to `end` */
+const upTo = (end: string): JsonBodyType[] => [{ position: 1606824000, interval: Date.parse(end) / 1000 - 1606824000 }];
 /** The last one isn't over at NOW */
 const RECORDED = ['2026-12-20', '2026-12-21', '2026-12-22'];
 const NOW = Date.UTC(2026, 11, 22, 9);
@@ -132,7 +135,8 @@ function serve(asked: Record<string, URLSearchParams[]>): void {
         })),
       log(UPTAKE)
     ),
-    table(MOVEMENT, () => movement, log(MOVEMENT))
+    table(MOVEMENT, () => movement, log(MOVEMENT)),
+    table(PROCESSED, () => upTo('2026-12-22T07:00:00Z'), log(PROCESSED))
   );
 }
 
@@ -218,6 +222,32 @@ describe('useSimulatorData', () => {
     const empty = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
     await waitFor(() => expect(empty.result.current.isLoading).toBe(false));
     expect(empty.result.current).toMatchObject({ day: '2026-12-21', through: null, input: null, error: null });
+  });
+
+  it('forecasts nothing until what stakers merged is processed up to the day', async () => {
+    const asked: Record<string, URLSearchParams[]> = {};
+    serve(asked);
+    const cases: Array<[JsonBodyType[], string | null, boolean]> = [
+      [upTo('2026-12-21T00:00:01Z'), '2026-12-21', false],
+      [upTo('2026-12-21T00:00:00Z'), '2026-12-20', true],
+      [[], null, true],
+      // A hole: only what comes before it counts
+      [
+        [...upTo('2026-11-01T12:00:00Z'), { position: Date.UTC(2026, 11, 1) / 1000, interval: 2e6 }],
+        '2026-11-01',
+        true,
+      ],
+    ];
+    for (const [processed, mergedThrough, mergesLate] of cases) {
+      server.use(table(PROCESSED, () => processed, (asked[PROCESSED] ??= [])));
+      const { result, unmount } = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current).toMatchObject({ day: '2026-12-21', mergedThrough, mergesLate, error: null });
+      expect(result.current.input === null).toBe(mergesLate);
+      unmount();
+    }
+    expect(asked[PROCESSED]?.[0]?.get('table_eq')).toBe('fct_validator_consolidation_by_entity_daily');
+    expect(asked[PROCESSED]?.[0]?.get('database_eq')).toBe('mainnet');
   });
 
   it('loads again when asked to after nothing of what stakers did was recorded', async () => {
