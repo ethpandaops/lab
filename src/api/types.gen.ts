@@ -5702,9 +5702,13 @@ export type FctBlockGraffitiClientVersionPairDaily = {
 };
 
 /**
- * Graffiti of every block of the unfinalized chain with the consensus and execution clients it names, parsed as fct_block_graffiti does. Forks may put several block roots at one slot
+ * Graffiti of every block of the unfinalized chain with the consensus and execution clients it names, parsed as fct_block_graffiti does. Forks may put several block roots at one slot. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctBlockGraffitiHead = {
+  /**
+   * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  allocator?: string;
   /**
    * The root of the beacon block, one of possibly several at the slot on the unfinalized chain
    */
@@ -5722,7 +5726,7 @@ export type FctBlockGraffitiHead = {
    */
   consensus_client_version?: string;
   /**
-   * Staking entity of the proposer from dim_node, empty when the validator has none
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string;
   /**
@@ -5749,6 +5753,18 @@ export type FctBlockGraffitiHead = {
    * The block graffiti decoded as UTF-8 with trailing null bytes removed, from the sentries, or from cannon for blocks the sentries recorded before they kept graffiti
    */
   graffiti_text?: string;
+  /**
+   * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  operator?: string;
+  /**
+   * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed
+   */
+  organisation?: string;
   /**
    * The validator index of the block proposer
    */
@@ -17830,9 +17846,13 @@ export type FctSlotPayloadOutcomeBySlotInEpochDaily = {
 };
 
 /**
- * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer and entity, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical
+ * One row per slot from fct_block_proposer: proposed, missed or orphaned, the proposer with its organisation and operator, the block number, gas, transactions, blobs and the proposer clients from the graffiti. MEV relays, builder and value are in int_block_mev_canonical. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctSlotSummary = {
+  /**
+   * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  allocator?: string | null;
   /**
    * Number of blobs in the block, NULL for a missed or orphaned slot
    */
@@ -17850,7 +17870,7 @@ export type FctSlotSummary = {
    */
   consensus_client?: string | null;
   /**
-   * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown
+   * The organisation, under the column name readers used before the attribution roles
    */
   entity?: string | null;
   /**
@@ -17873,6 +17893,18 @@ export type FctSlotSummary = {
    * Execution gas used by the block, NULL for a missed slot
    */
   gas_used?: number | null;
+  /**
+   * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  operator?: string | null;
+  /**
+   * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  operator_organisation?: string | null;
+  /**
+   * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed
+   */
+  organisation?: string | null;
   /**
    * The validator index of the proposer
    */
@@ -20034,6 +20066,40 @@ export type FctValidatorConsolidationDaily = {
 };
 
 /**
+ * Stake each organisation and operator organisation could still consolidate at the end of a day, and how much of it was asked to be consolidated over the 28 days after. Written once those 28 days are over. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export type FctValidatorConsolidationUptakeByEntityDaily = {
+  /**
+   * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more
+   */
+  consolidatable_effective_balance?: number;
+  /**
+   * The day (UTC) whose end the stake is from
+   */
+  day_start_date?: string;
+  /**
+   * Organisation that runs the validator keys, as organisation
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed
+   */
+  organisation?: string;
+  /**
+   * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued
+   */
+  queued_effective_balance?: number;
+  /**
+   * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day
+   */
+  requested_effective_balance_next_28d?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Validators and stake by withdrawal credential type, one snapshot per day
  */
 export type FctValidatorCountByCredentialTypeDaily = {
@@ -20231,82 +20297,6 @@ export type FctValidatorEvent = {
    * ReplacingMergeTree version: rows with a known amount win over rows without one, then the newest row wins
    */
   version?: number;
-};
-
-/**
- * Stake each organisation and operator organisation could still consolidate at the end of a day, and how much of it was asked to be consolidated over the 28 days after. Written once those 28 days are over. An entity a recount drops keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
- */
-export type FctValidatorConsolidationUptakeByEntityDaily = {
-  /**
-   * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more
-   */
-  consolidatable_effective_balance?: number;
-  /**
-   * The day (UTC) whose end the stake is from
-   */
-  day_start_date?: string;
-  /**
-   * Organisation that runs the validator keys, as organisation
-   */
-  operator_organisation?: string;
-  /**
-   * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed
-   */
-  organisation?: string;
-  /**
-   * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued
-   */
-  queued_effective_balance?: number;
-  /**
-   * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day
-   */
-  requested_effective_balance_next_28d?: number;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
-};
-
-/**
- * Active stake at the end of each day, stake deposited, starting to exit and, in validators under 64 ETH, asked to be consolidated that day, and how large the validators activated over the last two weeks have grown. The latest day is still filling
- */
-export type FctValidatorStakeMovementDaily = {
-  /**
-   * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it
-   */
-  activated_effective_balances?: Array<number>;
-  /**
-   * The part of it in validators holding 1,024 ETH or more, in the same order
-   */
-  activated_large_effective_balances?: Array<number>;
-  /**
-   * Their effective balance in Gwei
-   */
-  active_effective_balance?: number;
-  /**
-   * Active validators at the end of the day, exiting and slashed ones included
-   */
-  active_validator_count?: number;
-  /**
-   * The day (UTC)
-   */
-  day_start_date?: string;
-  /**
-   * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily
-   */
-  deposit_amount?: number;
-  /**
-   * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators
-   */
-  exit_effective_balance?: number;
-  /**
-   * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day
-   */
-  requested_consolidation_effective_balance?: number;
-  /**
-   * Timestamp when the record was last updated
-   */
-  updated_date_time?: number;
 };
 
 /**
@@ -21023,6 +21013,48 @@ export type FctValidatorStakeByWithdrawalAddressDaily = {
    * Withdrawal address of 0x01 and 0x02 credentials
    */
   withdrawal_address?: string;
+};
+
+/**
+ * Active stake at the end of each day, stake deposited, starting to exit and, in validators under 64 ETH, asked to be consolidated that day, and how large the validators activated over the last two weeks have grown. The latest day is still filling
+ */
+export type FctValidatorStakeMovementDaily = {
+  /**
+   * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it
+   */
+  activated_effective_balances?: Array<number>;
+  /**
+   * The part of it in validators holding 1,024 ETH or more, in the same order
+   */
+  activated_large_effective_balances?: Array<number>;
+  /**
+   * Their effective balance in Gwei
+   */
+  active_effective_balance?: number;
+  /**
+   * Active validators at the end of the day, exiting and slashed ones included
+   */
+  active_validator_count?: number;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily
+   */
+  deposit_amount?: number;
+  /**
+   * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators
+   */
+  exit_effective_balance?: number;
+  /**
+   * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day
+   */
+  requested_consolidation_effective_balance?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
 };
 
 /**
@@ -23673,6 +23705,13 @@ export type GetFctValidatorConsolidationDailyResponse = {
 };
 
 /**
+ * Response for getting a single fct_validator_consolidation_uptake_by_entity_daily record
+ */
+export type GetFctValidatorConsolidationUptakeByEntityDailyResponse = {
+  item?: FctValidatorConsolidationUptakeByEntityDaily;
+};
+
+/**
  * Response for getting a single fct_validator_count_by_credential_type_daily record
  */
 export type GetFctValidatorCountByCredentialTypeDailyResponse = {
@@ -23698,20 +23737,6 @@ export type GetFctValidatorEffectiveBalanceByCredentialTypeDailyResponse = {
  */
 export type GetFctValidatorEventResponse = {
   item?: FctValidatorEvent;
-};
-
-/**
- * Response for getting a single fct_validator_consolidation_uptake_by_entity_daily record
- */
-export type GetFctValidatorConsolidationUptakeByEntityDailyResponse = {
-  item?: FctValidatorConsolidationUptakeByEntityDaily;
-};
-
-/**
- * Response for getting a single fct_validator_stake_movement_daily record
- */
-export type GetFctValidatorStakeMovementDailyResponse = {
-  item?: FctValidatorStakeMovementDaily;
 };
 
 /**
@@ -23796,6 +23821,13 @@ export type GetFctValidatorStakeByLabelDailyResponse = {
  */
 export type GetFctValidatorStakeByWithdrawalAddressDailyResponse = {
   item?: FctValidatorStakeByWithdrawalAddressDaily;
+};
+
+/**
+ * Response for getting a single fct_validator_stake_movement_daily record
+ */
+export type GetFctValidatorStakeMovementDailyResponse = {
+  item?: FctValidatorStakeMovementDaily;
 };
 
 /**
@@ -38189,6 +38221,20 @@ export type ListFctValidatorConsolidationDailyResponse = {
 };
 
 /**
+ * Response for listing fct_validator_consolidation_uptake_by_entity_daily records
+ */
+export type ListFctValidatorConsolidationUptakeByEntityDailyResponse = {
+  /**
+   * The list of fct_validator_consolidation_uptake_by_entity_daily.
+   */
+  fct_validator_consolidation_uptake_by_entity_daily?: Array<FctValidatorConsolidationUptakeByEntityDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_validator_count_by_credential_type_daily records
  */
 export type ListFctValidatorCountByCredentialTypeDailyResponse = {
@@ -38238,34 +38284,6 @@ export type ListFctValidatorEventResponse = {
    * The list of fct_validator_event.
    */
   fct_validator_event?: Array<FctValidatorEvent>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
-};
-
-/**
- * Response for listing fct_validator_consolidation_uptake_by_entity_daily records
- */
-export type ListFctValidatorConsolidationUptakeByEntityDailyResponse = {
-  /**
-   * The list of fct_validator_consolidation_uptake_by_entity_daily.
-   */
-  fct_validator_consolidation_uptake_by_entity_daily?: Array<FctValidatorConsolidationUptakeByEntityDaily>;
-  /**
-   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
-   */
-  next_page_token?: string;
-};
-
-/**
- * Response for listing fct_validator_stake_movement_daily records
- */
-export type ListFctValidatorStakeMovementDailyResponse = {
-  /**
-   * The list of fct_validator_stake_movement_daily.
-   */
-  fct_validator_stake_movement_daily?: Array<FctValidatorStakeMovementDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -38434,6 +38452,20 @@ export type ListFctValidatorStakeByWithdrawalAddressDailyResponse = {
    * The list of fct_validator_stake_by_withdrawal_address_daily.
    */
   fct_validator_stake_by_withdrawal_address_daily?: Array<FctValidatorStakeByWithdrawalAddressDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_validator_stake_movement_daily records
+ */
+export type ListFctValidatorStakeMovementDailyResponse = {
+  /**
+   * The list of fct_validator_stake_movement_daily.
+   */
+  fct_validator_stake_movement_daily?: Array<FctValidatorStakeMovementDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -92898,39 +92930,183 @@ export type FctBlockGraffitiHeadServiceListData = {
      */
     execution_client_commit_not_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: eq)
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, empty when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
      */
     entity_eq?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ne)
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
      */
     entity_ne?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: contains)
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
      */
     entity_contains?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: starts_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: ends_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: like)
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
      */
     entity_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_like)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * Staking entity of the proposer from dim_node, empty when the validator has none (filter: not_in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -202720,39 +202896,183 @@ export type FctSlotSummaryServiceListData = {
      */
     proposer_validator_index_not_in_values?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: eq)
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the proposer's stake, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    allocator_eq?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    allocator_ne?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    allocator_contains?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    allocator_starts_with?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    allocator_ends_with?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    allocator_like?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    allocator_not_like?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    allocator_in_values?: string;
+    /**
+     * Staking product or protocol module that chose the proposer's operator, such as coinbase/prime or lido/1, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    allocator_not_in_values?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the proposer's keys, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: eq)
+     */
+    operator_eq?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ne)
+     */
+    operator_ne?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: contains)
+     */
+    operator_contains?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: starts_with)
+     */
+    operator_starts_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: ends_with)
+     */
+    operator_ends_with?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: like)
+     */
+    operator_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_like)
+     */
+    operator_not_like?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: in_values) (comma-separated list)
+     */
+    operator_in_values?: string;
+    /**
+     * The specific operator, such as a Lido node operator or rocket-pool/node/<address>, from dim_validator_attribution as of the epoch, NULL when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    operator_not_in_values?: string;
+    /**
+     * The organisation, under the column name readers used before the attribution roles (filter: eq)
      */
     entity_eq?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: ne)
+     * The organisation, under the column name readers used before the attribution roles (filter: ne)
      */
     entity_ne?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: contains)
+     * The organisation, under the column name readers used before the attribution roles (filter: contains)
      */
     entity_contains?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: starts_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: starts_with)
      */
     entity_starts_with?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: ends_with)
+     * The organisation, under the column name readers used before the attribution roles (filter: ends_with)
      */
     entity_ends_with?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: like)
+     * The organisation, under the column name readers used before the attribution roles (filter: like)
      */
     entity_like?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: not_like)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_like)
      */
     entity_not_like?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: in_values) (comma-separated list)
      */
     entity_in_values?: string;
     /**
-     * The staking entity of the proposer, from its current dim_node mapping, NULL when unknown (filter: not_in_values) (comma-separated list)
+     * The organisation, under the column name readers used before the attribution roles (filter: not_in_values) (comma-separated list)
      */
     entity_not_in_values?: string;
     /**
@@ -223121,6 +223441,346 @@ export type FctValidatorConsolidationDailyServiceGetResponses = {
 export type FctValidatorConsolidationDailyServiceGetResponse =
   FctValidatorConsolidationDailyServiceGetResponses[keyof FctValidatorConsolidationDailyServiceGetResponses];
 
+export type FctValidatorConsolidationUptakeByEntityDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) whose end the stake is from (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) whose end the stake is from (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: eq)
+     */
+    consolidatable_effective_balance_eq?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: ne)
+     */
+    consolidatable_effective_balance_ne?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: lt)
+     */
+    consolidatable_effective_balance_lt?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: lte)
+     */
+    consolidatable_effective_balance_lte?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: gt)
+     */
+    consolidatable_effective_balance_gt?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: gte)
+     */
+    consolidatable_effective_balance_gte?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: between_min)
+     */
+    consolidatable_effective_balance_between_min?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: between_max_value)
+     */
+    consolidatable_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: in_values) (comma-separated list)
+     */
+    consolidatable_effective_balance_in_values?: string;
+    /**
+     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: not_in_values) (comma-separated list)
+     */
+    consolidatable_effective_balance_not_in_values?: string;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: eq)
+     */
+    queued_effective_balance_eq?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: ne)
+     */
+    queued_effective_balance_ne?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: lt)
+     */
+    queued_effective_balance_lt?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: lte)
+     */
+    queued_effective_balance_lte?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: gt)
+     */
+    queued_effective_balance_gt?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: gte)
+     */
+    queued_effective_balance_gte?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: between_min)
+     */
+    queued_effective_balance_between_min?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: between_max_value)
+     */
+    queued_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: in_values) (comma-separated list)
+     */
+    queued_effective_balance_in_values?: string;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: not_in_values) (comma-separated list)
+     */
+    queued_effective_balance_not_in_values?: string;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: eq)
+     */
+    requested_effective_balance_next_28d_eq?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: ne)
+     */
+    requested_effective_balance_next_28d_ne?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: lt)
+     */
+    requested_effective_balance_next_28d_lt?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: lte)
+     */
+    requested_effective_balance_next_28d_lte?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: gt)
+     */
+    requested_effective_balance_next_28d_gt?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: gte)
+     */
+    requested_effective_balance_next_28d_gte?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: between_min)
+     */
+    requested_effective_balance_next_28d_between_min?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: between_max_value)
+     */
+    requested_effective_balance_next_28d_between_max_value?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: in_values) (comma-separated list)
+     */
+    requested_effective_balance_next_28d_in_values?: string;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: not_in_values) (comma-separated list)
+     */
+    requested_effective_balance_next_28d_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_consolidation_uptake_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorConsolidationUptakeByEntityDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_consolidation_uptake_by_entity_daily';
+};
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceListError =
+  FctValidatorConsolidationUptakeByEntityDailyServiceListErrors[keyof FctValidatorConsolidationUptakeByEntityDailyServiceListErrors];
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorConsolidationUptakeByEntityDailyResponse;
+};
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceListResponse =
+  FctValidatorConsolidationUptakeByEntityDailyServiceListResponses[keyof FctValidatorConsolidationUptakeByEntityDailyServiceListResponses];
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC) whose end the stake is from
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_consolidation_uptake_by_entity_daily/{day_start_date}';
+};
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceGetError =
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors[keyof FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors];
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorConsolidationUptakeByEntityDailyResponse;
+};
+
+export type FctValidatorConsolidationUptakeByEntityDailyServiceGetResponse =
+  FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses[keyof FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses];
+
 export type FctValidatorCountByCredentialTypeDailyServiceListData = {
   body?: never;
   path?: never;
@@ -225132,614 +225792,6 @@ export type FctValidatorEventServiceGetResponses = {
 
 export type FctValidatorEventServiceGetResponse =
   FctValidatorEventServiceGetResponses[keyof FctValidatorEventServiceGetResponses];
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * The day (UTC) whose end the stake is from (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * The day (UTC) whose end the stake is from (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: eq)
-     */
-    organisation_eq?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: ne)
-     */
-    organisation_ne?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: contains)
-     */
-    organisation_contains?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: starts_with)
-     */
-    organisation_starts_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: ends_with)
-     */
-    organisation_ends_with?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: like)
-     */
-    organisation_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: not_like)
-     */
-    organisation_not_like?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: in_values) (comma-separated list)
-     */
-    organisation_in_values?: string;
-    /**
-     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when not attributed (filter: not_in_values) (comma-separated list)
-     */
-    organisation_not_in_values?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: eq)
-     */
-    operator_organisation_eq?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: ne)
-     */
-    operator_organisation_ne?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: contains)
-     */
-    operator_organisation_contains?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: starts_with)
-     */
-    operator_organisation_starts_with?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: ends_with)
-     */
-    operator_organisation_ends_with?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: like)
-     */
-    operator_organisation_like?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: not_like)
-     */
-    operator_organisation_not_like?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: in_values) (comma-separated list)
-     */
-    operator_organisation_in_values?: string;
-    /**
-     * Organisation that runs the validator keys, as organisation (filter: not_in_values) (comma-separated list)
-     */
-    operator_organisation_not_in_values?: string;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: eq)
-     */
-    consolidatable_effective_balance_eq?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: ne)
-     */
-    consolidatable_effective_balance_ne?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: lt)
-     */
-    consolidatable_effective_balance_lt?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: lte)
-     */
-    consolidatable_effective_balance_lte?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: gt)
-     */
-    consolidatable_effective_balance_gt?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: gte)
-     */
-    consolidatable_effective_balance_gte?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: between_min)
-     */
-    consolidatable_effective_balance_between_min?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: between_max_value)
-     */
-    consolidatable_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: in_values) (comma-separated list)
-     */
-    consolidatable_effective_balance_in_values?: string;
-    /**
-     * Effective balance in Gwei of validators under 512 ETH that had yet to be consolidated: active, not leaving, without 0x00 credentials, and sharing a withdrawal address and attribution with another. Zero for a group whose validators under 512 ETH average 64 ETH or more (filter: not_in_values) (comma-separated list)
-     */
-    consolidatable_effective_balance_not_in_values?: string;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: eq)
-     */
-    queued_effective_balance_eq?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: ne)
-     */
-    queued_effective_balance_ne?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: lt)
-     */
-    queued_effective_balance_lt?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: lte)
-     */
-    queued_effective_balance_lte?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: gt)
-     */
-    queued_effective_balance_gt?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: gte)
-     */
-    queued_effective_balance_gte?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: between_min)
-     */
-    queued_effective_balance_between_min?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: between_max_value)
-     */
-    queued_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: in_values) (comma-separated list)
-     */
-    queued_effective_balance_in_values?: string;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations that were queued (filter: not_in_values) (comma-separated list)
-     */
-    queued_effective_balance_not_in_values?: string;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: eq)
-     */
-    requested_effective_balance_next_28d_eq?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: ne)
-     */
-    requested_effective_balance_next_28d_ne?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: lt)
-     */
-    requested_effective_balance_next_28d_lt?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: lte)
-     */
-    requested_effective_balance_next_28d_lte?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: gt)
-     */
-    requested_effective_balance_next_28d_gt?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: gte)
-     */
-    requested_effective_balance_next_28d_gte?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: between_min)
-     */
-    requested_effective_balance_next_28d_between_min?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: between_max_value)
-     */
-    requested_effective_balance_next_28d_between_max_value?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: in_values) (comma-separated list)
-     */
-    requested_effective_balance_next_28d_in_values?: string;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for over the 28 days after the day (filter: not_in_values) (comma-separated list)
-     */
-    requested_effective_balance_next_28d_not_in_values?: string;
-    /**
-     * The maximum number of fct_validator_consolidation_uptake_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctValidatorConsolidationUptakeByEntityDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_validator_consolidation_uptake_by_entity_daily';
-};
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceListError =
-  FctValidatorConsolidationUptakeByEntityDailyServiceListErrors[keyof FctValidatorConsolidationUptakeByEntityDailyServiceListErrors];
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctValidatorConsolidationUptakeByEntityDailyResponse;
-};
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceListResponse =
-  FctValidatorConsolidationUptakeByEntityDailyServiceListResponses[keyof FctValidatorConsolidationUptakeByEntityDailyServiceListResponses];
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * The day (UTC) of the blocks that included the exits
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_validator_consolidation_uptake_by_entity_daily/{day_start_date}';
-};
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceGetError =
-  FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors[keyof FctValidatorConsolidationUptakeByEntityDailyServiceGetErrors];
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctValidatorConsolidationUptakeByEntityDailyResponse;
-};
-
-export type FctValidatorConsolidationUptakeByEntityDailyServiceGetResponse =
-  FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses[keyof FctValidatorConsolidationUptakeByEntityDailyServiceGetResponses];
-
-export type FctValidatorStakeMovementDailyServiceListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * The day (UTC) (filter: eq)
-     */
-    day_start_date_eq?: string;
-    /**
-     * The day (UTC) (filter: ne)
-     */
-    day_start_date_ne?: string;
-    /**
-     * The day (UTC) (filter: contains)
-     */
-    day_start_date_contains?: string;
-    /**
-     * The day (UTC) (filter: starts_with)
-     */
-    day_start_date_starts_with?: string;
-    /**
-     * The day (UTC) (filter: ends_with)
-     */
-    day_start_date_ends_with?: string;
-    /**
-     * The day (UTC) (filter: like)
-     */
-    day_start_date_like?: string;
-    /**
-     * The day (UTC) (filter: not_like)
-     */
-    day_start_date_not_like?: string;
-    /**
-     * The day (UTC) (filter: in_values) (comma-separated list)
-     */
-    day_start_date_in_values?: string;
-    /**
-     * The day (UTC) (filter: not_in_values) (comma-separated list)
-     */
-    day_start_date_not_in_values?: string;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: eq)
-     */
-    active_validator_count_eq?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: ne)
-     */
-    active_validator_count_ne?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: lt)
-     */
-    active_validator_count_lt?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: lte)
-     */
-    active_validator_count_lte?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: gt)
-     */
-    active_validator_count_gt?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: gte)
-     */
-    active_validator_count_gte?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: between_min)
-     */
-    active_validator_count_between_min?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: between_max_value)
-     */
-    active_validator_count_between_max_value?: number;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: in_values) (comma-separated list)
-     */
-    active_validator_count_in_values?: string;
-    /**
-     * Active validators at the end of the day, exiting and slashed ones included (filter: not_in_values) (comma-separated list)
-     */
-    active_validator_count_not_in_values?: string;
-    /**
-     * Their effective balance in Gwei (filter: eq)
-     */
-    active_effective_balance_eq?: number;
-    /**
-     * Their effective balance in Gwei (filter: ne)
-     */
-    active_effective_balance_ne?: number;
-    /**
-     * Their effective balance in Gwei (filter: lt)
-     */
-    active_effective_balance_lt?: number;
-    /**
-     * Their effective balance in Gwei (filter: lte)
-     */
-    active_effective_balance_lte?: number;
-    /**
-     * Their effective balance in Gwei (filter: gt)
-     */
-    active_effective_balance_gt?: number;
-    /**
-     * Their effective balance in Gwei (filter: gte)
-     */
-    active_effective_balance_gte?: number;
-    /**
-     * Their effective balance in Gwei (filter: between_min)
-     */
-    active_effective_balance_between_min?: number;
-    /**
-     * Their effective balance in Gwei (filter: between_max_value)
-     */
-    active_effective_balance_between_max_value?: number;
-    /**
-     * Their effective balance in Gwei (filter: in_values) (comma-separated list)
-     */
-    active_effective_balance_in_values?: string;
-    /**
-     * Their effective balance in Gwei (filter: not_in_values) (comma-separated list)
-     */
-    active_effective_balance_not_in_values?: string;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: eq)
-     */
-    deposit_amount_eq?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: ne)
-     */
-    deposit_amount_ne?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: lt)
-     */
-    deposit_amount_lt?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: lte)
-     */
-    deposit_amount_lte?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: gt)
-     */
-    deposit_amount_gt?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: gte)
-     */
-    deposit_amount_gte?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: between_min)
-     */
-    deposit_amount_between_min?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: between_max_value)
-     */
-    deposit_amount_between_max_value?: number;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: in_values) (comma-separated list)
-     */
-    deposit_amount_in_values?: string;
-    /**
-     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: not_in_values) (comma-separated list)
-     */
-    deposit_amount_not_in_values?: string;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: eq)
-     */
-    exit_effective_balance_eq?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: ne)
-     */
-    exit_effective_balance_ne?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: lt)
-     */
-    exit_effective_balance_lt?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: lte)
-     */
-    exit_effective_balance_lte?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: gt)
-     */
-    exit_effective_balance_gt?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: gte)
-     */
-    exit_effective_balance_gte?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: between_min)
-     */
-    exit_effective_balance_between_min?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: between_max_value)
-     */
-    exit_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: in_values) (comma-separated list)
-     */
-    exit_effective_balance_in_values?: string;
-    /**
-     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: not_in_values) (comma-separated list)
-     */
-    exit_effective_balance_not_in_values?: string;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: eq)
-     */
-    requested_consolidation_effective_balance_eq?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: ne)
-     */
-    requested_consolidation_effective_balance_ne?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: lt)
-     */
-    requested_consolidation_effective_balance_lt?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: lte)
-     */
-    requested_consolidation_effective_balance_lte?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: gt)
-     */
-    requested_consolidation_effective_balance_gt?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: gte)
-     */
-    requested_consolidation_effective_balance_gte?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: between_min)
-     */
-    requested_consolidation_effective_balance_between_min?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: between_max_value)
-     */
-    requested_consolidation_effective_balance_between_max_value?: number;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: in_values) (comma-separated list)
-     */
-    requested_consolidation_effective_balance_in_values?: string;
-    /**
-     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: not_in_values) (comma-separated list)
-     */
-    requested_consolidation_effective_balance_not_in_values?: string;
-    /**
-     * The maximum number of fct_validator_stake_movement_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
-     */
-    page_size?: number;
-    /**
-     * A page token, received from a previous `ListFctValidatorStakeMovementDaily` call. Provide this to retrieve the subsequent page.
-     */
-    page_token?: string;
-    /**
-     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
-     */
-    order_by?: string;
-  };
-  url: '/api/v1/fct_validator_stake_movement_daily';
-};
-
-export type FctValidatorStakeMovementDailyServiceListErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorStakeMovementDailyServiceListError =
-  FctValidatorStakeMovementDailyServiceListErrors[keyof FctValidatorStakeMovementDailyServiceListErrors];
-
-export type FctValidatorStakeMovementDailyServiceListResponses = {
-  /**
-   * OK
-   */
-  200: ListFctValidatorStakeMovementDailyResponse;
-};
-
-export type FctValidatorStakeMovementDailyServiceListResponse =
-  FctValidatorStakeMovementDailyServiceListResponses[keyof FctValidatorStakeMovementDailyServiceListResponses];
-
-export type FctValidatorStakeMovementDailyServiceGetData = {
-  body?: never;
-  path: {
-    /**
-     * The day (UTC) of the blocks that included the exits
-     */
-    day_start_date: string;
-  };
-  query?: never;
-  url: '/api/v1/fct_validator_stake_movement_daily/{day_start_date}';
-};
-
-export type FctValidatorStakeMovementDailyServiceGetErrors = {
-  /**
-   * Default error response
-   */
-  default: Status;
-};
-
-export type FctValidatorStakeMovementDailyServiceGetError =
-  FctValidatorStakeMovementDailyServiceGetErrors[keyof FctValidatorStakeMovementDailyServiceGetErrors];
-
-export type FctValidatorStakeMovementDailyServiceGetResponses = {
-  /**
-   * OK
-   */
-  200: GetFctValidatorStakeMovementDailyResponse;
-};
-
-export type FctValidatorStakeMovementDailyServiceGetResponse =
-  FctValidatorStakeMovementDailyServiceGetResponses[keyof FctValidatorStakeMovementDailyServiceGetResponses];
 
 export type FctValidatorExitByEntityDailyServiceListData = {
   body?: never;
@@ -232800,6 +232852,418 @@ export type FctValidatorStakeByWithdrawalAddressDailyServiceGetResponses = {
 
 export type FctValidatorStakeByWithdrawalAddressDailyServiceGetResponse =
   FctValidatorStakeByWithdrawalAddressDailyServiceGetResponses[keyof FctValidatorStakeByWithdrawalAddressDailyServiceGetResponses];
+
+export type FctValidatorStakeMovementDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: eq)
+     */
+    active_validator_count_eq?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: ne)
+     */
+    active_validator_count_ne?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: lt)
+     */
+    active_validator_count_lt?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: lte)
+     */
+    active_validator_count_lte?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: gt)
+     */
+    active_validator_count_gt?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: gte)
+     */
+    active_validator_count_gte?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: between_min)
+     */
+    active_validator_count_between_min?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: between_max_value)
+     */
+    active_validator_count_between_max_value?: number;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: in_values) (comma-separated list)
+     */
+    active_validator_count_in_values?: string;
+    /**
+     * Active validators at the end of the day, exiting and slashed ones included (filter: not_in_values) (comma-separated list)
+     */
+    active_validator_count_not_in_values?: string;
+    /**
+     * Their effective balance in Gwei (filter: eq)
+     */
+    active_effective_balance_eq?: number;
+    /**
+     * Their effective balance in Gwei (filter: ne)
+     */
+    active_effective_balance_ne?: number;
+    /**
+     * Their effective balance in Gwei (filter: lt)
+     */
+    active_effective_balance_lt?: number;
+    /**
+     * Their effective balance in Gwei (filter: lte)
+     */
+    active_effective_balance_lte?: number;
+    /**
+     * Their effective balance in Gwei (filter: gt)
+     */
+    active_effective_balance_gt?: number;
+    /**
+     * Their effective balance in Gwei (filter: gte)
+     */
+    active_effective_balance_gte?: number;
+    /**
+     * Their effective balance in Gwei (filter: between_min)
+     */
+    active_effective_balance_between_min?: number;
+    /**
+     * Their effective balance in Gwei (filter: between_max_value)
+     */
+    active_effective_balance_between_max_value?: number;
+    /**
+     * Their effective balance in Gwei (filter: in_values) (comma-separated list)
+     */
+    active_effective_balance_in_values?: string;
+    /**
+     * Their effective balance in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    active_effective_balance_not_in_values?: string;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: eq)
+     */
+    deposit_amount_eq?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: ne)
+     */
+    deposit_amount_ne?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: lt)
+     */
+    deposit_amount_lt?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: lte)
+     */
+    deposit_amount_lte?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: gt)
+     */
+    deposit_amount_gt?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: gte)
+     */
+    deposit_amount_gte?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: between_min)
+     */
+    deposit_amount_between_min?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: between_max_value)
+     */
+    deposit_amount_between_max_value?: number;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: in_values) (comma-separated list)
+     */
+    deposit_amount_in_values?: string;
+    /**
+     * Gwei deposited that day, for new validators and top-ups, from fct_validator_operation_daily (filter: not_in_values) (comma-separated list)
+     */
+    deposit_amount_not_in_values?: string;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: eq)
+     */
+    exit_effective_balance_eq?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: ne)
+     */
+    exit_effective_balance_ne?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: lt)
+     */
+    exit_effective_balance_lt?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: lte)
+     */
+    exit_effective_balance_lte?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: gt)
+     */
+    exit_effective_balance_gt?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: gte)
+     */
+    exit_effective_balance_gte?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: between_min)
+     */
+    exit_effective_balance_between_min?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: between_max_value)
+     */
+    exit_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: in_values) (comma-separated list)
+     */
+    exit_effective_balance_in_values?: string;
+    /**
+     * Effective balance in Gwei of validators that started to exit that day, without consolidation sources and slashed validators (filter: not_in_values) (comma-separated list)
+     */
+    exit_effective_balance_not_in_values?: string;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: eq)
+     */
+    requested_consolidation_effective_balance_eq?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: ne)
+     */
+    requested_consolidation_effective_balance_ne?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: lt)
+     */
+    requested_consolidation_effective_balance_lt?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: lte)
+     */
+    requested_consolidation_effective_balance_lte?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: gt)
+     */
+    requested_consolidation_effective_balance_gt?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: gte)
+     */
+    requested_consolidation_effective_balance_gte?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: between_min)
+     */
+    requested_consolidation_effective_balance_between_min?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: between_max_value)
+     */
+    requested_consolidation_effective_balance_between_max_value?: number;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: in_values) (comma-separated list)
+     */
+    requested_consolidation_effective_balance_in_values?: string;
+    /**
+     * Effective balance in Gwei of sources under 64 ETH in consolidations asked for that day (filter: not_in_values) (comma-separated list)
+     */
+    requested_consolidation_effective_balance_not_in_values?: string;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: has)
+     */
+    activated_effective_balances_has?: number;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: has_all_values)
+     */
+    activated_effective_balances_has_all_values?: Array<number>;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: has_any_values)
+     */
+    activated_effective_balances_has_any_values?: Array<number>;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: length_eq)
+     */
+    activated_effective_balances_length_eq?: number;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: length_gt)
+     */
+    activated_effective_balances_length_gt?: number;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: length_gte)
+     */
+    activated_effective_balances_length_gte?: number;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: length_lt)
+     */
+    activated_effective_balances_length_lt?: number;
+    /**
+     * Effective balance in Gwei at the end of the day of the validators activated that day, then of those activated each of the 14 days before it (filter: length_lte)
+     */
+    activated_effective_balances_length_lte?: number;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: has)
+     */
+    activated_large_effective_balances_has?: number;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: has_all_values)
+     */
+    activated_large_effective_balances_has_all_values?: Array<number>;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: has_any_values)
+     */
+    activated_large_effective_balances_has_any_values?: Array<number>;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: length_eq)
+     */
+    activated_large_effective_balances_length_eq?: number;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: length_gt)
+     */
+    activated_large_effective_balances_length_gt?: number;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: length_gte)
+     */
+    activated_large_effective_balances_length_gte?: number;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: length_lt)
+     */
+    activated_large_effective_balances_length_lt?: number;
+    /**
+     * The part of it in validators holding 1,024 ETH or more, in the same order (filter: length_lte)
+     */
+    activated_large_effective_balances_length_lte?: number;
+    /**
+     * The maximum number of fct_validator_stake_movement_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorStakeMovementDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_stake_movement_daily';
+};
+
+export type FctValidatorStakeMovementDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorStakeMovementDailyServiceListError =
+  FctValidatorStakeMovementDailyServiceListErrors[keyof FctValidatorStakeMovementDailyServiceListErrors];
+
+export type FctValidatorStakeMovementDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorStakeMovementDailyResponse;
+};
+
+export type FctValidatorStakeMovementDailyServiceListResponse =
+  FctValidatorStakeMovementDailyServiceListResponses[keyof FctValidatorStakeMovementDailyServiceListResponses];
+
+export type FctValidatorStakeMovementDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC)
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_stake_movement_daily/{day_start_date}';
+};
+
+export type FctValidatorStakeMovementDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorStakeMovementDailyServiceGetError =
+  FctValidatorStakeMovementDailyServiceGetErrors[keyof FctValidatorStakeMovementDailyServiceGetErrors];
+
+export type FctValidatorStakeMovementDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorStakeMovementDailyResponse;
+};
+
+export type FctValidatorStakeMovementDailyServiceGetResponse =
+  FctValidatorStakeMovementDailyServiceGetResponses[keyof FctValidatorStakeMovementDailyServiceGetResponses];
 
 export type FctValidatorTopNByAttributionDailyServiceListData = {
   body?: never;
