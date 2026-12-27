@@ -44,6 +44,11 @@ const QUEUES = 'fct_validator_queue_by_withdrawal_address_daily';
 const UPTAKE = 'fct_validator_consolidation_uptake_by_entity_daily';
 const MOVEMENT = 'fct_validator_stake_movement_daily';
 const CORES = 'fct_validator_top_n_by_attribution_daily';
+const FILLED = 'admin_cbt_incremental';
+/** Filled from before validators could merge up to `end` */
+const filledTo = (end: string): JsonBodyType[] => [
+  { position: 1606824000, interval: Date.parse(end) / 1000 - 1606824000 },
+];
 /** The last one isn't over at NOW */
 const RECORDED = ['2026-12-20', '2026-12-21', '2026-12-22'];
 const NOW = Date.UTC(2026, 11, 22, 9);
@@ -132,7 +137,8 @@ function serve(asked: Record<string, URLSearchParams[]>): void {
         })),
       log(UPTAKE)
     ),
-    table(MOVEMENT, () => movement, log(MOVEMENT))
+    table(MOVEMENT, () => movement, log(MOVEMENT)),
+    table(FILLED, () => filledTo('2026-12-22T07:00:00Z'), log(FILLED))
   );
 }
 
@@ -218,6 +224,37 @@ describe('useSimulatorData', () => {
     const empty = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
     await waitFor(() => expect(empty.result.current.isLoading).toBe(false));
     expect(empty.result.current).toMatchObject({ day: '2026-12-21', through: null, input: null, error: null });
+  });
+
+  it('goes by what stakers merged only as far as it is filled, and by none of it when that is unknown', async () => {
+    const asked: URLSearchParams[] = [];
+    serve({});
+    server.use(table(FILLED, () => filledTo('2026-12-19T12:00:00Z'), asked));
+    const late = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
+    await waitFor(() => expect(late.result.current.input).not.toBeNull());
+    expect(late.result.current).toMatchObject({ day: '2026-12-21', through: '2026-12-19', error: null });
+    expect(asked[0]?.get('table_eq')).toBe('fct_validator_consolidation_by_entity_daily');
+    expect(asked[0]?.get('database_eq')).toBe('mainnet');
+
+    server.use(http.get(`*/${FILLED}`, () => HttpResponse.json({ message: 'unavailable' }, { status: 503 })));
+    const unknown = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
+    await waitFor(() => expect(unknown.result.current.error).not.toBeNull());
+    expect(unknown.result.current.input).toBeNull();
+  });
+
+  it('loads what stakers merged again when asked to after none of it was filled', async () => {
+    serve({});
+    server.use(table(FILLED, () => [], []));
+    const { result } = renderHook(() => useSimulatorData(null), { wrapper: wrapperFor(network('mainnet')) });
+    await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, through: null, input: null }));
+
+    serve({});
+    server.use(http.get(`*/${FILLED}`, () => delay(200)));
+    result.current.refetch();
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+    await delay(100);
+    expect(result.current.isLoading).toBe(true);
+    await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, through: '2026-12-21' }));
   });
 
   it('loads again when asked to after nothing of what stakers did was recorded', async () => {

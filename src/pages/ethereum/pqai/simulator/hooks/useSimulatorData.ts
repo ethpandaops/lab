@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import {
+  adminCbtIncrementalServiceList,
   fctValidatorConsolidationByEntityDailyServiceList,
   fctValidatorConsolidationUptakeByEntityDailyServiceList,
   fctValidatorQueueByWithdrawalAddressDailyServiceList,
@@ -11,6 +12,7 @@ import {
   fctValidatorTopNByAttributionDailyServiceList,
 } from '@/api/sdk.gen';
 import type {
+  AdminCbtIncremental,
   FctValidatorConsolidationByEntityDaily,
   FctValidatorConsolidationUptakeByEntityDaily,
   FctValidatorQueueByWithdrawalAddressDaily,
@@ -34,6 +36,7 @@ import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { currentUtcDate, toUtcDate } from '@/utils/time';
 
 const GWEI = 1e9;
+const CONSOLIDATIONS = 'fct_validator_consolidation_by_entity_daily';
 /** Days of what stakers could merge in one request, few enough for a page */
 const UPTAKE_DAYS = 30;
 /** Tries for the tables the page can do without, before it goes on without them */
@@ -154,11 +157,15 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     { day_start_date_eq: day }
   );
   const consolidations = useDayRows<FctValidatorConsolidationByEntityDaily>(
-    'fct_validator_consolidation_by_entity_daily',
+    CONSOLIDATIONS,
     fctValidatorConsolidationByEntityDailyServiceList,
     day,
     { day_start_date_ne: currentUtcDate(), consolidated_effective_balance_gt: 0 }
   );
+  const filled = useDayRows<AdminCbtIncremental>('admin_cbt_incremental', adminCbtIncrementalServiceList, day, {
+    database_eq: network,
+    table_eq: CONSOLIDATIONS,
+  });
   const cores = useDayRows<FctValidatorTopNByAttributionDaily>(
     'fct_validator_top_n_by_attribution_daily',
     fctValidatorTopNByAttributionDailyServiceList,
@@ -191,10 +198,15 @@ export function useSimulatorData(asked: string | null): SimulatorData {
   const withQueues = !!queues.data?.length;
   const history = useMemo(
     () =>
-      uptake.data && movement.data && consolidations.data
-        ? { uptake: uptake.data, movement: movement.data, consolidations: consolidations.data }
+      uptake.data && movement.data && consolidations.data && filled.data
+        ? {
+            uptake: uptake.data,
+            movement: movement.data,
+            consolidations: consolidations.data,
+            filled: filled.data,
+          }
         : null,
-    [uptake.data, movement.data, consolidations.data]
+    [uptake.data, movement.data, consolidations.data, filled.data]
   );
   const through = useMemo(() => (day && history ? recordedThrough(day, history) : null), [day, history]);
   const input = useMemo(() => {
@@ -208,7 +220,8 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     });
   }, [day, addresses.data, entities.data, history, queues.data, queues.isLoading, kinds]);
 
-  const required = [latest, addresses, entities, consolidations, uptake, movement, cores];
+  const past = [uptake, movement, consolidations, filled];
+  const required = [latest, addresses, entities, cores, ...past];
   const today = useMemo((): TodayRows | null => {
     if (!addresses.data || !entities.data || !cores.data?.length || !kinds) return null;
     return {
@@ -244,11 +257,11 @@ export function useSimulatorData(asked: string | null): SimulatorData {
       (supported &&
         !error &&
         ([...required, queues, ...labels].some(q => q.isLoading) ||
-          (through === null && [uptake, movement].some(q => q.isFetching)))),
+          (through === null && past.some(q => q.isFetching)))),
     error,
     refetch: () => {
       const failed = [...required, queues].filter(q => q.error ?? q.failureReason);
-      for (const q of failed.length > 0 ? failed : [uptake, movement]) void q.refetch();
+      for (const q of failed.length > 0 ? failed : past) void q.refetch();
     },
   };
 }

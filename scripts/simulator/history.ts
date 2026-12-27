@@ -1,4 +1,5 @@
 import type {
+  AdminCbtIncremental,
   FctValidatorConsolidationByEntityDaily,
   FctValidatorConsolidationUptakeByEntityDaily,
   FctValidatorQueueByWithdrawalAddressDaily,
@@ -201,6 +202,10 @@ export async function readHistory(lastDay: string): Promise<History> {
       consolidated_effective_balance_gt: 0,
     }
   );
+  const filled = await rows<AdminCbtIncremental>('admin_cbt_incremental', {
+    database_eq: 'mainnet',
+    table_eq: 'fct_validator_consolidation_by_entity_daily',
+  });
   const uptake = await rows<FctValidatorConsolidationUptakeByEntityDaily>(
     'fct_validator_consolidation_uptake_by_entity_daily',
     {
@@ -306,6 +311,7 @@ export async function readHistory(lastDay: string): Promise<History> {
       uptake,
       movement,
       consolidations,
+      filled,
       addresses: [...addresses.values()].filter(row => row.effective_balance >= SMALL_ETH * GWEI),
       entities: [...entities.values()],
       queues: [...queues.values()],

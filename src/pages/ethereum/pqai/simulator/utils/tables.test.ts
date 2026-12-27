@@ -17,6 +17,7 @@ const tables: Tables = {
     operator_organisation: 'a',
     consolidated_effective_balance: 32 * GWEI,
   })),
+  filled: [{ position: 1_606_824_023, interval: 200_000_000 }],
   uptake: historyDays('2026-11-25').map((day_start_date, i) => ({
     day_start_date,
     organisation: 'a',
