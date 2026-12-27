@@ -6,7 +6,6 @@ import { Container } from '@/components/Layout/Container';
 import { ENTITY_HUES } from '@/pages/ethereum/pqai/orbit/constants';
 import { getDataVizColors } from '@/utils';
 import { apiErrorMessage } from '@/utils/api-error';
-import { formatDayLabel } from '@/utils/time';
 
 import { SimulatorHeader } from './components/SimulatorHeader';
 import { SimulatorView } from './components/SimulatorView';
@@ -148,26 +147,13 @@ export function IndexPage(): JSX.Element {
         ? 'data'
         : !data.isLoading && data.through === null
           ? 'history'
-          : !data.isLoading && data.mergesLate
-            ? 'merges'
-            : null;
+          : null;
   if (problem) {
     return (
       <Container>
         <SimulatorHeader />
         {problem === 'network' ? (
           <Alert variant="info" title="The simulator runs on Mainnet only" />
-        ) : problem === 'merges' ? (
-          <Alert
-            variant="warning"
-            title={
-              data.mergedThrough
-                ? `What stakers merged is recorded up to ${formatDayLabel(data.mergedThrough)}`
-                : "What stakers merged isn't recorded yet"
-            }
-            description={`Results for ${formatDayLabel(data.day ?? '')} show once it's complete.`}
-            actions={[{ label: 'Try again', onClick: data.refetch }]}
-          />
         ) : (
           <Alert
             variant="error"

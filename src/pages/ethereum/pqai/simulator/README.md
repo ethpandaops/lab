@@ -36,7 +36,7 @@ Stake with no known owner counts in the totals and never as a holder.
 
 `pnpm simulator:backtest` rebuilds the validators on past days from their events, runs the simulator from there with only what was known then, and compares it with what happened. It prints how far off it was beside assuming nothing changes, and fails if the model does worse on ETH in the core. Nothing runs it on a schedule. It takes about ten minutes.
 
-`pnpm simulator:check` runs every day. It fails when a table is late, when what stakers merged or did isn't recorded up to the day, when two tables disagree on the same total, over the last month too, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners since the day before.
+`pnpm simulator:check` runs every day. It fails when a table is late, when what stakers did isn't recorded up to the day, when two tables disagree on the same total, over the last month too, or when the default result or an end of its range jumps by more than 10% or it takes another number of owners since the day before.
 
 The backtest uses today's labels for who is behind past validators, so it knows a little more than anyone did then. The history tables keep the labels of the day they were filled, so an older link opens on the same history. Filling them again would move it slightly.
 

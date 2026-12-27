@@ -33,6 +33,8 @@ export interface HistoryRows {
   movement: FctValidatorStakeMovementDaily[];
   /** What each entity merged, on every day since it became possible */
   consolidations: FctValidatorConsolidationByEntityDaily[];
+  /** The stretches of time `consolidations` was filled for, since a day on which nobody merged has no row */
+  filled: AdminCbtIncremental[];
 }
 
 /** What a forecast from a past day needs to be made again, and how far off its deposits and exits were */
@@ -71,32 +73,32 @@ export function historyDays(day: string): string[] {
   return days;
 }
 
-/** The last day up to `day` with every day before it recorded, or null when the first ones aren't */
-export function recordedThrough(day: string, { uptake, movement }: HistoryRows): string | null {
-  const moved = new Set(movement.map(row => row.day_start_date));
-  const started = new Set(uptake.map(row => row.day_start_date));
-  const missing = historyDays(addDays(day, -STRETCH_DAYS)).find(start => !started.has(start));
-  let through = missing === undefined ? day : addDays(missing, STRETCH_DAYS - 1);
-  for (let on = MOVED_FROM; on <= through; on = addDays(on, 1)) if (!moved.has(on)) through = addDays(on, -1);
-  return started.has(FIRST_DAY) && through >= FIRST_DAY ? through : null;
-}
-
-/**
- * The last day a table's rows reach, by the stretches of time processed for it, or null when they leave out the start.
- * Its rows alone can't say, since a day on which nothing happened has none
- */
-export function processedThrough(stretches: AdminCbtIncremental[]): string | null {
-  const from = Date.parse(EXITS_FROM) / 1000;
+/** The last day that `stretches` reach without a hole since validators could merge, or null when they leave out the start */
+function filledThrough(stretches: AdminCbtIncremental[]): string | null {
+  const from = Date.parse(addDays(EXITS_FROM, 1)) / 1000;
   let end = from;
   for (const { position = 0, interval = 0 } of [...stretches].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)))
     if (position <= end) end = Math.max(end, position + interval);
   return end > from ? new Date((end - 1) * 1000).toISOString().slice(0, 10) : null;
 }
 
+/** The last day up to `day` with every day before it recorded, or null when the first ones aren't */
+export function recordedThrough(day: string, { uptake, movement, filled }: HistoryRows): string | null {
+  const moved = new Set(movement.map(row => row.day_start_date));
+  const started = new Set(uptake.map(row => row.day_start_date));
+  const missing = historyDays(addDays(day, -STRETCH_DAYS)).find(start => !started.has(start));
+  let through = missing === undefined ? day : addDays(missing, STRETCH_DAYS - 1);
+  for (let on = MOVED_FROM; on <= through; on = addDays(on, 1)) if (!moved.has(on)) through = addDays(on, -1);
+  const merged = filledThrough(filled);
+  if (merged === null) return null;
+  if (merged < through) through = merged;
+  return started.has(FIRST_DAY) && through >= FIRST_DAY ? through : null;
+}
+
 /** Who could merge on each day the past is cut at, and what they did over the stretch after */
 function stakersByDay(
   days: string[],
-  { uptake, consolidations }: HistoryRows
+  { uptake, consolidations }: Pick<HistoryRows, 'uptake' | 'consolidations'>
 ): Map<string, Array<Staker & { asked: number }>> {
   const moves = consolidations.map(row => ({
     on: row.day_start_date ?? '',
@@ -148,7 +150,7 @@ function outcomesOf(stakers: Array<Staker & { asked: number }>): MergeHistory[nu
 }
 
 /** What was recorded up to `day` says about what comes next */
-export function pastOn(day: string, rows: HistoryRows): Past {
+export function pastOn(day: string, rows: Omit<HistoryRows, 'filled'>): Past {
   const days = historyDays(day);
   const starts = days.filter(start => addDays(start, STRETCH_DAYS) <= day);
   const stakers = stakersByDay(starts, rows);

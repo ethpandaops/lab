@@ -25,7 +25,7 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { useValidatorLabels } from '@/pages/ethereum/entities/hooks/useValidatorLabels';
 import { PENCILED_IN_GLOAS } from '@/pages/ethereum/pqai/readiness/constants';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
-import { historyDays, processedThrough, recordedThrough } from '@/pages/ethereum/pqai/simulator/utils/history';
+import { historyDays, recordedThrough } from '@/pages/ethereum/pqai/simulator/utils/history';
 import { STRETCH_DAYS } from '@/pages/ethereum/pqai/simulator/utils/merging';
 import { SMALLEST_STAKER_ETH } from '@/pages/ethereum/pqai/simulator/utils/simulation';
 import { inputOn, type UnsizedInput } from '@/pages/ethereum/pqai/simulator/utils/tables';
@@ -54,10 +54,6 @@ export interface SimulatorData {
   glamsterdam: { day: string; expected: boolean };
   /** The last day up to `day` that what stakers did is recorded for, or null when none of it is */
   through: string | null;
-  /** The last day that what stakers merged is recorded for, or null when none of it is */
-  mergedThrough: string | null;
-  /** Whether what stakers merged isn't recorded up to `day`, so there is no input */
-  mergesLate: boolean;
   /** Whether the input has the validator queues. Without them, queued stake stays where it is */
   withQueues: boolean;
   /** Whether the network is one the page covers */
@@ -166,7 +162,7 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     day,
     { day_start_date_ne: currentUtcDate(), consolidated_effective_balance_gt: 0 }
   );
-  const processed = useDayRows<AdminCbtIncremental>('admin_cbt_incremental', adminCbtIncrementalServiceList, day, {
+  const filled = useDayRows<AdminCbtIncremental>('admin_cbt_incremental', adminCbtIncrementalServiceList, day, {
     database_eq: network,
     table_eq: CONSOLIDATIONS,
   });
@@ -202,17 +198,19 @@ export function useSimulatorData(asked: string | null): SimulatorData {
   const withQueues = !!queues.data?.length;
   const history = useMemo(
     () =>
-      uptake.data && movement.data && consolidations.data
-        ? { uptake: uptake.data, movement: movement.data, consolidations: consolidations.data }
+      uptake.data && movement.data && consolidations.data && filled.data
+        ? {
+            uptake: uptake.data,
+            movement: movement.data,
+            consolidations: consolidations.data,
+            filled: filled.data,
+          }
         : null,
-    [uptake.data, movement.data, consolidations.data]
+    [uptake.data, movement.data, consolidations.data, filled.data]
   );
   const through = useMemo(() => (day && history ? recordedThrough(day, history) : null), [day, history]);
-  const mergedThrough = useMemo(() => processedThrough(processed.data ?? []), [processed.data]);
-  const mergesLate = day !== null && !!processed.data && (mergedThrough === null || mergedThrough < day);
   const input = useMemo(() => {
     if (!day || !addresses.data?.length || !entities.data || !history || queues.isLoading || !kinds) return null;
-    if (!processed.data || mergesLate) return null;
     return inputOn(day, {
       ...history,
       kinds,
@@ -220,9 +218,9 @@ export function useSimulatorData(asked: string | null): SimulatorData {
       entities: entities.data,
       queues: queues.data ?? [],
     });
-  }, [day, addresses.data, entities.data, history, queues.data, queues.isLoading, kinds, processed.data, mergesLate]);
+  }, [day, addresses.data, entities.data, history, queues.data, queues.isLoading, kinds]);
 
-  const past = [uptake, movement, consolidations, processed];
+  const past = [uptake, movement, consolidations, filled];
   const required = [latest, addresses, entities, cores, ...past];
   const today = useMemo((): TodayRows | null => {
     if (!addresses.data || !entities.data || !cores.data?.length || !kinds) return null;
@@ -250,8 +248,6 @@ export function useSimulatorData(asked: string | null): SimulatorData {
     day,
     input,
     through,
-    mergedThrough,
-    mergesLate,
     today,
     glamsterdam,
     withQueues,
@@ -261,7 +257,7 @@ export function useSimulatorData(asked: string | null): SimulatorData {
       (supported &&
         !error &&
         ([...required, queues, ...labels].some(q => q.isLoading) ||
-          ((through === null || mergesLate) && past.some(q => q.isFetching)))),
+          (through === null && past.some(q => q.isFetching)))),
     error,
     refetch: () => {
       const failed = [...required, queues].filter(q => q.error ?? q.failureReason);

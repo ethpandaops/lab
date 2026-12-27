@@ -47,13 +47,38 @@ const merged = (day: string, organisation: string, eth: number): HistoryRows['co
 /** One staker with nothing to say on every day the past is cut at */
 const quiet = (to: string): HistoryRows['uptake'] => historyDays(to).map(day => staker(day, 'quiet', 5000));
 
+/** Filled from one time to another */
+const stretch = (from: string, to: string): HistoryRows['filled'][number] => ({
+  position: Date.parse(from) / 1000,
+  interval: (Date.parse(to) - Date.parse(from)) / 1000,
+});
+
 describe('recordedThrough', () => {
-  const rows = { uptake: quiet('2026-04-01'), movement: movement(), consolidations: [] };
+  const rows = {
+    uptake: quiet('2026-04-01'),
+    movement: movement(),
+    consolidations: [],
+    filled: [stretch('2020-12-01', '2027-01-01')],
+  };
 
   it('reaches the day asked for when all before it is recorded', () => {
     expect(historyDays('2025-06-11')).toEqual(['2025-05-14', '2025-05-28', '2025-06-11']);
     expect(recordedThrough('2026-04-29', rows)).toBe('2026-04-29');
     expect(recordedThrough('2025-12-24', rows)).toBe('2025-12-24');
+  });
+
+  it('stops on the last day that what stakers merged is filled for', () => {
+    const through = (...filled: HistoryRows['filled']): string | null =>
+      recordedThrough('2026-04-29', { ...rows, filled });
+    const start = stretch('2020-12-01', '2026-01-10');
+    expect(through(start)).toBe('2026-01-09');
+    expect(through(stretch('2020-12-01', '2026-01-10T00:00:01Z'))).toBe('2026-01-10');
+    // In any order, with one stretch inside another
+    expect(through(stretch('2026-01-10', '2026-02-02'), stretch('2025-12-01', '2025-12-02'), start)).toBe('2026-02-01');
+    // What comes after a hole doesn't count, nor does anything without the start
+    expect(through(start, stretch('2026-01-11', '2027-01-01'))).toBe('2026-01-09');
+    expect(through(stretch('2025-07-01', '2027-01-01'))).toBeNull();
+    expect(through()).toBeNull();
   });
 
   it('stops before the first day missing, or the end of the first stretch missing', () => {
