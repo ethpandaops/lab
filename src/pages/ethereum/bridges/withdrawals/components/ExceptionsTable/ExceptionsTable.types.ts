@@ -8,6 +8,8 @@ export interface ExceptionsTableProps {
   emptyMessage: string;
   /** Adds a column with each withdrawal's state, such as why it waits on its owner */
   state?: (withdrawal: FctOpWithdrawal) => { label: string; color: BadgeColor } | undefined;
+  /** Leaves out the dispute game's status, when the state says it */
+  hideGame?: boolean;
 }
 
 export interface ProvenCellProps {
