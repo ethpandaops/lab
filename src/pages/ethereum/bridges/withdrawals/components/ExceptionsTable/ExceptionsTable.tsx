@@ -89,7 +89,14 @@ const phoneHidden = (column: DataTableColumn<FctOpWithdrawal>): DataTableColumn<
 });
 
 /** A list of open OP Stack withdrawals, oldest proof first, with the status of the dispute game their latest proof points at */
-export function ExceptionsTable({ rows, title, subtitle, emptyMessage, state }: ExceptionsTableProps): JSX.Element {
+export function ExceptionsTable({
+  rows,
+  title,
+  subtitle,
+  emptyMessage,
+  state,
+  hideGame,
+}: ExceptionsTableProps): JSX.Element {
   const stateColumn: DataTableColumn<FctOpWithdrawal> | undefined = state && {
     id: 'state',
     header: 'State',
@@ -118,7 +125,7 @@ export function ExceptionsTable({ rows, title, subtitle, emptyMessage, state }: 
                 ...columns.slice(1).filter(column => column.id === 'proven'),
                 ...columns
                   .slice(1)
-                  .filter(column => column.id !== 'proven')
+                  .filter(column => column.id !== 'proven' && !(hideGame && column.id === 'game'))
                   .map(phoneHidden),
               ]
             : columns
