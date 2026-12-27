@@ -367,6 +367,50 @@ describe('changeEvents', () => {
     expect(blacklist?.details).toContain('2 dispute games blacklisted on AnchorStateRegistry.');
   });
 
+  it('says which safeguard of a rollup changed, and marks it as affecting funds', () => {
+    const safeguard = (
+      event_name: string,
+      new_value: string,
+      over: Partial<FctBridgeContractChange> = {}
+    ): FctBridgeContractChange =>
+      change({
+        change_type: 'safeguard',
+        role: 'l2_output_oracle',
+        label: 'OPSuccinctL2OutputOracle',
+        event_name,
+        previous_value: '',
+        new_value,
+        ...over,
+      });
+    const read = (...rows: FctBridgeContractChange[]): ChangeEvent | undefined => changeEvents(rows, undefined)[0];
+    expect(
+      read(safeguard('optimistic_mode_set', 'false'), safeguard('finalization_period_seconds_set', '3600'))
+    ).toMatchObject({
+      groups: ['proof'],
+      affectsFunds: true,
+      sentence:
+        'Payouts without a proof switched off for OPSuccinctL2OutputOracle. Wait before payouts set to 1 hour on OPSuccinctL2OutputOracle.',
+    });
+    expect(
+      read(
+        safeguard('optimistic_mode_set', 'false', { log_index: 2 }),
+        safeguard('optimistic_mode_set', 'true', { log_index: 1 })
+      )?.sentence
+    ).toBe('Payouts without a proof switched on and off for OPSuccinctL2OutputOracle.');
+    expect(
+      ['120', '43200', '604800'].map(
+        seconds => read(safeguard('finalization_period_seconds_set', seconds, { label: 'Oracle' }))?.sentence
+      )
+    ).toEqual([
+      'Wait before payouts set to 2 minutes on Oracle.',
+      'Wait before payouts set to 12 hours on Oracle.',
+      'Wait before payouts set to 7 days on Oracle.',
+    ]);
+    expect(read(safeguard('new_safeguard_set', '1', { label: 'Oracle' }))?.sentence).toBe(
+      'Safeguard changed on Oracle.'
+    );
+  });
+
   it('counts contracts when chains share a label', () => {
     const rows = ['op_mainnet', 'unichain', 'base'].map(chain => change({ address: `0x${chain}`, chain }));
     expect(changeEvents(rows, undefined)[0]?.sentence).toBe('3 contracts upgraded, including OptimismPortal.');
