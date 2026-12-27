@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import type { JSX, ReactNode } from 'react';
 
-import type { FctOpWithdrawal } from '@/api/types.gen';
+import type { FctOpWithdrawal, IntOpWithdrawalProof } from '@/api/types.gen';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
 import { renderHook, server, waitFor } from '@/test-utils';
+import { createQueryClient } from '@/utils/query-client';
 
 import { useSettledClaims } from './useSettledClaims';
 
@@ -35,6 +36,16 @@ const claim = (hash: string, submitters: string[], first: number, last: number):
   last_proven_block_number: last,
   finalized: false,
   latest_proof_dispute_game_status: 'challenger_wins',
+  last_proof_transaction_hash: `${hash}-${last}`,
+});
+
+const proof = (hash: string, submitter: string, block: number, game: string): IntOpWithdrawalProof => ({
+  withdrawal_hash: hash,
+  proof_submitter: submitter,
+  block_number: block,
+  dispute_game_address: game,
+  transaction_hash: `${hash}-${block}`,
+  portal: '0xop',
 });
 
 describe('useSettledClaims', () => {
@@ -45,10 +56,10 @@ describe('useSettledClaims', () => {
         asked.push(new URL(request.url).searchParams);
         return HttpResponse.json({
           int_op_withdrawal_proof: [
-            { withdrawal_hash: '0x1', proof_submitter: '0xa', block_number: 10, dispute_game_address: '0xopen' },
-            { withdrawal_hash: '0x1', proof_submitter: '0xb', block_number: 20, dispute_game_address: '0xlost' },
-            { withdrawal_hash: '0x2', proof_submitter: '0xa', block_number: 5, dispute_game_address: '0xlost' },
-            { withdrawal_hash: '0x2', proof_submitter: '0xb', block_number: 7, dispute_game_address: '0xlost' },
+            proof('0x1', '0xa', 10, '0xopen'),
+            proof('0x1', '0xb', 20, '0xlost'),
+            proof('0x2', '0xa', 5, '0xlost'),
+            proof('0x2', '0xb', 7, '0xlost'),
           ],
         });
       }),
@@ -77,6 +88,16 @@ describe('useSettledClaims', () => {
     ]);
     expect(asked[0]?.get('withdrawal_hash_in_values')).toBe('0x1,0x2');
     expect([asked[0]?.get('block_number_gte'), asked[0]?.get('block_number_lte')]).toEqual(['5', '20']);
+    expect(asked[1]?.get('factory_ne')).toBe('');
     expect(asked[1]?.get('game_address_in_values')?.split(',').sort()).toEqual(['0xlost', '0xopen']);
+  });
+
+  it('reports a failed read instead of leaving a claim shown as rejected', async () => {
+    server.use(http.get('*/int_op_withdrawal_proof', () => HttpResponse.json({ message: 'down' }, { status: 500 })));
+    const { result } = renderHook(() => useSettledClaims([claim('0x1', ['0xa', '0xb'], 10, 20)], true), {
+      client: createQueryClient({ retryDelay: 0 }),
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
   });
 });

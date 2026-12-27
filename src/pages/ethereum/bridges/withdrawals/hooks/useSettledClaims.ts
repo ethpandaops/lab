@@ -5,11 +5,11 @@ import type { FctOpDisputeGame, FctOpWithdrawal, IntOpWithdrawalProof } from '@/
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { BRIDGE_TABLES } from '@/pages/ethereum/bridges/constants';
-import { claimedByOthers, standingStatuses } from '@/pages/ethereum/bridges/withdrawals/utils/withdrawals';
+import { claimedByOthers, settleClaims } from '@/pages/ethereum/bridges/withdrawals/utils/withdrawals';
 
 /**
- * `rows`, with the game status of a claim that still stands on those whose latest claim was rejected. Only a
- * withdrawal claimed by several people can have one, as the bridge keeps each one's latest claim.
+ * `rows`, showing the claim that still stands on those whose latest one was rejected. Only a withdrawal claimed by
+ * several people can have one, as the bridge keeps each one's latest claim.
  */
 export function useSettledClaims(
   rows: FctOpWithdrawal[],
@@ -43,16 +43,13 @@ export function useSettledClaims(
         BRIDGE_TABLES.disputeGames,
         signal
       );
-      return standingStatuses(proofs, games);
+      return { proofs, games };
     },
     enabled: enabled && !!currentNetwork && hashes.length > 0,
     retry: 2,
   });
   return {
-    rows: rows.map(row => {
-      const status = claimedByOthers(row) ? query.data?.[row.withdrawal_hash ?? ''] : undefined;
-      return status ? { ...row, latest_proof_dispute_game_status: status } : row;
-    }),
+    rows: query.data ? settleClaims(rows, query.data.proofs, query.data.games) : rows,
     isLoading: query.isLoading,
     error: query.error,
   };

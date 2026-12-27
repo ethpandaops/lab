@@ -34,22 +34,38 @@ export const claimedByOthers = (withdrawal: FctOpWithdrawal): boolean =>
   isRejected(withdrawal) && (withdrawal.proof_submitters?.length ?? 0) > 1;
 
 /**
- * The status of the game behind a claim that wasn't rejected, for each withdrawal that has one: a won game first,
- * since it can pay out soonest. The bridge keeps the latest claim of each person.
+ * `withdrawals`, showing the claim that still stands on those whose latest one was rejected: a won one first, since it
+ * can pay out soonest. The bridge keeps the latest claim of each person, and other bridges' claims don't count.
  */
-export function standingStatuses(proofs: IntOpWithdrawalProof[], games: FctOpDisputeGame[]): Record<string, string> {
+export function settleClaims(
+  withdrawals: FctOpWithdrawal[],
+  proofs: IntOpWithdrawalProof[],
+  games: FctOpDisputeGame[]
+): FctOpWithdrawal[] {
   const statuses = new Map(games.map(game => [game.game_address, game.status]));
-  const latest = new Map<string, IntOpWithdrawalProof>();
-  const order = (a: IntOpWithdrawalProof, b: IntOpWithdrawalProof): number =>
-    (a.block_number ?? 0) - (b.block_number ?? 0) || (a.log_index ?? 0) - (b.log_index ?? 0);
-  for (const proof of [...proofs].sort(order))
-    latest.set(`${proof.withdrawal_hash}-${proof.proof_submitter ?? proof.caller}`, proof);
-  const standing: Record<string, string> = {};
-  for (const { withdrawal_hash: hash = '', dispute_game_address: game } of latest.values()) {
-    const status = statuses.get(game ?? undefined) ?? 'in_progress';
-    if (status !== 'challenger_wins' && standing[hash] !== 'defender_wins') standing[hash] = status;
-  }
-  return standing;
+  const statusOf = (proof: IntOpWithdrawalProof): string =>
+    statuses.get(proof.dispute_game_address ?? undefined) ?? 'in_progress';
+  const oldestFirst = [...proofs].sort(
+    (a, b) => (a.block_number ?? 0) - (b.block_number ?? 0) || (a.log_index ?? 0) - (b.log_index ?? 0)
+  );
+  return withdrawals.map(withdrawal => {
+    if (!claimedByOthers(withdrawal)) return withdrawal;
+    const claims = oldestFirst.filter(proof => proof.withdrawal_hash === withdrawal.withdrawal_hash);
+    const portal = claims.find(proof => proof.transaction_hash === withdrawal.last_proof_transaction_hash)?.portal;
+    const latest = new Map(
+      claims.filter(proof => proof.portal === portal).map(proof => [proof.proof_submitter ?? proof.caller, proof])
+    );
+    const standing = [...latest.values()].filter(proof => statusOf(proof) !== 'challenger_wins');
+    const claim = standing.find(proof => statusOf(proof) === 'defender_wins') ?? standing[0];
+    return claim
+      ? {
+          ...withdrawal,
+          latest_proof_dispute_game_status: statusOf(claim),
+          last_proven_date_time: claim.block_date_time,
+          last_proof_transaction_hash: claim.transaction_hash,
+        }
+      : withdrawal;
+  });
 }
 
 /**
