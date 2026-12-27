@@ -249,7 +249,11 @@ describe('useSimulatorData', () => {
     await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, through: null, input: null }));
 
     serve({});
+    server.use(http.get(`*/${FILLED}`, () => delay(200)));
     result.current.refetch();
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+    await delay(100);
+    expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current).toMatchObject({ isLoading: false, through: '2026-12-21' }));
   });
 

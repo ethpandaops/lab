@@ -88,7 +88,10 @@ if (cores.length === 0) wrong.push(`No core recorded on ${day}, so the page show
 const history = { uptake, movement, consolidations, filled };
 const through = recordedThrough(day, history);
 if (through === null) wrong.push("The first days of what stakers did aren't recorded, so the page shows no result");
-else if (through !== day) wrong.push(`What stakers did is only recorded up to ${through}`);
+else if (through !== day)
+  wrong.push(
+    `What stakers did is only recorded up to ${through}. One of these is behind: fct_validator_consolidation_uptake_by_entity_daily, fct_validator_stake_movement_daily or fct_validator_consolidation_by_entity_daily`
+  );
 const [firstExit = ''] = exits.map(e => e.day_start_date).sort();
 // A few missing days only show against a month
 for (const [from, over] of [

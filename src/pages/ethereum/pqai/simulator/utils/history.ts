@@ -73,7 +73,7 @@ export function historyDays(day: string): string[] {
   return days;
 }
 
-/** The last day that `stretches` reach without a hole since validators could merge, or null when they leave out the start */
+/** The last day that `stretches` reach without a hole from the day after validators could merge, or null when they leave out the start */
 function filledThrough(stretches: AdminCbtIncremental[]): string | null {
   const from = Date.parse(addDays(EXITS_FROM, 1)) / 1000;
   let end = from;
