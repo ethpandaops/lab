@@ -89,14 +89,14 @@ export interface UseEngineTimingsDataOptions {
   referenceNodesOnly: boolean;
   /** Which tab is currently active - data is fetched lazily based on this */
   activeTab: ActiveTab;
-  /** Read nothing until this is true, such as while the filters are still being decided */
-  enabled: boolean;
 }
 
 export interface UseEngineTimingsDataResult {
   data: EngineTimingsData | null;
   isLoading: boolean;
   isLoadingBlobs: boolean;
+  /** The shown data is an earlier filter's, kept while this one's loads */
+  isPlaceholderData: boolean;
   error: Error | null;
   /** First UTC day (YYYY-MM-DD) the daily tables are read from; undefined for All */
   startDay: string | undefined;
@@ -202,10 +202,8 @@ export function useEngineTimingsData({
   timeRange,
   referenceNodesOnly,
   activeTab,
-  enabled,
 }: UseEngineTimingsDataOptions): UseEngineTimingsDataResult {
   const { currentNetwork } = useNetwork();
-  const ready = !!currentNetwork && enabled;
 
   const { hourlyStart, hourlyEnd, days, startDay } = useMemo(() => getTimeRangeTimestamps(timeRange), [timeRange]);
 
@@ -251,7 +249,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_by_el_client',
             signal
           ),
-        enabled: ready && fetchPerSlotData,
+        enabled: !!currentNetwork && fetchPerSlotData,
         placeholderData: keepPreviousData,
       },
       // newPayload hourly aggregations (true percentiles for summary table)
@@ -273,7 +271,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_by_el_client_hourly',
             signal
           ),
-        enabled: ready && fetchHourlyData,
+        enabled: !!currentNetwork && fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload duration histogram over the range
@@ -302,7 +300,7 @@ export function useEngineTimingsData({
             signal
           );
         },
-        enabled: ready,
+        enabled: !!currentNetwork,
         placeholderData: keepPreviousData,
       },
       // getBlobs per-EL-client aggregations (includes per-slot data)
@@ -325,7 +323,7 @@ export function useEngineTimingsData({
             'fct_engine_get_blobs_by_el_client',
             signal
           ),
-        enabled: ready && fetchBlobs && fetchPerSlotData,
+        enabled: !!currentNetwork && fetchBlobs && fetchPerSlotData,
         placeholderData: keepPreviousData,
       },
       // getBlobs hourly aggregations (true percentiles for summary table)
@@ -347,7 +345,7 @@ export function useEngineTimingsData({
             'fct_engine_get_blobs_by_el_client_hourly',
             signal
           ),
-        enabled: ready && fetchBlobs && fetchHourlyData,
+        enabled: !!currentNetwork && fetchBlobs && fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // getBlobs duration histogram over the range
@@ -376,7 +374,7 @@ export function useEngineTimingsData({
             signal
           );
         },
-        enabled: ready && fetchBlobs,
+        enabled: !!currentNetwork && fetchBlobs,
         placeholderData: keepPreviousData,
       },
       // newPayload winrate (hourly) - which EL client had fastest newPayload per slot
@@ -397,7 +395,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_winrate_hourly',
             signal
           ),
-        enabled: ready && !fetchPerSlotData && fetchHourlyData,
+        enabled: !!currentNetwork && !fetchPerSlotData && fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload winrate (daily) - lightweight aggregation for long ranges (90d+)
@@ -417,7 +415,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_winrate_daily',
             signal
           ),
-        enabled: ready && !fetchHourlyData,
+        enabled: !!currentNetwork && !fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload winrate (per-slot) - raw fastest client per slot for short ranges
@@ -438,7 +436,7 @@ export function useEngineTimingsData({
             'int_engine_new_payload_fastest_execution_by_node_class',
             signal
           ),
-        enabled: ready && fetchPerSlotData,
+        enabled: !!currentNetwork && fetchPerSlotData,
         placeholderData: keepPreviousData,
       },
       // newPayload daily aggregations (true percentiles) - replaces the hourly table for long ranges (90d+)
@@ -458,7 +456,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_by_el_client_daily',
             signal
           ),
-        enabled: ready && !fetchHourlyData,
+        enabled: !!currentNetwork && !fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // getBlobs daily aggregations (true percentiles) - replaces the hourly table for long ranges (90d+)
@@ -478,7 +476,7 @@ export function useEngineTimingsData({
             'fct_engine_get_blobs_by_el_client_daily',
             signal
           ),
-        enabled: ready && fetchBlobs && !fetchHourlyData,
+        enabled: !!currentNetwork && fetchBlobs && !fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload P50/P95 over the range's window, per client and version
@@ -506,7 +504,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_duration_percentile_window',
             signal
           ),
-        enabled: ready,
+        enabled: !!currentNetwork,
         placeholderData: keepPreviousData,
       },
     ],
@@ -538,6 +536,7 @@ export function useEngineTimingsData({
   const hasAnyPrimaryData = primaryQueries.some(q => q.data !== undefined);
   const isLoading = !hasAnyPrimaryData && primaryQueries.some(q => q.isFetching);
   const isLoadingBlobs = blobQueries.some(q => q.isLoading);
+  const isPlaceholderData = primaryQueries.some(q => q.isPlaceholderData);
 
   // Check for errors (only core queries - winrate is supplementary and shouldn't break the page)
   const coreQueries = [...primaryQueries, ...blobQueries];
@@ -590,5 +589,5 @@ export function useEngineTimingsData({
 
   const data = freshData ?? (last && last.network === network ? last.data : null);
 
-  return { data, isLoading, isLoadingBlobs, error, startDay };
+  return { data, isLoading, isLoadingBlobs, isPlaceholderData, error, startDay };
 }

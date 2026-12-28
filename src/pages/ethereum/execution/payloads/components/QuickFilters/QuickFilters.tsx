@@ -135,8 +135,6 @@ type QuickFiltersProps = {
   gasLimitUnavailable?: boolean;
   /** Whether the network has reference nodes; without any, the filter for them is off by default and says so */
   hasReferenceNodes: boolean;
-  /** Still finding out whether it has any, so the filter for them waits unless the reader has set it */
-  referenceNodesLoading?: boolean;
   /** Rendered at the end of the toolbar, such as the filter panel's button */
   children?: ReactNode;
 };
@@ -154,7 +152,6 @@ export function QuickFilters({
   gasLimit,
   gasLimitUnavailable,
   hasReferenceNodes,
-  referenceNodesLoading = false,
   children,
 }: QuickFiltersProps): JSX.Element {
   const handlePresetClick = (preset: QuickFilterPreset): void => {
@@ -183,8 +180,7 @@ export function QuickFilters({
     return currentClients.includes(client.value);
   };
 
-  const isReferenceNodesActive = currentFilters.referenceNodes ?? (hasReferenceNodes && !referenceNodesLoading);
-  const isReferenceNodesUndecided = referenceNodesLoading && currentFilters.referenceNodes === undefined;
+  const isReferenceNodesActive = currentFilters.referenceNodes ?? hasReferenceNodes;
 
   const handleReferenceNodesToggle = (): void => {
     onApplyPreset({ referenceNodes: !isReferenceNodesActive });
@@ -243,7 +239,7 @@ export function QuickFilters({
         type="button"
         onClick={handleReferenceNodesToggle}
         title={isReferenceNodesActive ? 'Showing EIP-7870 reference Xatu nodes only' : 'Showing all Xatu nodes'}
-        disabled={isReferenceNodesUndecided || (!hasReferenceNodes && !isReferenceNodesActive)}
+        disabled={!hasReferenceNodes && !isReferenceNodesActive}
         className={clsx(chipClassName(isReferenceNodesActive), 'disabled:cursor-not-allowed disabled:opacity-50')}
       >
         <BeakerIcon className="size-4" />
