@@ -8,7 +8,7 @@ import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { ClusterSpecsModal } from '@/components/Ethereum/ClusterSpecsModal';
 import { intEngineNewPayloadServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import type { IntEngineNewPayload } from '@/api/types.gen';
-import { extractClusterFromNodeName, CLUSTER_COLORS } from '@/constants/eip7870';
+import { extractClusterFromNodeName, CLUSTER_COLORS, REFERENCE_NODE_CLASS } from '@/constants/eip7870';
 import { normalizeClientName } from '@/utils';
 import { completeBucketEnd } from '@/utils/time';
 
@@ -256,7 +256,7 @@ function ExpandedRowContent({
         slot_eq: slot,
         meta_execution_implementation_eq: clientApiValue,
         meta_execution_version_eq: version,
-        node_class_eq: 'eip7870-block-builder',
+        node_class_eq: REFERENCE_NODE_CLASS,
         page_size: 50,
       },
     }),

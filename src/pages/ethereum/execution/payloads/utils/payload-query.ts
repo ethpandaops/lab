@@ -1,4 +1,5 @@
 import type { IntEngineNewPayloadServiceListData } from '@/api/types.gen';
+import { REFERENCE_NODE_CLASS } from '@/constants';
 import { slotToTimestamp } from '@/utils/beacon';
 import type { TimeWindow } from '@/utils/widening-window';
 import type { PayloadsSearch } from '@/pages/ethereum/execution/payloads/IndexPage.types';
@@ -33,7 +34,7 @@ export function payloadFilters(search: PayloadsSearch, durationMin: number, refe
     ...(search.blockNumber && { block_number_eq: search.blockNumber }),
     ...(search.gasUsedMin && { gas_used_gte: search.gasUsedMin }),
     ...(search.txCountMin && { tx_count_gte: search.txCountMin }),
-    ...(referenceNodes && { node_class_eq: 'eip7870-block-builder' }),
+    ...(referenceNodes && { node_class_eq: REFERENCE_NODE_CLASS }),
   };
 }
 

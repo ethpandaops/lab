@@ -32,6 +32,7 @@ import type {
   IntEngineNewPayloadFastestExecutionByNodeClass,
   FctEngineNewPayloadDurationPercentileWindow,
 } from '@/api/types.gen';
+import { REFERENCE_NODE_CLASS } from '@/constants';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { completeBucketEnd, currentUtcDate, toUtcDate } from '@/utils/time';
@@ -88,6 +89,8 @@ export interface UseEngineTimingsDataOptions {
   referenceNodesOnly: boolean;
   /** Which tab is currently active - data is fetched lazily based on this */
   activeTab: ActiveTab;
+  /** Read nothing until this is true, such as while the filters are still being decided */
+  enabled: boolean;
 }
 
 export interface UseEngineTimingsDataResult {
@@ -199,8 +202,10 @@ export function useEngineTimingsData({
   timeRange,
   referenceNodesOnly,
   activeTab,
+  enabled,
 }: UseEngineTimingsDataOptions): UseEngineTimingsDataResult {
   const { currentNetwork } = useNetwork();
+  const ready = !!currentNetwork && enabled;
 
   const { hourlyStart, hourlyEnd, days, startDay } = useMemo(() => getTimeRangeTimestamps(timeRange), [timeRange]);
 
@@ -212,7 +217,7 @@ export function useEngineTimingsData({
   const fetchBlobs = blobsVisited || activeTab === 'getBlobs';
 
   // Build node_class filter if enabled
-  const refNodeFilter = referenceNodesOnly ? { node_class_eq: 'eip7870-block-builder' } : {};
+  const refNodeFilter = referenceNodesOnly ? { node_class_eq: REFERENCE_NODE_CLASS } : {};
 
   // Only fetch per-slot data for short time ranges (per-slot charts not shown for 24h, 7d)
   const fetchPerSlotData = PER_SLOT_CHART_RANGES.includes(timeRange);
@@ -246,7 +251,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_by_el_client',
             signal
           ),
-        enabled: !!currentNetwork && fetchPerSlotData,
+        enabled: ready && fetchPerSlotData,
         placeholderData: keepPreviousData,
       },
       // newPayload hourly aggregations (true percentiles for summary table)
@@ -268,7 +273,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_by_el_client_hourly',
             signal
           ),
-        enabled: !!currentNetwork && fetchHourlyData,
+        enabled: ready && fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload duration histogram over the range
@@ -297,7 +302,7 @@ export function useEngineTimingsData({
             signal
           );
         },
-        enabled: !!currentNetwork,
+        enabled: ready,
         placeholderData: keepPreviousData,
       },
       // getBlobs per-EL-client aggregations (includes per-slot data)
@@ -320,7 +325,7 @@ export function useEngineTimingsData({
             'fct_engine_get_blobs_by_el_client',
             signal
           ),
-        enabled: !!currentNetwork && fetchBlobs && fetchPerSlotData,
+        enabled: ready && fetchBlobs && fetchPerSlotData,
         placeholderData: keepPreviousData,
       },
       // getBlobs hourly aggregations (true percentiles for summary table)
@@ -342,7 +347,7 @@ export function useEngineTimingsData({
             'fct_engine_get_blobs_by_el_client_hourly',
             signal
           ),
-        enabled: !!currentNetwork && fetchBlobs && fetchHourlyData,
+        enabled: ready && fetchBlobs && fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // getBlobs duration histogram over the range
@@ -371,7 +376,7 @@ export function useEngineTimingsData({
             signal
           );
         },
-        enabled: !!currentNetwork && fetchBlobs,
+        enabled: ready && fetchBlobs,
         placeholderData: keepPreviousData,
       },
       // newPayload winrate (hourly) - which EL client had fastest newPayload per slot
@@ -392,7 +397,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_winrate_hourly',
             signal
           ),
-        enabled: !!currentNetwork && !fetchPerSlotData && fetchHourlyData,
+        enabled: ready && !fetchPerSlotData && fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload winrate (daily) - lightweight aggregation for long ranges (90d+)
@@ -412,7 +417,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_winrate_daily',
             signal
           ),
-        enabled: !!currentNetwork && !fetchHourlyData,
+        enabled: ready && !fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload winrate (per-slot) - raw fastest client per slot for short ranges
@@ -433,7 +438,7 @@ export function useEngineTimingsData({
             'int_engine_new_payload_fastest_execution_by_node_class',
             signal
           ),
-        enabled: !!currentNetwork && fetchPerSlotData,
+        enabled: ready && fetchPerSlotData,
         placeholderData: keepPreviousData,
       },
       // newPayload daily aggregations (true percentiles) - replaces the hourly table for long ranges (90d+)
@@ -453,7 +458,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_by_el_client_daily',
             signal
           ),
-        enabled: !!currentNetwork && !fetchHourlyData,
+        enabled: ready && !fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // getBlobs daily aggregations (true percentiles) - replaces the hourly table for long ranges (90d+)
@@ -473,7 +478,7 @@ export function useEngineTimingsData({
             'fct_engine_get_blobs_by_el_client_daily',
             signal
           ),
-        enabled: !!currentNetwork && fetchBlobs && !fetchHourlyData,
+        enabled: ready && fetchBlobs && !fetchHourlyData,
         placeholderData: keepPreviousData,
       },
       // newPayload P50/P95 over the range's window, per client and version
@@ -493,7 +498,7 @@ export function useEngineTimingsData({
                 window_grain_eq: percentileWindow.grain,
                 window_length_in_values: String(percentileWindow.length),
                 // 'all' rows are percentiles over every Xatu node together
-                node_class_eq: referenceNodesOnly ? 'eip7870-block-builder' : 'all',
+                node_class_eq: referenceNodesOnly ? REFERENCE_NODE_CLASS : 'all',
                 status_eq: 'VALID',
                 page_size: 10000,
               },
@@ -501,7 +506,7 @@ export function useEngineTimingsData({
             'fct_engine_new_payload_duration_percentile_window',
             signal
           ),
-        enabled: !!currentNetwork,
+        enabled: ready,
         placeholderData: keepPreviousData,
       },
     ],

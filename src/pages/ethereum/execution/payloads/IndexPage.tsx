@@ -2,6 +2,7 @@ import { type JSX, useMemo, useCallback, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNetwork } from '@/hooks/useNetwork';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { formatTimeRange } from '@/utils/time';
 import { intEngineNewPayloadServiceList } from '@/api/sdk.gen';
 import { useTableBounds } from '@/hooks/useBounds';
@@ -37,8 +38,10 @@ export function IndexPage(): JSX.Element {
   // Duration threshold (default 500ms)
   const durationMin = search.durationMin ?? DEFAULT_DURATION_MIN;
 
-  // Reference nodes filter (default true)
-  const referenceNodes = search.referenceNodes ?? true;
+  // Reference nodes filter, on by default where the network has any
+  const { hasReferenceNodes, isLoading: referenceNodesLoading } = useReferenceNodes();
+  const referenceNodes = search.referenceNodes ?? hasReferenceNodes;
+  const isChoosingNodes = search.referenceNodes === undefined && referenceNodesLoading;
 
   // Build order_by string for API
   const orderBy = search.orderBy ?? DEFAULT_ORDER;
@@ -76,7 +79,7 @@ export function IndexPage(): JSX.Element {
           return data.int_engine_new_payload ?? [];
         },
       }),
-    enabled: !!currentNetwork && isNewestFirst && !boundsLoading,
+    enabled: !!currentNetwork && isNewestFirst && !boundsLoading && !isChoosingNodes,
     placeholderData: keepPreviousData,
   });
 
@@ -110,7 +113,7 @@ export function IndexPage(): JSX.Element {
       });
       return data;
     },
-    enabled: !!currentNetwork && !isNewestFirst && !boundsLoading,
+    enabled: !!currentNetwork && !isNewestFirst && !boundsLoading && !isChoosingNodes,
     // Keep the table in place while a filter change loads, so the page keeps its scroll position
     placeholderData: keepPreviousData,
   });
@@ -120,7 +123,7 @@ export function IndexPage(): JSX.Element {
       : search.timeStart !== undefined && search.timeEnd !== undefined && search.blockNumber === undefined
         ? formatTimeRange(search.timeStart, search.timeEnd)
         : undefined;
-  const isLoading = isNewestFirst ? boundsLoading || newestQuery.isLoading : sortedQuery.isLoading;
+  const isLoading = isChoosingNodes || (isNewestFirst ? boundsLoading || newestQuery.isLoading : sortedQuery.isLoading);
   const error = isNewestFirst ? newestQuery.error : sortedQuery.error;
 
   // Current filter values from the URL, for the filter panel
@@ -135,9 +138,9 @@ export function IndexPage(): JSX.Element {
       elClient: search.elClient,
       slot: search.slot,
       blockNumber: search.blockNumber,
-      referenceNodes,
+      referenceNodes: search.referenceNodes,
     }),
-    [search, referenceNodes]
+    [search]
   );
 
   const data = useMemo(() => {
@@ -311,15 +314,16 @@ export function IndexPage(): JSX.Element {
           elClient: filters.elClient,
           slot: filters.slot,
           blockNumber: filters.blockNumber,
-          referenceNodes: filters.referenceNodes,
+          // Only a choice that differs from the network's default, so it doesn't follow the reader to other networks
+          referenceNodes: filters.referenceNodes === hasReferenceNodes ? undefined : filters.referenceNodes,
         }),
         resetScroll: false,
       });
     },
-    [navigate]
+    [navigate, hasReferenceNodes]
   );
 
-  // Handle clear all filters (keeps referenceNodes at default true)
+  // Handle clear all filters (puts referenceNodes back to the network's default)
   const handleClearFilters = useCallback((): void => {
     navigate({
       search: prev => ({
@@ -335,7 +339,7 @@ export function IndexPage(): JSX.Element {
         elClient: undefined,
         slot: undefined,
         blockNumber: undefined,
-        referenceNodes: undefined, // Will default to true
+        referenceNodes: undefined,
       }),
       resetScroll: false,
     });

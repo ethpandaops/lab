@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNetwork } from '@/hooks/useNetwork';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import {
   fctBlockHeadServiceListOptions,
   fctBlockProposerServiceListOptions,
@@ -228,12 +229,14 @@ export function useSlotViewData(currentSlot: number): SlotViewData {
     ...slotQueryOptions(slotStartDateTime),
   });
 
-  // API Query 11: Engine newPayload validation timing per EL client
+  // API Query 11: Engine newPayload validation timing per EL client, from every node where the network has no
+  // reference nodes
+  const { hasReferenceNodes } = useReferenceNodes();
   const engineByClientQuery = useQuery({
     ...fctEngineNewPayloadByElClientServiceListOptions({
       query: {
         slot_start_date_time_eq: slotStartDateTime,
-        node_class_contains: EIP7870_REFERENCE_TAG,
+        ...(hasReferenceNodes && { node_class_contains: EIP7870_REFERENCE_TAG }),
         page_size: 50,
       },
     }),
@@ -408,7 +411,7 @@ export function useSlotViewData(currentSlot: number): SlotViewData {
   const attestationActualCount = 0;
 
   // EL client block-validation race, restricted to the EIP-7870 reference nodes
-  // (identical high-spec hardware) so client timings are a fair comparison.
+  // (identical high-spec hardware), where the network has any, so client timings are a fair comparison.
   // One row per client, sorted fastest first.
   const clientValidation = useMemo(() => {
     const rows = engineByClientQuery.data?.fct_engine_new_payload_by_el_client ?? [];

@@ -7,7 +7,7 @@ import type { BlockDetailsData } from '@/pages/ethereum/live/hooks/useBlockDetai
 export interface SlotHudProps {
   /** Live time within the slot, in milliseconds (0–12000) — gates fade-ins. */
   currentTime: number;
-  /** EL client block-validation timings (7870 reference nodes), sorted fastest first. */
+  /** EL client block-validation timings (7870 reference nodes where the network has any), sorted fastest first. */
   clientValidation: ClientValidationRow[];
   /** Named staking entity that proposed the block, when known. */
   proposerEntity: string | null;

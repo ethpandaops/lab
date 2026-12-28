@@ -118,6 +118,9 @@ export function getClusterSpec(name: string): ClusterSpec | undefined {
 /** Marker substring identifying EIP-7870 reference nodes (in node names and node_class values). */
 export const EIP7870_REFERENCE_TAG = '7870';
 
+/** node_class of the EIP-7870 reference nodes in the engine and opcode tables; every other node has an empty one */
+export const REFERENCE_NODE_CLASS = 'eip7870-block-builder';
+
 /**
  * Extract cluster name from a node name string
  * Returns the cluster name if the node is an EIP-7870 reference node, null otherwise

@@ -9,6 +9,8 @@ import { ScrollableTabs } from '@/components/Navigation/ScrollableTabs';
 import { Alert } from '@/components/Feedback/Alert';
 import { Checkbox } from '@/components/Forms/Checkbox';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
+import { useNetwork } from '@/hooks/useNetwork';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { useTabState } from '@/hooks/useTabState';
 import { useEngineTimingsData } from './hooks/useEngineTimingsData';
 import { TimingsSkeleton } from './components/TimingsSkeleton';
@@ -27,10 +29,17 @@ export function IndexPage(): JSX.Element {
   const { range, refNodes } = useSearch({ from: '/ethereum/execution/timings/' });
   const timeRange: TimeRange = range ?? DEFAULT_TIME_RANGE;
 
-  // Reference nodes filter - default to true (only ethPandaOps controlled fleet)
-  const referenceNodesOnly = refNodes ?? true;
+  // Reference nodes filter - on by default where the network has any (only ethPandaOps controlled fleet)
+  const { currentNetwork } = useNetwork();
+  const { hasReferenceNodes, isLoading: referenceNodesLoading } = useReferenceNodes();
+  const referenceNodesOnly = refNodes ?? hasReferenceNodes;
+  const isChoosingNodes = refNodes === undefined && referenceNodesLoading;
   const setReferenceNodesOnly = (value: boolean): void => {
-    navigate({ search: prev => ({ ...prev, refNodes: value ? undefined : false }), replace: true, resetScroll: false });
+    navigate({
+      search: prev => ({ ...prev, refNodes: value === hasReferenceNodes ? undefined : value }),
+      replace: true,
+      resetScroll: false,
+    });
   };
 
   // Info dialog state
@@ -50,10 +59,11 @@ export function IndexPage(): JSX.Element {
     timeRange,
     referenceNodesOnly,
     activeTab,
+    enabled: !isChoosingNodes,
   });
 
   // Show skeleton only on initial load (no data yet), not on time range changes
-  const showInitialSkeleton = isLoading && !data;
+  const showInitialSkeleton = isChoosingNodes || (isLoading && !data);
 
   // The daily tables start partway through the longest ranges and All; say where the shown data begins
   const dailyRows = activeTab === 'newPayload' ? data?.newPayloadByElClientDaily : data?.getBlobsByElClientDaily;
@@ -114,21 +124,29 @@ export function IndexPage(): JSX.Element {
 
             {/* Reference Nodes Filter - below tabs on mobile, absolute right on sm+ */}
             <div className="mt-3 flex items-center gap-2 sm:absolute sm:right-0 sm:bottom-0 sm:mt-0 sm:pb-2">
-              <button
-                type="button"
-                onClick={() => setReferenceNodesOnly(!referenceNodesOnly)}
-                className="flex cursor-pointer items-center gap-2"
-              >
-                <Checkbox checked={referenceNodesOnly} onChange={setReferenceNodesOnly} />
-                <span className="text-sm text-foreground">Reference Xatu nodes only</span>
-              </button>
-              <button
-                onClick={() => setShowRefNodeInfo(true)}
-                className="rounded-xs p-0.5 text-muted transition-colors hover:text-foreground"
-                aria-label="Learn more about reference Xatu nodes"
-              >
-                <InformationCircleIcon className="size-4" />
-              </button>
+              {hasReferenceNodes || referenceNodesOnly ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setReferenceNodesOnly(!referenceNodesOnly)}
+                    className="flex cursor-pointer items-center gap-2"
+                  >
+                    <Checkbox checked={referenceNodesOnly} onChange={setReferenceNodesOnly} />
+                    <span className="text-sm text-foreground">Reference Xatu nodes only</span>
+                  </button>
+                  <button
+                    onClick={() => setShowRefNodeInfo(true)}
+                    className="rounded-xs p-0.5 text-muted transition-colors hover:text-foreground"
+                    aria-label="Learn more about reference Xatu nodes"
+                  >
+                    <InformationCircleIcon className="size-4" />
+                  </button>
+                </>
+              ) : (
+                <span className="text-sm text-muted">
+                  All Xatu nodes, as {currentNetwork?.display_name} has no reference nodes
+                </span>
+              )}
             </div>
           </div>
 

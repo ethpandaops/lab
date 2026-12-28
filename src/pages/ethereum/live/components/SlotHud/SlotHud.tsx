@@ -2,6 +2,7 @@ import { type JSX, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { formatClientName } from '@/utils/graffiti';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { weiToEth, weiToGwei } from '@/utils';
 import type { PayloadStatus } from '@/utils/epbs';
 import type { SlotHudProps } from './SlotHud.types';
@@ -121,7 +122,7 @@ function Row({ k, v, tone, title }: { k: string; v: ReactNode; tone?: string; ti
 /**
  * SlotHud — a live dashboard strip of dense xatu-cbt sections for the consensus
  * Live page: the EL-client validation race (engine_newPayload, 7870 reference
- * nodes), block propagation, attestation timing, the MEV outcome and auction
+ * nodes where the network has any), block propagation, attestation timing, the MEV outcome and auction
  * depth, the execution payload and block status. Each section's data fades in
  * as it becomes active on the slot replay timeline.
  */
@@ -148,6 +149,8 @@ export function SlotHud({
   dataColumnBlobCount,
   className,
 }: SlotHudProps): JSX.Element {
+  const { hasReferenceNodes } = useReferenceNodes();
+
   // Reveal data only once the block has actually been seen on the network.
   const blockActive = propagationMinMs !== null && currentTime >= propagationMinMs;
 
@@ -169,8 +172,8 @@ export function SlotHud({
 
   return (
     <div className={clsx('flex h-24 w-full items-stretch', className)}>
-      {/* Validation race — 7870 reference nodes */}
-      <Section title="Validation / 7870" className="flex-share-13">
+      {/* Validation race — 7870 reference nodes, or every node where the network has none */}
+      <Section title={hasReferenceNodes ? 'Validation / 7870' : 'Validation'} className="flex-share-13">
         <div className="flex flex-col gap-px">
           {clients.map((row, i) => (
             <Fade

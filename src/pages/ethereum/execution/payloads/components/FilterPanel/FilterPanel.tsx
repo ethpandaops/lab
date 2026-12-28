@@ -17,6 +17,8 @@ type FilterPanelProps = {
   gasLimit?: number;
   /** The gas limit could not be read, so the gas slider says so */
   gasLimitUnavailable?: boolean;
+  /** Whether the network has reference nodes, which is what showing only those defaults to */
+  hasReferenceNodes: boolean;
 };
 
 /**
@@ -158,20 +160,21 @@ export function FilterPanel({
   onClearAll,
   gasLimit,
   gasLimitUnavailable,
+  hasReferenceNodes,
 }: FilterPanelProps): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<FilterValues>(filters);
 
-  // Count active filters (threshold filters only count if > 0, referenceNodes only if false)
+  // Count active filters (threshold filters only count if > 0, referenceNodes only if not the default)
   const activeFilterCount = Object.entries(filters).filter(([key, v]) => {
     if (v === undefined || v === null || v === '') return false;
     // Threshold filters only count if > 0
     if (key === 'durationMin' || key === 'gasUsedMin' || key === 'txCountMin') {
       return typeof v === 'number' && v > 0;
     }
-    // Reference nodes only counts if explicitly false (since true is default)
+    // Reference nodes only counts if it isn't the network's default
     if (key === 'referenceNodes') {
-      return v === false;
+      return v !== hasReferenceNodes;
     }
     return true;
   }).length;
@@ -183,9 +186,9 @@ export function FilterPanel({
     if (key === 'durationMin' || key === 'gasUsedMin' || key === 'txCountMin') {
       return typeof value === 'number' && value > 0;
     }
-    // Reference nodes only shows if explicitly false
+    // Reference nodes only shows if it isn't the network's default
     if (key === 'referenceNodes') {
-      return value === false;
+      return value !== hasReferenceNodes;
     }
     return true;
   }) as [keyof FilterValues, string | number | boolean][];
@@ -357,12 +360,18 @@ export function FilterPanel({
           <div className="flex items-center justify-between rounded-sm border border-border bg-background p-4">
             <div>
               <h4 className="text-sm font-medium text-foreground">Reference Xatu nodes only</h4>
-              <p className="text-xs text-muted">Show only observations from EIP-7870 reference Xatu nodes</p>
+              <p className="text-xs text-muted">
+                {hasReferenceNodes
+                  ? 'Show only observations from EIP-7870 reference Xatu nodes'
+                  : 'This network has no reference nodes, so every Xatu node is shown'}
+              </p>
             </div>
-            <Toggle
-              checked={draftFilters.referenceNodes ?? true}
-              onChange={value => updateDraft('referenceNodes', value)}
-            />
+            {(hasReferenceNodes || draftFilters.referenceNodes) && (
+              <Toggle
+                checked={draftFilters.referenceNodes ?? hasReferenceNodes}
+                onChange={value => updateDraft('referenceNodes', value)}
+              />
+            )}
           </div>
 
           {/* Actions */}
