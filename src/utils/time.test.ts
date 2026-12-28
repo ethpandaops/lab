@@ -9,7 +9,8 @@ import {
   currentUtcDate,
   currentUtcWeek,
   formatWeekRange,
-  hasCompleteDaySince,
+  hourlyAxisLabel,
+  isWithinHourlyWeek,
   wholeUtcWeeks,
 } from './time';
 
@@ -323,21 +324,26 @@ describe('completeBucketEnd', () => {
   });
 });
 
-describe('hasCompleteDaySince', () => {
-  it('waits for a whole UTC day, not for the end of the day the start fell in', () => {
-    const start = Date.UTC(2026, 10, 5, 14) / 1000;
-    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 6, 23, 59))).toBe(false);
-    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 7))).toBe(true);
+describe('isWithinHourlyWeek', () => {
+  const start = Date.UTC(2026, 10, 5, 14) / 1000;
+
+  it('ends once 7 days of complete hours no longer reach back to the start', () => {
+    expect(isWithinHourlyWeek(start, Date.UTC(2026, 10, 5, 15))).toBe(true);
+    expect(isWithinHourlyWeek(start, Date.UTC(2026, 10, 12, 14, 59))).toBe(true);
+    expect(isWithinHourlyWeek(start, Date.UTC(2026, 10, 12, 15))).toBe(false);
   });
 
-  it('counts the day that starts exactly at the start', () => {
-    const start = Date.UTC(2026, 10, 5) / 1000;
-    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 5, 23, 59))).toBe(false);
-    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 6))).toBe(true);
+  it('is false for a network of unknown age', () => {
+    expect(isWithinHourlyWeek(undefined)).toBe(false);
   });
+});
 
-  it('assumes a network of unknown age has one', () => {
-    expect(hasCompleteDaySince(undefined)).toBe(true);
+describe('hourlyAxisLabel', () => {
+  it('adds the date once times repeat, and drops the time once days do the job', () => {
+    const at = new Date(2026, 10, 5, 14).getTime();
+    const [time, both, day] = [23, 34, 167].map(hours => hourlyAxisLabel(at, hours * 3_600_000));
+    expect(both).toBe(`${day}, ${time}`);
+    expect(day).toContain('5');
   });
 });
 

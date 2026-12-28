@@ -436,17 +436,17 @@ export interface TimeAxisTick {
 
 /**
  * Calendar ticks, in UTC, for a time axis of Unix seconds from `min` to `max`. The unit follows the
- * span: hours up to two days, days up to two weeks, Monday-start weeks up to about four months, months up to about
+ * span: with `hourTicks`, hours up to two days; days up to two weeks, Monday-start weeks up to about four months, months up to about
  * three years, years beyond. When the labels would not fit `plotWidth` pixels, ticks step by a
  * multiple of the unit (2 weeks, a quarter, 5 years), aligned to the calendar so every chart with the
  * same domain ticks at the same places. Labels carry the year only when the window spans more than
  * one calendar year: on the first tick and the first tick of each new year ("Dec 29 2025",
  * "Jan 5 2026"), and as the label of each January on a month axis ("2026"). On an hour axis, midnight carries the date.
  */
-export function timeAxisTicks(min: number, max: number, plotWidth: number): TimeAxisTick[] {
+export function timeAxisTicks(min: number, max: number, plotWidth: number, hourTicks = false): TimeAxisTick[] {
   if (!(max > min)) return [];
   const spanDays = (max - min) / DAY_SECONDS;
-  const { unit, steps } = TIME_TICK_UNITS.find(u => spanDays <= u.maxSpanDays)!;
+  const { unit, steps } = TIME_TICK_UNITS.find(u => spanDays <= u.maxSpanDays && (hourTicks || u.unit !== 'hour'))!;
   const spansYears = new Date(min * 1000).getUTCFullYear() !== new Date(max * 1000).getUTCFullYear();
 
   /** Tick times for a step of `step` units */

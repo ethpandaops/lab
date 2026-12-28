@@ -20,6 +20,7 @@ import type {
   FctEngineNewPayloadWinrateDaily,
   IntEngineNewPayloadFastestExecutionByNodeClass,
 } from '@/api/types.gen';
+import { hourlyAxisLabel } from '@/utils/time';
 import type { EngineTimingsData } from '@/pages/ethereum/execution/timings/hooks/useEngineTimingsData';
 import {
   PER_SLOT_CHART_RANGES,
@@ -299,11 +300,8 @@ export function NewPayloadTab({ data, timeRange, isDaily }: NewPayloadTabProps):
 
   // Axis and tooltip labels for the trend charts' hourly/daily buckets
   const formatTrendAxis = (value: number | string): string => {
-    const date = new Date(Number(value));
-    if (trendMaxTime - trendMinTime < 2 * 86_400_000) {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    if (!isDaily) return hourlyAxisLabel(Number(value), trendMaxTime - trendMinTime);
+    return new Date(Number(value)).toLocaleDateString([], { month: 'short', day: 'numeric' });
   };
   const formatTrendBucket = (ms: number): string =>
     showHourlyCharts
@@ -938,14 +936,8 @@ function WinrateSection({
       totalsByHour.set(hour, total);
     }
 
-    const spansDays = sortedHours.at(-1)! - sortedHours[0]! >= 2 * 86_400;
-    const labels = sortedHours.map(ts => {
-      const date = new Date(ts * 1000);
-      if (spansDays) {
-        return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-      }
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    });
+    const spanMs = (sortedHours.at(-1)! - sortedHours[0]!) * 1000;
+    const labels = sortedHours.map(ts => hourlyAxisLabel(ts * 1000, spanMs));
 
     const tooltipLabels = sortedHours.map(ts => {
       const date = new Date(ts * 1000);

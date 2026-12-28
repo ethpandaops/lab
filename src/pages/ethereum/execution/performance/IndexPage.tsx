@@ -15,7 +15,7 @@ import { clientLogoHtml } from '@/components/Charts/chartChrome';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { getExecutionClientColor } from '@/utils';
-import { completeBucketEnd, hasCompleteDaySince } from '@/utils/time';
+import { completeBucketEnd, hourlyAxisLabel, isWithinHourlyWeek } from '@/utils/time';
 import { apiErrorMessage } from '@/utils/api-error';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import { InspectSection } from '@/pages/ethereum/validators/components/InspectSection';
@@ -84,10 +84,7 @@ function timeFormatter(daily: boolean, spanMs: number): (value: number | string)
     if (daily) {
       return date.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
     }
-    if (spanMs >= 2 * 86_400_000) {
-      return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-    }
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return hourlyAxisLabel(date.getTime(), spanMs);
   };
 }
 
@@ -238,9 +235,9 @@ function PerformanceSections({
     setMethodology(section);
   };
 
-  // A network without a complete day has nothing in the daily tables, and 7 days of hours hold all of it
+  // In a network's first week, 7 days of hours hold all of it and the daily tables next to nothing
   const { currentNetwork } = useNetwork();
-  const daily = timeRange === 'all' && hasCompleteDaySince(currentNetwork?.genesis_time);
+  const daily = timeRange === 'all' && !isWithinHourlyWeek(currentNetwork?.genesis_time);
   const readRange = timeRange === 'all' && !daily ? '7days' : timeRange;
   const { start, end } = useMemo(
     () => rangeBounds(TIME_RANGE_CONFIG[readRange].seconds, firstDataTime),

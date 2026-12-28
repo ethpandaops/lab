@@ -35,7 +35,7 @@ import type {
 import { REFERENCE_NODE_CLASS } from '@/constants';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { completeBucketEnd, currentUtcDate, hasCompleteDaySince, toUtcDate } from '@/utils/time';
+import { completeBucketEnd, currentUtcDate, isWithinHourlyWeek, toUtcDate } from '@/utils/time';
 import {
   TIME_RANGE_CONFIG,
   PER_SLOT_CHART_RANGES,
@@ -156,10 +156,10 @@ export function generateDateRange(startTs: number, endTs: number): string {
 
 type HistogramGrain = 'slot' | 'hourly' | 'daily';
 
-/** Which chunk table covers the range: per-slot rows for the shortest ranges, hourly for 24h, daily beyond if it can */
-function histogramGrain(range: TimeRange, hasDays: boolean): HistogramGrain {
+/** Which chunk table covers the range: per-slot rows for the shortest ranges, hourly for 24h and a network's first week, daily beyond */
+function histogramGrain(range: TimeRange, isHourly: boolean): HistogramGrain {
   if (PER_SLOT_CHART_RANGES.includes(range)) return 'slot';
-  return range === '24hours' || !hasDays ? 'hourly' : 'daily';
+  return range === '24hours' || isHourly ? 'hourly' : 'daily';
 }
 
 /** Time filter for a chunk table of the grain, covering the range */
@@ -207,9 +207,9 @@ export function useEngineTimingsData({
 }: UseEngineTimingsDataOptions): UseEngineTimingsDataResult {
   const { currentNetwork } = useNetwork();
 
-  // A network without a complete day has nothing in the daily tables, and 7 days of hours hold all of it
-  const hasDays = hasCompleteDaySince(currentNetwork?.genesis_time);
-  const timeRange = hasDays || HOURLY_CHART_RANGES.includes(selectedRange) ? selectedRange : '7days';
+  // In a network's first week, 7 days of hours hold all of it and the daily tables next to nothing
+  const isHourly = isWithinHourlyWeek(currentNetwork?.genesis_time);
+  const timeRange = isHourly && !HOURLY_CHART_RANGES.includes(selectedRange) ? '7days' : selectedRange;
 
   const { hourlyStart, hourlyEnd, days, startDay } = useMemo(() => getTimeRangeTimestamps(timeRange), [timeRange]);
 
@@ -230,7 +230,7 @@ export function useEngineTimingsData({
   // which use the daily aggregations instead
   const fetchHourlyData = HOURLY_CHART_RANGES.includes(timeRange);
 
-  const histogram = histogramGrain(timeRange, hasDays);
+  const histogram = histogramGrain(timeRange, isHourly);
   const percentileWindow = PERCENTILE_WINDOW[timeRange];
 
   const queries = useQueries({

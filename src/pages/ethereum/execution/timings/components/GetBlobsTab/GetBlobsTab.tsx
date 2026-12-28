@@ -13,6 +13,7 @@ import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatSlot, getExecutionClientColor, normalizeClientName } from '@/utils';
 import type { FctEngineGetBlobsByElClientHourly, FctEngineGetBlobsByElClientDaily } from '@/api/types.gen';
+import { hourlyAxisLabel } from '@/utils/time';
 import type { EngineTimingsData } from '@/pages/ethereum/execution/timings/hooks/useEngineTimingsData';
 import {
   PER_SLOT_CHART_RANGES,
@@ -415,11 +416,8 @@ export function GetBlobsTab({ data, timeRange, isDaily, isLoading }: GetBlobsTab
 
   // Axis and tooltip labels for the trend charts' hourly/daily buckets
   const formatTrendAxis = (value: number | string): string => {
-    const date = new Date(Number(value));
-    if (trendMaxTime - trendMinTime < 2 * 86_400_000) {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    if (!isDaily) return hourlyAxisLabel(Number(value), trendMaxTime - trendMinTime);
+    return new Date(Number(value)).toLocaleDateString([], { month: 'short', day: 'numeric' });
   };
   const formatTrendBucket = (ms: number): string =>
     showHourlyCharts

@@ -10,7 +10,7 @@ import { getClientColor } from '@/utils/ethereum';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { formatDailyDate } from '@/pages/ethereum/execution/overview/overview.utils';
 import { ratio, type ClientMetrics } from '@/pages/ethereum/clients/utils/client-metrics';
-import { formatWeekRange, hasCompleteDaySince } from '@/utils/time';
+import { completeBucketEnd, formatWeekRange } from '@/utils/time';
 import { useNetwork } from '@/hooks/useNetwork';
 
 export interface ClientMetricCompareProps<T extends { day_start_date?: string; client?: string }> {
@@ -144,7 +144,7 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
         <LoadingContainer className="h-80 rounded-sm" />
       ) : table.length === 0 ? (
         <p className="text-sm text-muted">
-          {hasCompleteDaySince(currentNetwork?.genesis_time)
+          {completeBucketEnd('day') > (currentNetwork?.genesis_time ?? 0)
             ? 'No data in this window.'
             : 'Counted once a day, and no complete day has been recorded yet.'}
         </p>

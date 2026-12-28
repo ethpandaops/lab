@@ -19,7 +19,7 @@ import { getDataVizColors } from '@/utils/dataVizColors';
 import { Toggle } from '@/components/Forms/Toggle';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { epochToTimestamp } from '@/utils/beacon';
-import { completeBucketEnd, currentUtcDate, hasCompleteDaySince } from '@/utils/time';
+import { completeBucketEnd, currentUtcDate, isWithinHourlyWeek } from '@/utils/time';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { useTableBounds } from '@/hooks/useBounds';
 import {
@@ -91,9 +91,9 @@ export function IndexPage(): JSX.Element {
   const [showAnnotations, setShowAnnotations] = useState(true);
 
   const { currentNetwork } = useNetwork();
-  // A network without a complete day has nothing in the daily tables, and 7 days of hours hold all of it
-  const hasDays = hasCompleteDaySince(currentNetwork?.genesis_time);
-  const config = TIME_RANGE_CONFIG[hasDays || timePeriod === '24h' ? timePeriod : '7d'];
+  // In a network's first week, 7 days of hours hold all of it and the daily tables next to nothing
+  const isHourly = isWithinHourlyWeek(currentNetwork?.genesis_time);
+  const config = TIME_RANGE_CONFIG[isHourly && timePeriod !== '24h' ? '7d' : timePeriod];
   const isDaily = config.dataType === 'daily';
 
   const themeColors = useThemeColors();

@@ -603,7 +603,12 @@ export function MultiLineChart({
             const span = timeMax - timeMin;
             const viewMin = timeMin + (span * zoomRange.start) / 100;
             const viewMax = timeMin + (span * zoomRange.end) / 100;
-            return timeAxisTicks(viewMin, viewMax, Math.max((chartWidth || 800) - gridLeft - gridRight, 1));
+            return timeAxisTicks(
+              viewMin,
+              viewMax,
+              Math.max((chartWidth || 800) - gridLeft - gridRight, 1),
+              xAxis.hourTicks
+            );
           })()
         : null;
     const timeTickLabels = timeTicks ? new Map(timeTicks.map(t => [t.value, t.label])) : null;

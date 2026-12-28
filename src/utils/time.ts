@@ -154,12 +154,24 @@ export function completeBucketEnd(grain: RollupGrain, nowMs: number = Date.now()
 }
 
 /**
- * Whether a complete UTC day has passed since `start` (unix seconds). Daily rollups are read up to the day in progress,
- * so on a network younger than this they hold nothing, or only the part of a day after genesis, and pages read the
- * hourly ones instead. True when `start` is unknown.
+ * Whether the last 7 days of complete hours hold everything since `start` (unix seconds). Daily rollups are read up to
+ * the day in progress, so in a network's first week they hold a few points or none, and pages read the hourly ones for
+ * their long ranges instead. False when `start` is unknown.
  */
-export function hasCompleteDaySince(start: number | undefined, nowMs?: number): boolean {
-  return start === undefined || (Math.ceil(start / DAY_SECONDS) + 1) * DAY_SECONDS <= completeBucketEnd('day', nowMs);
+export function isWithinHourlyWeek(start: number | undefined, nowMs?: number): boolean {
+  return start !== undefined && completeBucketEnd('hour', nowMs) - 7 * DAY_SECONDS <= start;
+}
+
+/**
+ * Axis label of an hourly point, in local time, by the time the axis spans: the time within a day, the date and time up
+ * to two days, and the date beyond.
+ */
+export function hourlyAxisLabel(ms: number, spanMs: number): string {
+  const date = new Date(ms);
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (spanMs < DAY_SECONDS * 1000) return time;
+  const day = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return spanMs < 2 * DAY_SECONDS * 1000 ? `${day}, ${time}` : day;
 }
 
 /** UTC date ("2026-11-05") of a unix-seconds time, the key of daily and weekly rollup rows */
