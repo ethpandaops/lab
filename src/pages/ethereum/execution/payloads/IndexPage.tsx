@@ -79,7 +79,7 @@ export function IndexPage(): JSX.Element {
           return data.int_engine_new_payload ?? [];
         },
       }),
-    enabled: !!currentNetwork && isNewestFirst && !boundsLoading && !isChoosingNodes,
+    enabled: !!currentNetwork && isNewestFirst && !boundsLoading,
     placeholderData: keepPreviousData,
   });
 
@@ -113,7 +113,7 @@ export function IndexPage(): JSX.Element {
       });
       return data;
     },
-    enabled: !!currentNetwork && !isNewestFirst && !boundsLoading && !isChoosingNodes,
+    enabled: !!currentNetwork && !isNewestFirst && !boundsLoading,
     // Keep the table in place while a filter change loads, so the page keeps its scroll position
     placeholderData: keepPreviousData,
   });
@@ -123,7 +123,7 @@ export function IndexPage(): JSX.Element {
       : search.timeStart !== undefined && search.timeEnd !== undefined && search.blockNumber === undefined
         ? formatTimeRange(search.timeStart, search.timeEnd)
         : undefined;
-  const isLoading = isChoosingNodes || (isNewestFirst ? boundsLoading || newestQuery.isLoading : sortedQuery.isLoading);
+  const isQueryLoading = isNewestFirst ? boundsLoading || newestQuery.isLoading : sortedQuery.isLoading;
   const error = isNewestFirst ? newestQuery.error : sortedQuery.error;
 
   // Current filter values from the URL, for the filter panel
@@ -159,6 +159,12 @@ export function IndexPage(): JSX.Element {
       return (left > right ? 1 : -1) * sign;
     });
   }, [isNewestFirst, order, orderBy, newestQuery.data, sortedQuery.data]);
+
+  // Reference nodes load without waiting to hear whether the network has any. Only when they come back empty does the
+  // table keep loading, until the answer, and every node's rows if there are none, arrive.
+  const isPlaceholder = isNewestFirst ? newestQuery.isPlaceholderData : sortedQuery.isPlaceholderData;
+  const isAwaitingNodes = data.length === 0 && (isChoosingNodes || (!hasReferenceNodes && isPlaceholder));
+  const isLoading = isQueryLoading || (isAwaitingNodes && !error);
 
   // Store the next page token for pagination
   const nextPageToken = isNewestFirst

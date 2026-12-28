@@ -386,7 +386,7 @@ export function PayloadsView({
   );
 
   const { gasLimit, isUnavailable: gasLimitUnavailable } = useGasLimit();
-  const { hasReferenceNodes, isLoading: referenceNodesLoading } = useReferenceNodes();
+  const { hasReferenceNodes } = useReferenceNodes();
 
   // Handle apply preset from QuickFilters
   const handleApplyPreset = (presetFilters: Partial<FilterValues>): void => {
@@ -425,7 +425,6 @@ export function PayloadsView({
           gasLimit={gasLimit}
           gasLimitUnavailable={gasLimitUnavailable}
           hasReferenceNodes={hasReferenceNodes}
-          referenceNodesLoading={referenceNodesLoading}
         >
           <FilterPanel
             filters={filters}

@@ -27,11 +27,6 @@ describe('QuickFilters', () => {
     expect(onApplyPreset).toHaveBeenCalledWith({ referenceNodes: false });
   });
 
-  it('waits to find out whether the network has reference nodes', () => {
-    render(<QuickFilters {...props} referenceNodesLoading onApplyPreset={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Reference' })).toBeDisabled();
-  });
-
   it('says so instead of offering the reference node filter where the network has none', () => {
     render(<QuickFilters {...props} hasReferenceNodes={false} onApplyPreset={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'No reference nodes' })).toBeDisabled();
