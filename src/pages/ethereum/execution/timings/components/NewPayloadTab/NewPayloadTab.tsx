@@ -8,6 +8,8 @@ import { MultiLineChart } from '@/components/Charts/MultiLine';
 import type { SeriesData } from '@/components/Charts/MultiLine';
 import { BarChart } from '@/components/Charts/Bar';
 import { clientLogoHtml } from '@/components/Charts/chartChrome';
+import { REFERENCE_NODE_CLASS } from '@/constants';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatSlot, getExecutionClientColor, normalizeClientName } from '@/utils';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
@@ -32,9 +34,6 @@ export interface NewPayloadTabProps {
   timeRange: TimeRange;
 }
 
-/** node_class of the ethPandaOps reference fleet; every other node has an empty node_class */
-const REFERENCE_NODE_CLASS = 'eip7870-block-builder';
-
 const PERCENTILE_OPTIONS = [
   { value: 'p50', label: 'P50' },
   { value: 'p95', label: 'P95' },
@@ -51,6 +50,7 @@ function bucketStartMs(row: { hour_start_date_time?: number; day_start_date?: st
  */
 export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Element {
   const themeColors = useThemeColors();
+  const { hasReferenceNodes } = useReferenceNodes();
   const {
     newPayloadDurationHistogram,
     newPayloadPercentiles,
@@ -454,7 +454,7 @@ export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Elem
 
   return (
     <div className="space-y-6">
-      <EIP7870SpecsBanner />
+      {hasReferenceNodes && <EIP7870SpecsBanner />}
 
       {/* Execution Winrate — fastest client per slot, one section per node class */}
       {winrateByClass.map(([nodeClass, records]) => (
@@ -747,6 +747,7 @@ function WinrateSection({
   showPerSlot: boolean;
   showDaily: boolean;
 }): JSX.Element | null {
+  const { hasReferenceNodes } = useReferenceNodes();
   const { chartConfig, standings, tooltipLabels } = useMemo(() => {
     if (showPerSlot) {
       // Per-slot mode: each record is a winner for that slot+node_class
@@ -1043,7 +1044,9 @@ function WinrateSection({
       title={
         nodeClass === REFERENCE_NODE_CLASS
           ? 'Execution Winrate: Reference Xatu nodes'
-          : 'Execution Winrate: Other Xatu nodes'
+          : hasReferenceNodes
+            ? 'Execution Winrate: Other Xatu nodes'
+            : 'Execution Winrate'
       }
       subtitle="Fastest engine_newPayload per slot"
       anchorId={nodeClass === REFERENCE_NODE_CLASS ? 'winrate' : 'winrate-other'}

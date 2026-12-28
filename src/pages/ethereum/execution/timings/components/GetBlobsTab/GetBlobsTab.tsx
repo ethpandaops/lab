@@ -9,6 +9,7 @@ import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { BarChart } from '@/components/Charts/Bar';
 import { clientLogoHtml } from '@/components/Charts/chartChrome';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatSlot, getExecutionClientColor, normalizeClientName } from '@/utils';
 import type { FctEngineGetBlobsByElClientHourly, FctEngineGetBlobsByElClientDaily } from '@/api/types.gen';
@@ -102,6 +103,7 @@ function bucketStartMs(row: { hour_start_date_time?: number; day_start_date?: st
  */
 export function GetBlobsTab({ data, timeRange, isLoading }: GetBlobsTabProps): JSX.Element {
   const themeColors = useThemeColors();
+  const { hasReferenceNodes } = useReferenceNodes();
 
   // State for percentile toggle (P50 vs P95) in hourly duration chart
   const [selectedPercentile, setSelectedPercentile] = useState<'p50' | 'p95'>('p50');
@@ -472,7 +474,7 @@ export function GetBlobsTab({ data, timeRange, isLoading }: GetBlobsTabProps): J
   return (
     <div className="space-y-6">
       {/* Hardware specs banner */}
-      <EIP7870SpecsBanner />
+      {hasReferenceNodes && <EIP7870SpecsBanner />}
 
       {/* Summary Stats */}
       <Stats

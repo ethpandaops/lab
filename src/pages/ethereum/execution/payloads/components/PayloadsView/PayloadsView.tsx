@@ -7,7 +7,7 @@ import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { EIP7870SpecsBanner } from '@/components/Ethereum/EIP7870SpecsBanner';
 import { ClusterSpecsModal } from '@/components/Ethereum/ClusterSpecsModal';
-import { extractClusterFromNodeName, CLUSTER_COLORS } from '@/constants/eip7870';
+import { extractClusterFromNodeName, CLUSTER_COLORS, REFERENCE_NODE_CLASS } from '@/constants/eip7870';
 import { TracoorIcon } from '@/components/Ethereum/TracoorIcon';
 import { Alert } from '@/components/Feedback/Alert';
 import { Timestamp } from '@/components/DataDisplay/Timestamp';
@@ -15,6 +15,7 @@ import type { IntEngineNewPayload } from '@/api/types.gen';
 import { FilterPanel } from '@/pages/ethereum/execution/payloads/components/FilterPanel';
 import { QuickFilters } from '@/pages/ethereum/execution/payloads/components/QuickFilters';
 import { useGasLimit } from '@/hooks/useGasLimit';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import type { FilterValues, PayloadsOrder } from '@/pages/ethereum/execution/payloads/IndexPage.types';
 import { DEFAULT_DURATION_MIN } from '@/pages/ethereum/execution/payloads/IndexPage.types';
@@ -385,6 +386,7 @@ export function PayloadsView({
   );
 
   const { gasLimit, isUnavailable: gasLimitUnavailable } = useGasLimit();
+  const { hasReferenceNodes, isLoading: referenceNodesLoading } = useReferenceNodes();
 
   // Handle apply preset from QuickFilters
   const handleApplyPreset = (presetFilters: Partial<FilterValues>): void => {
@@ -422,6 +424,8 @@ export function PayloadsView({
           onOrderChange={onOrderChange}
           gasLimit={gasLimit}
           gasLimitUnavailable={gasLimitUnavailable}
+          hasReferenceNodes={hasReferenceNodes}
+          referenceNodesLoading={referenceNodesLoading}
         >
           <FilterPanel
             filters={filters}
@@ -429,6 +433,7 @@ export function PayloadsView({
             onClearAll={onClearFilters}
             gasLimit={gasLimit}
             gasLimitUnavailable={gasLimitUnavailable}
+            hasReferenceNodes={hasReferenceNodes}
           />
         </QuickFilters>
       </div>
@@ -456,8 +461,8 @@ export function PayloadsView({
             : `No payloads found (duration >= ${durationThreshold}ms)`
         }
         getRowClassName={(row, _rowId) => {
-          const isReferenceNode = row.node_class === 'eip7870-block-builder';
-          const showReferenceHighlight = !filters.referenceNodes && isReferenceNode;
+          const isReferenceNode = row.node_class === REFERENCE_NODE_CLASS;
+          const showReferenceHighlight = !(filters.referenceNodes ?? hasReferenceNodes) && isReferenceNode;
           return clsx(
             'cursor-pointer transition-colors hover:bg-surface-50',
             showReferenceHighlight && 'bg-primary-5 border-l-2 border-l-primary'
@@ -468,7 +473,7 @@ export function PayloadsView({
         paginationPosition="bottom"
       />
 
-      <EIP7870SpecsBanner className="mt-4" />
+      {hasReferenceNodes && <EIP7870SpecsBanner className="mt-4" />}
 
       {/* Reference Nodes Info Dialog */}
       <ReferenceNodesInfoDialog open={learnMoreOpen} onClose={() => setLearnMoreOpen(false)} />

@@ -19,7 +19,8 @@ import type {
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { normalizeClientName } from '@/utils/ethereum';
-import { PAGE_SIZE, REFERENCE_NODE_CLASS } from '@/pages/ethereum/clients/constants';
+import { REFERENCE_NODE_CLASS } from '@/constants';
+import { PAGE_SIZE } from '@/pages/ethereum/clients/constants';
 import { completeUtcDays, currentUtcDate } from '@/utils/time';
 import { opcodeRowsFromDaily } from '@/pages/ethereum/clients/utils/client-versions';
 

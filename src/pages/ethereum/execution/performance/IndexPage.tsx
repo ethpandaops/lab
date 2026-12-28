@@ -22,9 +22,9 @@ import { InspectSection } from '@/pages/ethereum/validators/components/InspectSe
 import { useTableBounds } from '@/hooks/useBounds';
 import { useGasLimit } from '@/hooks/useGasLimit';
 import { useNetwork } from '@/hooks/useNetwork';
+import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { SLOWEST_MAX_DAYS, usePerformanceData } from './hooks/usePerformanceData';
 import { useOpcodeCostData } from './hooks/useOpcodeCostData';
-import { useReferenceNodes } from './hooks/useReferenceNodes';
 import {
   DEFAULT_TIME_RANGE,
   PER_SLOT_CHART_RANGES,

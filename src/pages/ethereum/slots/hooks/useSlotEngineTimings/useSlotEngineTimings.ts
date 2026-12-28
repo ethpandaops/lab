@@ -6,7 +6,7 @@ import {
   fctEngineGetBlobsByElClientServiceListOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { useNetwork } from '@/hooks/useNetwork';
-import { REFERENCE_NODE_CLASS } from '@/pages/ethereum/clients/constants';
+import { REFERENCE_NODE_CLASS } from '@/constants';
 import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
 import type {
   FctEngineNewPayloadBySlot,

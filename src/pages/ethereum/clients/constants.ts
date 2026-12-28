@@ -130,6 +130,3 @@ export const versionSearchSchema = z.object({
   /** Fork whose minimum client version to check readiness against */
   fork: z.string().optional(),
 });
-
-/** node_class of the EIP-7870 reference nodes in the engine and opcode tables */
-export const REFERENCE_NODE_CLASS = 'eip7870-block-builder';
