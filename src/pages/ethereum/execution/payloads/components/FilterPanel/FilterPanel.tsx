@@ -363,10 +363,12 @@ export function FilterPanel({
               <p className="text-xs text-muted">
                 {hasReferenceNodes
                   ? 'Show only observations from EIP-7870 reference Xatu nodes'
-                  : 'This network has no reference nodes, so every Xatu node is shown'}
+                  : draftFilters.referenceNodes
+                    ? 'This network has no reference nodes, so this leaves nothing to show'
+                    : 'This network has no reference nodes, so every Xatu node is shown'}
               </p>
             </div>
-            {(hasReferenceNodes || draftFilters.referenceNodes) && (
+            {(hasReferenceNodes || filters.referenceNodes) && (
               <Toggle
                 checked={draftFilters.referenceNodes ?? hasReferenceNodes}
                 onChange={value => updateDraft('referenceNodes', value)}
