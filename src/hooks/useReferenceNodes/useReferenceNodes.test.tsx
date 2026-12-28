@@ -4,7 +4,7 @@ import type { JSX, ReactNode } from 'react';
 
 import { NetworkContext } from '@/contexts/NetworkContext';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
-import { renderHook, server, waitFor } from '@/test-utils';
+import { act, renderHook, server, waitFor } from '@/test-utils';
 import { createQueryClient } from '@/utils/query-client';
 
 import { useReferenceNodes } from './useReferenceNodes';
@@ -58,6 +58,18 @@ describe('useReferenceNodes', () => {
     server.use(http.get(TIMINGS, () => delay('infinite')));
     const { result } = renderHook(() => useReferenceNodes(), { wrapper });
     expect(result.current).toEqual({ hasReferenceNodes: true, isLoading: true });
+  });
+
+  it('counts a network as having them, and stops loading, when the read never answers', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      server.use(http.get(TIMINGS, () => delay('infinite')));
+      const { result } = renderHook(() => useReferenceNodes(), { wrapper });
+      await act(() => vi.advanceTimersByTimeAsync(12_000));
+      expect(result.current).toEqual({ hasReferenceNodes: true, isLoading: false });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('counts a network as having them when the read fails', async () => {

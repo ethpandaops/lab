@@ -95,8 +95,8 @@ export interface UseEngineTimingsDataResult {
   data: EngineTimingsData | null;
   isLoading: boolean;
   isLoadingBlobs: boolean;
-  /** The shown data is an earlier filter's, kept while this one's loads */
-  isPlaceholderData: boolean;
+  /** Some of the page's main reads have no answer yet, whether or not `data` holds an earlier filter's */
+  isLoadingPrimary: boolean;
   error: Error | null;
   /** First UTC day (YYYY-MM-DD) the daily tables are read from; undefined for All */
   startDay: string | undefined;
@@ -536,7 +536,7 @@ export function useEngineTimingsData({
   const hasAnyPrimaryData = primaryQueries.some(q => q.data !== undefined);
   const isLoading = !hasAnyPrimaryData && primaryQueries.some(q => q.isFetching);
   const isLoadingBlobs = blobQueries.some(q => q.isLoading);
-  const isPlaceholderData = primaryQueries.some(q => q.isPlaceholderData);
+  const isLoadingPrimary = primaryQueries.some(q => q.isLoading);
 
   // Check for errors (only core queries - winrate is supplementary and shouldn't break the page)
   const coreQueries = [...primaryQueries, ...blobQueries];
@@ -589,5 +589,5 @@ export function useEngineTimingsData({
 
   const data = freshData ?? (last && last.network === network ? last.data : null);
 
-  return { data, isLoading, isLoadingBlobs, isPlaceholderData, error, startDay };
+  return { data, isLoading, isLoadingBlobs, isLoadingPrimary, error, startDay };
 }

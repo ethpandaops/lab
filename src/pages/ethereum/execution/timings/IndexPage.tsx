@@ -55,7 +55,7 @@ export function IndexPage(): JSX.Element {
   const activeTab = selectedIndex === 0 ? 'newPayload' : 'getBlobs';
 
   // Fetch engine timing data (getBlobs queries only run when that tab is visited)
-  const { data, isLoading, isLoadingBlobs, isPlaceholderData, error, startDay } = useEngineTimingsData({
+  const { data, isLoading, isLoadingBlobs, isLoadingPrimary, error, startDay } = useEngineTimingsData({
     timeRange,
     referenceNodesOnly,
     activeTab,
@@ -65,7 +65,7 @@ export function IndexPage(): JSX.Element {
   // Reference nodes load without waiting to hear whether the network has any. Only when they come back empty does the
   // skeleton stay, until the answer, and every node's timings if there are none, arrive.
   const isEmpty = !!data && Object.values(data).every(rows => rows.length === 0);
-  const isAwaitingNodes = isEmpty && !error && (isChoosingNodes || (!hasReferenceNodes && isPlaceholderData));
+  const isAwaitingNodes = isEmpty && !error && (isChoosingNodes || (!hasReferenceNodes && isLoadingPrimary));
   const showInitialSkeleton = (isLoading && !data) || isAwaitingNodes;
 
   // The daily tables start partway through the longest ranges and All; say where the shown data begins
