@@ -19,11 +19,21 @@ export function useReferenceNodes(): { hasReferenceNodes: boolean; isLoading: bo
   const { data, isFetched } = useQuery({
     queryKey: fctEngineNewPayloadByElClientHourlyServiceListOptions({ query: QUERY }).queryKey,
     queryFn: async ({ signal }) => {
-      const read = fctEngineNewPayloadByElClientHourlyServiceList({ query: QUERY, signal, throwOnError: true });
-      const timeout = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error('The reference node check timed out')), TIME_LIMIT_MS);
-      });
-      return (await Promise.race([read, timeout])).data;
+      const controller = new AbortController();
+      const abort = (): void => controller.abort();
+      signal.addEventListener('abort', abort);
+      const timer = setTimeout(abort, TIME_LIMIT_MS);
+      try {
+        const { data } = await fctEngineNewPayloadByElClientHourlyServiceList({
+          query: QUERY,
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        return data;
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', abort);
+      }
     },
     enabled: !!currentNetwork,
     // A new network's reference nodes can start after the reader opens a page

@@ -536,7 +536,7 @@ export function useEngineTimingsData({
   const hasAnyPrimaryData = primaryQueries.some(q => q.data !== undefined);
   const isLoading = !hasAnyPrimaryData && primaryQueries.some(q => q.isFetching);
   const isLoadingBlobs = blobQueries.some(q => q.isLoading);
-  const isLoadingPrimary = primaryQueries.some(q => q.isLoading);
+  const isLoadingPrimary = primaryQueries.some(q => q.isLoading || q.isPlaceholderData);
 
   // Check for errors (only core queries - winrate is supplementary and shouldn't break the page)
   const coreQueries = [...primaryQueries, ...blobQueries];
