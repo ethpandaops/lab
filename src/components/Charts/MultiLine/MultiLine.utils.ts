@@ -421,6 +421,7 @@ const FIRST_MONDAY = 4;
 
 /** Calendar unit for time-axis ticks, with the multiples it may step by when labels don't fit */
 const TIME_TICK_UNITS = [
+  { unit: 'hour', maxSpanDays: 2, steps: [1, 2, 3, 6, 12] },
   { unit: 'day', maxSpanDays: 14, steps: [1, 2, 3] },
   { unit: 'week', maxSpanDays: 120, steps: [1, 2, 4] },
   { unit: 'month', maxSpanDays: 1_000, steps: [1, 2, 3, 6] },
@@ -435,12 +436,12 @@ export interface TimeAxisTick {
 
 /**
  * Calendar ticks, in UTC, for a time axis of Unix seconds from `min` to `max`. The unit follows the
- * span: days up to two weeks, Monday-start weeks up to about four months, months up to about
+ * span: hours up to two days, days up to two weeks, Monday-start weeks up to about four months, months up to about
  * three years, years beyond. When the labels would not fit `plotWidth` pixels, ticks step by a
  * multiple of the unit (2 weeks, a quarter, 5 years), aligned to the calendar so every chart with the
  * same domain ticks at the same places. Labels carry the year only when the window spans more than
  * one calendar year: on the first tick and the first tick of each new year ("Dec 29 2025",
- * "Jan 5 2026"), and as the label of each January on a month axis ("2026").
+ * "Jan 5 2026"), and as the label of each January on a month axis ("2026"). On an hour axis, midnight carries the date.
  */
 export function timeAxisTicks(min: number, max: number, plotWidth: number): TimeAxisTick[] {
   if (!(max > min)) return [];
@@ -451,6 +452,11 @@ export function timeAxisTicks(min: number, max: number, plotWidth: number): Time
   /** Tick times for a step of `step` units */
   const tickTimes = (step: number): number[] => {
     const times: number[] = [];
+    if (unit === 'hour') {
+      const seconds = step * 3600;
+      for (let t = Math.ceil(min / seconds) * seconds; t <= max; t += seconds) times.push(t);
+      return times;
+    }
     if (unit === 'day' || unit === 'week') {
       const stepDays = unit === 'day' ? step : step * 7;
       const anchor = unit === 'day' ? 0 : FIRST_MONDAY;
@@ -483,6 +489,7 @@ export function timeAxisTicks(min: number, max: number, plotWidth: number): Time
     const year = d.getUTCFullYear();
     const month = MONTHS[d.getUTCMonth()] ?? '';
     if (unit === 'year') return String(year);
+    if (unit === 'hour' && d.getUTCHours() > 0) return `${String(d.getUTCHours()).padStart(2, '0')}:00`;
     const newYear =
       spansYears && (index === 0 || previous === undefined || new Date(previous * 1000).getUTCFullYear() !== year);
     if (unit === 'month') {

@@ -15,7 +15,7 @@ import { clientLogoHtml } from '@/components/Charts/chartChrome';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { getExecutionClientColor } from '@/utils';
-import { completeBucketEnd } from '@/utils/time';
+import { completeBucketEnd, hasCompleteDaySince } from '@/utils/time';
 import { apiErrorMessage } from '@/utils/api-error';
 import { ReferenceNodesInfoDialog } from '@/pages/ethereum/execution/timings/components/ReferenceNodesInfoDialog';
 import { InspectSection } from '@/pages/ethereum/validators/components/InspectSection';
@@ -77,14 +77,14 @@ function fmtPct(value: number): string {
   return `${rounded > 0 ? '+' : ''}${rounded}%`;
 }
 
-function timeFormatter(timeRange: TimeRange): (value: number | string) => string {
+function timeFormatter(daily: boolean, spanMs: number): (value: number | string) => string {
   return value => {
     const date = new Date(Number(value));
     // Daily points sit at UTC midnight
-    if (timeRange === 'all') {
+    if (daily) {
       return date.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
     }
-    if (timeRange === '7days' || timeRange === '31days') {
+    if (spanMs >= 2 * 86_400_000) {
       return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
     }
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -238,17 +238,20 @@ function PerformanceSections({
     setMethodology(section);
   };
 
-  const daily = timeRange === 'all';
+  // A network without a complete day has nothing in the daily tables, and 7 days of hours hold all of it
+  const { currentNetwork } = useNetwork();
+  const daily = timeRange === 'all' && hasCompleteDaySince(currentNetwork?.genesis_time);
+  const readRange = timeRange === 'all' && !daily ? '7days' : timeRange;
   const { start, end } = useMemo(
-    () => rangeBounds(TIME_RANGE_CONFIG[timeRange].seconds, firstDataTime),
-    [timeRange, firstDataTime]
+    () => rangeBounds(TIME_RANGE_CONFIG[readRange].seconds, firstDataTime),
+    [readRange, firstDataTime]
   );
   const opcodeCosts = useOpcodeCostData(start, end, daily);
   const { hourly, blocks, rollup, shareWindow, slowBlocks, failures, retry } = usePerformanceData({
     start,
     end,
     daily,
-    window: ROLLUP_WINDOW[timeRange],
+    window: ROLLUP_WINDOW[readRange],
     referenceNodesOnly,
   });
   const usePerSlotTrend = PER_SLOT_CHART_RANGES.includes(timeRange);
@@ -291,6 +294,9 @@ function PerformanceSections({
     return hourly ? hourlyThroughputSeries(hourly.perClientHourly, percentile) : null;
   }, [usePerSlotTrend, blocks, hourly, timeRange, percentile]);
 
+  const trendTimes = trend?.flatMap(s => s.points.map(([time]) => time)) ?? [];
+  const trendSpan = Math.max(...trendTimes) - Math.min(...trendTimes);
+
   const rangeClients = useMemo(() => (hourly ? clientThroughput(hourly.perClientHourly) : []), [hourly]);
 
   if (failures.timings) {
@@ -314,7 +320,11 @@ function PerformanceSections({
         variant="info"
         title="No engine_newPayload timings in this window"
         description={
-          referenceNodesOnly ? 'Turn off Reference Xatu nodes only to use every Xatu node.' : 'Try a longer time range.'
+          referenceNodesOnly
+            ? 'Turn off Reference Xatu nodes only to use every Xatu node.'
+            : timeRange === 'all'
+              ? 'They show up here once an hour of them has been recorded.'
+              : 'Try a longer time range.'
         }
       />
     );
@@ -400,7 +410,7 @@ function PerformanceSections({
                   name: 'Time',
                   min: 'dataMin',
                   max: 'dataMax',
-                  formatter: timeFormatter(timeRange),
+                  formatter: timeFormatter(daily, trendSpan),
                 }}
                 yAxis={{ name: percentile === 'avg' ? 'Mgas/s' : 'P95 Mgas/s', min: 0 }}
                 height={inModal ? 600 : 340}

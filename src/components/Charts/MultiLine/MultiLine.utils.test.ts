@@ -231,6 +231,12 @@ describe('timeAxisTicks', () => {
     expect(ticks.every(t => t.value % 86_400 === 0)).toBe(true);
   });
 
+  it('ticks hours across a day or two, with the date at midnight, and fewer of them when they would not fit', () => {
+    const [min, max] = [day(2026, 12, 28) + 14 * 3600 + 60, day(2026, 12, 29) + 3 * 3600];
+    expect(labels(min, max).slice(0, 2)).toEqual(['15:00', '16:00']);
+    expect(labels(min, max, 300)).toEqual(['15:00', '18:00', '21:00', 'Dec 29', '03:00']);
+  });
+
   it('ticks on Mondays across 30 to 90 days', () => {
     const ticks = timeAxisTicks(day(2026, 10, 7), day(2026, 11, 4), 1200);
     expect(ticks.map(t => t.label)).toEqual(['Oct 12', 'Oct 19', 'Oct 26', 'Nov 2']);

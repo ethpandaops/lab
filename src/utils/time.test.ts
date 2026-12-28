@@ -9,6 +9,7 @@ import {
   currentUtcDate,
   currentUtcWeek,
   formatWeekRange,
+  hasCompleteDaySince,
   wholeUtcWeeks,
 } from './time';
 
@@ -319,6 +320,24 @@ describe('completeBucketEnd', () => {
   it('keeps a Sunday in the week that started the Monday before, and starts a new week on Monday', () => {
     expect(completeBucketEnd('week', Date.UTC(2026, 10, 8, 23, 59))).toBe(Date.UTC(2026, 10, 2) / 1000);
     expect(completeBucketEnd('week', Date.UTC(2026, 10, 9))).toBe(Date.UTC(2026, 10, 9) / 1000);
+  });
+});
+
+describe('hasCompleteDaySince', () => {
+  it('waits for a whole UTC day, not for the end of the day the start fell in', () => {
+    const start = Date.UTC(2026, 10, 5, 14) / 1000;
+    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 6, 23, 59))).toBe(false);
+    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 7))).toBe(true);
+  });
+
+  it('counts the day that starts exactly at the start', () => {
+    const start = Date.UTC(2026, 10, 5) / 1000;
+    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 5, 23, 59))).toBe(false);
+    expect(hasCompleteDaySince(start, Date.UTC(2026, 10, 6))).toBe(true);
+  });
+
+  it('assumes a network of unknown age has one', () => {
+    expect(hasCompleteDaySince(undefined)).toBe(true);
   });
 });
 

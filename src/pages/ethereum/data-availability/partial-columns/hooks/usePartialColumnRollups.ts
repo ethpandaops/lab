@@ -10,7 +10,7 @@ import {
 } from '@/api/sdk.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { completeBucketEnd, completeUtcDays, currentUtcDate } from '@/utils/time';
+import { completeBucketEnd, completeUtcDays, currentUtcDate, hasCompleteDaySince } from '@/utils/time';
 import {
   PAGE_SIZE,
   QUERY_RETRIES,
@@ -55,7 +55,9 @@ export interface UsePartialColumnRollupsResult {
  */
 export function usePartialColumnRollups(timePeriod: TimePeriod): UsePartialColumnRollupsResult {
   const { currentNetwork } = useNetwork();
-  const config = TIME_RANGE_CONFIG[timePeriod];
+  // A network without a complete day has nothing in the daily tables, and 7 days of hours hold all of it
+  const hasDays = hasCompleteDaySince(currentNetwork?.genesis_time);
+  const config = TIME_RANGE_CONFIG[hasDays || timePeriod === '24h' ? timePeriod : '7d'];
   const isDaily = config.dataType === 'daily';
 
   const hourlyEnd = useMemo(() => completeBucketEnd('hour'), []);

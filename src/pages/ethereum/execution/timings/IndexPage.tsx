@@ -17,7 +17,7 @@ import { TimingsSkeleton } from './components/TimingsSkeleton';
 import { NewPayloadTab } from './components/NewPayloadTab';
 import { GetBlobsTab } from './components/GetBlobsTab';
 import { ReferenceNodesInfoDialog } from './components/ReferenceNodesInfoDialog';
-import { DEFAULT_TIME_RANGE, HOURLY_CHART_RANGES, TIME_RANGE_CONFIG, type TimeRange } from './IndexPage.types';
+import { DEFAULT_TIME_RANGE, TIME_RANGE_CONFIG, type TimeRange } from './IndexPage.types';
 
 /**
  * Engine API Timings page
@@ -55,7 +55,7 @@ export function IndexPage(): JSX.Element {
   const activeTab = selectedIndex === 0 ? 'newPayload' : 'getBlobs';
 
   // Fetch engine timing data (getBlobs queries only run when that tab is visited)
-  const { data, isLoading, isLoadingBlobs, isLoadingPrimary, error, startDay } = useEngineTimingsData({
+  const { data, isLoading, isLoadingBlobs, isLoadingPrimary, error, isDaily, startDay } = useEngineTimingsData({
     timeRange,
     referenceNodesOnly,
     activeTab,
@@ -70,12 +70,12 @@ export function IndexPage(): JSX.Element {
 
   // The daily tables start partway through the longest ranges and All; say where the shown data begins
   const dailyRows = activeTab === 'newPayload' ? data?.newPayloadByElClientDaily : data?.getBlobsByElClientDaily;
-  const firstDay = HOURLY_CHART_RANGES.includes(timeRange)
-    ? undefined
-    : dailyRows?.reduce<string | undefined>(
+  const firstDay = isDaily
+    ? dailyRows?.reduce<string | undefined>(
         (min, r) => (r.day_start_date && (!min || r.day_start_date < min) ? r.day_start_date : min),
         undefined
-      );
+      )
+    : undefined;
   const dataSince =
     firstDay && (startDay === undefined || firstDay > startDay)
       ? new Date(`${firstDay}T00:00:00Z`).toLocaleDateString([], {
@@ -157,12 +157,12 @@ export function IndexPage(): JSX.Element {
           <TabPanels className="mt-6 min-h-screen">
             {/* newPayload Tab */}
             <TabPanel>
-              <NewPayloadTab data={data} timeRange={timeRange} />
+              <NewPayloadTab data={data} timeRange={timeRange} isDaily={isDaily} />
             </TabPanel>
 
             {/* getBlobs Tab */}
             <TabPanel>
-              <GetBlobsTab data={data} timeRange={timeRange} isLoading={isLoadingBlobs} />
+              <GetBlobsTab data={data} timeRange={timeRange} isDaily={isDaily} isLoading={isLoadingBlobs} />
             </TabPanel>
           </TabPanels>
         </TabGroup>

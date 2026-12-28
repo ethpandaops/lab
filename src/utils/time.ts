@@ -153,6 +153,15 @@ export function completeBucketEnd(grain: RollupGrain, nowMs: number = Date.now()
   return day - daysSinceMonday * DAY_SECONDS;
 }
 
+/**
+ * Whether a complete UTC day has passed since `start` (unix seconds). Daily rollups are read up to the day in progress,
+ * so on a network younger than this they hold nothing, or only the part of a day after genesis, and pages read the
+ * hourly ones instead. True when `start` is unknown.
+ */
+export function hasCompleteDaySince(start: number | undefined, nowMs?: number): boolean {
+  return start === undefined || (Math.ceil(start / DAY_SECONDS) + 1) * DAY_SECONDS <= completeBucketEnd('day', nowMs);
+}
+
 /** UTC date ("2026-11-05") of a unix-seconds time, the key of daily and weekly rollup rows */
 export function toUtcDate(seconds: number): string {
   return new Date(seconds * 1000).toISOString().slice(0, 10);
