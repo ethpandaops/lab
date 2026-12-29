@@ -80,9 +80,9 @@ describe('useGlamsterdam', () => {
     expect(result.current.activation).toBeNull();
   });
 
-  it('is scheduled until a complete day after the fork has ended, whatever its tables hold', async () => {
+  it("is scheduled until the fork's hour has ended, whatever its tables hold", async () => {
     serveBounds(['fct_builder_performance_daily']);
-    for (const iso of ['2026-09-30T19:12:24Z', '2026-09-26T08:00:00Z', '2026-09-25T19:12:24Z']) {
+    for (const iso of ['2026-09-30T19:12:24Z', '2026-09-26T12:00:00Z']) {
       const { result } = renderHook(() => useGlamsterdam(tables(['fct_builder_performance_daily']), '30d'), {
         wrapper: wrapper({ ...sepolia, forks: forkAt(iso) }),
       });
@@ -108,13 +108,13 @@ describe('useGlamsterdam', () => {
     expect(result.current.span).toEqual({ from: '2026-09-25T19:00', to: '2026-09-26T11:00' });
   });
 
-  it('stays daily while the hourly tables have no rows', async () => {
+  it("is pending, not scheduled, once the fork's hour has ended but the hourly tables have no rows", async () => {
     serveBounds(['fct_builder_performance_daily']);
     const { result } = renderHook(() => useGlamsterdam(tables(['fct_builder_performance_daily']), '30d'), {
       wrapper: wrapper({ ...sepolia, forks: forkAt('2026-09-25T19:12:24Z') }),
     });
-    await waitFor(() => expect(result.current.status).toBe('scheduled'));
-    expect(result.current.grain).toBe('day');
+    await waitFor(() => expect(result.current.status).toBe('pending'));
+    expect(result.current.span).toBeNull();
   });
 
   it('charts the last 168 hours on the 7-day window and days on longer ones once the fork is over a week old', async () => {

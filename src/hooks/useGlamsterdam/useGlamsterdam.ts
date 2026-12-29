@@ -17,8 +17,8 @@ import { currentUtcDate } from '@/utils/time';
 /**
  * - `loading`: the network or its bounds are still loading
  * - `unscheduled`: the network's config does not schedule Glamsterdam
- * - `scheduled`: Glamsterdam is scheduled, but no complete day after the fork has ended yet, or by the hour, the
- *   fork's hour hasn't ended
+ * - `scheduled`: Glamsterdam is scheduled, but no complete day after the fork has ended yet, or where the window
+ *   charts hours, the fork's hour hasn't ended
  * - `pending`: a table the page reads has no rows on this network yet
  * - `ready`: every table has rows
  */
@@ -46,27 +46,23 @@ export function useGlamsterdam(
   const bounds = useBounds();
   const nowMs = useNow(60_000);
   const activation = glamsterdamActivation(currentNetwork);
-  const grain: GlamsterdamGrain =
-    !!activation && hourlyWindow(window, activation, nowMs) && tables.hour.every(table => bounds.data?.[table])
-      ? 'hour'
-      : 'day';
+  const hourly = !!activation && hourlyWindow(window, activation, nowMs);
+  const grain: GlamsterdamGrain = hourly && tables.hour.every(table => bounds.data?.[table]) ? 'hour' : 'day';
   const forked =
     activation &&
-    (grain === 'hour'
-      ? glamsterdamHourSpan(activation, nowMs) !== null
-      : firstForkDay(activation) < currentUtcDate(nowMs));
+    (hourly ? glamsterdamHourSpan(activation, nowMs) !== null : firstForkDay(activation) < currentUtcDate(nowMs));
+  const span =
+    activation && forked
+      ? grain === 'hour'
+        ? glamsterdamHourSpan(activation, nowMs)
+        : glamsterdamSpan(window, activation, nowMs)
+      : null;
 
   let status: GlamsterdamStatus;
   if (!currentNetwork || (bounds.isPending && !bounds.isError)) status = 'loading';
   else if (!activation) status = 'unscheduled';
   else if (!forked) status = 'scheduled';
-  else status = tables[grain].every(table => bounds.data?.[table]) ? 'ready' : 'pending';
+  else status = span && tables[grain].every(table => bounds.data?.[table]) ? 'ready' : 'pending';
 
-  const span =
-    activation && status === 'ready'
-      ? grain === 'hour'
-        ? glamsterdamHourSpan(activation, nowMs)
-        : glamsterdamSpan(window, activation, nowMs)
-      : null;
-  return { network: currentNetwork, activation, grain, status, span, nowMs };
+  return { network: currentNetwork, activation, grain, status, span: status === 'ready' ? span : null, nowMs };
 }

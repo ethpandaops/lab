@@ -28,6 +28,7 @@ import {
   builderLedger,
   dailyShares,
   effectiveBuilders,
+  hasBuilderBlocks,
   operatorSlots,
   operatorsOf,
   payloadSenders,
@@ -53,6 +54,11 @@ export function IndexPage(): JSX.Element {
   const { performance, registry, builders, isLoading, error } = useBuilderDays(span);
   const operatorOf = operatorsOf(builders, network?.genesis_time ?? 0);
   const byOperator = builders.length > 0;
+  const builderBlocks = hasBuilderBlocks(performance);
+  const pendingNotice = {
+    title: 'No builder data yet',
+    description: `Lab has no settled builder bids for ${network?.display_name} yet.`,
+  };
 
   const dayList = span ? spanBuckets(span) : [];
   const axis = bucketAxis(dayList);
@@ -107,10 +113,7 @@ export function IndexPage(): JSX.Element {
         networkName={network?.display_name ?? ''}
         activation={activation}
         unscheduled="Builders bid for payloads from the Glamsterdam fork on."
-        pending={{
-          title: 'No builder data yet',
-          description: `Lab has no settled builder bids for ${network?.display_name} yet.`,
-        }}
+        pending={pendingNotice}
       />
       {error && <Alert variant="error" title="Could not load builders" description={error.message} />}
       {!error && (status === 'loading' || (status === 'ready' && isLoading)) && <BuildersSkeleton />}
@@ -122,7 +125,19 @@ export function IndexPage(): JSX.Element {
         />
       )}
 
-      {!error && span && !isLoading && performance.length > 0 && (
+      {!error && span && !isLoading && performance.length > 0 && registry.length === 0 && (
+        <Alert
+          variant="info"
+          title={builderBlocks ? pendingNotice.title : 'Every block is self-built'}
+          description={
+            builderBlocks
+              ? pendingNotice.description
+              : `Proposers built every payload themselves on ${network?.display_name}, ${spanLabel(span)}, so there are no builders to show.`
+          }
+        />
+      )}
+
+      {!error && span && !isLoading && performance.length > 0 && registry.length > 0 && (
         <div className="flex flex-col gap-4">
           <PopoutCard
             title={byOperator ? 'Blocks by operator' : 'Blocks by builder'}

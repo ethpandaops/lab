@@ -51,7 +51,9 @@ export function GoodbyeCharts({ reasons, clients }: GoodbyeChartsProps): JSX.Ele
   if (firstDay === undefined || lastDay === undefined) {
     return (
       <Card rounded>
-        <p className="text-sm text-muted">No goodbyes were counted in this range.</p>
+        <p className="text-sm text-muted">
+          No goodbyes were counted on a full day in this range. Counting starts on a network's second day.
+        </p>
       </Card>
     );
   }

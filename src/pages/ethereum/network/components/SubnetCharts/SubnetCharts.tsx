@@ -23,7 +23,7 @@ export interface SubnetChartsProps {
 /** Clients averaging fewer peers a day are left out of the per-client chart */
 const MIN_CLIENT_PEERS = 10;
 
-/** Peers on all 64 subnets and on fewer, dark and light amber */
+/** Peers on every subnet and on fewer, dark and light amber */
 const SUBNET_COLORS = { all: '#92400e', fewer: '#fbbf24' };
 
 /** Colours of the thinnest, median and thickest subnet; none is a client or an angle */
@@ -37,7 +37,7 @@ const peers = (row: AttnetRow): number | undefined => row.peer_count;
  */
 export function SubnetCharts({ clients, coverage, latest, latestDay }: SubnetChartsProps): JSX.Element {
   const days = seriesDays(clients, peers);
-  const coverageDays = seriesDays(coverage, row => row.median_attestation_subnet_peer_count);
+  const coverageDays = seriesDays(coverage, row => row.max_attestation_subnet_peer_count);
   const byDay = new Map(coverage.map(row => [row.day_start_date, row]));
   const spread = (pick: (row: FctPeerSubnetCoverageDaily) => number | undefined): Array<number | null> =>
     coverageDays.map(day => {
@@ -52,7 +52,7 @@ export function SubnetCharts({ clients, coverage, latest, latestDay }: SubnetCha
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <SeriesCard
-        title="Share of each client's peers on all 64 subnets"
+        title="Share of each client's peers on every subnet"
         days={days}
         yName="Share of the client's peers"
         percent="line"
@@ -81,7 +81,7 @@ export function SubnetCharts({ clients, coverage, latest, latestDay }: SubnetCha
             SPREAD_COLORS.min
           ),
           line(
-            'Thinnest, without peers on all 64',
+            'Thinnest, without peers on every subnet',
             spread(row => row.min_attestation_subnet_partial_peer_count),
             SPREAD_COLORS.partial
           ),
@@ -97,7 +97,7 @@ export function SubnetCharts({ clients, coverage, latest, latestDay }: SubnetCha
         empty={empty}
         bars={[
           {
-            name: 'On all 64',
+            name: 'On every subnet',
             data: subnets.map(row => row.all_subnets_peer_count ?? 0),
             color: SUBNET_COLORS.all,
           },

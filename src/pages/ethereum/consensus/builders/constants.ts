@@ -8,8 +8,11 @@ export const buildersSearchSchema = glamsterdamSearchSchema.extend({
   slots: z.enum(['first']).optional().catch(undefined),
 });
 
-/** The tables the page reads by day and by hour, from xatu-cbt's Gloas settlement models */
+/**
+ * The tables the page waits for by day and by hour, from xatu-cbt's Gloas settlement models. The registry tables stay
+ * empty on a network where no builder registers, so the page doesn't wait for them.
+ */
 export const BUILDERS_TABLES = {
-  day: ['fct_builder_performance_daily', 'fct_builder_registry_daily'],
-  hour: ['fct_builder_performance_hourly', 'fct_builder_registry_hourly'],
+  day: ['fct_builder_performance_daily'],
+  hour: ['fct_builder_performance_hourly'],
 };
