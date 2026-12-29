@@ -144,7 +144,7 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
         <LoadingContainer className="h-80 rounded-sm" />
       ) : table.length === 0 ? (
         <p className="text-sm text-muted">
-          {completeBucketEnd('day') > (currentNetwork?.genesis_time ?? 0)
+          {completeBucketEnd('day') - 86_400 >= (currentNetwork?.genesis_time ?? 0)
             ? 'No data in this window.'
             : 'Counted once a day, and no complete day has been recorded yet.'}
         </p>
