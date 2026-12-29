@@ -365,8 +365,11 @@ describe('hasBuilderBlocks', () => {
     expect(hasBuilderBlocks([selfBuilt, genesisBid])).toBe(false);
   });
 
-  it('counts a delivered payload, whatever it paid, and a valued bid whose payload was withheld', () => {
+  it('counts a delivered payload, whatever it paid, and a bid with a value or payment whose payload was withheld', () => {
     expect(hasBuilderBlocks([selfBuilt, row({ blocks_won: 1, delivered_count: 1 })])).toBe(true);
     expect(hasBuilderBlocks([selfBuilt, row({ blocks_won: 1, withheld_count: 1, value: eth(0.01) })])).toBe(true);
+    expect(hasBuilderBlocks([selfBuilt, row({ blocks_won: 1, withheld_count: 1, execution_payment: eth(0.01) })])).toBe(
+      true
+    );
   });
 });

@@ -78,10 +78,10 @@ export function ChurnCharts({ networkTypes, clients }: ChurnChartsProps): JSX.El
       peers
     );
   const empty = 'No consensus peer was counted in this range.';
-  if (days.length === 0) {
+  if (days.length === 0 && clientDays.length === 0) {
     return (
       <Card rounded>
-        <p className="text-sm text-muted">{historyNeeded(networkTypes) ?? empty}</p>
+        <p className="text-sm text-muted">{historyNeeded([...networkTypes, ...clients]) ?? empty}</p>
       </Card>
     );
   }

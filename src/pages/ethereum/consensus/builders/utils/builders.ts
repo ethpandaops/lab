@@ -37,10 +37,14 @@ export type BuilderRecord = FctBuilderPerformanceDaily | FctBuilderPerformanceHo
 
 /**
  * Whether builders won any of the blocks. The genesis block of a network that starts on Glamsterdam holds an empty bid
- * from builder 0, with no value and no payload, which isn't a builder's.
+ * from builder 0, with no value, payment or payload, which isn't a builder's.
  */
 export const hasBuilderBlocks = (rows: BuilderRecord[]): boolean =>
-  rows.some(row => !row.is_self_build && ((row.delivered_count ?? 0) > 0 || weiToEth(row.value) > 0));
+  rows.some(
+    row =>
+      !row.is_self_build &&
+      ((row.delivered_count ?? 0) > 0 || weiToEth(row.value) > 0 || weiToEth(row.execution_payment) > 0)
+  );
 
 /** The operator that built a record's blocks, or null for the proposers' self-builds */
 export type OperatorOf = (

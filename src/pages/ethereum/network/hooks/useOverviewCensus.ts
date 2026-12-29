@@ -171,7 +171,7 @@ export function useOverviewCensus(days: number | null, layer: ClientLayer): Over
     TABLES.subnetCoverage,
     days
   );
-  // 68 and 128 rows a day: the latest day only, never the range
+  // Up to 68 and 128 rows a day: the latest day only, never the range
   const latestSubnets = useRangeEnds<FctPeerSubnetDaily>(
     fctPeerSubnetDailyServiceList as ListFn,
     TABLES.subnets,
