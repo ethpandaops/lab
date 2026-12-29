@@ -10,7 +10,8 @@ import { getClientColor } from '@/utils/ethereum';
 import { UNKNOWN_CLIENT, formatClientName } from '@/utils/graffiti';
 import { formatDailyDate } from '@/pages/ethereum/execution/overview/overview.utils';
 import { ratio, type ClientMetrics } from '@/pages/ethereum/clients/utils/client-metrics';
-import { formatWeekRange } from '@/utils/time';
+import { completeBucketEnd, formatWeekRange } from '@/utils/time';
+import { useNetwork } from '@/hooks/useNetwork';
 
 export interface ClientMetricCompareProps<T extends { day_start_date?: string; client?: string }> {
   /** Client the page is about, drawn on top and highlighted in the table */
@@ -55,6 +56,7 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
   actions,
   footer,
 }: ClientMetricCompareProps<T>): JSX.Element {
+  const { currentNetwork } = useNetwork();
   const [metricId, setMetricId] = useState(metrics[0].id);
   const metric = metrics.find(item => item.id === metricId) ?? metrics[0];
 
@@ -141,7 +143,11 @@ export function ClientMetricCompare<T extends { day_start_date?: string; client?
       {isLoading ? (
         <LoadingContainer className="h-80 rounded-sm" />
       ) : table.length === 0 ? (
-        <p className="text-sm text-muted">No data in this window.</p>
+        <p className="text-sm text-muted">
+          {completeBucketEnd('day') - 86_400 >= (currentNetwork?.genesis_time ?? 0)
+            ? 'No data in this window.'
+            : 'Counted once a day, and no complete day has been recorded yet.'}
+        </p>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-fill-2-1">

@@ -1,6 +1,7 @@
 import { type JSX, useMemo, useCallback, useState } from 'react';
 import { CubeIcon, DocumentTextIcon, ClockIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
 import { Container } from '@/components/Layout/Container';
+import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
@@ -425,7 +426,15 @@ export function IndexPage(): JSX.Element {
         </Card>
       )}
 
-      {!error && (
+      {!error && !isLoading && !data && (
+        <Alert
+          variant="info"
+          title="No contract storage for this network yet"
+          description="This page starts once a complete day of it has been recorded."
+        />
+      )}
+
+      {!error && (isLoading || data) && (
         <div className="space-y-4">
           {/* Policy Selector - integrated with current state and resulting values */}
           <PolicySelector

@@ -2,6 +2,7 @@ import { type JSX, useMemo, useCallback, useState } from 'react';
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Container } from '@/components/Layout/Container';
+import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { Header } from '@/components/Layout/Header';
 import { PopoutCard } from '@/components/Layout/PopoutCard';
@@ -18,7 +19,7 @@ import { getDataVizColors } from '@/utils/dataVizColors';
 import { Toggle } from '@/components/Forms/Toggle';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { epochToTimestamp } from '@/utils/beacon';
-import { completeBucketEnd, currentUtcDate } from '@/utils/time';
+import { completeBucketEnd, currentUtcDate, isWithinHourlyWeek } from '@/utils/time';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { useTableBounds } from '@/hooks/useBounds';
 import {
@@ -88,10 +89,13 @@ export function IndexPage(): JSX.Element {
   const { t } = useSearch({ from: '/ethereum/consensus/overview' });
   const timePeriod: TimePeriod = t ?? 'all';
   const [showAnnotations, setShowAnnotations] = useState(true);
-  const config = TIME_RANGE_CONFIG[timePeriod];
-  const isDaily = config.dataType === 'daily';
 
   const { currentNetwork } = useNetwork();
+  // In a network's first week, 7 days of hours hold all of it and the daily tables next to nothing
+  const isHourly = isWithinHourlyWeek(currentNetwork?.genesis_time);
+  const config = TIME_RANGE_CONFIG[isHourly && timePeriod !== '24h' ? '7d' : timePeriod];
+  const isDaily = config.dataType === 'daily';
+
   const themeColors = useThemeColors();
   const { allForks } = useForks();
 
@@ -881,6 +885,14 @@ export function IndexPage(): JSX.Element {
         <Card rounded className="p-6">
           <p className="text-danger">Failed to load data: {error.message}</p>
         </Card>
+      )}
+
+      {!isLoading && !error && !unifiedTimeKeys.length && (
+        <Alert
+          variant="info"
+          title="No slots in this range yet"
+          description="Charts start once the network's first complete hour has been recorded."
+        />
       )}
 
       {/* Charts */}

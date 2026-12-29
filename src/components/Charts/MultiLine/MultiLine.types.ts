@@ -162,6 +162,10 @@ interface XAxisConfig {
    */
   labels?: string[];
   /**
+   * Tick on hours where two days or less are in view, for hourly points (only for type 'time')
+   */
+  hourTicks?: boolean;
+  /**
    * Tooltip heading of each category, when a point covers more than its axis label says: a weekly point labelled
    * with its Monday is headed with the week's days (`formatWeekRange`). Defaults to the label. Not used with a custom
    * `tooltipFormatter`.

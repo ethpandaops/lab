@@ -20,7 +20,7 @@ import { useCensus, useClientCounts } from '@/pages/ethereum/clients/hooks';
 import { CENSUS_TABLES } from '@/pages/ethereum/clients/api/client-models';
 import { ANGLE_COLORS } from '@/pages/ethereum/clients/utils/angle-colors';
 import { peerShareChart, unifiedClientRows } from '@/pages/ethereum/clients/utils/census';
-import { clientOf, summariseClients } from '@/pages/ethereum/clients/utils/client-share';
+import { clientOf, summariseClients, toDailyRecords } from '@/pages/ethereum/clients/utils/client-share';
 import { displayVersion, windowStart } from '@/pages/ethereum/clients/utils/client-versions';
 import type { ClientTabProps } from './ClientTabs.types';
 
@@ -69,8 +69,10 @@ export function OverviewTab({
   }, [peers.rows, peers.day, layer, client]);
 
   const chart = useMemo(() => {
+    // The census is daily, so hourly counts join it by the day
+    const records = counts.isDaily ? counts.records : toDailyRecords(counts.records);
     const blocks = new Map<string, { named: number; mine: number }>();
-    for (const record of counts.records) {
+    for (const record of records) {
       const recordClient = clientOf(record, layer);
       if (recordClient === UNKNOWN_CLIENT) continue;
       const entry = blocks.get(record.key) ?? { named: 0, mine: 0 };
@@ -81,14 +83,14 @@ export function OverviewTab({
     const peerDays = peerShareChart(layer, peers.rows);
     const mine = peerDays.series.find(series => series.name === formatClientName(client));
     const peerByDay = new Map(peerDays.days.map((day, i) => [day, mine?.data[i] ?? 0]));
-    const days = [...new Set([...counts.keys, ...peerDays.days])].sort();
+    const days = [...new Set([...(counts.isDaily ? counts.keys : blocks.keys()), ...peerDays.days])].sort();
     const series: SeriesData[] = [
       {
         name: 'Proposed blocks',
         color: ANGLE_COLORS.blocks,
         showArea: true,
         areaOpacity: 0.15,
-        showSymbol: false,
+        showSymbol: blocks.size < 3,
         data: days.map(day => {
           const entry = blocks.get(day);
           return entry && entry.named > 0 ? Number(((entry.mine / entry.named) * 100).toFixed(2)) : null;
@@ -105,7 +107,7 @@ export function OverviewTab({
       });
     }
     return { labels: days.map(formatDailyDate), series };
-  }, [counts.records, counts.keys, peers.rows, layer, client]);
+  }, [counts.records, counts.keys, counts.isDaily, peers.rows, layer, client]);
 
   const allRecent = last24h.reduce((sum, row) => sum + row.count, 0);
   const recent = last24h.filter(block => block.version);

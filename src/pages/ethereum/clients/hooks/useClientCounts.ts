@@ -14,7 +14,7 @@ import type {
 } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
-import { completeBucketEnd, completeUtcDays, currentUtcDate } from '@/utils/time';
+import { completeBucketEnd, completeUtcDays, currentUtcDate, isWithinHourlyWeek } from '@/utils/time';
 import { fillTimeKeys } from '@/pages/ethereum/execution/overview/overview.utils';
 import { PAGE_SIZE, TIME_RANGE_CONFIG, type TimePeriod } from '@/pages/ethereum/clients/constants';
 import { entityQuery, toClientCountRecords, type ClientCountRecord } from '@/pages/ethereum/clients/utils/client-share';
@@ -37,7 +37,9 @@ export interface UseClientCountsResult {
  */
 export function useClientCounts(timePeriod: TimePeriod, entity?: string): UseClientCountsResult {
   const { currentNetwork } = useNetwork();
-  const config = TIME_RANGE_CONFIG[timePeriod];
+  // In a network's first week, 7 days of hours hold all of it and the daily tables next to nothing
+  const isHourly = isWithinHourlyWeek(currentNetwork?.genesis_time);
+  const config = TIME_RANGE_CONFIG[isHourly && timePeriod !== '24h' ? '7d' : timePeriod];
   const isDaily = config.dataType === 'daily';
 
   const hourlyEnd = useMemo(() => completeBucketEnd('hour'), []);

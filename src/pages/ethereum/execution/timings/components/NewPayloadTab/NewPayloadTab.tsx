@@ -20,10 +20,10 @@ import type {
   FctEngineNewPayloadWinrateDaily,
   IntEngineNewPayloadFastestExecutionByNodeClass,
 } from '@/api/types.gen';
+import { hourlyAxisLabel } from '@/utils/time';
 import type { EngineTimingsData } from '@/pages/ethereum/execution/timings/hooks/useEngineTimingsData';
 import {
   PER_SLOT_CHART_RANGES,
-  HOURLY_CHART_RANGES,
   TIME_RANGE_CONFIG,
   type TimeRange,
 } from '@/pages/ethereum/execution/timings/IndexPage.types';
@@ -32,6 +32,8 @@ import { ClientVersionBreakdown } from '@/pages/ethereum/execution/timings/compo
 export interface NewPayloadTabProps {
   data: EngineTimingsData;
   timeRange: TimeRange;
+  /** Trends have one point per day, from the daily tables, rather than one per hour */
+  isDaily: boolean;
 }
 
 const PERCENTILE_OPTIONS = [
@@ -48,7 +50,7 @@ function bucketStartMs(row: { hour_start_date_time?: number; day_start_date?: st
 /**
  * NewPayload tab showing detailed engine_newPayload timing analysis
  */
-export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Element {
+export function NewPayloadTab({ data, timeRange, isDaily }: NewPayloadTabProps): JSX.Element {
   const themeColors = useThemeColors();
   const { hasReferenceNodes } = useReferenceNodes();
   const {
@@ -65,8 +67,8 @@ export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Elem
   // Check if we should show per-slot charts (only for short time ranges)
   const showPerSlotCharts = PER_SLOT_CHART_RANGES.includes(timeRange);
 
-  // Long ranges (90d+) only fetch the daily tables, so trends there have one point per day
-  const showHourlyCharts = HOURLY_CHART_RANGES.includes(timeRange);
+  // Long ranges (90d+) only fetch the daily tables, where the network has any, so trends there have one point per day
+  const showHourlyCharts = !isDaily;
   const rangeConfig = TIME_RANGE_CONFIG[timeRange];
   const rangeSuffix = rangeConfig.seconds === null ? '' : `, ${rangeConfig.label.toLowerCase()}`;
 
@@ -298,11 +300,8 @@ export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Elem
 
   // Axis and tooltip labels for the trend charts' hourly/daily buckets
   const formatTrendAxis = (value: number | string): string => {
-    const date = new Date(Number(value));
-    if (timeRange === '24hours') {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    if (!isDaily) return hourlyAxisLabel(Number(value), trendMaxTime - trendMinTime);
+    return new Date(Number(value)).toLocaleDateString([], { month: 'short', day: 'numeric' });
   };
   const formatTrendBucket = (ms: number): string =>
     showHourlyCharts
@@ -465,7 +464,6 @@ export function NewPayloadTab({ data, timeRange }: NewPayloadTabProps): JSX.Elem
           dailyRecords={records.daily}
           perSlotRecords={records.perSlot}
           allClients={[...new Set([...trendClientList, ...elClientList])]}
-          timeRange={timeRange}
           showPerSlot={showPerSlotCharts}
           showDaily={!showHourlyCharts}
         />
@@ -734,7 +732,6 @@ function WinrateSection({
   dailyRecords,
   perSlotRecords,
   allClients,
-  timeRange,
   showPerSlot,
   showDaily,
 }: {
@@ -743,7 +740,6 @@ function WinrateSection({
   dailyRecords: FctEngineNewPayloadWinrateDaily[];
   perSlotRecords: IntEngineNewPayloadFastestExecutionByNodeClass[];
   allClients: string[];
-  timeRange: TimeRange;
   showPerSlot: boolean;
   showDaily: boolean;
 }): JSX.Element | null {
@@ -940,13 +936,8 @@ function WinrateSection({
       totalsByHour.set(hour, total);
     }
 
-    const labels = sortedHours.map(ts => {
-      const date = new Date(ts * 1000);
-      if (timeRange === '7days' || timeRange === '31days') {
-        return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-      }
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    });
+    const spanMs = (sortedHours.at(-1)! - sortedHours[0]!) * 1000;
+    const labels = sortedHours.map(ts => hourlyAxisLabel(ts * 1000, spanMs));
 
     const tooltipLabels = sortedHours.map(ts => {
       const date = new Date(ts * 1000);
@@ -996,7 +987,7 @@ function WinrateSection({
       standings: buildStandings(totalsByImpl, allClients),
       tooltipLabels,
     };
-  }, [hourlyRecords, dailyRecords, perSlotRecords, allClients, timeRange, showPerSlot, showDaily]);
+  }, [hourlyRecords, dailyRecords, perSlotRecords, allClients, showPerSlot, showDaily]);
 
   // Custom tooltip formatter that shows full timestamps instead of abbreviated axis labels
   const winrateTooltipFormatter = useMemo(() => {

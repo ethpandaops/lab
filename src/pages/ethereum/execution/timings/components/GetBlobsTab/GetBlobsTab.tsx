@@ -13,10 +13,10 @@ import { useReferenceNodes } from '@/hooks/useReferenceNodes';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatSlot, getExecutionClientColor, normalizeClientName } from '@/utils';
 import type { FctEngineGetBlobsByElClientHourly, FctEngineGetBlobsByElClientDaily } from '@/api/types.gen';
+import { hourlyAxisLabel } from '@/utils/time';
 import type { EngineTimingsData } from '@/pages/ethereum/execution/timings/hooks/useEngineTimingsData';
 import {
   PER_SLOT_CHART_RANGES,
-  HOURLY_CHART_RANGES,
   TIME_RANGE_CONFIG,
   type TimeRange,
 } from '@/pages/ethereum/execution/timings/IndexPage.types';
@@ -25,6 +25,8 @@ import { ClientVersionBreakdown } from '@/pages/ethereum/execution/timings/compo
 export interface GetBlobsTabProps {
   data: EngineTimingsData;
   timeRange: TimeRange;
+  /** Trends have one point per day, from the daily tables, rather than one per hour */
+  isDaily: boolean;
   isLoading?: boolean;
 }
 
@@ -101,7 +103,7 @@ function bucketStartMs(row: { hour_start_date_time?: number; day_start_date?: st
 /**
  * GetBlobs tab showing detailed engine_getBlobs timing analysis
  */
-export function GetBlobsTab({ data, timeRange, isLoading }: GetBlobsTabProps): JSX.Element {
+export function GetBlobsTab({ data, timeRange, isDaily, isLoading }: GetBlobsTabProps): JSX.Element {
   const themeColors = useThemeColors();
   const { hasReferenceNodes } = useReferenceNodes();
 
@@ -118,8 +120,8 @@ export function GetBlobsTab({ data, timeRange, isLoading }: GetBlobsTabProps): J
   // Check if we should show per-slot charts (only for short time ranges)
   const showPerSlotCharts = PER_SLOT_CHART_RANGES.includes(timeRange);
 
-  // Long ranges (90d+) only fetch the daily tables, so trends there have one point per day
-  const showHourlyCharts = HOURLY_CHART_RANGES.includes(timeRange);
+  // Long ranges (90d+) only fetch the daily tables, where the network has any, so trends there have one point per day
+  const showHourlyCharts = !isDaily;
   const rangeConfig = TIME_RANGE_CONFIG[timeRange];
   const rangeSuffix = rangeConfig.seconds === null ? '' : `, ${rangeConfig.label.toLowerCase()}`;
 
@@ -414,11 +416,8 @@ export function GetBlobsTab({ data, timeRange, isLoading }: GetBlobsTabProps): J
 
   // Axis and tooltip labels for the trend charts' hourly/daily buckets
   const formatTrendAxis = (value: number | string): string => {
-    const date = new Date(Number(value));
-    if (timeRange === '24hours') {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    if (!isDaily) return hourlyAxisLabel(Number(value), trendMaxTime - trendMinTime);
+    return new Date(Number(value)).toLocaleDateString([], { month: 'short', day: 'numeric' });
   };
   const formatTrendBucket = (ms: number): string =>
     showHourlyCharts

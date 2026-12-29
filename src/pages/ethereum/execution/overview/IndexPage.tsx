@@ -2,7 +2,7 @@ import { type JSX, useMemo, useCallback, useState } from 'react';
 import clsx from 'clsx';
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { completeBucketEnd, completeUtcDays, currentUtcDate } from '@/utils/time';
+import { completeBucketEnd, completeUtcDays, currentUtcDate, isWithinHourlyWeek } from '@/utils/time';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
 import { Alert } from '@/components/Feedback/Alert';
@@ -287,21 +287,23 @@ export function IndexPage(): JSX.Element {
   const [showAnnotations, setShowAnnotations] = useState(true);
 
   const { currentNetwork } = useNetwork();
+  // In a network's first week, 7 days of hours hold all of it and the daily tables next to nothing
+  const readPeriod = isWithinHourlyWeek(currentNetwork?.genesis_time) ? '7d' : timePeriod;
   const { allForks } = useForks();
   const hasMempoolData = !!useTableBounds('fct_transaction_mempool_outcome_daily').data;
 
   // One query for every table, so a range change keeps the previous range's charts, complete and
   // consistent, on screen until the new range has loaded; the page doesn't collapse and jump
   const query = useQuery({
-    queryKey: ['execution-overview', currentNetwork?.name, timePeriod],
-    queryFn: ({ signal }) => fetchOverview(timePeriod, signal),
+    queryKey: ['execution-overview', currentNetwork?.name, readPeriod],
+    queryFn: ({ signal }) => fetchOverview(readPeriod, signal),
     placeholderData: keepPreviousData,
     enabled: !!currentNetwork,
   });
   const data = query.data;
 
   // Everything below describes the period of the data on screen, which lags the selection while it loads
-  const shownPeriod = data?.period ?? timePeriod;
+  const shownPeriod = data?.period ?? readPeriod;
   const config = TIME_RANGE_CONFIG[shownPeriod];
   const isDaily = config.dataType === 'daily';
   const bucket = bucketSeconds(isDaily);
@@ -330,7 +332,10 @@ export function IndexPage(): JSX.Element {
     if (!data) return null;
     if (!isDaily) {
       const end = completeBucketEnd('hour');
-      return [end - (config.days ?? 0) * DAY_SECONDS, end - 3600];
+      const genesisHour = Math.floor((currentNetwork?.genesis_time ?? 0) / 3600) * 3600;
+      const start = Math.max(end - (config.days ?? 0) * DAY_SECONDS, genesisHour);
+      // An axis needs a width, which a network's first complete hour alone doesn't give it
+      return [Math.min(start, end - 2 * 3600), end - 3600];
     }
     const lastDay = completeBucketEnd('day') - DAY_SECONDS;
     if (config.days !== null) return [Date.parse(`${completeUtcDays(config.days)[0]}T00:00:00Z`) / 1000, lastDay];
@@ -338,11 +343,12 @@ export function IndexPage(): JSX.Element {
       .map(r => r.times[0])
       .filter((v): v is number => v !== undefined);
     return firsts.length ? [Math.max(FIRST_BLOCK_DAY, Math.min(...firsts)), lastDay] : null;
-  }, [data, isDaily, config.days, rows]);
+  }, [data, isDaily, config.days, rows, currentNetwork?.genesis_time]);
 
   const xAxis = useMemo(
-    (): MultiLineChartProps['xAxis'] | null => (domain ? { type: 'time', min: domain[0], max: domain[1] } : null),
-    [domain]
+    (): MultiLineChartProps['xAxis'] | null =>
+      domain ? { type: 'time', min: domain[0], max: domain[1], hourTicks: !isDaily } : null,
+    [domain, isDaily]
   );
 
   // Fork, upgrade and blob schedule lines at their exact times, the same on every chart
@@ -789,6 +795,14 @@ export function IndexPage(): JSX.Element {
         <Card rounded className="p-6">
           <p className="text-danger">Failed to load data: {query.error.message}</p>
         </Card>
+      )}
+
+      {data && !Object.values(rows).some(hasRows) && (
+        <Alert
+          variant="info"
+          title="No blocks in this range yet"
+          description="Charts start once the network's first complete hour has been recorded."
+        />
       )}
 
       {data && xAxis && (

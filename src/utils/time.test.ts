@@ -9,6 +9,8 @@ import {
   currentUtcDate,
   currentUtcWeek,
   formatWeekRange,
+  hourlyAxisLabel,
+  isWithinHourlyWeek,
   wholeUtcWeeks,
 } from './time';
 
@@ -319,6 +321,29 @@ describe('completeBucketEnd', () => {
   it('keeps a Sunday in the week that started the Monday before, and starts a new week on Monday', () => {
     expect(completeBucketEnd('week', Date.UTC(2026, 10, 8, 23, 59))).toBe(Date.UTC(2026, 10, 2) / 1000);
     expect(completeBucketEnd('week', Date.UTC(2026, 10, 9))).toBe(Date.UTC(2026, 10, 9) / 1000);
+  });
+});
+
+describe('isWithinHourlyWeek', () => {
+  const start = Date.UTC(2026, 10, 5, 14) / 1000;
+
+  it('ends once 7 days of complete hours no longer reach back to the start', () => {
+    expect(isWithinHourlyWeek(start, Date.UTC(2026, 10, 5, 15))).toBe(true);
+    expect(isWithinHourlyWeek(start, Date.UTC(2026, 10, 12, 14, 59))).toBe(true);
+    expect(isWithinHourlyWeek(start, Date.UTC(2026, 10, 12, 15))).toBe(false);
+  });
+
+  it('is false for a network of unknown age', () => {
+    expect(isWithinHourlyWeek(undefined)).toBe(false);
+  });
+});
+
+describe('hourlyAxisLabel', () => {
+  it('adds the date once times repeat, and drops the time once days do the job', () => {
+    const at = new Date(2026, 10, 5, 14).getTime();
+    const [time, both, day] = [23, 34, 167].map(hours => hourlyAxisLabel(at, hours * 3_600_000));
+    expect(both).toBe(`${day}, ${time}`);
+    expect(day).toContain('5');
   });
 });
 
