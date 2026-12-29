@@ -14,6 +14,7 @@ import {
   type ClientReadiness,
   type ReleaseState,
 } from '@/pages/ethereum/forks/utils/required-releases';
+import { formatClientName } from '@/utils/graffiti';
 import { formatShare } from '@/utils/number';
 import { completeBucketEnd, formatDayLabel, toUtcDate } from '@/utils/time';
 import type { ReleaseReadinessProps } from './ReleaseReadiness.types';
@@ -69,6 +70,9 @@ export function ReleaseReadiness({ release, activatesAt }: ReleaseReadinessProps
   const old = Math.round((summary.latest.old / total) * 100);
   // The remainder, so the three whole percentages add up to 100
   const percents: Record<ReleaseState, number> = { updated, unknown: 100 - updated - old, old };
+  const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
+    versions.map(version => `${formatClientName(client)} ${version}`)
+  );
 
   return (
     <Card
@@ -92,6 +96,10 @@ export function ReleaseReadiness({ release, activatesAt }: ReleaseReadinessProps
               </div>
             ))}
           </dl>
+          <p className="text-sm/6 text-muted">
+            Can&apos;t tell: the block shows no version, its client has no listed release, or its version may not
+            include the change{conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
+          </p>
           <MultiLineChart
             series={[
               ...STATES.map(({ state, label, color }) => ({
