@@ -18,16 +18,17 @@ const mainnet: Network = {
   forks: { consensus: {} },
 };
 const release = getRequiredReleases(mainnet)[0]!;
-/** Activated, so the window is the 24 hours before it whatever the clock says */
-const ACTIVATES_AT = 1767225600;
+/** Activated, so the window is the 24 hours before its hour whatever the clock says */
+const ACTIVATES_AT = 1767227255;
+const WINDOW_END = 1767225600;
 
 const tableUrl = `${BASE_URL}${PATH_PREFIX}/fct_block_graffiti_client_version_hourly`;
 const bounds = http.get(`${BASE_URL}${PATH_PREFIX}/:network/bounds`, () =>
-  HttpResponse.json({ fct_block_graffiti_client_version_hourly: { min: 0, max: ACTIVATES_AT + 3600 } })
+  HttpResponse.json({ fct_block_graffiti_client_version_hourly: { min: 0, max: WINDOW_END + 3600 } })
 );
 const row = (client: string, version: string, status: string, count: number): object => ({
-  updated_date_time: ACTIVATES_AT,
-  hour_start_date_time: ACTIVATES_AT - 3600,
+  updated_date_time: WINDOW_END,
+  hour_start_date_time: WINDOW_END - 3600,
   layer: 'consensus',
   client,
   version,
@@ -47,13 +48,13 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 }
 
 describe('ReleaseReadiness', () => {
-  it('shows updated, unknown and old stake, adding up to 100%', async () => {
+  it('shows updated, unknown and old stake over the 24 hours to the last whole hour', async () => {
     server.use(
       bounds,
       http.get(tableUrl, ({ request }) =>
         HttpResponse.json({
           fct_block_graffiti_client_version_hourly:
-            new URL(request.url).searchParams.get('hour_start_date_time_lt') !== String(ACTIVATES_AT)
+            new URL(request.url).searchParams.get('hour_start_date_time_lt') !== String(WINDOW_END)
               ? []
               : [
                   row('lighthouse', 'v9.0.0', 'commit_match', 126),
@@ -64,12 +65,13 @@ describe('ReleaseReadiness', () => {
       )
     );
     render(<ReleaseReadiness release={release} activatesAt={ACTIVATES_AT} />, { wrapper });
-    const updated = await screen.findByText('13%');
-    expect(updated.previousSibling).toHaveTextContent('Updated');
-    expect(screen.getByText('42%').previousSibling).toHaveTextContent("Can't tell");
-    expect(screen.getByText('45%').previousSibling).toHaveTextContent('Not updated');
-    const others = screen.getByText('Other or not shown').closest('tr')!;
-    expect(others).toHaveTextContent('42.5%');
+    const share = (label: string): HTMLElement | null =>
+      screen.getAllByText(label).find(element => element.tagName === 'DT')!.parentElement;
+    await screen.findByText('Other or not shown');
+    expect(share('Updated')).toHaveTextContent('12.6%');
+    expect(share("Can't tell")).toHaveTextContent('42.5%');
+    expect(share('Not updated')).toHaveTextContent('44.9%');
+    expect(screen.getByText('Other or not shown').closest('tr')).toHaveTextContent('42.5%');
   });
 
   it('says when client versions fail to load', async () => {
@@ -79,7 +81,7 @@ describe('ReleaseReadiness', () => {
     );
     render(<ReleaseReadiness release={release} activatesAt={ACTIVATES_AT} />, {
       wrapper,
-      client: createQueryClient({ retry: false, retryDelay: 0 }),
+      client: createQueryClient({ retryDelay: 0 }),
     });
     expect(await screen.findByText("Couldn't load client versions")).toBeInTheDocument();
   });

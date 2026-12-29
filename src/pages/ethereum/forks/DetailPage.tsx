@@ -197,7 +197,7 @@ export function DetailPage(): React.JSX.Element {
         <Alert
           variant="warning"
           title="Fork Not Available"
-          description={`The fork "${params.fork}" is not scheduled for this network.`}
+          description={`Lab has no page for "${params.fork}" on this network.`}
         />
       </Container>
     );

@@ -1,4 +1,4 @@
-import { type JSX, useMemo } from 'react';
+import type { JSX } from 'react';
 import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
 import { Alert } from '@/components/Feedback/Alert';
@@ -63,13 +63,9 @@ export function ReleaseReadiness({ release, activatesAt }: ReleaseReadinessProps
   const active = nowMs / 1000 >= activatesAt;
   const to = completeBucketEnd('hour', Math.min(nowMs, activatesAt * 1000));
   const from = to - WINDOW_DAYS * DAY;
-  const { rows, isLoading, error } = useVersionCounts({ grain: 'hourly', layer: 'consensus', from, to });
-  const summary = useMemo(() => summariseReadiness(rows, release, from, to), [rows, release, from, to]);
+  const { rows, isLoading, error } = useVersionCounts({ grain: 'hourly', layer: 'consensus', from, to, retry: 3 });
+  const summary = summariseReadiness(rows, release, from, to);
   const total = totalBlocks(summary.latest);
-  const updated = Math.round((summary.latest.updated / total) * 100);
-  const old = Math.round((summary.latest.old / total) * 100);
-  // The remainder, so the three whole percentages add up to 100
-  const percents: Record<ReleaseState, number> = { updated, unknown: 100 - updated - old, old };
   const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
     versions.map(version => `${formatClientName(client)} ${version}`)
   );
@@ -92,13 +88,15 @@ export function ReleaseReadiness({ release, activatesAt }: ReleaseReadinessProps
             {STATES.map(({ state, label, color }) => (
               <div key={state} className="border-t-4 pt-2" style={{ borderColor: colors[color] }}>
                 <dt className="text-sm/6 text-muted">{label}</dt>
-                <dd className="text-2xl font-semibold text-foreground tabular-nums sm:text-3xl">{percents[state]}%</dd>
+                <dd className="text-2xl font-semibold text-foreground tabular-nums sm:text-3xl">
+                  {formatShare(summary.latest[state] / total)}
+                </dd>
               </div>
             ))}
           </dl>
           <p className="text-sm/6 text-muted">
-            Can&apos;t tell: the block shows no version, its client has no listed release, or its version may not
-            include the change{conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
+            Can&apos;t tell: the block shows no known version, its client has no release with the change yet, or its
+            version may not apply the change{conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
           </p>
           <MultiLineChart
             series={[
@@ -136,7 +134,6 @@ export function ReleaseReadiness({ release, activatesAt }: ReleaseReadinessProps
                     timeZone: 'UTC',
                   })} UTC`
               ),
-              name: 'UTC',
             }}
             yAxis={{ name: '% of stake', min: 0, max: 100 }}
             height={320}
@@ -149,9 +146,10 @@ export function ReleaseReadiness({ release, activatesAt }: ReleaseReadinessProps
             getRowKey={row => row.client ?? 'other'}
             columns={[
               {
-                header: 'Client',
+                header: 'Client and required version',
                 accessor: row => <ClientCell row={row} />,
                 cellClassName: 'max-sm:pr-1 max-sm:whitespace-normal',
+                headerClassName: 'max-sm:pr-1 max-sm:whitespace-normal',
               },
               ...STATES.map(({ state, label }) => ({
                 header: label,

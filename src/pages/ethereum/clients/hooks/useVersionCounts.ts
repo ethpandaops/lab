@@ -43,6 +43,8 @@ export interface UseVersionCountsOptions {
   /** Window end (unix seconds, exclusive); when omitted, the start of the hour or UTC day in progress */
   to?: number;
   enabled?: boolean;
+  /** Retries before a failed query settles as an error; the app's default, forever, when omitted */
+  retry?: number;
 }
 
 export interface UseVersionCountsResult {
@@ -161,6 +163,7 @@ export function useVersionCounts({
   from,
   to,
   enabled = true,
+  retry,
 }: UseVersionCountsOptions): UseVersionCountsResult {
   const { currentNetwork } = useNetwork();
   const hourly = grain === 'hourly' || grain === 'entity-hourly';
@@ -217,6 +220,7 @@ export function useVersionCounts({
         ),
       enabled: !!currentNetwork && enabled && !bounds.isLoading,
       staleTime: chunk.open ? 10 * 60 * 1000 : Infinity,
+      ...(retry !== undefined && { retry }),
     })),
     combine,
   });
