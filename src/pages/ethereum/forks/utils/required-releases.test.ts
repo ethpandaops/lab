@@ -8,7 +8,7 @@ const DAY = 24 * HOUR;
 const TO = 1798502400;
 
 const RELEASE = {
-  minVersions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', lodestar: 'v2.1.1' },
+  minVersions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', lodestar: 'v2.1.1', silver: 'v0.1.0-alpha.33' },
   conditionalVersions: { lodestar: ['v2.1.0'] },
 };
 
@@ -36,6 +36,9 @@ describe('releaseState', () => {
     ['a newer version', { client: 'prysm', version: 'v7.5.1' }, 'updated'],
     ['an older release', { client: 'lighthouse', version: 'v8.3.3' }, 'old'],
     ['a pre-release of the required version', { client: 'prysm', version: 'v7.5.0-rc.1' }, 'old'],
+    ['a required pre-release', { client: 'silver', version: 'v0.1.0-alpha.33' }, 'updated'],
+    ['a pre-release numbered below the required one', { client: 'silver', version: 'v0.1.0-alpha.9' }, 'old'],
+    ['a pre-release numbered above the required one', { client: 'silver', version: 'v0.1.0-alpha.100' }, 'updated'],
     ['a version that needs a setting', { client: 'lodestar', version: 'v2.1.0' }, 'unknown'],
     [
       'a development build of an older release',
@@ -73,6 +76,7 @@ describe('summariseReadiness', () => {
       ['prysm', 40],
       ['lighthouse', 30],
       ['lodestar', 0],
+      ['silver', 0],
       [undefined, 30],
     ]);
   });

@@ -37,6 +37,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       teku: '26.12.1',
       nimbus: 'v26.12.1',
       lodestar: 'v2.1.1',
+      silver: 'v0.1.0-alpha.33',
     },
     conditionalVersions: { lodestar: ['v2.1.0'] },
     links: [
