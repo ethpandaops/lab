@@ -3,13 +3,16 @@ import { DetailPage } from '@/pages/ethereum/forks';
 
 /**
  * Format a fork slug for display in breadcrumbs.
- * Handles both regular forks (pectra -> Pectra) and BPOs (bpo1 -> BPO 1)
+ * Handles regular forks (pectra -> Pectra), BPOs (bpo1 -> BPO 1) and EIPs (eip-8560 -> EIP-8560)
  */
 function formatForkLabel(slug: string): string {
   // Handle BPO slugs (bpo1, bpo2, etc.)
   const bpoMatch = slug.match(/^bpo(\d+)$/i);
   if (bpoMatch) {
     return `BPO ${bpoMatch[1]}`;
+  }
+  if (/^eip-\d+$/i.test(slug)) {
+    return slug.toUpperCase();
   }
   // Regular fork: capitalize first letter
   return slug.charAt(0).toUpperCase() + slug.slice(1);

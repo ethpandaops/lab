@@ -37,6 +37,8 @@ import { ForkFirstBlock } from './components/ForkFirstBlock';
 import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
+import { ReleaseReadiness } from './components/ReleaseReadiness';
+import { getRequiredReleases, type RequiredRelease } from './utils/required-releases';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
 /**
@@ -49,7 +51,8 @@ import { Route } from '@/routes/ethereum/forks/$fork';
  * - Related blob schedule changes
  * - Navigation to adjacent forks
  *
- * Also supports BPO (Blob Parameter-Only) forks via slugs like "bpo1", "bpo2"
+ * Also supports BPO (Blob Parameter-Only) forks via slugs like "bpo1", "bpo2", and client updates required outside the
+ * fork schedule via slugs like "eip-8560"
  */
 export function DetailPage(): React.JSX.Element {
   const params = useParams({ from: '/ethereum/forks/$fork' });
@@ -168,6 +171,19 @@ export function DetailPage(): React.JSX.Element {
         nextBPO={nextFork as BPOInfo | null}
         currentEpoch={currentEpoch}
         genesisTime={currentNetwork?.genesis_time}
+        navigate={navigate}
+      />
+    );
+  }
+
+  const requiredRelease =
+    currentNetwork && getRequiredReleases(currentNetwork).find(release => release.slug === params.fork.toLowerCase());
+  if (requiredRelease) {
+    return (
+      <RequiredReleaseContent
+        release={requiredRelease}
+        isActive={currentEpoch >= requiredRelease.epoch}
+        genesisTime={currentNetwork.genesis_time}
         navigate={navigate}
       />
     );
@@ -381,6 +397,58 @@ function BPODetailContent({
         <BPOParentForkCard bpo={bpo} />
 
         <BPOLinksCard />
+      </div>
+    </Container>
+  );
+}
+
+interface RequiredReleaseContentProps {
+  release: RequiredRelease & { epoch: number };
+  isActive: boolean;
+  genesisTime: number;
+  navigate: ReturnType<typeof useNavigate>;
+}
+
+function RequiredReleaseContent({
+  release,
+  isActive,
+  genesisTime,
+  navigate,
+}: RequiredReleaseContentProps): React.JSX.Element {
+  return (
+    <Container>
+      <div className="mb-6">
+        <Button
+          variant="secondary"
+          size="sm"
+          rounded="sm"
+          leadingIcon={<ChevronLeftIcon />}
+          onClick={() => navigate({ to: '/ethereum/forks' })}
+          aria-label="All forks"
+        >
+          All Forks
+        </Button>
+      </div>
+
+      <div className="space-y-6">
+        <Card>
+          <div className="mb-6 flex flex-col items-center text-center">
+            <div className="mb-4 text-5xl">{release.emoji}</div>
+            <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
+              <h2 className="text-2xl font-semibold text-foreground">{release.displayName}</h2>
+              <ForkStatusBadge isActive={isActive} isCurrent={false} />
+            </div>
+            <p className="max-w-2xl text-sm text-muted">{release.description}</p>
+          </div>
+
+          <ActivationStatus isActive={isActive} isCurrent={false} epoch={release.epoch} genesisTime={genesisTime} />
+
+          <ForkQuickLinks epoch={release.epoch} />
+        </Card>
+
+        <ReleaseReadiness release={release} activatesAt={epochToTimestamp(release.epoch, genesisTime)} />
+
+        <ExternalResourcesCard links={release.links} />
       </div>
     </Container>
   );

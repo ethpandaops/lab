@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
+import { getRequiredReleases, releaseState, summariseReadiness, totalBlocks } from './required-releases';
+
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+/** 2026-12-29 00:00 UTC */
+const TO = 1798502400;
+
+const RELEASE = {
+  minVersions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', lodestar: 'v2.1.1' },
+  conditionalVersions: { lodestar: ['v2.1.0'] },
+};
+
+const blocks = (fields: Partial<VersionCount>): VersionCount => ({
+  time: TO - HOUR,
+  day: '2026-12-28',
+  version: null,
+  status: 'commit_match',
+  count: 1,
+  ...fields,
+});
+
+describe('getRequiredReleases', () => {
+  it('gives a network only the releases that activate on it', () => {
+    expect(getRequiredReleases({ name: 'mainnet' })).toContainEqual(
+      expect.objectContaining({ slug: 'eip-8560', epoch: 501248 })
+    );
+    expect(getRequiredReleases({ name: 'glamsterdam-devnet-8' })).toEqual([]);
+  });
+});
+
+describe('releaseState', () => {
+  it.each([
+    ['the required version', { client: 'lighthouse', version: 'v9.0.0' }, 'updated'],
+    ['a newer version', { client: 'prysm', version: 'v7.5.1' }, 'updated'],
+    ['an older release', { client: 'lighthouse', version: 'v8.3.3' }, 'old'],
+    ['a pre-release of the required version', { client: 'prysm', version: 'v7.5.0-rc.1' }, 'old'],
+    ['a version that needs a setting', { client: 'lodestar', version: 'v2.1.0' }, 'unknown'],
+    [
+      'a development build of an older release',
+      { client: 'prysm', version: 'v7.4.0', status: 'commit_untagged' },
+      'unknown',
+    ],
+    ['a client that hides its version', { client: 'prysm', version: null, status: 'commit_short' }, 'unknown'],
+    ['a client without a release yet', { client: 'grandine', version: '2.0.6' }, 'unknown'],
+    ['no client', { client: 'unknown', version: null, status: 'none' }, 'unknown'],
+  ])('reads %s', (_, row, state) => {
+    expect(releaseState({ status: 'commit_match', ...row }, RELEASE)).toBe(state);
+  });
+});
+
+describe('summariseReadiness', () => {
+  const rows = [
+    // Before the last day: all old
+    blocks({ time: TO - DAY - HOUR, client: 'lighthouse', version: 'v8.3.3', count: 100 }),
+    blocks({ time: TO - DAY, client: 'lighthouse', version: 'v9.0.0', count: 10 }),
+    blocks({ client: 'lighthouse', version: 'v8.3.3', count: 20 }),
+    blocks({ client: 'prysm', version: 'v7.4.0', count: 40 }),
+    blocks({ client: 'grandine', version: '2.0.6', count: 5 }),
+    blocks({ client: 'unknown', status: 'none', count: 25 }),
+    // The window ends before this hour
+    blocks({ time: TO, client: 'lighthouse', version: 'v9.0.0', count: 1000 }),
+  ];
+  const summary = summariseReadiness(rows, RELEASE, TO - 2 * DAY, TO);
+
+  it('counts the last 24 hours, with blocks that name no client as unknown', () => {
+    expect(summary.latest).toEqual({ updated: 10, unknown: 30, old: 60 });
+  });
+
+  it('splits those blocks by client without losing any', () => {
+    expect(summary.clients.map(row => [row.client, totalBlocks(row.counts)])).toEqual([
+      ['prysm', 40],
+      ['lighthouse', 30],
+      ['lodestar', 0],
+      [undefined, 30],
+    ]);
+  });
+
+  it('ends the trend on the last 24 hours and gives each point the 24 hours before it', () => {
+    expect(summary.trend.at(-1)).toEqual({ time: TO, counts: summary.latest });
+    expect(summary.trend.at(-2)).toEqual({ time: TO - HOUR, counts: { updated: 10, unknown: 0, old: 100 } });
+  });
+});

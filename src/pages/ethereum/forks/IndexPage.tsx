@@ -6,12 +6,14 @@ import { useBeaconClock } from '@/hooks/useBeaconClock';
 import { useNetwork } from '@/hooks/useNetwork';
 import { ForksTimeline } from './components/ForksTimeline';
 import { ForksHeader } from './components/ForksHeader';
+import { RequiredReleasesCard } from './components/RequiredReleasesCard';
 
 /**
  * Forks landing page - displays Ethereum consensus layer fork information.
  *
  * Shows:
  * - Currently active fork and next upcoming fork
+ * - Client updates required outside the fork schedule
  * - Timeline of all forks
  * - Blob schedule changes
  */
@@ -36,6 +38,8 @@ export function IndexPage(): React.JSX.Element {
       <div className="space-y-6">
         {/* Header with current and next fork */}
         <ForksHeader activeFork={activeFork} nextFork={nextFork} currentEpoch={currentEpoch} allForks={allForks} />
+
+        {currentNetwork && <RequiredReleasesCard network={currentNetwork} currentEpoch={currentEpoch} />}
 
         {/* Timeline of all forks and blob schedule */}
         <ForksTimeline

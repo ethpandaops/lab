@@ -1,0 +1,1 @@
+export { RequiredReleasesCard } from './RequiredReleasesCard';
