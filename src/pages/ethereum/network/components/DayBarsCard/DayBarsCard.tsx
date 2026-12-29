@@ -41,6 +41,7 @@ export function DayBarsCard({
     color: bar.color,
     stack: 'bars',
     seriesType: 'bar',
+    barMaxWidth: 40,
   }));
 
   return (

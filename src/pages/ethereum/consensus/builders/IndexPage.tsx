@@ -28,6 +28,7 @@ import {
   builderLedger,
   dailyShares,
   effectiveBuilders,
+  hasBuilderBlocks,
   operatorSlots,
   operatorsOf,
   payloadSenders,
@@ -53,6 +54,7 @@ export function IndexPage(): JSX.Element {
   const { performance, registry, builders, isLoading, error } = useBuilderDays(span);
   const operatorOf = operatorsOf(builders, network?.genesis_time ?? 0);
   const byOperator = builders.length > 0;
+  const selfBuiltOnly = registry.length === 0 && !hasBuilderBlocks(performance);
 
   const dayList = span ? spanBuckets(span) : [];
   const axis = bucketAxis(dayList);
@@ -122,7 +124,15 @@ export function IndexPage(): JSX.Element {
         />
       )}
 
-      {!error && span && !isLoading && performance.length > 0 && (
+      {!error && span && !isLoading && performance.length > 0 && selfBuiltOnly && (
+        <Alert
+          variant="info"
+          title="Every block is self-built"
+          description={`Proposers built every payload themselves on ${network?.display_name}, ${spanLabel(span)}, so there are no builders to show.`}
+        />
+      )}
+
+      {!error && span && !isLoading && performance.length > 0 && !selfBuiltOnly && (
         <div className="flex flex-col gap-4">
           <PopoutCard
             title={byOperator ? 'Blocks by operator' : 'Blocks by builder'}

@@ -1,8 +1,12 @@
 import type { JSX } from 'react';
 import type { FctPeerChurnByClClientDaily, FctPeerChurnDaily } from '@/api/types.gen';
+import { Card } from '@/components/Layout/Card';
+import { formatDataDate } from '@/pages/ethereum/clients/utils/client-versions';
 import { getDataVizColors } from '@/utils/dataVizColors';
+import { shiftDay } from '@/utils/glamsterdam';
 import { SeriesCard } from '@/pages/ethereum/network/components/SeriesCard';
 import { CHURN_WINDOW_DAYS } from '@/pages/ethereum/network/constants';
+import { dayStart } from '@/pages/ethereum/network/utils/network-census';
 import {
   clientShareLines,
   dayShares,
@@ -35,11 +39,21 @@ const SEEN_BUCKETS = [
   { label: 'All 30 days', count: (row: ChurnRow) => row.seen_30_days_peer_count, color: '#0f766e' },
 ] as const;
 
+const dayOf = (row: ChurnRow): string => row.day_start_date ?? '';
+
 const peers = (row: ChurnRow): number | undefined => row.peer_count;
 
 /** Rows whose day has a full window behind it; earlier days count every peer as new */
 function fullWindow<T extends ChurnRow>(rows: T[]): T[] {
   return rows.filter(row => (row.history_days ?? 0) >= CHURN_WINDOW_DAYS);
+}
+
+/** Why no day with peers can be charted yet, and the first that can; null when no peer was counted */
+function historyNeeded(rows: ChurnRow[]): string | null {
+  const latest = rows.filter(row => peers(row)).sort((a, b) => dayOf(b).localeCompare(dayOf(a)))[0];
+  if (!latest) return null;
+  const missing = CHURN_WINDOW_DAYS - (latest.history_days ?? 0);
+  return `Each day is compared with the ${CHURN_WINDOW_DAYS} days before it, so these charts start on ${formatDataDate(dayStart(shiftDay(dayOf(latest), missing)))} at the earliest.`;
 }
 
 /**
@@ -64,6 +78,13 @@ export function ChurnCharts({ networkTypes, clients }: ChurnChartsProps): JSX.El
       peers
     );
   const empty = 'No consensus peer was counted in this range.';
+  if (days.length === 0 && clientDays.length === 0) {
+    return (
+      <Card rounded>
+        <p className="text-sm text-muted">{historyNeeded([...networkTypes, ...clients]) ?? empty}</p>
+      </Card>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">

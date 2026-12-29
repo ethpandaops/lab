@@ -9,6 +9,7 @@ import {
   builderLedger,
   dailyShares,
   effectiveBuilders,
+  hasBuilderBlocks,
   operatorSlots,
   operatorsOf,
   payloadArrivals,
@@ -353,5 +354,22 @@ describe('payload arrivals', () => {
     ]);
     expect([...slot0[1]!.seen]).toEqual([[6100, 3]]);
     expect(payloadArrivals(rows, operatorOf, group => group !== '0', 1).map(b => b.blocks)).toEqual([55]);
+  });
+});
+
+describe('hasBuilderBlocks', () => {
+  const selfBuilt = row({ builder_index: 0, is_self_build: true, blocks_won: 100, delivered_count: 98 });
+  const genesisBid = row({ builder_index: 0, blocks_won: 1, withheld_count: 1 });
+
+  it("leaves out self-builds and the genesis block's empty bid", () => {
+    expect(hasBuilderBlocks([selfBuilt, genesisBid])).toBe(false);
+  });
+
+  it('counts a delivered payload, whatever it paid, and a bid with a value or payment whose payload was withheld', () => {
+    expect(hasBuilderBlocks([selfBuilt, row({ blocks_won: 1, delivered_count: 1 })])).toBe(true);
+    expect(hasBuilderBlocks([selfBuilt, row({ blocks_won: 1, withheld_count: 1, value: eth(0.01) })])).toBe(true);
+    expect(hasBuilderBlocks([selfBuilt, row({ blocks_won: 1, withheld_count: 1, execution_payment: eth(0.01) })])).toBe(
+      true
+    );
   });
 });
