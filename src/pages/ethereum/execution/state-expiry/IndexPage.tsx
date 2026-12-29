@@ -430,7 +430,7 @@ export function IndexPage(): JSX.Element {
         <Alert
           variant="info"
           title="No contract storage for this network yet"
-          description="It is counted once a day, and no complete day has been recorded yet."
+          description="This page starts once a complete day of it has been recorded."
         />
       )}
 
