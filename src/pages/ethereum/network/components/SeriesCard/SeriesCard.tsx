@@ -18,9 +18,13 @@ export interface SeriesCardProps {
   empty: string;
 }
 
+/** One day of a series: a line needs two days, so it becomes a point, and a layer of a stack becomes a bar */
+const singleDay = (series: SeriesData): SeriesData =>
+  series.stack ? { ...series, seriesType: 'bar', barMaxWidth: 40 } : { ...series, showSymbol: true };
+
 /**
- * A daily series over the range in a card, with the days it covers as its subtitle. A single day is drawn as points,
- * since a line needs two.
+ * A daily series over the range in a card, with the days it covers as its subtitle. A single day is drawn as points
+ * and bars.
  */
 export function SeriesCard({ title, days, series, yName, percent, empty }: SeriesCardProps): JSX.Element {
   const firstDay = days[0];
@@ -39,7 +43,7 @@ export function SeriesCard({ title, days, series, yName, percent, empty }: Serie
         <p className="text-sm text-muted">{empty}</p>
       ) : (
         <MultiLineChart
-          series={days.length === 1 ? series.map(s => ({ ...s, showSymbol: true })) : series}
+          series={days.length === 1 ? series.map(singleDay) : series}
           xAxis={{ type: 'category', labels: days.map(formatDailyDate), name: 'Date' }}
           yAxis={
             percent
