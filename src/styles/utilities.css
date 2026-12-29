@@ -297,3 +297,8 @@
 @utility auto-cols-peek {
   grid-auto-columns: 82%;
 }
+
+/* Diagonal lines in the muted colour, for a part of a bar whose state isn't known. */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--color-muted-50) 0 1.5px, transparent 1.5px 6px);
+}

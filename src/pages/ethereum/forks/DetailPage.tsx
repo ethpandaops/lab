@@ -37,6 +37,7 @@ import { ForkFirstBlock } from './components/ForkFirstBlock';
 import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
+import { Proto } from './proto/Proto';
 import { ReleaseReadiness } from './components/ReleaseReadiness';
 import { getRequiredReleases, type RequiredRelease } from './utils/required-releases';
 import { Route } from '@/routes/ethereum/forks/$fork';
@@ -402,6 +403,8 @@ function BPODetailContent({
   );
 }
 
+const design = new URLSearchParams(window.location.search).get('design') ?? sessionStorage.getItem('design');
+
 interface RequiredReleaseContentProps {
   release: RequiredRelease & { epoch: number };
   isActive: boolean;
@@ -415,6 +418,7 @@ function RequiredReleaseContent({
   genesisTime,
   navigate,
 }: RequiredReleaseContentProps): React.JSX.Element {
+  if (design) return <Proto release={release} at={epochToTimestamp(release.epoch, genesisTime)} design={design} />;
   return (
     <Container>
       <div className="mb-6">
