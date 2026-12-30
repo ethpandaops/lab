@@ -1,6 +1,6 @@
 import { useState, type JSX } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, screen, userEvent } from 'storybook/test';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-releases';
 import {
@@ -67,8 +67,12 @@ export const Blocks: Story = {
 export const Nodes: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Nodes seen' }));
-    await expect(await canvas.findByText('Version hidden')).toBeVisible();
+    await userEvent.click(await canvas.findByRole('button', { name: 'By nodes' }));
+    await expect(await canvas.findAllByText('Version hidden')).toHaveLength(1);
+    canvas.getByRole('button', { name: "About what can't be told" }).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(await screen.findByText(/46% of blocks that name no client/)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
   },
 };
 

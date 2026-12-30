@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import clsx from 'clsx';
 import type { StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
@@ -19,13 +19,22 @@ function gapLabel(updated: number, active: boolean): string {
  * Shares (0-1) of stake in one bar, with half marked and how far the updated part is from it. The key under it leaves
  * out the updated share, which the headline above the bar gives.
  */
-export function StakeBar({ shares, active }: { shares: StateCounts; active: boolean }): JSX.Element {
+export function StakeBar({
+  shares,
+  active,
+  hint,
+}: {
+  shares: StateCounts;
+  active: boolean;
+  /** Explains the share that can't be told, beside it */
+  hint: ReactNode;
+}): JSX.Element {
   return (
     <div className="w-full">
       <div className="relative pt-6">
         <div className="absolute inset-x-0 top-0 grid grid-cols-2 text-xs/5 font-medium text-foreground">
           <span className="pr-2 text-right tabular-nums">{gapLabel(shares.updated, active)}</span>
-          <span className="pl-2 font-semibold">Half of stake</span>
+          <span className="pl-2 font-semibold">Half</span>
         </div>
         <div className="flex h-10 gap-0.5 overflow-hidden rounded-sm">
           {STATES.filter(({ state }) => shares[state] > 0).map(({ state, fillClassName }) => (
@@ -41,8 +50,14 @@ export function StakeBar({ shares, active }: { shares: StateCounts; active: bool
               <span aria-hidden className={clsx('size-3.5 rounded-xs', fillClassName)} />
               {label}
             </dt>
-            <dd className={clsx('font-semibold text-foreground tabular-nums', state === 'updated' && 'sr-only')}>
+            <dd
+              className={clsx(
+                'flex items-center gap-1.5 font-semibold text-foreground tabular-nums',
+                state === 'updated' && 'sr-only'
+              )}
+            >
               {formatShare(shares[state])}
+              {state === 'unknown' && hint}
             </dd>
           </div>
         ))}

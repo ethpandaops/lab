@@ -10,7 +10,7 @@ export function ReleaseFacts({ facts, links }: ReleaseFactsProps): JSX.Element {
     <Card
       header={
         <div className="flex flex-wrap items-center justify-between gap-x-6">
-          <h2 className="text-sm/6 font-semibold text-foreground">What the change does</h2>
+          <h2 className="text-sm/6 font-semibold text-foreground">What changes</h2>
           <ul className="flex gap-x-4">
             {links.map(({ label, href }) => (
               <li key={href}>
@@ -29,9 +29,9 @@ export function ReleaseFacts({ facts, links }: ReleaseFactsProps): JSX.Element {
         </div>
       }
     >
-      <ul className="grid gap-x-6 gap-y-3 md:grid-cols-2">
+      <ul className="grid gap-x-6 gap-y-3 md:grid-cols-3">
         {facts.map(({ picture, text }) => (
-          <li key={text} className="flex items-center gap-4 text-sm/5 text-foreground">
+          <li key={text} className="flex items-center gap-3 text-sm/5 text-foreground">
             {picture && <FactPicture name={picture} />}
             {text}
           </li>

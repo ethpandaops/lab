@@ -12,6 +12,7 @@ import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
+import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
 import { formatShare } from '@/utils/number';
 import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
@@ -20,8 +21,8 @@ import { UpdatedTrend } from './UpdatedTrend';
 import type { ReadinessView, ReleaseReadinessProps } from './ReleaseReadiness.types';
 
 const VIEWS: ReadonlyArray<{ value: ReadinessView; label: string }> = [
-  { value: 'blocks', label: 'Blocks proposed' },
-  { value: 'nodes', label: 'Nodes seen' },
+  { value: 'blocks', label: 'By blocks' },
+  { value: 'nodes', label: 'By nodes' },
 ];
 
 /** Clients that don't tell peers their version, for security: Nimbus always, Lodestar on Mainnet since v2.0.0 */
@@ -50,46 +51,48 @@ function Activation({ at }: { at: number }): JSX.Element {
         </div>
       )}
       <div className="text-xs/5 text-foreground-70">
-        {left > 0 ? 'Starts' : 'Started'}{' '}
-        <Timestamp timestamp={at} format="long" className="whitespace-normal! text-foreground-70" />
+        {left > 0 ? 'Starts' : 'Started'} <Timestamp timestamp={at} format="short" className="text-foreground-70" />
       </div>
     </div>
   );
 }
 
-/** What a view counts, what it takes for granted, and what can't be told from it */
-function ViewNote({
+/** What a view counts, in a line. The rest is in `CountHint` */
+function ViewNote({ view, active, day }: { view: ReadinessView; active: boolean; day: string }): JSX.Element {
+  return (
+    <p className="text-xs/5 text-foreground-70">
+      {view === 'blocks'
+        ? `From blocks in the ${active ? '' : 'last '}${BLOCK_WINDOW_HOURS} hours${active ? ' before activation' : ''}. The real share is likely a bit higher.`
+        : `From nodes seen on ${day}, weighted by each client's blocks.`}
+    </p>
+  );
+}
+
+/** What can't be told, and what a view takes for granted */
+function CountHint({
   view,
-  active,
-  day,
   unnamedShare,
   conditional,
 }: {
   view: ReadinessView;
-  active: boolean;
-  day: string;
   unnamedShare: number;
   /** Versions that may not apply the change */
   conditional: string[];
 }): JSX.Element {
   return (
-    <p className="text-xs/5 text-foreground-70">
+    <Hint about="what can't be told">
       {view === 'blocks' ? (
         <>
-          Estimated from versions shown in blocks of the {active ? '' : 'last '}
-          {BLOCK_WINDOW_HOURS} hours{active && ' before activation'}. The real share is probably a little higher:
-          updates take hours to show, and stake we can&apos;t tell may have updated. Can&apos;t tell: no known version,
-          no release yet, or a version that may not apply the change
-          {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
+          No known version, no release yet, or a version that may not apply the change
+          {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
         </>
       ) : (
         <>
-          Estimated from nodes seen on {day} that hold enough data to run validators, each client weighted by its share
-          of blocks. The {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the
-          rest. Can&apos;t tell: version hidden or not known, or no release yet.
+          Version hidden or not known, or no release yet. Only nodes that hold enough data to run validators count. The{' '}
+          {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the rest.
         </>
       )}
-    </p>
+    </Hint>
   );
 }
 
@@ -131,7 +134,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 <h1 className="text-xl/8 font-semibold tracking-tight text-foreground sm:text-2xl/8">
                   {release.displayName}
                 </h1>
-                <ForkStatusBadge isActive={active} isCurrent={false} />
+                {active && <ForkStatusBadge isActive isCurrent={false} />}
               </div>
               <p className="text-sm/5 text-foreground-70">{release.goal}</p>
             </div>
@@ -172,14 +175,12 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                       of stake {active ? 'looked' : 'looks'} updated
                     </span>
                   </div>
-                  <StakeBar shares={shares} active={active} />
-                  <ViewNote
-                    view={view}
+                  <StakeBar
+                    shares={shares}
                     active={active}
-                    day={formatDay(summary.trend.at(-1)?.time ?? 0)}
-                    unnamedShare={unnamedShare}
-                    conditional={conditional}
+                    hint={<CountHint view={view} unnamedShare={unnamedShare} conditional={conditional} />}
                   />
+                  <ViewNote view={view} active={active} day={formatDay(summary.trend.at(-1)?.time ?? 0)} />
                 </>
               ) : (
                 !error && (
@@ -196,7 +197,8 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                   <h2 className="font-semibold text-foreground">Updated over time</h2>
                   {!active && gained !== undefined && movedPoints !== '0.0' && (
                     <span className="text-foreground-70 tabular-nums">
-                      {gained > 0 ? 'Up' : 'Down'} {movedPoints} points in a day
+                      {gained > 0 ? '+' : '−'}
+                      {movedPoints} points in a day
                     </span>
                   )}
                 </div>
@@ -230,7 +232,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 client &&
                 minVersion && (
                   <span key={client}>
-                    {formatClientName(client)} needs <VersionLink client={client} version={minVersion} />, no stake seen
+                    {formatClientName(client)} needs <VersionLink client={client} version={minVersion} />
                   </span>
                 )
             )}
@@ -251,7 +253,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
           <ClientStake
             clients={listed}
             showStake={hasData}
-            otherLabel={view === 'nodes' ? 'Other clients' : 'Other or not shown'}
+            otherLabel={view === 'nodes' ? 'Other' : 'Other or unknown'}
             versionHiddenBy={view === 'nodes' ? HIDES_VERSION_FROM_PEERS : undefined}
           />
         </div>

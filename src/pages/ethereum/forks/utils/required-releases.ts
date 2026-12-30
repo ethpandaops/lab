@@ -15,7 +15,7 @@ export const BLOCK_WINDOW_HOURS = 12;
 const MIN_HOUR_BLOCKS = 270;
 
 /** A picture that goes with a fact; `ReleaseFacts` draws them */
-export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while' | 'one-chain';
+export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while';
 
 /** Something a reader should know about the change, short enough for one line beside its picture */
 interface ReleaseFact {
@@ -62,7 +62,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     displayName: 'Attester slashing pause',
     emoji: '⏸️',
     description: 'From 7 January, updated nodes reject blocks that contain an attester slashing.',
-    goal: 'More than half of the stake must update for this to work safely.',
+    goal: 'Over half of stake must update to keep one chain.',
     epochs: { mainnet: 501248 },
     since: '2026-12-25',
     minVersions: {
@@ -76,17 +76,16 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     conditionalVersions: { lodestar: ['v2.1.0'] },
     pendingClients: ['grandine', 'ethlambda'],
     facts: [
-      { picture: 'reject-block', text: 'Attester slashings pause, proposer slashings stay on' },
+      { picture: 'reject-block', text: 'Slashing for conflicting votes pauses, for blocks it stays' },
       { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
-      { picture: 'off-for-a-while', text: 'Only until the Izar upgrade, expected in Q1 2027' },
-      { picture: 'one-chain', text: 'Over half updated keeps everyone on one chain' },
+      { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected in Q1 2027' },
     ],
     roles: [
-      { who: 'You run validators', todo: 'Update your beacon node and validator client. Keep slashing protection on.' },
-      { who: 'You run a node without validators', todo: 'Update your beacon node' },
+      { who: 'Validators', todo: 'Update beacon node and validator client, keep slashing protection on' },
+      { who: 'Other nodes', todo: 'Update beacon node' },
       { who: 'Everyone else', todo: 'Nothing to do' },
     ],
-    roleNote: 'Execution clients need no update, unless yours has a built-in consensus client.',
+    roleNote: 'Execution clients: no update, unless consensus is built in',
     links: [
       { label: 'EIP-8560', href: 'https://eips.ethereum.org/EIPS/eip-8560' },
       { label: 'EF announcement', href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727' },

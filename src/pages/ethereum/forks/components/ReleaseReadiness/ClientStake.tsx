@@ -48,7 +48,7 @@ export function ClientStake({
         <span className="max-md:hidden">Needs</span>
         {showStake && (
           <>
-            <span className="max-md:hidden">Share of all stake</span>
+            <span className="max-md:hidden">Share of stake</span>
             {STATES.map(({ state, label }) => (
               <span key={state} className="text-right whitespace-nowrap">
                 {label}

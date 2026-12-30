@@ -160,38 +160,6 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
       ),
     ],
   },
-  'one-chain': {
-    still: (
-      <>
-        {[0, 1, 2, 3].map(i => (
-          <g key={i} data-part="follow">
-            {i > 0 && <path d={`M${4 + i * 38 - 14} 28h14`} className="stroke-foreground-25" strokeWidth={2} />}
-            <rect
-              x={4 + i * 38}
-              y={16}
-              width={24}
-              height={24}
-              rx={4}
-              className={i === 2 ? 'fill-foreground-12 stroke-foreground-60' : 'fill-success-20 stroke-success'}
-              strokeWidth={1.5}
-            />
-          </g>
-        ))}
-      </>
-    ),
-    play: svg =>
-      parts(svg, 'follow').map((el, i) =>
-        animate(
-          el,
-          [
-            { opacity: 0, transform: 'translateX(-10px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          150 + i * 220,
-          350
-        )
-      ),
-  },
 };
 
 /**
