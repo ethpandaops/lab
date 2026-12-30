@@ -168,8 +168,8 @@ export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }:
                   <p className="mt-1 text-xs/5 text-foreground-70">
                     {!active &&
                       (stake === 'known'
-                        ? 'From past releases, if the rest keep pace.'
-                        : `From past releases. The ${formatShare(unknownShare, 0)} we can't tell may add more.`)}{' '}
+                        ? 'From past releases, if the rest keep pace. A late rush would beat this.'
+                        : `From past releases. A late rush, or the ${formatShare(unknownShare, 0)} we can't tell, may add more.`)}{' '}
                     {(active || moved) &&
                       `${formatDay(Date.parse(first.on) / 1000)} estimate: ${was.middle}% (${was.low}% to ${was.high}%).`}
                   </p>
@@ -183,14 +183,14 @@ export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }:
       <ReleaseFacts facts={release.facts} links={release.links} />
 
       <Card
-        title="Who needs to update"
+        header={<h2 className="text-sm/6 font-semibold text-foreground">Who needs to update</h2>}
         footer={
           <div className="flex flex-wrap gap-x-5 text-xs/5 text-foreground-70">
             {unseen.map(
               ({ client, minVersion }) =>
                 client &&
                 minVersion && (
-                  <span key={client}>
+                  <span key={client} className="whitespace-nowrap">
                     {formatClientName(client)} needs <VersionLink client={client} version={minVersion} />
                   </span>
                 )

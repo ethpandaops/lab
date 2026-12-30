@@ -48,6 +48,8 @@ interface HeadJsonOutput {
   [path: string]: RouteHeadData;
 }
 
+type PageHeads = (baseUrl: string, baseTitle: string) => Record<string, HeadMeta[]>;
+
 /**
  * Recursively find all .tsx files in a directory
  */
@@ -436,7 +438,7 @@ function mergeHeadData(root: HeadData | undefined, route: HeadData): HeadData {
 /**
  * Generate head.json from all route files
  */
-function generateHeadJson(rootDir: string, outputDir: string, env: Record<string, string> = {}): void {
+function generateHeadJson(rootDir: string, outputDir: string, env: Record<string, string>, pageHeads: PageHeads): void {
   const routesDir = join(rootDir, 'src', 'routes');
   const routeFiles = findTsxFiles(routesDir);
   const headJsonOutput: HeadJsonOutput = {};
@@ -513,6 +515,12 @@ function generateHeadJson(rootDir: string, outputDir: string, env: Record<string
     }
   }
 
+  // Third pass: single pages under a dynamic route, which the server looks up by their whole path
+  for (const [path, meta] of Object.entries(pageHeads(env.VITE_BASE_URL ?? '', env.VITE_BASE_TITLE ?? ''))) {
+    const mergedHead = mergeHeadData(rootHeadData, { meta });
+    headJsonOutput[path] = { ...mergedHead, raw: headDataToHtml(mergedHead) };
+  }
+
   // Write to head.json in the build output directory
   const outputPath = join(outputDir, 'head.json');
   writeFileSync(outputPath, JSON.stringify(headJsonOutput, null, 2), 'utf-8');
@@ -522,9 +530,10 @@ function generateHeadJson(rootDir: string, outputDir: string, env: Record<string
 }
 
 /**
- * Vite plugin that generates head.json after the build completes
+ * Vite plugin that generates head.json after the build completes. `pageHeads` gives the meta tags of single pages under
+ * a dynamic route, by path.
  */
-export function generateHeadPlugin(): Plugin {
+export function generateHeadPlugin(pageHeads: PageHeads): Plugin {
   let rootDir: string;
   let outputDir: string;
   let env: Record<string, string>;
@@ -569,7 +578,7 @@ export function generateHeadPlugin(): Plugin {
 
     closeBundle() {
       try {
-        generateHeadJson(rootDir, outputDir, env);
+        generateHeadJson(rootDir, outputDir, env, pageHeads);
       } catch (error) {
         console.error('❌ Failed to generate head.json:', error);
         throw error;

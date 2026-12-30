@@ -200,7 +200,7 @@ export function ShareChart({
   const name =
     stop === last.time && isToday
       ? 'Now'
-      : `${formatDay(stop)}${stop % DAY !== 0 && stop < last.time ? `, ${new Date(stop * 1000).toISOString().slice(11, 16)}` : ''}`;
+      : `${formatDay(stop)}${stop % DAY !== 0 && stop < last.time ? `, ${new Date(stop * 1000).toISOString().slice(11, 16)} UTC` : ''}`;
 
   const end = finish && {
     middle: finish.middle * lift,
@@ -236,7 +236,7 @@ export function ShareChart({
           ref={plotRef}
           role="slider"
           tabIndex={0}
-          aria-label="Day"
+          aria-label="Updated share by day"
           aria-valuemin={0}
           aria-valuemax={stops.length - 1}
           aria-valuenow={stops.indexOf(stop)}
@@ -351,6 +351,7 @@ export function ShareChart({
           )}
         </div>
         <div aria-hidden className="relative mt-2 h-4 text-muted">
+          <span className="absolute right-full pr-2">UTC</span>
           {now > 22 && <span className={clsx(now < 38 && 'max-sm:hidden')}>{formatDay(start)}</span>}
           {now < 97 && (
             <span

@@ -28,7 +28,7 @@ import {
   type BPOInfo,
 } from '@/utils/forks';
 import { epochToTimestamp } from '@/utils/beacon';
-import { completeBucketEnd, currentUtcDate } from '@/utils/time';
+import { currentUtcDate } from '@/utils/time';
 import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
@@ -405,13 +405,10 @@ interface RequiredReleaseContentProps {
 function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredReleaseContentProps): React.JSX.Element {
   const { stake = 'all' } = useSearch({ from: '/ethereum/forks/$fork' });
   const activatesAt = epochToTimestamp(release.epoch, genesisTime);
-  // The daily counts end on the day the page was opened, so each day starts afresh until activation
-  const day = completeBucketEnd('day', Math.min(useNow(60_000), activatesAt * 1000));
   return (
     <Container>
       <div className="space-y-4">
         <ReleaseReadiness
-          key={day}
           release={release}
           activatesAt={activatesAt}
           stake={stake}

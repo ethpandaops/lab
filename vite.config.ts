@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'path';
+import { linkPreviewHeads } from './src/link-previews';
 import { generateHeadPlugin } from './vite-plugins/generate-head-plugin';
 
 const BACKENDS: Record<string, string> = {
@@ -36,7 +37,7 @@ export default defineConfig({
       brotliSize: true,
       filename: 'build/stats.html',
     }),
-    generateHeadPlugin(),
+    generateHeadPlugin(linkPreviewHeads),
   ],
   server: {
     proxy: {

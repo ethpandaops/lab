@@ -71,7 +71,7 @@ export function StakeSwitch({
           key={value}
           className={clsx(
             'relative flex cursor-pointer items-center justify-center gap-2.5 rounded-sm px-3 whitespace-nowrap transition-colors select-none has-focus-visible:ring-2 has-focus-visible:ring-foreground sm:px-4',
-            stake === value ? 'text-foreground' : 'text-foreground-60 hover:text-foreground'
+            stake === value ? 'text-foreground' : 'text-foreground-70 hover:text-foreground'
           )}
         >
           <input

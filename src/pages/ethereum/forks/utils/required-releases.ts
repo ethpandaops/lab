@@ -1,3 +1,5 @@
+import type { ComponentType } from 'react';
+import { PauseIcon } from '@heroicons/react/24/solid';
 import type { Network } from '@/hooks/useConfig';
 import { RESOLVED_STATUSES, type FctPeerCountByClClientDaily } from '@/pages/ethereum/clients/api/client-models';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
@@ -58,7 +60,8 @@ export interface RequiredRelease {
   /** The page's URL slug */
   slug: string;
   displayName: string;
-  emoji: string;
+  /** Drawn beside its name on the Forks page */
+  icon: ComponentType<{ className?: string }>;
   /** What the change does, in a sentence */
   description: string;
   /** How much stake it needs, in a sentence */
@@ -88,7 +91,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
   {
     slug: 'eip-8560',
     displayName: 'Attester slashing pause',
-    emoji: '⏸️',
+    icon: PauseIcon,
     description: 'From 7 January, updated nodes reject blocks that contain an attester slashing.',
     goal: 'Over half of stake must update to keep one chain.',
     epochs: { mainnet: 501248 },

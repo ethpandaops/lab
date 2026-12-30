@@ -49,8 +49,8 @@ export function useDailyByClient<T extends { day_start_date?: string }>(
   to?: number
 ): UseDailyByClientResult<T> {
   const { currentNetwork } = useNetwork();
-  const now = useMemo(() => completeBucketEnd('day'), []);
-  const end = to !== undefined && to < now ? to : now;
+  // Worked out again when `to` moves on, so a page left open past midnight reaches the new day
+  const end = useMemo(() => Math.min(to ?? Infinity, completeBucketEnd('day')), [to]);
   // Start no earlier than the table's data, which may not reach back to genesis
   const bounds = useTableBounds(dataKey);
   const dataStart = bounds.data?.min;
