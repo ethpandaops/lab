@@ -12,26 +12,29 @@ import { Table } from '@/components/Lists/Table';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/utils/labels';
 import { InspectSection } from '@/pages/ethereum/validators/components';
-import { formatWaitEpochs } from '@/pages/ethereum/validators/utils/consolidations';
 import { formatCompact, formatDayLabel } from '@/pages/ethereum/validators/utils/overview';
 import { epochToTimestamp, getDataVizColors } from '@/utils';
-import { EPOCHS_PER_DAY } from '@/utils/churn';
 
 import { EntityProgressTable } from './components/EntityProgressTable';
 import { ReadinessSkeleton } from './components/ReadinessSkeleton';
 import { ReadinessVerdict } from './components/ReadinessVerdict';
 import { ACDT_106_URL, DEFAULT_READINESS_RANGE, READINESS_RANGE_OPTIONS, type ReadinessRange } from './constants';
 import { useReadinessData } from './hooks/useReadinessData';
-import { churnCapacity } from './utils/capacity';
-import { crossing, crossingAtPace, fullChurnPath, SHARE_TARGETS, type SharePoint } from './utils/projection';
+import { churnCapacity, limitFullSince, raisedChurnEpoch } from './utils/capacity';
+import {
+  crossing,
+  crossingAtPace,
+  fullChurnPath,
+  SHARE_TARGETS,
+  type SharePoint,
+  type Threshold,
+} from './utils/projection';
 import { entityRows, movedByEntity } from './utils/remaining';
 import { TableFromNote } from '@/pages/ethereum/entities/components/TableFromNote';
-import { formatSpan } from './utils/verdict';
+import { BEHIND_TOLERANCE_DAYS, formatDate, formatSpan, limitDetail } from './utils/verdict';
 
 const DAY = 86_400;
 const HORIZON_DAYS = 3 * 365;
-/** How far behind full churn the pace may arrive at a threshold and still count as keeping up */
-const BEHIND_TOLERANCE_DAYS = 1;
 /** Bookings beyond this run off the chart, so one heavy day doesn't flatten the rest */
 const BOOKED_AXIS_CAP = 2;
 
@@ -50,19 +53,11 @@ const RANGE_PACE_SHORT: Record<ReadinessRange, string> = {
   all: 'pace since Electra',
 };
 
-const percent = (fraction: number, digits = 1): string => `${(fraction * 100).toFixed(digits)}%`;
-const formatDate = (seconds: number): string =>
-  new Date(seconds * 1000).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 const toChart = ([seconds, share]: SharePoint): [number, number] => [seconds, Number((share * 100).toFixed(2))];
 
 /**
  * Whether the validator set will be ready for post-quantum signatures: why stake has to move onto compounding
- * credentials, whether it is moving as fast as the consolidation churn allows and who sets the pace, and each entity's
+ * credentials, whether consolidations use the whole churn and when each threshold falls, and each entity's
  * progress. Everything follows the range.
  */
 export function IndexPage(): JSX.Element {
@@ -71,9 +66,16 @@ export function IndexPage(): JSX.Element {
   const themeColors = useThemeColors();
   const { CHART_CATEGORICAL_COLORS: palette, DATA_COLORS } = getDataVizColors();
   const data = useReadinessData(range);
-  const { history, gloas, genesisTime } = data;
+  const { history, consolidations, moves, gloas, genesisTime } = data;
   const first = history[0];
   const last = history.at(-1);
+
+  const capacity = useMemo(
+    () => churnCapacity(consolidations, history, moves, gloas?.epoch ?? null),
+    [consolidations, history, moves, gloas]
+  );
+  const fullSince = limitFullSince(capacity);
+  const isFull = fullSince !== null;
 
   const model = useMemo(() => {
     if (!first || !last) return null;
@@ -84,10 +86,20 @@ export function IndexPage(): JSX.Element {
     const toSeconds = epochToTimestamp(last.epoch, genesisTime);
     const paceDays = (toSeconds - fromSeconds) / DAY;
     const pace = paceDays > 0 ? (share(last) - share(first)) / paceDays : 0;
+    const churnedEth = moves
+      .filter(m => m.day > first.day && m.day <= last.day)
+      .reduce((sum, m) => sum + m.consolidatedEth + m.mergedEth, 0);
+    const otherEthPerDay = paceDays > 0 ? pace * totalEth - churnedEth / paceDays : 0;
     const gloasSeconds = gloas ? epochToTimestamp(gloas.epoch, genesisTime) : null;
+    const raisedSeconds = gloas ? epochToTimestamp(raisedChurnEpoch(consolidations, gloas.epoch), genesisTime) : null;
     const top = SHARE_TARGETS.at(-1)?.share ?? 0.9;
-    const churnPath = fullChurnPath({ seconds: toSeconds, compoundingEth, totalEth }, gloasSeconds, top);
-    const targets = SHARE_TARGETS.map(target => {
+    const churnPath = fullChurnPath(
+      { seconds: toSeconds, compoundingEth, totalEth },
+      otherEthPerDay,
+      raisedSeconds,
+      top
+    );
+    const targets = SHARE_TARGETS.map((target): Threshold => {
       const atPace = crossingAtPace([toSeconds, share(last)], pace, target.share);
       const atChurn = crossing(churnPath, target.share);
       return {
@@ -101,7 +113,7 @@ export function IndexPage(): JSX.Element {
     const topTarget = targets.at(-1);
     const end = Math.min(
       toSeconds + HORIZON_DAYS * DAY,
-      Math.max(topTarget?.atPace ?? Infinity, topTarget?.atChurn ?? 0) + 30 * DAY
+      Math.max(isFull ? 0 : (topTarget?.atPace ?? Infinity), topTarget?.atChurn ?? Infinity) + 30 * DAY
     );
     const paceEnd = topTarget?.atPace ?? end;
     return {
@@ -112,6 +124,7 @@ export function IndexPage(): JSX.Element {
       fromSeconds,
       toSeconds,
       gloasSeconds,
+      raisedSeconds,
       churnPath,
       targets,
       end,
@@ -120,35 +133,26 @@ export function IndexPage(): JSX.Element {
         [paceEnd, Math.min(1, share(last) + (pace * (paceEnd - toSeconds)) / DAY)],
       ] as SharePoint[],
     };
-  }, [first, last, gloas, genesisTime]);
+  }, [first, last, consolidations, moves, isFull, gloas, genesisTime]);
 
-  const capacity = useMemo(
-    () => churnCapacity(data.consolidations, history, data.moves, gloas?.epoch ?? null),
-    [data.consolidations, history, data.moves, gloas]
-  );
   const entities = useMemo(
     () =>
       model && first && last
         ? entityRows(
             data.entities,
-            movedByEntity(data.moves, first.day, last.day),
+            movedByEntity(moves, first.day, last.day),
             AGGREGATE_ENTITIES,
             model.fromSeconds,
             model.toSeconds
           )
         : { rows: [], aggregateEth: 0 },
-    [data.entities, data.moves, model, first, last]
+    [data.entities, moves, model, first, last]
   );
 
-  const latestWait = [...capacity.days].reverse().find(d => d.waitDays !== null);
-  const atCapacity = (latestWait?.waitDays ?? 0) > 1;
-  const capacityLabels = capacity.days.map(d => formatDayLabel(d.day));
+  const latest = capacity.at(-1);
+  const capacityLabels = capacity.map(d => formatDayLabel(d.day));
   const glamsterdamLabel = gloas?.penciledIn ? 'Glamsterdam (penciled in)' : 'Glamsterdam';
-  const isBehind = (t: { daysBehind: number | null }): boolean =>
-    t.daysBehind === null || t.daysBehind >= BEHIND_TOLERANCE_DAYS;
-  const firstBehind = model?.targets.find(isBehind);
-  const keepingUp = !firstBehind;
-  const headline = firstBehind ?? model?.targets.find(t => t.remainingEth > 0) ?? model?.targets.at(-1);
+  const next = model?.targets.find(t => t.remainingEth > 0);
 
   return (
     <Container>
@@ -203,27 +207,12 @@ export function IndexPage(): JSX.Element {
 
       {!data.error && !data.isLoading && model && first && last && (
         <div className="flex flex-col gap-10">
-          {headline && (
+          {latest && (
             <ReadinessVerdict
-              question="Is stake moving onto 0x02 as fast as the protocol allows?"
-              answer={keepingUp ? 'Yes' : 'No'}
-              good={keepingUp}
-              detail={
-                <>
-                  At the {RANGE_PACE_SHORT[range]}, {headline.label} of stake{' '}
-                  {headline.atPace === null ? 'never reaches 0x02' : `is on 0x02 by ${formatDate(headline.atPace)}`}
-                  {keepingUp
-                    ? ', as soon as the daily consolidation limit allows. '
-                    : headline.atChurn !== null
-                      ? `. Using the whole daily consolidation limit would get there by ${formatDate(headline.atChurn)}${
-                          headline.daysBehind !== null ? `, ${formatSpan(headline.daysBehind)} sooner` : ''
-                        }. `
-                      : '. '}
-                  {atCapacity
-                    ? `The limit is full: consolidations joining on ${formatDayLabel(latestWait?.day ?? last.day)} waited ${formatWaitEpochs((latestWait?.waitDays ?? 0) * EPOCHS_PER_DAY)}, so only a higher limit speeds it up.`
-                    : `Stakers used ${capacity.limitEth ? percent(capacity.movedEth / capacity.limitEth, 0) : 'none'} of that limit, so they set the pace, not the protocol.`}
-                </>
-              }
+              question="Are consolidations running at the protocol's limit?"
+              answer={isFull ? 'Yes' : 'No'}
+              good={isFull}
+              detail={limitDetail(latest, fullSince, next, RANGE_PACE_SHORT[range])}
             />
           )}
 
@@ -244,13 +233,17 @@ export function IndexPage(): JSX.Element {
                       showSymbol: false,
                       lineWidth: 2,
                     },
-                    {
-                      name: `At ${RANGE_PACE_SHORT[range]}`,
-                      data: model.pacePath.map(toChart),
-                      color: palette[1],
-                      lineStyle: 'dashed',
-                      showSymbol: false,
-                    },
+                    ...(isFull
+                      ? []
+                      : [
+                          {
+                            name: `At ${RANGE_PACE_SHORT[range]}`,
+                            data: model.pacePath.map(toChart),
+                            color: palette[1],
+                            lineStyle: 'dashed' as const,
+                            showSymbol: false,
+                          },
+                        ]),
                     {
                       name: 'At full consolidation churn',
                       data: model.churnPath.map(toChart),
@@ -298,10 +291,12 @@ export function IndexPage(): JSX.Element {
               title="When each threshold falls"
               footer={
                 <p className="text-xs/5 text-muted">
-                  Full churn uses the whole daily consolidation limit
+                  Full churn uses the whole daily consolidation limit. Deposits, switches, exits and merges of
+                  validators already on 0x02 keep their {RANGE_PACE_SHORT[range]}.{' '}
                   {gloas &&
-                    `, with Glamsterdam's higher limit from ${formatDate(epochToTimestamp(gloas.epoch, genesisTime))}${gloas.penciledIn ? ' (penciled in)' : ''}`}
-                  .{' '}
+                    model.raisedSeconds !== null &&
+                    model.raisedSeconds > model.toSeconds &&
+                    `Glamsterdam raises the limit on ${formatDate(epochToTimestamp(gloas.epoch, genesisTime))}${gloas.penciledIn ? ' (penciled in)' : ''}, but only for consolidations that join after it, so it takes hold around ${formatDate(model.raisedSeconds)} if the queue stays this long. `}
                   <a
                     href={ACDT_106_URL}
                     target="_blank"
@@ -325,28 +320,37 @@ export function IndexPage(): JSX.Element {
                     accessor: row => (row.remainingEth ? `${formatCompact(row.remainingEth)} ETH` : 'Reached'),
                     cellClassName: 'tabular-nums whitespace-nowrap',
                   },
-                  {
-                    header: `At ${RANGE_PACE_SHORT[range]}`,
-                    accessor: row => (row.atPace === null ? 'Not at this pace' : formatDate(row.atPace)),
-                    cellClassName: 'tabular-nums whitespace-nowrap text-foreground',
-                  },
+                  ...(isFull
+                    ? []
+                    : [
+                        {
+                          header: `At ${RANGE_PACE_SHORT[range]}`,
+                          accessor: (row: Threshold) =>
+                            row.atPace === null ? 'Not at this pace' : formatDate(row.atPace),
+                          cellClassName: 'tabular-nums whitespace-nowrap text-foreground',
+                        },
+                      ]),
                   {
                     header: 'At full churn',
                     accessor: row => (row.atChurn === null ? 'Not within ten years' : formatDate(row.atChurn)),
                     cellClassName: 'tabular-nums whitespace-nowrap',
                   },
-                  {
-                    header: 'Behind full churn',
-                    accessor: row =>
-                      row.daysBehind === null ? (
-                        <span className="text-danger">Never at this pace</span>
-                      ) : row.daysBehind < BEHIND_TOLERANCE_DAYS ? (
-                        <span className="text-success">Keeping up</span>
-                      ) : (
-                        <span className="text-danger">{formatSpan(row.daysBehind)}</span>
-                      ),
-                    cellClassName: 'tabular-nums whitespace-nowrap',
-                  },
+                  ...(isFull
+                    ? []
+                    : [
+                        {
+                          header: 'Behind full churn',
+                          accessor: (row: Threshold) =>
+                            row.daysBehind === null ? (
+                              <span className="text-danger">Never at this pace</span>
+                            ) : row.daysBehind < BEHIND_TOLERANCE_DAYS ? (
+                              <span className="text-success">Keeping up</span>
+                            ) : (
+                              <span className="text-danger">{formatSpan(row.daysBehind)}</span>
+                            ),
+                          cellClassName: 'tabular-nums whitespace-nowrap',
+                        },
+                      ]),
                 ]}
               />
             </Card>
@@ -360,27 +364,27 @@ export function IndexPage(): JSX.Element {
                     series={[
                       {
                         name: 'Moved onto 0x02',
-                        data: capacity.days.map(d => (d.onto === null ? null : Number((d.onto * 100).toFixed(1)))),
+                        data: capacity.map(d => (d.onto === null ? null : Number((d.onto * 100).toFixed(1)))),
                         color: palette[1],
                         seriesType: 'bar',
                         stack: 'moved',
                       },
                       {
                         name: 'Merged 0x02 validators',
-                        data: capacity.days.map(d => (d.merged === null ? null : Number((d.merged * 100).toFixed(1)))),
+                        data: capacity.map(d => (d.merged === null ? null : Number((d.merged * 100).toFixed(1)))),
                         color: themeColors.muted,
                         seriesType: 'bar',
                         stack: 'moved',
                       },
                       {
                         name: 'Joined the queue',
-                        data: capacity.days.map(d => Number((d.booked * 100).toFixed(1))),
+                        data: capacity.map(d => Number((d.booked * 100).toFixed(1))),
                         color: themeColors.foreground,
                         showSymbol: false,
                       },
                       {
                         name: 'Limit',
-                        data: capacity.days.map(() => 100),
+                        data: capacity.map(() => 100),
                         color: themeColors.danger,
                         lineStyle: 'dashed',
                         lineWidth: 1,
@@ -391,7 +395,7 @@ export function IndexPage(): JSX.Element {
                     yAxis={{
                       name: 'Share of the limit',
                       min: 0,
-                      max: capacity.days.some(d => d.booked > BOOKED_AXIS_CAP) ? BOOKED_AXIS_CAP * 100 : undefined,
+                      max: capacity.some(d => d.booked > BOOKED_AXIS_CAP) ? BOOKED_AXIS_CAP * 100 : undefined,
                       formatter: v => `${v}%`,
                     }}
                     height={inModal ? 600 : 300}
@@ -409,15 +413,13 @@ export function IndexPage(): JSX.Element {
                     series={[
                       {
                         name: 'Median wait',
-                        data: capacity.days.map(d =>
-                          d.waitDays === null ? null : Number((d.waitDays * 24).toFixed(1))
-                        ),
+                        data: capacity.map(d => (d.waitDays === null ? null : Number(d.waitDays.toFixed(2)))),
                         color: themeColors.foreground,
                         showSymbol: false,
                       },
                       {
                         name: 'One day',
-                        data: capacity.days.map(() => 24),
+                        data: capacity.map(() => 1),
                         color: themeColors.danger,
                         lineStyle: 'dashed',
                         lineWidth: 1,
@@ -425,7 +427,7 @@ export function IndexPage(): JSX.Element {
                       },
                     ]}
                     xAxis={{ type: 'category', labels: capacityLabels }}
-                    yAxis={{ name: 'Hours', min: 0 }}
+                    yAxis={{ name: 'Days', min: 0 }}
                     height={inModal ? 600 : 300}
                     showLegend
                     legendPosition="top"

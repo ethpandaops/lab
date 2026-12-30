@@ -12,6 +12,8 @@ const GWEI = 1e9;
 
 export interface ConsolidationDay {
   day: string;
+  /** Last epoch of the day that was read */
+  epoch: number;
   /** Consolidations that joined the pending queue during the day */
   queued: number;
   /** Their sources' effective balance in ETH: the consolidation churn they used */
@@ -81,6 +83,7 @@ export function useConsolidationHistory(fromEpoch: number | undefined): {
       const queue = queueByDay.get(day);
       return {
         day,
+        epoch: row.epoch ?? 0,
         queued: row.queued_count ?? 0,
         queuedEth: (row.queued_effective_balance ?? 0) / GWEI,
         processed: row.processed_count ?? 0,

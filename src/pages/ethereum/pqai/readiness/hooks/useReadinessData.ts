@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import { useNetwork } from '@/hooks/useNetwork';
 import {
   useConsolidationHistory,
@@ -21,7 +23,7 @@ import { toUtcDate } from '@/utils/time';
 export interface ReadinessData {
   /** Every complete day of the range, oldest first */
   history: CredentialDay[];
-  /** Consolidations each day of the range */
+  /** Consolidations each finished day since Electra */
   consolidations: ConsolidationDay[];
   /** Entities on the range's last day, with their stake on Electra's first day */
   entities: EntityCredentials[];
@@ -51,7 +53,7 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
       : undefined;
 
   const credentials = useCredentialHistory(fromEpoch);
-  const consolidations = useConsolidationHistory(fromEpoch);
+  const consolidations = useConsolidationHistory(electraEpoch);
   const history = credentials.days;
   const electraDay =
     currentNetwork && electraEpoch !== undefined
@@ -59,14 +61,19 @@ export function useReadinessData(range: ReadinessRange): ReadinessData {
       : undefined;
   const entities = useEntityCredentials(electraDay, history.at(-1)?.day);
   const moves = useConsolidationsByEntity();
+  const genesisTime = currentNetwork?.genesis_time ?? 0;
+  const finished = useMemo(
+    () => consolidations.days.filter(d => toUtcDate(epochToTimestamp(d.epoch + 1, genesisTime)) !== d.day),
+    [consolidations.days, genesisTime]
+  );
 
   return {
     history,
-    consolidations: consolidations.days,
+    consolidations: finished,
     entities: entities.entities,
     electraDay,
     moves: moves.days,
-    genesisTime: currentNetwork?.genesis_time ?? 0,
+    genesisTime,
     gloas:
       scheduledGloas !== undefined
         ? { epoch: scheduledGloas, penciledIn: false }

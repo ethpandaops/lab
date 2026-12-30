@@ -66,6 +66,7 @@ describe('useConsolidationHistory', () => {
     expect(result.current.days).toEqual([
       {
         day: '2026-09-24',
+        epoch: 474_000,
         queued: 3,
         queuedEth: 96,
         processed: 2,
@@ -78,6 +79,7 @@ describe('useConsolidationHistory', () => {
       },
       {
         day: '2026-09-25',
+        epoch: 474_225,
         queued: 0,
         queuedEth: 0,
         processed: 1,

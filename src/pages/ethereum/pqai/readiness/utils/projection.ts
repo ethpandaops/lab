@@ -15,6 +15,16 @@ export const SHARE_TARGETS: ShareTarget[] = [
   { label: '90%', share: 0.9 },
 ];
 
+/** A share of stake with what it takes to get there */
+export interface Threshold extends ShareTarget {
+  remainingEth: number;
+  /** When stake on 0x02 gets there at the range's pace, and at full churn, in Unix seconds; null when it never does */
+  atPace: number | null;
+  atChurn: number | null;
+  /** How much later the pace gets there than full churn does; null when it never does */
+  daysBehind: number | null;
+}
+
 /** A share of stake at a moment, in Unix seconds */
 export type SharePoint = [seconds: number, share: number];
 
@@ -28,18 +38,25 @@ export interface ProjectionStart {
 }
 
 /**
- * The compounding share, one point a day, if every epoch's consolidation churn moved non-compounding stake onto
- * compounding validators while total stake holds still. Churn follows Electra until `gloasSeconds`, then Gloas.
+ * The compounding share, one point a day, if every epoch's consolidation churn were used while total stake holds still.
+ * `otherEthPerDay` is what stake on 0x02 gains besides, from deposits and switches, less exits and the churn that merges
+ * validators already on it. Churn follows Electra until `raisedSeconds`, then Gloas.
  * Ends on the first day at or past `untilShare`, or after ten years when the churn can't get there.
  */
-export function fullChurnPath(start: ProjectionStart, gloasSeconds: number | null, untilShare: number): SharePoint[] {
+export function fullChurnPath(
+  start: ProjectionStart,
+  otherEthPerDay: number,
+  raisedSeconds: number | null,
+  untilShare: number
+): SharePoint[] {
   const { totalEth } = start;
   let compounding = start.compoundingEth;
   let seconds = start.seconds;
   const path: SharePoint[] = [[seconds, compounding / totalEth]];
   for (let day = 0; day < MAX_DAYS && compounding / totalEth < untilShare; day++) {
-    const fork = gloasSeconds !== null && seconds >= gloasSeconds ? 'gloas' : 'electra';
-    compounding = Math.min(totalEth, compounding + consolidationChurnEth(totalEth, fork) * EPOCHS_PER_DAY);
+    const fork = raisedSeconds !== null && seconds >= raisedSeconds ? 'gloas' : 'electra';
+    const churn = consolidationChurnEth(totalEth, fork) * EPOCHS_PER_DAY;
+    compounding = Math.min(totalEth, Math.max(0, compounding + churn + otherEthPerDay));
     seconds += DAY;
     path.push([seconds, compounding / totalEth]);
   }
