@@ -120,6 +120,7 @@ export function ShareChart({
 
   const path = (value: (day: (typeof days)[number]) => number): Point[] =>
     days.map(day => [x(day.time), y(value(day) * lift)]);
+
   useEffect(() => {
     const element = plotRef.current;
     if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -159,11 +160,9 @@ export function ShareChart({
   /** The times the reader can stop at: each measured point, then each projected day */
   const stops = [
     ...trend.map(point => point.time),
-    ...(forecast
-      ? days
-          .map(day => day.time)
-          .filter(time => time > last.time && (time === activatesAt || formatDay(time) !== formatDay(activatesAt)))
-      : []),
+    ...days
+      .map(day => day.time)
+      .filter(time => time > last.time && (time === activatesAt || formatDay(time) !== formatDay(activatesAt))),
   ];
   const pick = (event: PointerEvent<HTMLDivElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -267,28 +266,26 @@ export function ShareChart({
 
           {finish && (
             <div data-part="future" className="absolute inset-0">
-              <div className="absolute inset-0">
-                <svg className="absolute size-full overflow-visible" {...plotProps}>
-                  {[1, 0.75, 0.5, 0.25].map(part => (
-                    <path
-                      key={part}
-                      d={area(
-                        path(({ middle, high }) => middle + (high - middle) * part),
-                        path(({ middle, low }) => middle + (low - middle) * part)
-                      )}
-                      className="fill-success"
-                      opacity={0.11}
-                    />
-                  ))}
+              <svg className="absolute size-full overflow-visible" {...plotProps}>
+                {[1, 0.75, 0.5, 0.25].map(part => (
                   <path
-                    d={line(path(({ middle }) => middle))}
-                    {...lineProps}
-                    className="stroke-success"
-                    strokeWidth={2.25}
-                    strokeDasharray="5 5"
+                    key={part}
+                    d={area(
+                      path(({ middle, high }) => middle + (high - middle) * part),
+                      path(({ middle, low }) => middle + (low - middle) * part)
+                    )}
+                    className="fill-success"
+                    opacity={0.11}
                   />
-                </svg>
-              </div>
+                ))}
+                <path
+                  d={line(path(({ middle }) => middle))}
+                  {...lineProps}
+                  className="stroke-success"
+                  strokeWidth={2.25}
+                  strokeDasharray="5 5"
+                />
+              </svg>
             </div>
           )}
 
