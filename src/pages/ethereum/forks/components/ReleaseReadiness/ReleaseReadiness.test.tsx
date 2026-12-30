@@ -124,12 +124,12 @@ describe('ReleaseReadiness', () => {
       "Binance: 100% updated, 0% not updated, 0% can't tell",
       "Coinbase: 0% updated, 20% not updated, 80% can't tell",
       "Figment: 0% updated, 2% not updated, 98% can't tell",
-      "Other or unknown: 0% updated, 71% not updated, 29% can't tell",
+      "Everyone else: 0% updated, 71% not updated, 29% can't tell",
     ]);
     expect(screen.queryByText(/^By the client version/)).not.toBeInTheDocument();
     fireEvent.click(coinbase);
     // Its share is of validators, not of the blocks it happened to make
-    expect(screen.getByText('33.0% of stake')).toBeInTheDocument();
+    expect(screen.getAllByText('33.0% of stake')).toHaveLength(2);
     expect(screen.getByText('By the client version in 200 blocks over 12 hours.')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByText(/^By the client version/)).not.toBeInTheDocument();
@@ -143,7 +143,7 @@ describe('ReleaseReadiness', () => {
     expect(screen.getByText("Can't tell for 98% of its blocks.")).toBeInTheDocument();
     // 40 of 200 say too little about the rest
     expect(screen.getByRole('button', { name: "Coinbase: can't tell" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Other or unknown: 0% updated, 100% not updated' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone else: 0% updated, 100% not updated' }));
     expect(screen.getByText(/^Leaves out 29% we can't tell/)).toBeInTheDocument();
   });
 
@@ -164,7 +164,7 @@ describe('ReleaseReadiness', () => {
     server.use(handlers.bounds, handlers.blocks, handlers.operatorStakeLate);
     render(<Readiness />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: /^Coinbase: / }));
-    expect(screen.getByText('33.0% of stake')).toBeInTheDocument();
+    expect(screen.getAllByText('33.0% of stake')).toHaveLength(2);
   });
 
   it("works through each panel's method with its own numbers, on demand", async () => {
@@ -177,7 +177,7 @@ describe('ReleaseReadiness', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByText("How it's worked out")).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'How each group is worked out' }));
-    expect(screen.getByText(/for one operator here, 226 of 226 is 100%\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/for one group here, 226 of 226 is 100%\.$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'By client' }));
     expect(screen.getByText(/for one client here, 0 of 409 is 0%\.$/)).toBeInTheDocument();
   });
@@ -189,6 +189,21 @@ describe('ReleaseReadiness', () => {
     expect(screen.getByText('Divide: 0 of 1,000 is 0.0%.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
     expect(await screen.findByText('No blocks in this window.')).toBeInTheDocument();
+  });
+
+  it('shows how the updated share built up by day, by operator or client, ending at the total', async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness />, { wrapper });
+    const chart = await screen.findByRole('slider', { name: 'Who updated, by day' });
+    expect(screen.getByText('How the 20.5% built up')).toBeInTheDocument();
+    expect(chart).toHaveAttribute('aria-valuetext', 'Jan 1: Binance 20.5%');
+    fireEvent.keyDown(chart, { key: 'ArrowLeft' });
+    expect(chart).toHaveAttribute('aria-valuetext', 'Dec 31: Binance 11.0%');
+    fireEvent.click(screen.getByRole('radio', { name: 'By client' }));
+    expect(screen.getByRole('slider', { name: 'Who updated, by day' })).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/Lighthouse/)
+    );
   });
 
   it('counts down to activation, with how far the updated share is from half and how it moved', async () => {
@@ -222,7 +237,7 @@ describe('ReleaseReadiness', () => {
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     server.use(handlers.blocks);
     fireEvent.click(retry);
-    await screen.findByText('Other or unknown');
+    await screen.findByText('Everyone else');
     expect(share('Updated')).toHaveTextContent('20.5%');
   });
 

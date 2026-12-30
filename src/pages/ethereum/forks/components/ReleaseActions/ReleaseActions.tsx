@@ -2,7 +2,6 @@ import type { JSX } from 'react';
 import clsx from 'clsx';
 import { ArrowTopRightOnSquareIcon, CheckIcon, MinusIcon } from '@heroicons/react/16/solid';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
-import { Card } from '@/components/Layout/Card';
 import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
 import { VersionLink } from '@/pages/ethereum/forks/components/VersionLink';
 import type { RequiredRelease } from '@/pages/ethereum/forks/utils/required-releases';
@@ -48,6 +47,42 @@ function Versions({ release }: { release: RequiredRelease }): JSX.Element {
   );
 }
 
+/** The readers who have to update, or those who don't, under one answer */
+function RoleGroup({ roles, mustUpdate }: { roles: RequiredRelease['roles']; mustUpdate: boolean }): JSX.Element {
+  const Icon = mustUpdate ? CheckIcon : MinusIcon;
+  return (
+    <section
+      className={clsx('flex gap-x-4 rounded-sm p-3 sm:items-center', mustUpdate ? 'bg-success-15' : 'bg-foreground-5')}
+    >
+      <h3
+        className={clsx(
+          'flex w-14 shrink-0 items-center gap-1 text-lg/6 font-semibold',
+          mustUpdate ? 'text-success' : 'text-foreground-70'
+        )}
+      >
+        <Icon aria-hidden className="size-5" />
+        {mustUpdate ? 'Yes' : 'No'}
+      </h3>
+      <ul className="flex min-w-0 flex-col gap-3">
+        {roles.map(({ picture, who, todo }, i) => (
+          <ReleasePicture
+            key={who}
+            picture={picture}
+            delay={i * 400}
+            className="flex items-center gap-3 text-sm/5"
+            pictureClassName="h-8 w-16 max-sm:hidden"
+          >
+            <div>
+              <div className="font-semibold text-foreground">{who}</div>
+              <div className="text-foreground-70">{todo}</div>
+            </div>
+          </ReleasePicture>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Whether a reader has to update for a required release and what, beside what the update does and for how long */
 export function ReleaseActions({
   release,
@@ -58,60 +93,31 @@ export function ReleaseActions({
   activatesAt: number;
 }): JSX.Element {
   return (
-    <Card
-      header={
-        <div className="flex flex-wrap items-baseline gap-x-4">
-          <h2 className="text-sm/6 font-semibold text-foreground">Do I need to update?</h2>
-          {release.roleNote && <p className="text-xs/5 text-foreground-70">{release.roleNote}</p>}
-          <ul className="flex gap-x-4 sm:ml-auto">
-            {release.links.map(({ label, href }) => (
-              <li key={href}>
-                <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS_NAME}>
-                  {label}
-                  <ArrowTopRightOnSquareIcon aria-hidden className="size-3.5 text-foreground-60" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      }
-    >
-      <div className="mb-5 flex gap-x-12 gap-y-5 max-xl:flex-col xl:items-center">
-        <ul className="flex shrink-0 flex-col gap-2.5 xl:max-w-1/2">
-          {release.roles.map(({ picture, who, mustUpdate, todo }, i) => (
-            <ReleasePicture
-              key={who}
-              picture={picture}
-              delay={i * 400}
-              className="flex items-center gap-3 text-sm/5"
-              pictureClassName="order-1 h-8 w-16"
-            >
-              <span
-                className={clsx(
-                  'flex w-11 shrink-0 items-center gap-1 font-semibold',
-                  mustUpdate ? 'text-success' : 'text-foreground-70'
-                )}
-              >
-                {mustUpdate ? (
-                  <CheckIcon aria-hidden className="size-4" />
-                ) : (
-                  <MinusIcon aria-hidden className="size-4" />
-                )}
-                {mustUpdate ? 'Yes' : 'No'}
-              </span>
-              <div className="order-2">
-                <div className="font-semibold text-foreground">{who}</div>
-                <div className="text-foreground-70">{todo}</div>
-              </div>
-            </ReleasePicture>
+    <section className="border-t border-border pt-4">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-4">
+        <h2 className="text-base/6 font-semibold text-foreground">Do I need to update?</h2>
+        <ul className="flex gap-x-4 sm:ml-auto">
+          {release.links.map(({ label, href }) => (
+            <li key={href}>
+              <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS_NAME}>
+                {label}
+                <ArrowTopRightOnSquareIcon aria-hidden className="size-3.5 text-foreground-60" />
+              </a>
+            </li>
           ))}
         </ul>
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+      </div>
+      <div className="mb-4 flex gap-x-12 gap-y-5 max-lg:flex-col">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <RoleGroup roles={release.roles.filter(({ mustUpdate }) => mustUpdate)} mustUpdate />
+          <RoleGroup roles={release.roles.filter(({ mustUpdate }) => !mustUpdate)} mustUpdate={false} />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           <p className="text-sm/5 text-foreground">{release.change}</p>
           {release.pause && <PauseTimeline {...release.pause} from={formatDay(activatesAt)} />}
         </div>
       </div>
       <Versions release={release} />
-    </Card>
+    </section>
   );
 }

@@ -17,7 +17,7 @@ import {
   type StakeCounted,
   type TrendPoint,
 } from '@/pages/ethereum/forks/utils/required-releases';
-import { formatDay } from '@/pages/ethereum/forks/utils/format-day';
+import { formatDay, formatTime } from '@/pages/ethereum/forks/utils/format-day';
 
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const TRAVEL_MS = 1300;
@@ -207,7 +207,7 @@ export function ShareChart({
   const name =
     stop === last.time && isToday
       ? 'Now'
-      : `${formatDay(stop)}${stop % DAY !== 0 && stop < last.time ? `, ${new Date(stop * 1000).toISOString().slice(11, 16)} UTC` : ''}`;
+      : `${formatDay(stop)}${stop % DAY !== 0 && stop < last.time ? `, ${formatTime(stop)} UTC` : ''}`;
 
   const end = finish && {
     middle: finish.middle * lift,
