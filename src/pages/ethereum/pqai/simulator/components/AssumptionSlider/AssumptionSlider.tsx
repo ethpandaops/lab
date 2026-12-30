@@ -1,6 +1,6 @@
 import { useId, type JSX } from 'react';
 import clsx from 'clsx';
-import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
+import { Hint } from '@/components/Overlays/Hint';
 
 import type { AssumptionSliderProps } from './AssumptionSlider.types';
 

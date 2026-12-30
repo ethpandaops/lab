@@ -6,7 +6,7 @@ import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
 import { ForkGlyph } from '@/pages/ethereum/pqai/simulator/components/Glyphs';
 import { WordMenu } from '@/pages/ethereum/pqai/simulator/components/WordMenu';
 import { LAST_FORK_DAY } from '@/pages/ethereum/pqai/simulator/utils/scenario';
-import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
+import { Hint } from '@/components/Overlays/Hint';
 
 import type { ForkDateProps } from './MainControls.types';
 

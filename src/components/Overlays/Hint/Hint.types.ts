@@ -6,5 +6,7 @@ export interface HintProps {
   /** A sentence or two */
   /** Text to click in place of the icon */
   label?: string;
+  /** Colour of the open or focused icon: the brand's, or neutral beside a chart whose colours should stand out */
+  tone?: 'primary' | 'neutral';
   children: ReactNode;
 }

@@ -1,4 +1,4 @@
-import { useParams, useNavigate, Link } from '@tanstack/react-router';
+import { useParams, useNavigate, useSearch, Link } from '@tanstack/react-router';
 import { useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
@@ -28,7 +28,7 @@ import {
   type BPOInfo,
 } from '@/utils/forks';
 import { epochToTimestamp } from '@/utils/beacon';
-import { currentUtcDate } from '@/utils/time';
+import { completeBucketEnd, currentUtcDate } from '@/utils/time';
 import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
@@ -37,6 +37,8 @@ import { ForkFirstBlock } from './components/ForkFirstBlock';
 import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
+import { ReleaseReadiness } from './components/ReleaseReadiness';
+import { getRequiredRelease, type RequiredRelease } from './utils/required-releases';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
 /**
@@ -49,7 +51,8 @@ import { Route } from '@/routes/ethereum/forks/$fork';
  * - Related blob schedule changes
  * - Navigation to adjacent forks
  *
- * Also supports BPO (Blob Parameter-Only) forks via slugs like "bpo1", "bpo2"
+ * Also supports BPO (Blob Parameter-Only) forks via slugs like "bpo1", "bpo2", and client updates required outside the
+ * fork schedule via slugs like "eip-8560"
  */
 export function DetailPage(): React.JSX.Element {
   const params = useParams({ from: '/ethereum/forks/$fork' });
@@ -170,6 +173,13 @@ export function DetailPage(): React.JSX.Element {
         genesisTime={currentNetwork?.genesis_time}
         navigate={navigate}
       />
+    );
+  }
+
+  const requiredRelease = currentNetwork && getRequiredRelease(currentNetwork, params.fork);
+  if (requiredRelease) {
+    return (
+      <RequiredReleaseContent release={requiredRelease} genesisTime={currentNetwork.genesis_time} navigate={navigate} />
     );
   }
 
@@ -381,6 +391,40 @@ function BPODetailContent({
         <BPOParentForkCard bpo={bpo} />
 
         <BPOLinksCard />
+      </div>
+    </Container>
+  );
+}
+
+interface RequiredReleaseContentProps {
+  release: RequiredRelease & { epoch: number };
+  genesisTime: number;
+  navigate: ReturnType<typeof useNavigate>;
+}
+
+function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredReleaseContentProps): React.JSX.Element {
+  const { stake = 'all' } = useSearch({ from: '/ethereum/forks/$fork' });
+  const activatesAt = epochToTimestamp(release.epoch, genesisTime);
+  // The daily counts end on the day the page was opened, so each day starts afresh until activation
+  const day = completeBucketEnd('day', Math.min(useNow(60_000), activatesAt * 1000));
+  return (
+    <Container>
+      <div className="space-y-4">
+        <ReleaseReadiness
+          key={day}
+          release={release}
+          activatesAt={activatesAt}
+          stake={stake}
+          onStakeChange={next =>
+            navigate({
+              to: '/ethereum/forks/$fork',
+              params: { fork: release.slug },
+              search: previous => ({ ...previous, stake: next === 'all' ? undefined : next }),
+              replace: true,
+              resetScroll: false,
+            })
+          }
+        />
       </div>
     </Container>
   );

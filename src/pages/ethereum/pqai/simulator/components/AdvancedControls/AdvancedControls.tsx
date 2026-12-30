@@ -9,7 +9,7 @@ import { Toggle } from '@/components/Forms/Toggle';
 import { CORE_SIZES } from '@/pages/ethereum/pqai/orbit/constants';
 import { EF_PLAN_URL } from '@/pages/ethereum/pqai/orbit/constants';
 import { daysBefore } from '@/pages/ethereum/pqai/orbit/utils/core';
-import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
+import { Hint } from '@/components/Overlays/Hint';
 import { AssumptionSlider } from '@/pages/ethereum/pqai/simulator/components/AssumptionSlider';
 import {
   daysToRegister,
