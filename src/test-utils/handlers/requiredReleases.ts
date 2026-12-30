@@ -109,6 +109,23 @@ const blocksHandler = (rows: FctBlockGraffitiClientVersionHourly[]): HttpHandler
     });
   });
 
+/** The same 300 blocks every hour, 57% of which can be checked: enough to project the updated share from */
+const steadyBlocks = http.get(blocksUrl, ({ request }) => {
+  const query = new URL(request.url).searchParams;
+  const from = Number(query.get('hour_start_date_time_gte'));
+  const hours = (Number(query.get('hour_start_date_time_lt')) - from) / HOUR;
+  return HttpResponse.json({
+    [BLOCKS]: Array.from({ length: hours }, (_, i) => from + i * HOUR).flatMap(time => [
+      block(time, 'lighthouse', 'v9.0.0', 'commit_match', 40),
+      block(time, 'lighthouse', 'v8.3.3', 'commit_match', 40),
+      block(time, 'prysm', 'v7.4.0', 'commit_match', 60),
+      block(time, 'teku', '26.12.1', 'commit_match', 20),
+      block(time, 'nimbus', 'v26.10.2', 'commit_match', 11),
+      block(time, 'unknown', '', 'none', 129),
+    ]),
+  });
+});
+
 /** MSW handlers for how much stake runs a required release, one per state a test or story needs */
 export const requiredReleasesHandlers = {
   bounds: http.get(`${BASE_URL}${PATH_PREFIX}/:network/bounds`, () =>
@@ -119,6 +136,7 @@ export const requiredReleasesHandlers = {
   ),
   blocks: blocksHandler(blocks),
   mostlyUpdated: blocksHandler(mostlyUpdated),
+  steadyBlocks,
   noBlocks: blocksHandler([]),
   blocksPending: http.get(blocksUrl, () => delay('infinite')),
   blocksFailure: http.get(blocksUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),

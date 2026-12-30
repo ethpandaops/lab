@@ -17,6 +17,7 @@ import {
   type RequiredRelease,
   type StateCounts,
 } from '@/pages/ethereum/forks/utils/required-releases';
+import { projectRelease, type ForecastPoint } from '@/pages/ethereum/forks/utils/release-projection';
 import { UNKNOWN_CLIENT } from '@/utils/graffiti';
 import { completeBucketEnd } from '@/utils/time';
 
@@ -29,6 +30,8 @@ interface Numbers {
   gained?: number;
   /** Share (0-1) of the blocks behind the newest point that name no client */
   unnamedShare: number;
+  /** The updated share expected from the last hour to activation, when the blocks can carry a projection */
+  forecast?: ForecastPoint[];
 }
 
 export interface UseReleaseReadinessResult extends Numbers {
@@ -89,20 +92,26 @@ export function useReleaseReadiness(
     return rows.length > 0 ? unnamed / count(rows) : 0;
   }, [view, blocks.rows, summary]);
 
+  const forecast = useMemo(
+    () => projectRelease(blocks.rows, release, to, activatesAt),
+    [blocks.rows, release, to, activatesAt]
+  );
+
   const isLoading = blocks.isLoading || (view === 'nodes' && nodes.isLoading);
   const error = blocks.error ?? (view === 'nodes' ? nodes.error : null);
   // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
   const [loaded, setLoaded] = useState<{ view: typeof view } & Numbers>();
   if (!isLoading && !error && totalCount(summary.latest) > 0 && loaded?.summary !== summary) {
-    setLoaded({ view, summary, gained, unnamedShare });
+    setLoaded({ view, summary, gained, unnamedShare, forecast });
   }
   const last = loaded?.view === view ? loaded : undefined;
-  const current = (error && last) || { summary, gained, unnamedShare };
+  const current = (error && last) || { summary, gained, unnamedShare, forecast };
 
   return {
     summary: current.summary,
     gained: current.gained,
     unnamedShare: current.unnamedShare,
+    forecast: current.forecast,
     isComplete: !isLoading && (!error || !!last),
     isLoading,
     error,

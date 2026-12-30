@@ -18,6 +18,7 @@ import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
 import { StakeBar } from './StakeBar';
 import { UpdatedTrend } from './UpdatedTrend';
+import { UpdateForecast } from './UpdateForecast';
 import type { ReadinessView, ReleaseReadinessProps } from './ReleaseReadiness.types';
 
 const VIEWS: ReadonlyArray<{ value: ReadinessView; label: string }> = [
@@ -83,13 +84,13 @@ function CountHint({
     <Hint about="what can't be told" tone="neutral">
       {view === 'blocks' ? (
         <>
-          No known version, no release yet, or a version that may not apply the change
+          No known version, no listed release, or a version that may not apply the change
           {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
         </>
       ) : (
         <>
-          Version hidden or not known, or no release yet. Only nodes that hold enough data to run validators count. The{' '}
-          {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the rest.
+          Version hidden or not known, or no listed release. Only nodes that hold enough data to run validators count.
+          The {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the rest.
         </>
       )}
     </Hint>
@@ -103,11 +104,13 @@ function CountHint({
  */
 export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, gained, unnamedShare, isComplete, isLoading, error, retry } = useReleaseReadiness(
+  const { summary, gained, unnamedShare, forecast, isComplete, isLoading, error, retry } = useReleaseReadiness(
     release,
     activatesAt,
     view
   );
+  const first = release.projection?.first;
+  const projected = view === 'blocks' && !active ? forecast : undefined;
   const total = totalCount(summary.latest);
   const hasData = isComplete && total > 0;
   const shares = {
@@ -141,7 +144,12 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
             <Activation at={activatesAt} />
           </div>
 
-          <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-share-trend">
+          <div
+            className={clsx(
+              'grid gap-x-8 gap-y-4 border-t border-border pt-4',
+              forecast && !active ? 'lg:grid-cols-2' : 'lg:grid-cols-share-trend'
+            )}
+          >
             <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
               <SegmentedControl
                 options={VIEWS}
@@ -173,6 +181,12 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                     </span>
                     <span className="text-base/5 text-foreground sm:text-lg/6">
                       of stake {active ? 'looked' : 'looks'} updated
+                      {projected && gained !== undefined && movedPoints !== '0.0' && (
+                        <span className="block text-xs/5 text-foreground-70 tabular-nums">
+                          {gained > 0 ? '+' : '−'}
+                          {movedPoints} points in a day
+                        </span>
+                      )}
                     </span>
                   </div>
                   <StakeBar
@@ -191,10 +205,31 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
               )}
             </div>
             {isLoading && <LoadingContainer className="h-58 rounded-sm" />}
-            {hasData && (
+            {hasData && projected && first && (
+              <div className="min-w-0">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 text-xs/5">
+                  <h2 className="font-semibold text-foreground">Where it&apos;s heading</h2>
+                  <span className="flex items-center gap-1.5 text-foreground-70">
+                    <span aria-hidden className="h-2.5 w-4 rounded-2xs bg-success-20" />
+                    Likely range
+                  </span>
+                </div>
+                <UpdateForecast summary={summary} forecast={projected} first={first.middle} activatesAt={activatesAt} />
+                <p className="mt-1.5 text-xs/5 text-foreground-70">
+                  Estimate from past releases ({first.middle}% on {formatDay(Date.parse(first.on) / 1000)}). Leaves out{' '}
+                  {formatShare(shares.unknown, 0)} we can&apos;t tell.
+                </p>
+              </div>
+            )}
+            {hasData && !projected && (
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-3 text-xs/5">
                   <h2 className="font-semibold text-foreground">Updated over time</h2>
+                  {active && first && view === 'blocks' && (
+                    <span className="text-foreground-70 tabular-nums">
+                      {formatDay(Date.parse(first.on) / 1000)} estimate: {first.middle}%
+                    </span>
+                  )}
                   {!active && gained !== undefined && movedPoints !== '0.0' && (
                     <span className="text-foreground-70 tabular-nums">
                       {gained > 0 ? '+' : '−'}
@@ -236,7 +271,19 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                   </span>
                 )
             )}
-            {pending.length > 0 && <span>No release yet: {pending.join(', ')}</span>}
+            {pending.length > 0 && (
+              <span>
+                {pending.join(', ')}: see{' '}
+                <a
+                  href={release.versionList.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
+                >
+                  {release.versionList.label}
+                </a>
+              </span>
+            )}
             {release.roleNote && <span>{release.roleNote}</span>}
           </div>
         }

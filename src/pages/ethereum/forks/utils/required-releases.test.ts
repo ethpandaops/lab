@@ -62,6 +62,21 @@ describe('releaseState', () => {
       'unknown',
     ],
     ['a client that hides its version', { client: 'prysm', version: null, status: 'commit_short' }, 'unknown'],
+    [
+      'a custom build of the required version',
+      { client: 'prysm', version: null, status: 'commit_unmatched', stated: 'v7.5.0+custom' },
+      'updated',
+    ],
+    [
+      'a custom build of an older release',
+      { client: 'prysm', version: null, status: 'commit_unmatched', stated: 'v7.3.1+custom' },
+      'unknown',
+    ],
+    [
+      'a version that matches no release',
+      { client: 'prysm', version: null, status: 'commit_unmatched', stated: 'v7.5.0' },
+      'unknown',
+    ],
     ['a client without a release yet', { client: 'grandine', version: '2.0.6' }, 'unknown'],
     ['no client', { client: 'unknown', version: null, status: 'none' }, 'unknown'],
   ])('reads %s', (_, row, state) => {

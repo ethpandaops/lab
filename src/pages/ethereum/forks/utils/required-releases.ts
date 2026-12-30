@@ -29,6 +29,27 @@ interface ReleaseRole {
   todo: string;
 }
 
+/** How past releases of each client spread, for projecting this one from the blocks so far. Shares are 0-1 */
+export interface ReleaseProjection {
+  /** The first projection, in whole percent of all stake, so readers can see how it did */
+  first: { on: string; middle: number; low: number; high: number };
+  /** The required versions the pace was worked out for. With any other there is no projection */
+  versions: Readonly<Record<string, string>>;
+  /** First versions of a client that blocks could be told by when its past releases spread */
+  readableFrom: Readonly<Record<string, string>>;
+  /** Share of blocks whose version could be checked then */
+  checkable: number;
+  /**
+   * From each UTC time to activation: the part of a client's stake still to update that does, and how far the updated
+   * share of checkable stake ended below and above in 8 of 10 tests on past releases
+   */
+  pace: ReadonlyArray<{ at: string; closes: Readonly<Record<string, number>>; low: number; high: number }>;
+  /** What a required date adds to that share, `days` before activation, falling to nothing at it */
+  push: { days: number; middle: number; low: number; high: number };
+  /** Part of the way to the finish, and to the edges of its range, at each part of the time left */
+  path: ReadonlyArray<{ part: number; middle: number; low: number; high: number }>;
+}
+
 /** A change consensus clients must be updated for by a date, outside the fork schedule */
 export interface RequiredRelease {
   /** The page's URL slug */
@@ -43,12 +64,16 @@ export interface RequiredRelease {
   epochs: Readonly<Record<string, number>>;
   /** The UTC day the first version with the change came out, where the trend starts */
   since: string;
+  /** Projects the updated share up to activation; left out, the page shows only what blocks have shown */
+  projection?: ReleaseProjection;
   /** Minimum consensus client version, by normalised client name. Clients without a release yet are left out */
   minVersions: Readonly<Record<string, string>>;
   /** Versions below the minimum that support the change only with a setting a block doesn't show */
   conditionalVersions?: Readonly<Record<string, readonly string[]>>;
-  /** Clients whose release with the change is still to come */
+  /** Clients without a listed release when this was written; the page sends their users to the list */
   pendingClients?: readonly string[];
+  /** The official list of required versions, which can change after this was written */
+  versionList: { label: string; href: string };
   facts: readonly ReleaseFact[];
   roles: readonly ReleaseRole[];
   /** Who the client list doesn't cover */
@@ -65,6 +90,80 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     goal: 'Over half of stake must update to keep one chain.',
     epochs: { mainnet: 501248 },
     since: '2026-12-25',
+    projection: {
+      first: { on: '2026-12-30', middle: 35, low: 24, high: 47 },
+      versions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', teku: '26.12.1', nimbus: 'v26.12.1', lodestar: 'v2.1.1' },
+      readableFrom: { prysm: 'v7.1.5' },
+      checkable: 0.569,
+      pace: [
+        {
+          at: '2026-12-30T00:00Z',
+          closes: { lighthouse: 0.374, prysm: 0.37, teku: 0.382, nimbus: 0.233 },
+          low: -0.126,
+          high: 0.199,
+        },
+        {
+          at: '2026-12-31T00:00Z',
+          closes: { lighthouse: 0.318, prysm: 0.33, teku: 0.333, nimbus: 0.217 },
+          low: -0.117,
+          high: 0.196,
+        },
+        {
+          at: '2027-01-01T00:00Z',
+          closes: { lighthouse: 0.317, prysm: 0.306, teku: 0.29, nimbus: 0.206 },
+          low: -0.096,
+          high: 0.183,
+        },
+        {
+          at: '2027-01-02T00:00Z',
+          closes: { lighthouse: 0.18, prysm: 0.26, teku: 0.285, nimbus: 0.159 },
+          low: -0.083,
+          high: 0.161,
+        },
+        {
+          at: '2027-01-03T00:00Z',
+          closes: { lighthouse: 0.154, prysm: 0.219, teku: 0.22, nimbus: 0.145 },
+          low: -0.057,
+          high: 0.117,
+        },
+        {
+          at: '2027-01-04T00:00Z',
+          closes: { lighthouse: 0.083, prysm: 0.169, teku: 0.161, nimbus: 0.117 },
+          low: -0.053,
+          high: 0.108,
+        },
+        {
+          at: '2027-01-05T00:00Z',
+          closes: { lighthouse: 0.075, prysm: 0.136, teku: 0.104, nimbus: 0.097 },
+          low: -0.048,
+          high: 0.09,
+        },
+        {
+          at: '2027-01-06T00:00Z',
+          closes: { lighthouse: 0.02, prysm: 0.057, teku: 0.069, nimbus: 0.069 },
+          low: -0.031,
+          high: 0.058,
+        },
+        {
+          at: '2027-01-07T00:00Z',
+          closes: { lighthouse: 0, prysm: 0, teku: 0, nimbus: 0.013 },
+          low: -0.022,
+          high: 0.015,
+        },
+      ],
+      push: { days: 8.27, middle: 0.1, low: 0.02, high: 0.1 },
+      path: [
+        { part: 0, middle: 0, low: 0, high: 0 },
+        { part: 0.121, middle: 0.136, low: 0.251, high: 0.186 },
+        { part: 0.242, middle: 0.244, low: 0.443, high: 0.398 },
+        { part: 0.363, middle: 0.423, low: 0.702, high: 0.558 },
+        { part: 0.484, middle: 0.55, low: 0.732, high: 0.602 },
+        { part: 0.605, middle: 0.681, low: 0.906, high: 0.673 },
+        { part: 0.726, middle: 0.756, low: 0.97, high: 0.805 },
+        { part: 0.846, middle: 0.879, low: 0.949, high: 0.885 },
+        { part: 1, middle: 1, low: 1, high: 1 },
+      ],
+    },
     minVersions: {
       lighthouse: 'v9.0.0',
       prysm: 'v7.5.0',
@@ -75,6 +174,10 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     },
     conditionalVersions: { lodestar: ['v2.1.0'] },
     pendingClients: ['grandine', 'ethlambda'],
+    versionList: {
+      label: 'EF list',
+      href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727#client-releases',
+    },
     facts: [
       { picture: 'reject-block', text: 'Slashing for conflicting votes pauses, for blocks it stays' },
       { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
@@ -118,15 +221,19 @@ type CheckedRelease = Pick<RequiredRelease, 'minVersions' | 'conditionalVersions
 
 /**
  * Whether blocks came from a client on the required release. A block that names no version, a client without a release
- * yet, a conditional version, or a development build of an older release can't be told.
+ * yet, a conditional version, or a development build of an older release can't be told. A custom build names the release
+ * it is based on, so it counts from the required one on.
  */
 export function releaseState(
-  row: Pick<VersionCount, 'client' | 'version' | 'status'>,
+  row: Pick<VersionCount, 'client' | 'version' | 'status' | 'stated'>,
   release: CheckedRelease
 ): ReleaseState {
   const client = normalizeClientName(row.client ?? '');
   const minVersion = release.minVersions[client];
-  if (!minVersion || !row.version) return 'unknown';
+  if (!minVersion) return 'unknown';
+  if (!row.version) {
+    return row.stated?.endsWith('+custom') && meetsMinVersion(row.stated, minVersion) ? 'updated' : 'unknown';
+  }
   if (release.conditionalVersions?.[client]?.includes(row.version)) return 'unknown';
   if (meetsMinVersion(row.version, minVersion)) return 'updated';
   return row.status === 'commit_untagged' ? 'unknown' : 'old';

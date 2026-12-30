@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useMemo, useState, type JSX } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, userEvent } from 'storybook/test';
 import { NetworkContext } from '@/contexts/NetworkContext';
@@ -9,22 +9,24 @@ import {
   requiredReleasesHandlers as handlers,
   requiredReleasesNetwork,
 } from '@/test-utils/handlers';
-import { freezeNow } from '@/test-utils/time';
+import { freezeNow, NOW_MS } from '@/test-utils/time';
 import { ReleaseReadiness } from './ReleaseReadiness';
 import type { ReadinessView } from './ReleaseReadiness.types';
 
-const release = { ...getRequiredReleases(requiredReleasesNetwork)[0]!, since: REQUIRED_RELEASE_SINCE };
-
-function Readiness({ initialView = 'blocks' }: { initialView?: ReadinessView }): JSX.Element {
+function Readiness({
+  initialView = 'blocks',
+  since = REQUIRED_RELEASE_SINCE,
+  activatesAt = REQUIRED_RELEASE_ACTIVATES_AT,
+}: {
+  initialView?: ReadinessView;
+  since?: string;
+  activatesAt?: number;
+}): JSX.Element {
   const [view, setView] = useState(initialView);
+  const release = useMemo(() => ({ ...getRequiredReleases(requiredReleasesNetwork)[0]!, since }), [since]);
   return (
     <div className="flex flex-col gap-6">
-      <ReleaseReadiness
-        release={release}
-        activatesAt={REQUIRED_RELEASE_ACTIVATES_AT}
-        view={view}
-        onViewChange={setView}
-      />
+      <ReleaseReadiness release={release} activatesAt={activatesAt} view={view} onViewChange={setView} />
     </div>
   );
 }
@@ -73,6 +75,16 @@ export const Nodes: Story = {
     await userEvent.keyboard('{Enter}');
     await expect(await screen.findByText(/46% of blocks that name no client/)).toBeVisible();
     await userEvent.keyboard('{Escape}');
+  },
+};
+
+/** Eight days before activation, with enough blocks to project the updated share */
+export const Projected: Story = {
+  args: { since: '2026-09-21', activatesAt: NOW_MS / 1000 + 8 * 86400 },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.steadyBlocks } } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('of stake looks updated')).toBeVisible();
+    await expect(canvas.getByText(/35% on Dec 30/)).toBeVisible();
   },
 };
 
