@@ -33,7 +33,7 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
             />
           </g>
         ))}
-        <path data-part="line" d="M98 10v36" className="stroke-foreground" strokeWidth={1.5} strokeDasharray="3 3" />
+        <path d="M98 10v36" className="stroke-foreground" strokeWidth={1.5} strokeDasharray="3 3" />
         <g data-part="bad">
           <rect
             x={112}
@@ -63,43 +63,22 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
         </g>
       </>
     ),
-    // Comes in towards the chain, bounces off the line, and is marked
+    // Comes in towards the chain, stops at the line, is turned back, and is marked
     play: svg => [
       ...parts(svg, 'bad').map(el =>
         animate(
           el,
           [
             { transform: 'translateX(44px)', opacity: 0 },
-            { transform: 'translateX(20px)', opacity: 1, offset: 0.25, easing: 'ease-in' },
-            { transform: 'translateX(-13px)', offset: 0.5, easing: 'ease-out' },
-            { transform: 'translateX(12px)', offset: 0.75, easing: 'ease-in-out' },
-            { transform: 'translateX(0)' },
+            { transform: 'translateX(-12px)', opacity: 1, offset: 0.55 },
+            { transform: 'translateX(-12px)', offset: 0.65 },
+            { transform: 'none' },
           ],
           100,
-          1300
+          1100
         )
       ),
-      ...parts(svg, 'line').map(el =>
-        animate(
-          el,
-          [
-            { transform: 'none' },
-            { transform: 'translateX(-4px)', offset: 0.25 },
-            { transform: 'translateX(2px)', offset: 0.6 },
-            { transform: 'none' },
-          ],
-          750,
-          350
-        )
-      ),
-      ...parts(svg, 'x').map(el =>
-        animate(
-          el,
-          [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: 0.6 }, { transform: 'scale(1)' }],
-          1150,
-          320
-        )
-      ),
+      ...parts(svg, 'x').map(el => animate(el, [{ opacity: 0 }, { opacity: 1 }], 1050, 250)),
     ],
   },
   'shield-validators': {
@@ -128,38 +107,18 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
           />
         ))}
         <g transform="translate(86.5 28)">
-          <g data-part="shield">
-            <rect data-part="wall" x={-2.5} y={-26} width={5} height={52} rx={2.5} className="fill-foreground" />
-          </g>
+          <rect data-part="wall" x={-2.5} y={-26} width={5} height={52} rx={2.5} className="fill-foreground" />
         </g>
         {VALIDATORS.map(d => (
-          <g key={`${d.x}-${d.y}`} transform={`translate(${d.x} ${d.y})`}>
-            <circle data-part="validator" r={3.6} className="fill-success" />
-          </g>
+          <circle key={`${d.x}-${d.y}`} cx={d.x} cy={d.y} r={3.6} className="fill-success" />
         ))}
       </>
     ),
-    // The proof fires, the wall takes the hit, and the validators behind it stay as they are
+    // The wall goes up, the proof fires, and the validators behind the wall stay as they are
     play: svg => [
       ...parts(svg, 'wall').map(el => animate(el, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 0, 350)),
       ...parts(svg, 'ray').map((el, i) =>
         animate(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 450 + i * 50, 380)
-      ),
-      ...parts(svg, 'shield').map(el =>
-        animate(
-          el,
-          [{ transform: 'none' }, { transform: 'translateX(4px)', offset: 0.3 }, { transform: 'none' }],
-          780,
-          420
-        )
-      ),
-      ...parts(svg, 'validator').map((el, i) =>
-        animate(
-          el,
-          [{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.4 }, { transform: 'none' }],
-          950 + (i % 5) * 60,
-          360
-        )
       ),
     ],
   },
@@ -209,18 +168,7 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
           750
         )
       ),
-      ...parts(svg, 'pause').map(el =>
-        animate(
-          el,
-          [
-            { opacity: 0, transform: 'scale(0.3)' },
-            { opacity: 1, transform: 'scale(1.3)', offset: 0.6 },
-            { opacity: 1, transform: 'none' },
-          ],
-          600,
-          380
-        )
-      ),
+      ...parts(svg, 'pause').map(el => animate(el, [{ opacity: 0 }, { opacity: 1 }], 600, 300)),
       ...parts(svg, 'after').map(el =>
         animate(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 1150, 500)
       ),

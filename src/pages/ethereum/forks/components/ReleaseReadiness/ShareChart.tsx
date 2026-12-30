@@ -136,12 +136,7 @@ export function ShareChart({
         TRAVEL_MS
       ),
       ...play('label', [{ opacity: 0 }, { opacity: 1 }], TRAVEL_MS + 150, 350),
-      ...play(
-        'landing',
-        [{ opacity: 0, transform: 'scale(0.4)' }, { transform: 'scale(1.3)', offset: 0.6 }, { transform: 'none' }],
-        TRAVEL_MS,
-        450
-      ),
+      ...play('landing', [{ opacity: 0 }, { opacity: 1 }], TRAVEL_MS, 250),
     ];
     return () => running.forEach(animation => animation.cancel());
     // Plays once, when the chart first shows
