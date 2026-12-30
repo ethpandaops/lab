@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw';
-import type { FctBlockGraffitiClientVersionHourly } from '@/api/types.gen';
+import type { FctBlockGraffitiClientVersionByEntityHourly, FctBlockGraffitiClientVersionHourly } from '@/api/types.gen';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
 import { BASE_URL, PATH_PREFIX } from '@/utils/api-config';
 
@@ -88,6 +88,11 @@ const operatorBlocks = (
   organisation: operator_organisation,
   operator_organisation,
 }));
+/** 200 of 1,000 blocks from a custom build of the required Prysm release, which matches no release itself */
+const customBlocks = [
+  block(MIDNIGHT, 'prysm', 'v7.5.0+custom', 'commit_unmatched', 200),
+  block(MIDNIGHT, 'prysm', 'v7.4.0', 'commit_match', 800),
+];
 const operatorStake = Object.entries({ binance: 50, coinbase: 33, figment: 10, unknown: 7 }).map(
   ([operator_organisation, share]) => ({
     day_start_date: '2026-01-01',
@@ -105,6 +110,14 @@ const blocksHandler = (rows: FctBlockGraffitiClientVersionHourly[]): HttpHandler
     const to = Number(query.get('hour_start_date_time_lt'));
     return HttpResponse.json({
       [BLOCKS]: rows.filter(({ hour_start_date_time: hour = 0 }) => hour >= from && hour < to),
+    });
+  });
+
+const operatorsHandler = (rows: FctBlockGraffitiClientVersionByEntityHourly[]): HttpHandler =>
+  http.get(`*/${OPERATORS}`, ({ request }) => {
+    const versions = new URL(request.url).searchParams.get('version_in_values')?.split(',');
+    return HttpResponse.json({
+      [OPERATORS]: rows.filter(({ version = '' }) => !versions || versions.includes(version)),
     });
   });
 
@@ -141,12 +154,11 @@ export const requiredReleasesHandlers = {
   noBlocks: blocksHandler([]),
   blocksPending: http.get(blocksUrl, () => delay('infinite')),
   blocksFailure: http.get(blocksUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
-  operators: http.get(`*/${OPERATORS}`, ({ request }) => {
-    const versions = new URL(request.url).searchParams.get('version_in_values')?.split(',');
-    return HttpResponse.json({
-      [OPERATORS]: operatorBlocks.filter(({ version = '' }) => !versions || versions.includes(version)),
-    });
-  }),
+  customBuilds: blocksHandler(customBlocks),
+  operators: operatorsHandler(operatorBlocks),
+  operatorsCustomBuilds: operatorsHandler(
+    customBlocks.map(row => ({ ...row, organisation: 'binance', operator_organisation: 'binance' }))
+  ),
   operatorsFailure: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
   operatorStakeDay: http.get(`*/${VALIDATORS}`, () =>
     HttpResponse.json({ [VALIDATORS]: [{ day_start_date: '2026-01-01' }] })
