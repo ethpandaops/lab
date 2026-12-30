@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@/test-utils';
+import { render, screen } from '@/test-utils';
 import { requiredReleasesNetwork } from '@/test-utils/handlers';
 import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-releases';
 import { ReleaseActions } from './ReleaseActions';
@@ -12,10 +12,10 @@ const answer = (who: string): HTMLElement => screen.getByText(who).closest('li')
 describe('ReleaseActions', () => {
   it('says who has to update and what, and who does not', () => {
     render(<ReleaseActions release={release} activatesAt={ACTIVATES_AT} />);
-    expect(within(answer('I run validators')).getByText('Yes')).toBeInTheDocument();
+    expect(answer('I run validators')).toHaveTextContent(/^Yes/);
     expect(answer('I run validators')).toHaveTextContent(/validator client\. Keep slashing protection on\.$/);
-    expect(within(answer('I run another node')).getByText('Yes')).toBeInTheDocument();
-    expect(within(answer('Neither')).getByText('No')).toBeInTheDocument();
+    expect(answer('I run another node')).toHaveTextContent(/^Yes/);
+    expect(answer('Neither')).toHaveTextContent(/^No/);
   });
 
   it('gives the day a pause starts in UTC, and leaves the lines out for a change that pauses nothing', () => {
