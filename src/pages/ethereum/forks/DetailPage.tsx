@@ -20,6 +20,7 @@ import { useNetworkChangeRedirect } from '@/hooks/useNetworkChangeRedirect';
 import {
   getForkBySlug,
   getForkSlug,
+  getUpgradeName,
   isBPOSlug,
   getBPOBySlug,
   getNetworkBPOs,
@@ -521,7 +522,8 @@ function ForkHero({ fork, isCurrentFork, previousFork, genesisTime }: ForkHeroPr
       <div className="mb-6 flex flex-col items-center text-center">
         <div className="mb-4 text-5xl">{fork.emoji}</div>
         <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
-          <h2 className="text-2xl font-semibold text-foreground">{fork.displayName}</h2>
+          <h2 className="text-2xl font-semibold text-foreground">{getUpgradeName(fork)}</h2>
+          {fork.combinedName && <span className="text-sm text-muted">{fork.displayName}</span>}
           <ForkStatusBadge isActive={fork.isActive} isCurrent={isCurrentFork} />
         </div>
         <p className="text-sm text-muted">{fork.description}</p>
@@ -543,7 +545,7 @@ function ForkHero({ fork, isCurrentFork, previousFork, genesisTime }: ForkHeroPr
             params={{ fork: getForkSlug(previousFork) }}
             className={buttonClassName({ variant: 'secondary', size: 'xs' })}
           >
-            {previousFork.displayName}
+            {getUpgradeName(previousFork)}
           </Link>
         )}
       </ForkQuickLinks>
@@ -581,7 +583,7 @@ function BPOHero({ bpo, isCurrentBPO, genesisTime }: BPOHeroProps): React.JSX.El
           params={{ fork: getForkSlug(bpo.parentFork) }}
           className={buttonClassName({ variant: 'secondary', size: 'xs' })}
         >
-          {bpo.parentFork.displayName}
+          {getUpgradeName(bpo.parentFork)}
         </Link>
       </ForkQuickLinks>
     </Card>
@@ -604,7 +606,7 @@ function BPOParentForkCard({ bpo }: BPOParentForkCardProps): React.JSX.Element {
           {bpo.parentFork.emoji}
         </div>
         <div className="flex-1">
-          <div className="text-lg font-semibold text-foreground">{bpo.parentFork.displayName}</div>
+          <div className="text-lg font-semibold text-foreground">{getUpgradeName(bpo.parentFork)}</div>
           <div className="text-sm text-muted">{bpo.parentFork.description}</div>
         </div>
         <ChevronRightIcon className="size-5 text-muted transition-colors group-hover:text-foreground" />

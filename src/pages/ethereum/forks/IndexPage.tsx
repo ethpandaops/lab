@@ -1,55 +1,40 @@
+import type { JSX } from 'react';
+import clsx from 'clsx';
 import { Container } from '@/components/Layout/Container';
 import { Header } from '@/components/Layout/Header';
-import { LoadingContainer } from '@/components/Layout/LoadingContainer';
-import { useForks } from '@/hooks/useForks';
 import { useBeaconClock } from '@/hooks/useBeaconClock';
 import { useNetwork } from '@/hooks/useNetwork';
+import { ForksSkeleton } from './components/ForksSkeleton';
 import { ForksTimeline } from './components/ForksTimeline';
-import { ForksHeader } from './components/ForksHeader';
-import { RequiredReleasesCard } from './components/RequiredReleasesCard';
+import { LiveFork } from './components/LiveFork';
+import { NextChanges } from './components/NextChanges';
+import { getNetworkChanges, type BlobChange, type ForkChange } from './utils/fork-timeline';
 
 /**
- * Forks landing page - displays Ethereum consensus layer fork information.
- *
- * Shows:
- * - Currently active fork and next upcoming fork
- * - Client updates required outside the fork schedule
- * - Timeline of all forks
- * - Blob schedule changes
+ * The network's forks: what comes next and what is live now, then every fork, blob limit and required client release.
  */
-export function IndexPage(): React.JSX.Element {
-  const { allForks, activeFork, nextFork, isLoading } = useForks();
-  const { epoch: currentEpoch } = useBeaconClock();
+export function IndexPage(): JSX.Element {
   const { currentNetwork } = useNetwork();
-
-  if (isLoading) {
-    return (
-      <Container>
-        <Header title="Forks" description="Consensus layer fork history and upcoming upgrades" />
-        <LoadingContainer className="h-96" />
-      </Container>
-    );
-  }
+  const { epoch } = useBeaconClock();
+  const changes = currentNetwork ? getNetworkChanges(currentNetwork, epoch) : [];
+  const upcoming = changes.filter(change => change.isUpcoming);
+  const live = changes.find((change): change is ForkChange => change.kind === 'fork' && change.isLive);
+  const blobs = changes.find((change): change is BlobChange => change.kind === 'blobs' && change.isLive);
 
   return (
     <Container>
-      <Header title="Forks" description="Consensus layer fork history and upcoming upgrades" />
-
-      <div className="space-y-6">
-        {/* Header with current and next fork */}
-        <ForksHeader activeFork={activeFork} nextFork={nextFork} currentEpoch={currentEpoch} allForks={allForks} />
-
-        {currentNetwork && <RequiredReleasesCard network={currentNetwork} currentEpoch={currentEpoch} />}
-
-        {/* Timeline of all forks and blob schedule */}
-        <ForksTimeline
-          forks={allForks}
-          currentEpoch={currentEpoch}
-          blobSchedule={currentNetwork?.blob_schedule}
-          genesisTime={currentNetwork?.genesis_time}
-          network={currentNetwork ?? undefined}
-        />
-      </div>
+      <Header title="Forks" description="Consensus layer upgrades, past and upcoming" />
+      {!currentNetwork ? (
+        <ForksSkeleton />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className={clsx('grid gap-4', upcoming.length > 0 && live && 'lg:grid-cols-2')}>
+            {upcoming.length > 0 && <NextChanges changes={upcoming} />}
+            {live && <LiveFork change={live} blobs={blobs} />}
+          </div>
+          <ForksTimeline changes={changes} />
+        </div>
+      )}
     </Container>
   );
 }

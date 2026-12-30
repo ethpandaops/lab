@@ -1,12 +1,10 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
-import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useNow } from '@/hooks/useNow';
-import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
-import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
+import { Activation, ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { ReleaseActions } from '@/pages/ethereum/forks/components/ReleaseActions';
 import { useReleaseReadiness, type Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import {
@@ -26,35 +24,6 @@ import { ShareChart } from './ShareChart';
 import { StakeByGroup } from './StakeByGroup';
 import { StakeSwitch } from './StakeSwitch';
 import type { ReleaseReadinessProps } from './ReleaseReadiness.types';
-
-/** Time left, ticking every second, over the activation time; after activation, that time alone */
-function Activation({ at }: { at: number }): JSX.Element {
-  const left = at - Math.floor(useNow() / 1000);
-  const { days, hours, minutes, seconds } = secondsToCountdown(Math.max(0, left));
-  const cells: Array<[number, string]> = [
-    [days, 'd'],
-    [hours, 'h'],
-    [minutes, 'm'],
-    [seconds, 's'],
-  ];
-  return (
-    <div className="shrink-0 md:text-right">
-      {left > 0 && (
-        <div className="flex gap-2.5 text-2xl/8 font-semibold tracking-tight text-foreground tabular-nums md:justify-end">
-          {cells.map(([value, unit]) => (
-            <span key={unit}>
-              {unit === 'd' ? value : String(value).padStart(2, '0')}
-              <span className="ml-0.5 text-sm font-medium text-foreground-70">{unit}</span>
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="text-xs/5 text-foreground-70">
-        {left > 0 ? 'Starts' : 'Started'} <Timestamp timestamp={at} format="short" className="text-foreground-70" />
-      </div>
-    </div>
-  );
-}
 
 const count = (blocks: number): string => blocks.toLocaleString('en-US');
 
@@ -232,7 +201,7 @@ export function ReleaseReadiness({
                 {active && <ForkStatusBadge isActive isCurrent={false} />}
               </div>
             </div>
-            <Activation at={activatesAt} />
+            <Activation at={activatesAt} className="md:text-right" />
           </div>
 
           <ReleaseActions release={release} activatesAt={activatesAt} />

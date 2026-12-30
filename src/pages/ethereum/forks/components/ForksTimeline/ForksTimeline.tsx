@@ -1,325 +1,93 @@
-import { Link } from '@tanstack/react-router';
-import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
-import { Card } from '@/components/Layout/Card';
-import { Epoch } from '@/components/Ethereum/Epoch';
+import type { JSX } from 'react';
 import { Timestamp } from '@/components/DataDisplay/Timestamp';
-import { ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
-import { type ForkInfo, getForkSlug, getBPOSlugForBlobItem } from '@/utils/forks';
-import type { Network, BlobScheduleItem } from '@/hooks/useConfig';
-import clsx from 'clsx';
+import { Epoch } from '@/components/Ethereum/Epoch';
+import { Card } from '@/components/Layout/Card';
+import { ChangeDescription, ChangeIcon, ChangeName } from '@/pages/ethereum/forks/components/ChangeName';
+import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
+import { ForkStrip } from '@/pages/ethereum/forks/components/ForkStrip';
+import { formatLiveFor, type NetworkChange } from '@/pages/ethereum/forks/utils/fork-timeline';
 
-interface ForksTimelineProps {
-  forks: ForkInfo[];
-  currentEpoch: number;
-  blobSchedule?: BlobScheduleItem[];
-  genesisTime?: number;
-  network?: Network;
+const LABEL_CLASS_NAME = 'text-xs/5 text-foreground-70 lg:sr-only';
+
+/** One change, with its values in columns beside it, or under it on a narrow screen */
+function ChangeRow({ change }: { change: NetworkChange }): JSX.Element {
+  const { isLive, isUpcoming, liveFor } = change;
+  return (
+    <li className="group relative grid gap-x-6 gap-y-2 py-3 last:pb-0 lg:grid-cols-12 lg:items-center">
+      <div
+        aria-hidden
+        className="absolute inset-y-0 left-5 w-px bg-border group-first:top-3 group-last:bottom-auto group-last:h-3"
+      />
+      <div className="relative flex items-start gap-4 lg:col-span-7">
+        <ChangeIcon change={change} size="md" />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm/6">
+            <ChangeName change={change} />
+            {(isLive || isUpcoming) && (
+              <ForkStatusBadge isActive={isLive} isCurrent={false} label={isLive ? 'Live' : 'Upcoming'} />
+            )}
+          </div>
+          <ChangeDescription change={change} />
+        </div>
+      </div>
+      <dl className="grid grid-cols-3 gap-x-4 pl-14 text-sm/5 text-foreground tabular-nums lg:col-span-5 lg:gap-x-6 lg:pl-0">
+        <div>
+          <dt className={LABEL_CLASS_NAME}>Date</dt>
+          <dd>
+            <Timestamp timestamp={change.at} format="date" />
+          </dd>
+        </div>
+        <div>
+          <dt className={LABEL_CLASS_NAME}>Epoch</dt>
+          <dd>
+            <Epoch epoch={change.epoch} />
+          </dd>
+        </div>
+        {!isUpcoming && (
+          <div>
+            <dt className={LABEL_CLASS_NAME}>Live for</dt>
+            <dd>{liveFor > 0 ? formatLiveFor(liveFor) : '-'}</dd>
+          </div>
+        )}
+      </dl>
+    </li>
+  );
 }
 
 /**
- * Timeline visualization of all network forks and blob schedule changes
+ * Every fork, blob limit and required client release, newest first, under a strip of how long each fork was live.
  */
 export function ForksTimeline({
-  forks,
-  currentEpoch,
-  blobSchedule = [],
-  genesisTime,
-  network,
-}: ForksTimelineProps): React.JSX.Element {
+  changes,
+}: {
+  /** Oldest first */
+  changes: NetworkChange[];
+}): JSX.Element {
   return (
-    <Card title="Fork Timeline">
-      <div>
-        <div className="space-y-8">
-          {forks.map((fork, forkIndex) => {
-            const prevFork = forks[forkIndex - 1];
-            const nextFork = forks[forkIndex + 1];
-            const isActive = currentEpoch >= fork.epoch;
-            const isCurrentFork = isActive && (!nextFork || currentEpoch < nextFork.epoch);
-
-            // Find blob schedule items that fall within this fork's epoch range
-            const nextForkEpoch = nextFork?.epoch ?? Infinity;
-            const blobItems = blobSchedule
-              .filter(item => item.epoch >= fork.epoch && item.epoch < nextForkEpoch)
-              .sort((a, b) => a.epoch - b.epoch);
-
-            return (
-              <div key={fork.name} className="space-y-6">
-                {/* Main fork item */}
-                <div className="relative flex items-start gap-x-4">
-                  {/* Timeline line */}
-                  {(forkIndex !== forks.length - 1 || blobItems.length > 0) && (
-                    <div
-                      className={clsx(
-                        'absolute top-14 left-7 w-0.5',
-                        blobItems.length > 0 ? '-bottom-6' : '-bottom-8',
-                        isActive ? 'bg-primary-30' : 'bg-border'
-                      )}
-                    />
-                  )}
-
-                  {/* Fork icon */}
-                  <div className="relative flex size-14 flex-none items-center justify-center">
-                    <div
-                      className={clsx(
-                        'flex size-14 items-center justify-center rounded-sm border text-3xl transition-colors',
-                        isCurrentFork
-                          ? 'border-primary-30 bg-primary-20'
-                          : isActive
-                            ? 'border-accent-20 bg-surface'
-                            : 'border-border bg-surface'
-                      )}
-                    >
-                      {fork.emoji}
-                    </div>
-                  </div>
-
-                  {/* Fork content */}
-                  <div className="min-w-0 flex-1 pt-1 pb-2">
-                    <div className="flex flex-col gap-y-3 sm:flex-row sm:items-start sm:justify-between sm:gap-x-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-x-3">
-                          <Link
-                            to="/ethereum/forks/$fork"
-                            params={{ fork: getForkSlug(fork) }}
-                            className={clsx(
-                              'text-lg font-semibold hover:underline',
-                              isActive ? 'text-foreground' : 'text-muted'
-                            )}
-                          >
-                            {fork.displayName}
-                          </Link>
-                          {isCurrentFork && <ForkStatusBadge isActive isCurrent label="Current" />}
-                        </div>
-                        <p className="text-sm text-muted">{fork.description}</p>
-                      </div>
-
-                      <div className="flex flex-col items-start gap-y-2 sm:items-end">
-                        <div className="flex items-center gap-x-2">
-                          <span className="text-xs text-muted">Epoch</span>
-                          <Epoch epoch={fork.epoch} />
-                        </div>
-
-                        {/* Status info */}
-                        {!isActive
-                          ? (() => {
-                              const epochsUntil = fork.epoch - currentEpoch;
-                              const daysUntil = Math.floor((epochsUntil * 32 * 12) / 86400);
-
-                              if (daysUntil < 1) {
-                                return <p className="text-xs text-muted">Activates soon</p>;
-                              } else if (daysUntil < 60) {
-                                return <p className="text-xs text-muted">Activates in {daysUntil} days</p>;
-                              } else if (daysUntil < 730) {
-                                const months = Math.floor(daysUntil / 30);
-                                return <p className="text-xs text-muted">Activates in {months} months</p>;
-                              } else {
-                                const years = Math.floor(daysUntil / 365);
-                                const remainingMonths = Math.floor((daysUntil % 365) / 30);
-                                return (
-                                  <p className="text-xs text-muted">
-                                    Activates in {years}y {remainingMonths > 0 ? `${remainingMonths}m` : ''}
-                                  </p>
-                                );
-                              }
-                            })()
-                          : fork.name === 'phase0' && genesisTime
-                            ? (() => {
-                                return (
-                                  <p className="text-xs text-muted">
-                                    <Timestamp timestamp={genesisTime} format="custom">
-                                      {ts => {
-                                        const date = new Date(ts * 1000);
-                                        return date.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-                                      }}
-                                    </Timestamp>
-                                  </p>
-                                );
-                              })()
-                            : prevFork
-                              ? (() => {
-                                  const epochsSincePrev = fork.epoch - prevFork.epoch;
-                                  const daysSincePrev = Math.floor((epochsSincePrev * 32 * 12) / 86400);
-
-                                  if (fork.epoch === 0) {
-                                    return <p className="text-xs text-muted">Activated at genesis</p>;
-                                  } else if (epochsSincePrev === 0) {
-                                    return <p className="text-xs text-muted">Activated with {prevFork.displayName}</p>;
-                                  } else if (daysSincePrev === 0) {
-                                    return (
-                                      <p className="text-xs text-muted">
-                                        Activated {epochsSincePrev} {epochsSincePrev === 1 ? 'epoch' : 'epochs'} after{' '}
-                                        {prevFork.displayName}
-                                      </p>
-                                    );
-                                  } else if (daysSincePrev < 60) {
-                                    return (
-                                      <p className="text-xs text-muted">
-                                        Activated {daysSincePrev} days after {prevFork.displayName}
-                                      </p>
-                                    );
-                                  } else if (daysSincePrev < 730) {
-                                    const months = Math.floor(daysSincePrev / 30);
-                                    return (
-                                      <p className="text-xs text-muted">
-                                        Activated {months} months after {prevFork.displayName}
-                                      </p>
-                                    );
-                                  } else {
-                                    const years = Math.floor(daysSincePrev / 365);
-                                    const remainingMonths = Math.floor((daysSincePrev % 365) / 30);
-                                    return (
-                                      <p className="text-xs text-muted">
-                                        Activated {years}y {remainingMonths > 0 ? `${remainingMonths}m` : ''} after{' '}
-                                        {prevFork.displayName}
-                                      </p>
-                                    );
-                                  }
-                                })()
-                              : null}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Blob schedule sub-items for this fork */}
-                {blobItems.length > 0 && (
-                  <div className="relative ml-7 space-y-6 border-l-2 border-dashed border-border pl-7">
-                    {blobItems.map((blobItem, blobIndex) => {
-                      const isBlobActive = currentEpoch >= blobItem.epoch;
-                      const nextBlobItem = blobIndex < blobItems.length - 1 ? blobItems[blobIndex + 1] : null;
-                      const isCurrentBlob =
-                        isBlobActive && (!nextBlobItem || currentEpoch < nextBlobItem.epoch) && isCurrentFork;
-
-                      return (
-                        <div key={`blob-${blobItem.epoch}`} className="relative flex items-start gap-x-4">
-                          {/* Blob schedule icon */}
-                          <div className="relative flex size-9 flex-none items-center justify-center">
-                            <div
-                              className={clsx(
-                                'flex size-9 items-center justify-center rounded-sm border transition-colors',
-                                isCurrentBlob
-                                  ? 'border-accent-30 bg-accent-20'
-                                  : isBlobActive
-                                    ? 'border-accent-20 bg-surface'
-                                    : 'border-border bg-surface'
-                              )}
-                            >
-                              <ArrowTrendingUpIcon
-                                className={clsx('size-5', isBlobActive ? 'text-accent' : 'text-muted')}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Blob schedule content */}
-                          <div className="min-w-0 flex-1 pt-0.5 pb-2">
-                            <div className="flex flex-col gap-y-2 sm:flex-row sm:items-start sm:justify-between sm:gap-x-4">
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-x-3">
-                                  {(() => {
-                                    const bpoSlug = network
-                                      ? getBPOSlugForBlobItem(network, blobItem, currentEpoch)
-                                      : null;
-                                    if (bpoSlug) {
-                                      return (
-                                        <Link
-                                          to="/ethereum/forks/$fork"
-                                          params={{ fork: bpoSlug }}
-                                          className={clsx(
-                                            'text-sm font-medium hover:underline',
-                                            isBlobActive ? 'text-foreground' : 'text-muted'
-                                          )}
-                                        >
-                                          {bpoSlug.toUpperCase()} - Blob Limit Increase
-                                        </Link>
-                                      );
-                                    }
-                                    return (
-                                      <h4
-                                        className={clsx(
-                                          'text-sm font-medium',
-                                          isBlobActive ? 'text-foreground' : 'text-muted'
-                                        )}
-                                      >
-                                        Blob Limit Increase
-                                      </h4>
-                                    );
-                                  })()}
-                                  {isCurrentBlob && <ForkStatusBadge isActive isCurrent label="Active" />}
-                                </div>
-                                <p className="text-sm text-muted">
-                                  Max blobs per block: {blobItem.max_blobs_per_block}
-                                </p>
-                              </div>
-
-                              <div className="flex flex-col items-start gap-y-2 sm:items-end">
-                                <div className="flex items-center gap-x-2">
-                                  <span className="text-xs text-muted">Epoch</span>
-                                  <Epoch epoch={blobItem.epoch} />
-                                </div>
-
-                                {!isBlobActive
-                                  ? (() => {
-                                      const epochsUntil = blobItem.epoch - currentEpoch;
-                                      const daysUntil = Math.floor((epochsUntil * 32 * 12) / 86400);
-
-                                      if (daysUntil < 1) {
-                                        return <p className="text-xs text-muted">Activates soon</p>;
-                                      } else if (daysUntil < 60) {
-                                        return <p className="text-xs text-muted">Activates in {daysUntil} days</p>;
-                                      } else if (daysUntil < 730) {
-                                        const months = Math.floor(daysUntil / 30);
-                                        return <p className="text-xs text-muted">Activates in {months} months</p>;
-                                      } else {
-                                        const years = Math.floor(daysUntil / 365);
-                                        const remainingMonths = Math.floor((daysUntil % 365) / 30);
-                                        return (
-                                          <p className="text-xs text-muted">
-                                            Activates in {years}y {remainingMonths > 0 ? `${remainingMonths}m` : ''}
-                                          </p>
-                                        );
-                                      }
-                                    })()
-                                  : (() => {
-                                      const epochsSinceActivation = currentEpoch - blobItem.epoch;
-                                      const daysSinceActivation = Math.floor((epochsSinceActivation * 32 * 12) / 86400);
-
-                                      if (daysSinceActivation < 1) {
-                                        return <p className="text-xs text-muted">Activated recently</p>;
-                                      } else if (daysSinceActivation < 60) {
-                                        return (
-                                          <p className="text-xs text-muted">Activated {daysSinceActivation} days ago</p>
-                                        );
-                                      } else if (daysSinceActivation < 730) {
-                                        const months = Math.floor(daysSinceActivation / 30);
-                                        return <p className="text-xs text-muted">Activated {months} months ago</p>;
-                                      } else {
-                                        const years = Math.floor(daysSinceActivation / 365);
-                                        const remainingMonths = Math.floor((daysSinceActivation % 365) / 30);
-                                        return (
-                                          <p className="text-xs text-muted">
-                                            Activated {years}y {remainingMonths > 0 ? `${remainingMonths}m` : ''} ago
-                                          </p>
-                                        );
-                                      }
-                                    })()}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {forks.length === 0 && (
-          <div className="flex h-32 items-center justify-center">
-            <p className="text-sm text-muted">No forks or blob schedule configured for this network</p>
+    <Card header={<h2 className="text-sm/6 font-semibold text-foreground">Fork timeline</h2>}>
+      <div className="flex flex-col gap-5">
+        <ForkStrip changes={changes.filter(change => change.kind === 'fork')} />
+        <div>
+          <div
+            aria-hidden
+            className="grid grid-cols-12 gap-x-6 border-b border-border pb-2 text-xs/5 text-foreground-70 max-lg:hidden"
+          >
+            <div className="col-span-7" />
+            <div className="col-span-5 grid grid-cols-3 gap-x-6">
+              <span>Date</span>
+              <span>Epoch</span>
+              <span>Live for</span>
+            </div>
           </div>
-        )}
+          <ol>
+            {[...changes].reverse().map(change => (
+              <ChangeRow
+                key={change.kind === 'fork' ? change.fork.name : `${change.kind}-${change.epoch}`}
+                change={change}
+              />
+            ))}
+          </ol>
+        </div>
       </div>
     </Card>
   );
