@@ -45,9 +45,12 @@ function share(counts: StateCounts, squares: number): ReleaseState[] {
   const exact = ORDER.map(state => ({ state, size: (counts[state] / totalCount(counts)) * squares }));
   const sizes = new Map(exact.map(({ state, size }) => [state, size > 0 ? Math.max(1, Math.floor(size)) : 0]));
   const rest = [...exact].sort((a, b) => (b.size % 1) - (a.size % 1));
-  for (let i = 0; [...sizes.values()].reduce((sum, size) => sum + size, 0) < squares; i++) {
+  const missing = squares - [...sizes.values()].reduce((sum, size) => sum + size, 0);
+  for (let i = 0, added = 0; added < missing && i < squares * ORDER.length; i++) {
     const { state, size } = rest[i % rest.length]!;
-    if (size > 0) sizes.set(state, sizes.get(state)! + 1);
+    if (!(size > 0)) continue;
+    sizes.set(state, sizes.get(state)! + 1);
+    added++;
   }
   return ORDER.flatMap(state => Array.from({ length: sizes.get(state)! }, () => state)).slice(0, squares);
 }

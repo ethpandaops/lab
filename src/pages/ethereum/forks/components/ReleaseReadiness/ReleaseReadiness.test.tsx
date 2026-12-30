@@ -184,6 +184,15 @@ describe('ReleaseReadiness', () => {
     expect(screen.getByText(/for one client here, 0 of 409 is 0%\.$/)).toBeInTheDocument();
   });
 
+  it('works through blocks that all hide their version', async () => {
+    server.use(handlers.bounds, handlers.unknownBlocks);
+    render(<Readiness />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'How updated stake is worked out' }));
+    expect(screen.getByText('Divide: 0 of 1,000 is 0.0%.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
+    expect(await screen.findByText('No blocks in this window.')).toBeInTheDocument();
+  });
+
   it('counts down to activation, with how far the updated share is from half and how it moved', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
     server.use(handlers.bounds, handlers.blocks);

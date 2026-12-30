@@ -210,11 +210,12 @@ export function ReleaseReadiness({
     unknown: summary.latest.unknown / total,
     old: summary.latest.old / total,
   };
-  // Known stake leaves these out of the summary
-  const allCounts = {
-    ...summary.latest,
-    unknown: Math.round(((summary.latest.updated + summary.latest.old) * unknownShare) / (1 - unknownShare)),
-  };
+  const known = summary.latest.updated + summary.latest.old;
+  // Known stake leaves out of the summary what the note shows being left out
+  const allCounts =
+    stake === 'known'
+      ? { ...summary.latest, unknown: Math.round((known * unknownShare) / (1 - unknownShare)) }
+      : summary.latest;
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
     : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
