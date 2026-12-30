@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw';
-import type { FctBlockGraffitiClientVersionHourly, FctPeerCountByClClientDaily } from '@/api/types.gen';
+import type { FctBlockGraffitiClientVersionHourly } from '@/api/types.gen';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
 import { BASE_URL, PATH_PREFIX } from '@/utils/api-config';
 
@@ -23,14 +23,12 @@ const MIDNIGHT = 1767225600;
 export const REQUIRED_RELEASE_ACTIVATES_AT = MIDNIGHT + 6 * HOUR + 27 * 60 + 35;
 
 const BLOCKS = 'fct_block_graffiti_client_version_hourly';
-const NODES = 'fct_peer_count_by_cl_client_daily';
 const OPERATORS = 'fct_block_graffiti_client_version_by_entity_hourly';
 const OPERATOR_STAKE = 'fct_validator_stake_by_entity_daily';
 const VALIDATORS = 'fct_validator_count_by_credential_type_daily';
 const LABELS = 'dim_validator_label';
 /** The app puts the network in the path, which unit tests leave out */
 const blocksUrl = `*/${BLOCKS}`;
-const nodesUrl = `*/${NODES}`;
 
 const block = (
   hour_start_date_time: number,
@@ -47,26 +45,6 @@ const block = (
   commit_prefix: '',
   release_status,
   block_count,
-});
-
-const node = (
-  day_start_date: string,
-  client: string,
-  version: string,
-  release_status: string,
-  custody_5_8_peer_count: number
-): FctPeerCountByClClientDaily => ({
-  updated_date_time: MIDNIGHT,
-  day_start_date,
-  client,
-  version,
-  release_status,
-  peer_count: custody_5_8_peer_count,
-  custody_4_peer_count: 0,
-  custody_5_8_peer_count,
-  custody_9_127_peer_count: 0,
-  custody_128_peer_count: 0,
-  custody_known_peer_count: custody_5_8_peer_count,
 });
 
 /**
@@ -89,20 +67,6 @@ const mostlyUpdated = [
   block(MIDNIGHT, 'lighthouse', 'v9.0.0', 'commit_match', 520),
   block(MIDNIGHT, 'prysm', 'v7.4.0', 'commit_match', 480),
 ];
-/**
- * On the last whole day half of Lighthouse's nodes are updated, none of Prysm's, and Nimbus hides its version. Of the
- * 625 blocks that name a client that day: 14.1%, 79.5% and 6.4%. The activation day, which is partial, is all updated.
- */
-const nodes = [
-  node('2025-12-29', 'prysm', 'v7.4.0', 'commit_match', 30),
-  node('2025-12-30', 'prysm', 'v7.4.0', 'commit_match', 30),
-  node('2025-12-31', 'lighthouse', 'v9.0.0', 'commit_match', 50),
-  node('2025-12-31', 'lighthouse', 'v8.3.3', 'commit_match', 50),
-  node('2025-12-31', 'prysm', 'v7.4.0', 'commit_match', 30),
-  node('2025-12-31', 'nimbus', '', 'none', 20),
-  node('2026-01-01', 'lighthouse', 'v9.0.0', 'commit_match', 80),
-];
-
 /**
  * Who made the blocks of the 12 hours to 06:00. Binance has half of stake and has updated, Coinbase a third and hasn't
  * for the 40 blocks that tell, and Figment names a version in 2 of its 100 blocks.
@@ -166,7 +130,6 @@ export const requiredReleasesHandlers = {
   bounds: http.get(`${BASE_URL}${PATH_PREFIX}/:network/bounds`, () =>
     HttpResponse.json({
       [BLOCKS]: { min: 0, max: MIDNIGHT + DAY },
-      [NODES]: { min: 0, max: MIDNIGHT + DAY },
       [OPERATORS]: { min: 0, max: MIDNIGHT + DAY },
     })
   ),
@@ -176,10 +139,6 @@ export const requiredReleasesHandlers = {
   noBlocks: blocksHandler([]),
   blocksPending: http.get(blocksUrl, () => delay('infinite')),
   blocksFailure: http.get(blocksUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
-  nodes: http.get(nodesUrl, ({ request }) => {
-    const days = new URL(request.url).searchParams.get('day_start_date_in_values')?.split(',') ?? [];
-    return HttpResponse.json({ [NODES]: nodes.filter(({ day_start_date: day = '' }) => days.includes(day)) });
-  }),
   operators: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ [OPERATORS]: operatorBlocks })),
   operatorsFailure: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
   operatorStakeDay: http.get(`*/${VALIDATORS}`, () =>
@@ -187,6 +146,10 @@ export const requiredReleasesHandlers = {
   ),
   operatorStake: http.get(`*/${OPERATOR_STAKE}`, () => HttpResponse.json({ [OPERATOR_STAKE]: operatorStake })),
   operatorStakeFailure: http.get(`*/${OPERATOR_STAKE}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
+  /** The newest day is listed, and only the day before it has stake */
+  operatorStakeLate: http.get(`*/${OPERATOR_STAKE}`, () =>
+    HttpResponse.json({ [OPERATOR_STAKE]: operatorStake.map(row => ({ ...row, day_start_date: '2025-12-31' })) })
+  ),
   operatorNames: http.get(`*/${LABELS}`, () =>
     HttpResponse.json({
       [LABELS]: [
@@ -196,5 +159,4 @@ export const requiredReleasesHandlers = {
       ].map(([label, display_name]) => ({ role: 'operator_organisation', label, display_name })),
     })
   ),
-  nodesFailure: http.get(nodesUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
 };

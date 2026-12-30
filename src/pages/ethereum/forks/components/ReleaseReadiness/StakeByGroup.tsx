@@ -15,22 +15,32 @@ import { STATES } from './states';
 import { VersionLink } from './VersionLink';
 
 const OPTIONS = [
-  { value: 'client', label: 'By client' },
   { value: 'operator', label: 'By operator' },
+  { value: 'client', label: 'By client' },
 ] as const;
+
+/** Squares by operator name no client */
+const NONE: ReadonlySet<string> = new Set();
 
 /** Versions the squares don't show, and where the list of required ones is */
 function VersionNotes({ release, seen }: { release: RequiredRelease; seen: ReadonlySet<string> }): JSX.Element {
   const pending = (release.pendingClients ?? []).map(formatClientName);
+  const unseen = Object.entries(release.minVersions).filter(([client]) => !seen.has(client));
   return (
     <>
-      {Object.entries(release.minVersions)
-        .filter(([client]) => !seen.has(client))
-        .map(([client, version]) => (
-          <span key={client} className="whitespace-nowrap">
-            {formatClientName(client)} needs <VersionLink client={client} version={version} />
-          </span>
-        ))}
+      {unseen.length > 0 && (
+        <span>
+          Needed:{' '}
+          {unseen.map(([client, version], i) => (
+            <span key={client}>
+              {i > 0 && ', '}
+              <span className="whitespace-nowrap">
+                {formatClientName(client)} <VersionLink client={client} version={version} />
+              </span>
+            </span>
+          ))}
+        </span>
+      )}
       <span>
         {['Latest versions', ...pending].join(', ')}: see{' '}
         <a
@@ -55,7 +65,7 @@ export function StakeByGroup({
   to,
   clientBlocks,
   isLoading,
-  by,
+  by: chosen,
   onByChange,
   stake,
 }: {
@@ -65,11 +75,13 @@ export function StakeByGroup({
   /** Its blocks by client, when there are any */
   clientBlocks: VersionCount[] | undefined;
   isLoading: boolean;
-  by: GroupedBy;
+  /** What the reader chose, if anything */
+  by: GroupedBy | undefined;
   onByChange: (by: GroupedBy) => void;
   stake: StakeCounted;
 }): JSX.Element {
-  const squares = useStakeGroups(release, to, clientBlocks, by, stake);
+  const squares = useStakeGroups(release, to, clientBlocks, chosen, stake);
+  const { by } = squares;
   const seen = useMemo(() => new Set(clientBlocks?.map(row => normalizeClientName(row.client ?? ''))), [clientBlocks]);
   const hasSquares = isLoading || !!clientBlocks;
   const isOperator = by === 'operator' && hasSquares;
@@ -104,7 +116,7 @@ export function StakeByGroup({
               <StakalyticsCredit neutral>. Some are inferred.</StakalyticsCredit>
             </>
           )}
-          <VersionNotes release={release} seen={seen} />
+          <VersionNotes release={release} seen={isOperator ? NONE : seen} />
         </div>
       }
     >

@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FctPeerCountByClClientDaily } from '@/pages/ethereum/clients/api/client-models';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import {
-  getRequiredRelease,
-  getRequiredReleases,
-  releaseState,
-  summariseNodes,
-  summariseReadiness,
-} from './required-releases';
+import { getRequiredRelease, getRequiredReleases, releaseState, summariseReadiness } from './required-releases';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -119,59 +112,5 @@ describe('summariseReadiness', () => {
       TO
     ).hours;
     expect(hours).toEqual([{ time: TO, counts: { updated: 200, unknown: 30, old: 60 } }]);
-  });
-});
-
-describe('summariseNodes', () => {
-  const nodes = (fields: Partial<FctPeerCountByClClientDaily>): FctPeerCountByClClientDaily => ({
-    day_start_date: '2026-12-28',
-    release_status: 'commit_match',
-    custody_4_peer_count: 1000,
-    ...fields,
-  });
-  const peers = [
-    nodes({ client: 'lighthouse', version: 'v9.0.0', custody_5_8_peer_count: 6, custody_9_127_peer_count: 5 }),
-    nodes({
-      client: 'lighthouse',
-      version: 'v9.0.0+custom',
-      release_status: 'version_unmatched',
-      custody_5_8_peer_count: 4,
-    }),
-    nodes({ client: 'lighthouse', version: 'v8.3.3', custody_5_8_peer_count: 40, custody_128_peer_count: 5 }),
-    nodes({ client: 'prysm', version: 'v7.4.0', custody_5_8_peer_count: 3 }),
-    nodes({ client: 'lodestar', version: '', release_status: 'none', custody_5_8_peer_count: 7 }),
-    nodes({ client: 'silver', version: 'v0.0.1', release_status: 'version_unmatched', custody_5_8_peer_count: 9 }),
-    // A day with no blocks to weigh it by
-    nodes({ day_start_date: '2026-12-20', client: 'lighthouse', version: 'v9.0.0', custody_5_8_peer_count: 1 }),
-  ];
-  const rows = [
-    blocks({ client: 'lighthouse', count: 40 }),
-    blocks({ client: 'prysm', count: 20 }),
-    blocks({ client: 'lodestar', count: 10 }),
-    blocks({ client: 'silver', count: 10 }),
-    blocks({ client: 'nimbus', count: 15 }),
-    blocks({ client: 'grandine', count: 5 }),
-    blocks({ client: 'unknown', status: 'none', count: 300 }),
-  ];
-  const seen = summariseNodes(peers, rows, RELEASE);
-
-  it("splits each client's share of named blocks by its nodes that can run validators", () => {
-    // Lighthouse has 40% of named blocks and 15 of its 60 nodes are updated. Lodestar and Silver show no known version,
-    // and Nimbus and Grandine weren't seen
-    expect(seen?.counts.updated).toBeCloseTo(0.1);
-    expect(seen?.counts.old).toBeCloseTo(0.3 + 0.2);
-    expect(seen?.counts.unknown).toBeCloseTo(0.1 + 0.1 + 0.2);
-  });
-
-  it('takes the newest day with both nodes and blocks', () => {
-    expect(seen?.day).toBe('2026-12-28');
-    const later = nodes({
-      day_start_date: '2026-12-29',
-      client: 'lighthouse',
-      version: 'v9.0.0',
-      custody_5_8_peer_count: 1,
-    });
-    expect(summariseNodes([...peers, later], rows, RELEASE)?.day).toBe('2026-12-28');
-    expect(summariseNodes([later], rows, RELEASE)).toBeUndefined();
   });
 });

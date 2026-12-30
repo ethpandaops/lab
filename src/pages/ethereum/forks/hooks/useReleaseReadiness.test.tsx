@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { JSX, ReactNode } from 'react';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import { act, renderHook, server, waitFor } from '@/test-utils';
@@ -33,8 +33,6 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
 
 describe('useReleaseReadiness', () => {
-  beforeEach(() => server.use(handlers.nodes));
-
   it('keeps the last complete numbers when a refresh fails', async () => {
     server.use(handlers.bounds, handlers.blocks);
     const { result, client, rerender } = renderHook(
@@ -66,23 +64,7 @@ describe('useReleaseReadiness', () => {
     expect(result.current.isComplete).toBe(false);
   });
 
-  it('goes by the nodes of the last whole day, or the one before it, and by none older', async () => {
-    server.use(handlers.bounds, handlers.blocks);
-    const nodesAt = async (days: number): Promise<{ day: string; updated: number } | undefined> => {
-      const { result, client } = renderHook(
-        () => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT + days * 86400, 'all'),
-        { wrapper }
-      );
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      await waitFor(() => expect(client.isFetching()).toBe(0));
-      return result.current.nodes;
-    };
-    expect(await nodesAt(0)).toEqual({ day: '2025-12-31', updated: expect.closeTo((0.5 * 176) / 625) });
-    expect((await nodesAt(2))?.day).toBe('2026-01-01');
-    expect(await nodesAt(3)).toBeUndefined();
-  });
-
-  it('keeps the last numbers and moves on to the new day when a tab is left open past midnight', async () => {
+  it('keeps the last numbers when a tab is left open past midnight', async () => {
     const midnight = Date.parse('2026-01-01T00:00:00Z');
     vi.useFakeTimers({ toFake: ['Date'], now: midnight - 600_000 });
     server.use(handlers.bounds, handlers.blocks);
@@ -90,7 +72,7 @@ describe('useReleaseReadiness', () => {
       wrapper,
       client: impatientClient(),
     });
-    await waitFor(() => expect(result.current.nodes?.day).toBe('2025-12-30'));
+    await waitFor(() => expect(result.current.isComplete).toBe(true));
     server.use(handlers.blocksFailure);
     vi.setSystemTime(midnight + 600_000);
     act(() => void document.dispatchEvent(new Event('visibilitychange')));

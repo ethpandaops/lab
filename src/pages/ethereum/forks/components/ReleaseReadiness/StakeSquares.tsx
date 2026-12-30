@@ -115,8 +115,9 @@ function GroupCard({
             </dl>
             <p>
               {stake === 'known' && all.unknown > 0 && `Leaves out ${shareOf(all, 'unknown')} we can't tell. `}
-              {blocks.toLocaleString('en-US')} {blocks === 1 ? 'block' : 'blocks'} in {BLOCK_WINDOW_HOURS} hours, one
-              square each.
+              By the client version in {blocks === 1
+                ? 'one block'
+                : `${blocks.toLocaleString('en-US')} blocks`} over {BLOCK_WINDOW_HOURS} hours.
             </p>
           </>
         )}

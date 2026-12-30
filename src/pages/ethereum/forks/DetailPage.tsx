@@ -408,16 +408,16 @@ interface RequiredReleaseContentProps {
 }
 
 function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredReleaseContentProps): React.JSX.Element {
-  const { stake = 'all', by = 'client' } = useSearch({ from: '/ethereum/forks/$fork' });
+  const { stake = 'all', by } = useSearch({ from: '/ethereum/forks/$fork' });
   const activatesAt = epochToTimestamp(release.epoch, genesisTime);
-  const setSearch = (nextStake: StakeCounted, nextBy: GroupedBy): void =>
+  const setSearch = (nextStake: StakeCounted, nextBy: GroupedBy | undefined): void =>
     void navigate({
       to: '/ethereum/forks/$fork',
       params: { fork: release.slug },
       search: previous => ({
         ...previous,
         stake: nextStake === 'all' ? undefined : nextStake,
-        by: nextBy === 'client' ? undefined : nextBy,
+        by: nextBy,
       }),
       replace: true,
       resetScroll: false,
