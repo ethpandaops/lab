@@ -36,6 +36,8 @@ export interface UseVersionCountsOptions {
   entity?: string;
   /** Whether `entity` names an organisation or an operator organisation; organisation by default */
   group?: EntityGroup;
+  /** Only rows of these release versions */
+  versions?: readonly string[];
   /** Only rows that resolve to no release */
   unresolvedOnly?: boolean;
   /** Window start (unix seconds); all history when omitted */
@@ -159,6 +161,7 @@ export function useVersionCounts({
   layer,
   entity,
   group = 'entity',
+  versions,
   unresolvedOnly = false,
   from,
   to,
@@ -203,6 +206,7 @@ export function useVersionCounts({
     ...(client && { client_eq: client }),
     ...(layer && { layer_eq: layer }),
     ...(entity && entityQuery(entity, group)),
+    ...(versions && { version_in_values: versions.join(',') }),
     ...(unresolvedOnly && { release_status_in_values: UNRESOLVED_STATUSES.join(',') }),
   };
 

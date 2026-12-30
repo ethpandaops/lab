@@ -17,11 +17,9 @@ const MIN_HOUR_BLOCKS = 270;
 /** A picture that goes with a role; `ReleasePicture` draws them */
 export type ReleasePictureName = 'update-both' | 'update-node' | 'goes-on';
 
-/** A rule the change pauses from its activation until an upgrade, beside one it leaves alone */
+/** A rule the change pauses from its activation until an upgrade */
 interface ReleasePause {
-  /** Each with a few words on what becomes of it */
-  goesOn: { rule: string; state: string };
-  pauses: { rule: string; state: string };
+  rule: string;
   until: { name: string; when: string };
 }
 
@@ -90,8 +88,6 @@ export interface RequiredRelease {
   /** Left out when the change isn't a pause */
   pause?: ReleasePause;
   roles: readonly ReleaseRole[];
-  /** Who the client list doesn't cover */
-  roleNote?: string;
   links: ReadonlyArray<{ label: string; href: string }>;
 }
 
@@ -199,10 +195,9 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727#client-releases',
     },
     change:
-      'The update pauses automatic slashing for conflicting votes, to protect validators if BLS signatures ever weaken.',
+      "EIP-8560 protects honest validators from being slashed over forged votes, if today's signatures ever weaken.",
     pause: {
-      goesOn: { rule: 'Double proposals', state: 'still slashed' },
-      pauses: { rule: 'Conflicting votes', state: 'slashing paused' },
+      rule: 'Automatic slashing for conflicting votes',
       until: { name: 'Izar upgrade', when: 'expected Q1 2027' },
     },
     roles: [
@@ -210,12 +205,11 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
         picture: 'update-both',
         who: 'I run validators',
         mustUpdate: true,
-        todo: 'Beacon node and validator client. Keep slashing protection on.',
+        todo: 'Update your beacon node and validator client. Keep slashing protection on.',
       },
-      { picture: 'update-node', who: 'I run a node without validators', mustUpdate: true, todo: 'Beacon node' },
-      { picture: 'goes-on', who: 'Neither', mustUpdate: false, todo: 'Nothing to do' },
+      { picture: 'update-node', who: 'I run a node', mustUpdate: true, todo: 'Update your beacon node.' },
+      { picture: 'goes-on', who: 'I hold ETH or stake through a service', mustUpdate: false, todo: 'Nothing to do.' },
     ],
-    roleNote: 'Execution clients: only if consensus is built in',
     links: [
       { label: 'EIP-8560', href: 'https://eips.ethereum.org/EIPS/eip-8560' },
       { label: 'EF announcement', href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727' },

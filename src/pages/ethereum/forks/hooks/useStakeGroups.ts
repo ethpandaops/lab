@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import type { FctValidatorStakeByEntityDaily } from '@/api/types.gen';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { useEntityStake } from '@/pages/ethereum/entities/hooks/useEntityStake';
@@ -12,12 +13,16 @@ import {
 } from '@/pages/ethereum/forks/utils/required-releases';
 import {
   groupStake,
+  holderOf,
   toStakeCells,
   withOperators,
   type GroupedBy,
   type StakeCell,
   type StakeGroup,
 } from '@/pages/ethereum/forks/utils/stake-groups';
+
+const stakeHolder = (row: FctValidatorStakeByEntityDaily): string | undefined =>
+  holderOf(row.organisation, row.operator_organisation);
 
 /** The part (0-1) of the blocks operators need to have. The newest hour can reach their table a little later */
 const MIN_COVERAGE = 0.9;
@@ -29,6 +34,8 @@ export interface UseStakeGroupsResult {
   groups: StakeGroup[];
   /** An operator's display name */
   operatorName: (id: string) => string;
+  /** Whether an id names an owner, not an operator */
+  isOwner: (id: string) => boolean;
   /** Operators are still loading; clients don't need them */
   isLoading: boolean;
   /** Operators or their stake failed to load, or miss more than an hour of the blocks */
@@ -63,8 +70,9 @@ export function useStakeGroups(
     totalStakeEth,
     isLoading: stakeLoading,
     failureReason,
-  } = useEntityStake('24h', enabled, 'operator');
+  } = useEntityStake('24h', enabled, stakeHolder);
   const { labels, isLoading: labelsLoading } = useValidatorLabels('operator_organisation');
+  const { labels: ownerLabels, isLoading: ownersLoading } = useValidatorLabels('organisation');
   const { rows, covered } = useMemo(
     () => withOperators(clientBlocks ?? [], operators.isLoading ? [] : operators.rows),
     [clientBlocks, operators.isLoading, operators.rows]
@@ -79,20 +87,24 @@ export function useStakeGroups(
       entities.map(({ entity, stakeEth, startEth }) => [entity, (totalStakeEth ? stakeEth : startEth) / total])
     );
   }, [entities, totalStakeEth]);
-  const isLoading = operators.isLoading || (stakeLoading && !failureReason) || labelsLoading;
+  const isLoading = operators.isLoading || (stakeLoading && !failureReason) || labelsLoading || ownersLoading;
   const hasFailed = enabled && !isLoading && (covered < MIN_COVERAGE || !shares);
   const by = chosen ?? (hasFailed ? 'client' : 'operator');
   const groups = useMemo(
     () => groupStake(cells, by, stake, by === 'operator' ? shares : undefined),
     [cells, by, stake, shares]
   );
-  const operatorName = useMemo(() => (id: string) => labelName(labels, id), [labels]);
+  const { operatorName, isOwner } = useMemo(() => {
+    const isOwner = (id: string): boolean => !labels.has(id) && ownerLabels.has(id);
+    return { isOwner, operatorName: (id: string): string => labelName(isOwner(id) ? ownerLabels : labels, id) };
+  }, [labels, ownerLabels]);
 
   return {
     by,
     blocks,
     groups,
     operatorName,
+    isOwner,
     isLoading,
     hasFailed,
     retry: () =>

@@ -13,6 +13,7 @@ import { VersionLink } from '@/pages/ethereum/forks/components/VersionLink';
 import type { GroupedBy, StakeCell, StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
 import { formatClientName } from '@/utils/graffiti';
 import { formatShare } from '@/utils/number';
+import { shortName } from '@/pages/ethereum/forks/utils/format-day';
 import { layoutSquares, LABEL_HEIGHT, placeSquares } from './squares';
 import { SquaresCanvas } from './SquaresCanvas';
 import { chancePoints, wholeShare } from './shares';
@@ -128,6 +129,7 @@ export function StakeSquares({
   by,
   stake,
   operatorName,
+  isOwner,
   minVersions,
 }: {
   blocks: readonly StakeCell[];
@@ -135,6 +137,7 @@ export function StakeSquares({
   by: GroupedBy;
   stake: StakeCounted;
   operatorName: (id: string) => string;
+  isOwner: (id: string) => boolean;
   minVersions: Readonly<Record<string, string>>;
 }): JSX.Element {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -177,7 +180,7 @@ export function StakeSquares({
   const layout = useMemo(() => layoutSquares(groups, by, width, pitch), [groups, by, width, pitch]);
   const spots = useMemo(() => placeSquares(blocks, groups, layout, by, pitch), [blocks, groups, layout, by, pitch]);
   const nameOf = (id: string | undefined): string => {
-    if (id === undefined) return 'Other or unknown';
+    if (id === undefined) return by === 'client' ? 'Other or unknown' : 'Everyone else';
     return by === 'client' ? formatClientName(id) : operatorName(id);
   };
 
@@ -234,11 +237,12 @@ export function StakeSquares({
                   {by === 'client' && id !== undefined && <ClientLogo client={id} size={16} noLink decorative />}
                   {by === 'operator' && id !== undefined ? (
                     <Link
-                      to="/ethereum/entities/operator/$operator"
-                      params={{ operator: id }}
+                      {...(isOwner(id)
+                        ? ({ to: '/ethereum/entities/$entity', params: { entity: id } } as const)
+                        : ({ to: '/ethereum/entities/operator/$operator', params: { operator: id } } as const))}
                       className="truncate hover:underline"
                     >
-                      {name.replace(/ \(formerly .*\)$/, '')}
+                      {shortName(name)}
                     </Link>
                   ) : (
                     <span className="truncate">{name}</span>
@@ -246,7 +250,10 @@ export function StakeSquares({
                 </div>
                 <div className="flex items-baseline gap-2 text-xs/4 whitespace-nowrap text-foreground-70 tabular-nums">
                   {id !== undefined && version && <VersionLink client={id} version={version} />}
-                  <span>{formatShare(share)}</span>
+                  <span>
+                    {formatShare(share)}
+                    {by === 'operator' && ' of stake'}
+                  </span>
                 </div>
               </div>
               <button

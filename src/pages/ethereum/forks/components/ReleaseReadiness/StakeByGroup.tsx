@@ -1,17 +1,21 @@
-import type { JSX } from 'react';
+import { useMemo, type JSX } from 'react';
 import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { useStakeGroups } from '@/pages/ethereum/forks/hooks/useStakeGroups';
+import { useBuildUp } from '@/pages/ethereum/forks/hooks/useBuildUp';
 import {
   BLOCK_WINDOW_HOURS,
   totalCount,
   type RequiredRelease,
   type StakeCounted,
+  type TrendPoint,
 } from '@/pages/ethereum/forks/utils/required-releases';
 import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
-import { NAMED_OPERATORS, type GroupedBy, type StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
+import { dayEnds, MIN_SHARE, type GroupedBy, type StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
+import { formatClientName } from '@/utils/graffiti';
+import { BuildUpChart } from './BuildUpChart';
 import { ChoiceSwitch } from './ChoiceSwitch';
 import { blocksScene } from './noteScenes';
 import { OutLink, PanelNote } from './PanelNote';
@@ -62,8 +66,8 @@ function SquaresNote({
           key: 'keep',
           text: isOperator ? (
             <>
-              Keep those whose validator one operator runs, by{' '}
-              <OutLink href="https://pintail.xyz/staking">Stakalytics</OutLink> labels. Some are inferred.
+              Keep those of one operator or owner, by <OutLink href="https://pintail.xyz/staking">Stakalytics</OutLink>{' '}
+              labels. Some are inferred.
             </>
           ) : (
             'Keep those whose graffiti names one client.'
@@ -81,7 +85,7 @@ function SquaresNote({
         },
         {
           key: 'divide',
-          text: `${isKnown ? "Leave out can't tell, then divide" : 'Divide'}: for one ${by} here, ${counts.updated} of ${total} is ${result}.`,
+          text: `${isKnown ? "Leave out can't tell, then divide" : 'Divide'}: for one ${isOperator ? 'group' : by} here, ${counts.updated} of ${total} is ${result}.`,
         },
       ]}
       doubts={[
@@ -89,7 +93,7 @@ function SquaresNote({
           ? [
               {
                 question: 'Who is named?',
-                answer: `The ${NAMED_OPERATORS} largest. Pools like Lido count under their operators.`,
+                answer: `Everyone with at least ${MIN_SHARE * 100}% of stake. Lido, BitMine and ether.fi count as one each, whoever runs their validators.`,
               },
             ]
           : []),
@@ -120,11 +124,17 @@ function SquaresNote({
   );
 }
 
-/** The last hours' blocks by the client that made them or by who runs it, split by whether it is updated */
+/**
+ * The last hours' blocks by the client that made them or by who runs it, split by whether it is updated, now and
+ * as it built up. Nothing without blocks.
+ */
 export function StakeByGroup({
   release,
   to,
   clientBlocks,
+  trend,
+  rows,
+  isToday,
   isLoading,
   by: chosen,
   onByChange,
@@ -135,6 +145,12 @@ export function StakeByGroup({
   to: number;
   /** Its blocks by client, when there are any */
   clientBlocks: VersionCount[] | undefined;
+  /** Shares over time, of the stake that counts */
+  trend: TrendPoint[];
+  /** The blocks the trend counts, by client */
+  rows: VersionCount[];
+  /** Whether the trend ends now, rather than at activation */
+  isToday: boolean;
   isLoading: boolean;
   /** What the reader chose, if anything */
   by: GroupedBy | undefined;
@@ -143,6 +159,8 @@ export function StakeByGroup({
 }): JSX.Element | null {
   const squares = useStakeGroups(release, to, clientBlocks, chosen, stake);
   const { by } = squares;
+  const days = useMemo(() => dayEnds(trend), [trend]);
+  const history = useBuildUp(release, days, rows, by);
   const isOperator = by === 'operator';
   if (!isLoading && !clientBlocks) return null;
   return (
@@ -169,11 +187,11 @@ export function StakeByGroup({
                 {label}
               </li>
             ))}
-            <li>% of stake</li>
+            {!isOperator && <li>% of stake</li>}
           </ul>
         </div>
       }
-      footer={isOperator && <StakalyticsCredit neutral>. Some are inferred.</StakalyticsCredit>}
+      footer={isOperator && !isLoading && <StakalyticsCredit neutral>. Some are inferred.</StakalyticsCredit>}
     >
       {isLoading || (isOperator && squares.isLoading) ? (
         <LoadingContainer className="h-52 w-full rounded-sm" />
@@ -186,14 +204,39 @@ export function StakeByGroup({
         />
       ) : (
         clientBlocks && (
-          <StakeSquares
-            blocks={squares.blocks}
-            groups={squares.groups}
-            by={by}
-            stake={stake}
-            operatorName={squares.operatorName}
-            minVersions={release.minVersions}
-          />
+          <>
+            <StakeSquares
+              blocks={squares.blocks}
+              groups={squares.groups}
+              by={by}
+              stake={stake}
+              operatorName={squares.operatorName}
+              isOwner={squares.isOwner}
+              minVersions={release.minVersions}
+            />
+            {history.isLoading ? (
+              <LoadingContainer className="mt-6 h-80 w-full rounded-sm" />
+            ) : history.error ? (
+              <Alert
+                variant="error"
+                title="Couldn't load who updated"
+                actions={[{ label: 'Try again', onClick: squares.retry }]}
+                className="mt-6 w-full"
+              />
+            ) : (
+              history.bands.length > 0 && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <BuildUpChart
+                    days={days}
+                    bands={history.bands}
+                    by={by}
+                    isToday={isToday}
+                    nameOf={isOperator ? squares.operatorName : formatClientName}
+                  />
+                </div>
+              )
+            )}
+          </>
         )
       )}
     </Card>

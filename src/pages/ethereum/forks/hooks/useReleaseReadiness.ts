@@ -28,6 +28,8 @@ export interface Forecast {
 interface Counted {
   /** Counts of all stake */
   full: ReleaseReadinessSummary;
+  /** Every counted block */
+  rows: VersionCount[];
   /** The blocks of the newest 12 hours */
   latest: VersionCount[];
   /** The updated share of all stake expected from the last hour to activation, when the blocks can carry a projection */
@@ -82,8 +84,8 @@ export function useReleaseReadiness(
   // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
   const [loaded, setLoaded] = useState<Counted>();
   if (!isLoading && !error && totalCount(full.latest) > 0 && loaded?.full !== full)
-    setLoaded({ full, latest, forecast });
-  const current = (error && loaded) || { full, latest, forecast };
+    setLoaded({ full, rows: blocks.rows, latest, forecast });
+  const current = (error && loaded) || { full, rows: blocks.rows, latest, forecast };
   const { full: counted } = current;
   const summary = useMemo(() => (stake === 'known' ? knownOnly(counted) : counted), [stake, counted]);
   const gained = useMemo(() => {
@@ -102,6 +104,7 @@ export function useReleaseReadiness(
     peak,
     unknownShare: unknownOf(counted),
     forecast: current.forecast,
+    rows: current.rows,
     latest: current.latest,
     to,
     isComplete: !isLoading && (!error || !!loaded),

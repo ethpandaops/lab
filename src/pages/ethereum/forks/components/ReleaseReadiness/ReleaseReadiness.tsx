@@ -195,7 +195,7 @@ export function ReleaseReadiness({
   onByChange,
 }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, latest, to, gained, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
+  const { summary, rows, latest, to, gained, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
     useReleaseReadiness(release, activatesAt, stake);
   const first = release.projection?.first;
   const was = first?.[stake];
@@ -236,73 +236,77 @@ export function ReleaseReadiness({
             <Activation at={activatesAt} />
           </div>
 
-          <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-2">
-            <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
-              <div className="@container flex w-full items-center gap-3">
-                <StakeSwitch stake={stake} onChange={onStakeChange} />
-                {hasData && <BarNote release={release} counts={allCounts} active={active} stake={stake} />}
-              </div>
-              {error && (
-                <Alert
-                  variant="error"
-                  title={hasData ? "Couldn't refresh client versions" : "Couldn't load client versions"}
-                  description={hasData && 'These are the last numbers that loaded.'}
-                  actions={[{ label: 'Try again', onClick: retry }]}
-                  className="w-full"
-                />
-              )}
-              {isLoading ? (
-                <>
-                  <LoadingContainer className="h-12 w-64 rounded-sm" />
-                  <LoadingContainer className="h-24 w-full rounded-sm" />
-                  <LoadingContainer className="h-10 w-full rounded-sm" />
-                </>
-              ) : hasData ? (
-                <>
-                  <Headline shares={shares} stake={stake} active={active} gained={gained} />
-                  <p className="text-xs/5 text-foreground-70">
-                    {counted}.{' '}
-                    {stake === 'known'
-                      ? `Leaves out ${formatShare(unknownShare, 0)} we can't tell.`
-                      : 'Real share likely higher.'}
-                  </p>
-                </>
-              ) : (
-                !error && <p className="text-sm/6 text-foreground-70">No blocks in this window.</p>
-              )}
+          <ReleaseActions release={release} activatesAt={activatesAt} />
+        </div>
+      </Card>
+
+      <Card>
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+          <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
+            <div className="@container flex w-full items-center gap-3">
+              <StakeSwitch stake={stake} onChange={onStakeChange} />
+              {hasData && <BarNote release={release} counts={allCounts} active={active} stake={stake} />}
             </div>
-            {isLoading && <LoadingContainer className="h-72 rounded-sm" />}
-            {hasData && (
-              <div className="min-w-0">
-                <ShareChart
-                  summary={summary}
-                  forecast={active ? undefined : forecast}
-                  stake={stake}
-                  peak={peak}
-                  activatesAt={activatesAt}
-                  isToday={!active}
-                  note={
-                    <ChartNote
-                      release={release}
-                      trend={summary.trend}
-                      stake={stake}
-                      forecast={active ? undefined : forecast}
-                    />
-                  }
-                />
-                {first && was && (forecast || active) && (
-                  <p className="mt-1 text-xs/5 text-foreground-70">
-                    {!active &&
-                      (stake === 'known'
-                        ? 'From past releases, if the rest keep pace. A late rush would beat this.'
-                        : `From past releases. A late rush, or the ${formatShare(unknownShare, 0)} we can't tell, may add more.`)}{' '}
-                    {(active || moved) &&
-                      `${formatDay(Date.parse(first.on) / 1000)} estimate: ${was.middle}% (${was.low}% to ${was.high}%).`}
-                  </p>
-                )}
-              </div>
+            {error && (
+              <Alert
+                variant="error"
+                title={hasData ? "Couldn't refresh client versions" : "Couldn't load client versions"}
+                description={hasData && 'These are the last numbers that loaded.'}
+                actions={[{ label: 'Try again', onClick: retry }]}
+                className="w-full"
+              />
+            )}
+            {isLoading ? (
+              <>
+                <LoadingContainer className="h-12 w-64 rounded-sm" />
+                <LoadingContainer className="h-24 w-full rounded-sm" />
+                <LoadingContainer className="h-10 w-full rounded-sm" />
+              </>
+            ) : hasData ? (
+              <>
+                <Headline shares={shares} stake={stake} active={active} gained={gained} />
+                <p className="text-xs/5 text-foreground-70">
+                  {counted}.{' '}
+                  {stake === 'known'
+                    ? `Leaves out ${formatShare(unknownShare, 0)} we can't tell.`
+                    : 'Real share likely higher.'}
+                </p>
+              </>
+            ) : (
+              !error && <p className="text-sm/6 text-foreground-70">No blocks in this window.</p>
             )}
           </div>
+          {isLoading && <LoadingContainer className="h-72 rounded-sm" />}
+          {hasData && (
+            <div className="min-w-0">
+              <ShareChart
+                summary={summary}
+                forecast={active ? undefined : forecast}
+                stake={stake}
+                peak={peak}
+                activatesAt={activatesAt}
+                isToday={!active}
+                note={
+                  <ChartNote
+                    release={release}
+                    trend={summary.trend}
+                    stake={stake}
+                    forecast={active ? undefined : forecast}
+                  />
+                }
+              />
+              {first && was && (forecast || active) && (
+                <p className="mt-1 text-xs/5 text-foreground-70">
+                  {!active &&
+                    (stake === 'known'
+                      ? 'From past releases, if the rest keep pace. A late rush would beat this.'
+                      : `From past releases. A late rush, or the ${formatShare(unknownShare, 0)} we can't tell, may add more.`)}{' '}
+                  {(active || moved) &&
+                    `${formatDay(Date.parse(first.on) / 1000)} estimate: ${was.middle}% (${was.low}% to ${was.high}%).`}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </Card>
 
@@ -310,13 +314,14 @@ export function ReleaseReadiness({
         release={release}
         to={to}
         clientBlocks={hasData ? latest : undefined}
+        trend={summary.trend}
+        rows={rows}
+        isToday={!active}
         isLoading={isLoading}
         by={by}
         onByChange={onByChange}
         stake={stake}
       />
-
-      <ReleaseActions release={release} activatesAt={activatesAt} />
     </>
   );
 }

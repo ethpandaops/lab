@@ -98,7 +98,7 @@ export const Operators: Story = {
   play: async ({ canvas }) => {
     (await canvas.findByRole('button', { name: /^Coinbase: / })).focus();
     await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(screen.getByText('33.0% of stake')).toBeVisible());
+    await waitFor(() => expect(screen.getByText(/^By the client version in 200 blocks/)).toBeVisible());
   },
 };
 

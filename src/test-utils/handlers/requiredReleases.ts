@@ -141,7 +141,12 @@ export const requiredReleasesHandlers = {
   noBlocks: blocksHandler([]),
   blocksPending: http.get(blocksUrl, () => delay('infinite')),
   blocksFailure: http.get(blocksUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
-  operators: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ [OPERATORS]: operatorBlocks })),
+  operators: http.get(`*/${OPERATORS}`, ({ request }) => {
+    const versions = new URL(request.url).searchParams.get('version_in_values')?.split(',');
+    return HttpResponse.json({
+      [OPERATORS]: operatorBlocks.filter(({ version = '' }) => !versions || versions.includes(version)),
+    });
+  }),
   operatorsFailure: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
   operatorStakeDay: http.get(`*/${VALIDATORS}`, () =>
     HttpResponse.json({ [VALIDATORS]: [{ day_start_date: '2026-01-01' }] })
