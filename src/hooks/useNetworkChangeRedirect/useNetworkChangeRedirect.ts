@@ -12,6 +12,7 @@ const DEFAULT_NETWORK = 'mainnet';
  * slot 9876543 is not the same as holesky slot 9876543.
  *
  * @param redirectPath - The path to redirect to when network changes. If undefined, no redirect occurs.
+ * @param staysOn - Whether the page also exists on the network with this name, so a change to it doesn't redirect.
  *
  * @example
  * ```tsx
@@ -23,7 +24,7 @@ const DEFAULT_NETWORK = 'mainnet';
  * }
  * ```
  */
-export function useNetworkChangeRedirect(redirectPath?: string): void {
+export function useNetworkChangeRedirect(redirectPath?: string, staysOn?: (network: string) => boolean): void {
   const router = useRouter();
   const navigate = useNavigate({ from: '/' });
   const search = useSearch({ strict: false });
@@ -47,6 +48,7 @@ export function useNetworkChangeRedirect(redirectPath?: string): void {
       if ((currentNetwork ?? DEFAULT_NETWORK) !== (previousNetworkRef.current ?? DEFAULT_NETWORK)) {
         // Update ref for next comparison
         previousNetworkRef.current = currentNetwork;
+        if (staysOn?.(currentNetwork ?? DEFAULT_NETWORK)) return;
 
         // Navigate to parent path, preserving the new network param
         navigate({
@@ -60,5 +62,5 @@ export function useNetworkChangeRedirect(redirectPath?: string): void {
     return () => {
       unsubscribe();
     };
-  }, [router, navigate, redirectPath]);
+  }, [router, navigate, redirectPath, staysOn]);
 }

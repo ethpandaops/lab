@@ -3,12 +3,14 @@ import clsx from 'clsx';
 import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { useNetwork } from '@/hooks/useNetwork';
 import { useNow } from '@/hooks/useNow';
 import { Activation, ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { ReleaseActions } from '@/pages/ethereum/forks/components/ReleaseActions';
 import { useReleaseReadiness, type Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import {
   BLOCK_WINDOW_HOURS,
+  missedSlots,
   totalCount,
   type RequiredRelease,
   type StakeCounted,
@@ -33,12 +35,17 @@ function BarNote({
   counts,
   active,
   stake,
+  networkName,
+  missed,
 }: {
   release: RequiredRelease;
   /** Blocks of all stake */
   counts: StateCounts;
   active: boolean;
   stake: StakeCounted;
+  networkName: string;
+  /** The part (0-1) of slots without a block, when it is enough to matter */
+  missed: number | undefined;
 }): JSX.Element {
   const all = totalCount(counts);
   const known = counts.updated + counts.old;
@@ -51,7 +58,7 @@ function BarNote({
       steps={[
         {
           key: 'take',
-          text: `Take every Mainnet block ${active ? `in the ${BLOCK_WINDOW_HOURS} hours before activation` : `of the last ${BLOCK_WINDOW_HOURS} hours`}: ${count(all)}.`,
+          text: `Take every ${networkName} block ${active ? `in the ${BLOCK_WINDOW_HOURS} hours before activation` : `of the last ${BLOCK_WINDOW_HOURS} hours`}: ${count(all)}.`,
         },
         { key: 'read', text: 'Read the client version from its graffiti, a short text in each block.' },
         {
@@ -73,8 +80,7 @@ function BarNote({
       doubts={[
         {
           question: 'Why blocks?',
-          answer:
-            'Validators are picked to make them in proportion to stake, so a share of blocks is close to the same share of stake.',
+          answer: `Validators are picked to make them in proportion to stake, so a share of blocks is close to the same share of stake.${missed === undefined ? '' : ' Offline validators make none, so they are left out.'}`,
         },
       ]}
     />
@@ -163,6 +169,7 @@ export function ReleaseReadiness({
   by,
   onByChange,
 }: ReleaseReadinessProps): JSX.Element {
+  const { currentNetwork } = useNetwork();
   const active = useNow(60_000) / 1000 >= activatesAt;
   const { summary, rows, latest, to, gained, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
     useReleaseReadiness(release, activatesAt, stake);
@@ -187,6 +194,7 @@ export function ReleaseReadiness({
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
     : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
+  const missed = missedSlots(latest);
 
   return (
     <>
@@ -213,7 +221,16 @@ export function ReleaseReadiness({
           <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
             <div className="@container flex w-full items-center gap-3">
               <StakeSwitch stake={stake} onChange={onStakeChange} />
-              {hasData && <BarNote release={release} counts={allCounts} active={active} stake={stake} />}
+              {hasData && (
+                <BarNote
+                  release={release}
+                  counts={allCounts}
+                  active={active}
+                  stake={stake}
+                  networkName={currentNetwork?.display_name ?? ''}
+                  missed={missed}
+                />
+              )}
             </div>
             {error && (
               <Alert
@@ -238,6 +255,7 @@ export function ReleaseReadiness({
                   {stake === 'known'
                     ? `Leaves out ${formatShare(unknownShare, 0)} we can't tell.`
                     : 'Real share likely higher.'}
+                  {missed !== undefined && ` No block in ${formatShare(missed, 0)} of slots.`}
                 </p>
               </>
             ) : (

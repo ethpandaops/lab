@@ -15,7 +15,7 @@ import {
 /** The part (0-1) of all stake an operator needs for a group of its own */
 export const MIN_SHARE = 0.005;
 /** Owners whose stake several operators run, which would look small if it were split between them */
-const SPLIT_OWNERS: ReadonlySet<string> = new Set(['lido', 'bitmine', 'etherfi']);
+export const SPLIT_OWNERS: ReadonlySet<string> = new Set(['lido', 'bitmine', 'etherfi']);
 /** How many operators or clients at most get a layer of their own in the build-up */
 const NAMED_LAYERS = 10;
 /** The share (0-1) of all counted blocks a layer of its own needs, or it is too thin to see */
@@ -75,7 +75,7 @@ export function withOperators(
   };
 }
 
-type CheckedRelease = Pick<RequiredRelease, 'minVersions' | 'conditionalVersions'>;
+type CheckedRelease = Pick<RequiredRelease, 'minVersions' | 'exceptions'>;
 
 const clientOf = (row: VersionCount, release: CheckedRelease): string | undefined => {
   const name = normalizeClientName(row.client ?? '');
@@ -108,7 +108,8 @@ export function toStakeCells(rows: VersionCount[], release: CheckedRelease): Sta
 
 /**
  * Blocks by client, or by every operator with enough stake, largest first and then everything else. `shares` gives each
- * one's share of stake; without it a group's share of blocks stands in. The groups and their order don't depend on which
+ * one's share of stake, and names those whose validators made no block; without it a group's share of blocks stands in.
+ * The groups and their order don't depend on which
  * stake counts, so nothing trades places when the reader switches.
  */
 export function groupStake(
@@ -126,6 +127,11 @@ export function groupStake(
     counts[cell.state] += cell.count;
     total += cell.count;
     if (id !== undefined) byId.set(id, counts);
+  }
+  for (const [id, share] of shares ?? []) {
+    if (share >= MIN_SHARE && !byId.has(id) && !AGGREGATE_ENTITIES.has(id)) {
+      byId.set(id, { updated: 0, unknown: 0, old: 0 });
+    }
   }
   const ranked = [...byId]
     .map(([id, all]) => ({ id, all, share: shares?.get(id) ?? totalCount(all) / total }))

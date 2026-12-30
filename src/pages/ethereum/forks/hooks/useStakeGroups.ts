@@ -36,6 +36,8 @@ export interface UseStakeGroupsResult {
   operatorName: (id: string) => string;
   /** Whether an id names an owner, not an operator */
   isOwner: (id: string) => boolean;
+  /** Whether the names are the ones validators have on Dora, as on testnets, and not Stakalytics labels */
+  isNamedByDora: boolean;
   /** Operators are still loading; clients don't need them */
   isLoading: boolean;
   /** Operators or their stake failed to load, or miss more than an hour of the blocks */
@@ -98,6 +100,10 @@ export function useStakeGroups(
     const isOwner = (id: string): boolean => !labels.has(id) && ownerLabels.has(id);
     return { isOwner, operatorName: (id: string): string => labelName(isOwner(id) ? ownerLabels : labels, id) };
   }, [labels, ownerLabels]);
+  const isNamedByDora = useMemo(() => {
+    const sources = new Set([...labels.values()].map(({ source }) => source));
+    return sources.has('dora') && !sources.has('stakalytics');
+  }, [labels]);
 
   return {
     by,
@@ -105,6 +111,7 @@ export function useStakeGroups(
     groups,
     operatorName,
     isOwner,
+    isNamedByDora,
     isLoading,
     hasFailed,
     retry: () =>

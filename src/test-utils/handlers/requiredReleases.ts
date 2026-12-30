@@ -1,9 +1,13 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw';
-import type { FctBlockGraffitiClientVersionByEntityHourly, FctBlockGraffitiClientVersionHourly } from '@/api/types.gen';
+import type {
+  FctBlockGraffitiClientVersionByEntityHourly,
+  FctBlockGraffitiClientVersionHourly,
+  FctValidatorStakeByEntityDaily,
+} from '@/api/types.gen';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
 import { BASE_URL, PATH_PREFIX } from '@/utils/api-config';
 
-/** Mainnet, the one network with a required release */
+/** Mainnet, where operators have Stakalytics labels */
 export const requiredReleasesNetwork: Network = {
   name: 'mainnet',
   display_name: 'Mainnet',
@@ -11,6 +15,15 @@ export const requiredReleasesNetwork: Network = {
   genesis_time: 1606824023,
   genesis_delay: 604800,
   forks: { consensus: {} },
+};
+
+/** A testnet with the same required release, where operators have the names Dora gives them */
+export const requiredReleasesTestnet: Network = {
+  ...requiredReleasesNetwork,
+  name: 'hoodi',
+  display_name: 'Hoodi',
+  chain_id: 560048,
+  service_urls: { dora: 'https://dora.example' },
 };
 
 /** The day the fixture's trend starts, in place of the release's own */
@@ -93,15 +106,15 @@ const customBlocks = [
   block(MIDNIGHT, 'prysm', 'v7.5.0+custom', 'commit_unmatched', 200),
   block(MIDNIGHT, 'prysm', 'v7.4.0', 'commit_match', 800),
 ];
-const operatorStake = Object.entries({ binance: 50, coinbase: 33, figment: 10, unknown: 7 }).map(
-  ([operator_organisation, share]) => ({
+const stakeOf = (shares: Record<string, number>): FctValidatorStakeByEntityDaily[] =>
+  Object.entries(shares).map(([operator_organisation, share]) => ({
     day_start_date: '2026-01-01',
     organisation: operator_organisation,
     operator_organisation,
     active_validator_count: share,
     active_effective_balance: share * 32e9,
-  })
-);
+  }));
+const operatorStake = stakeOf({ binance: 50, coinbase: 33, figment: 10, unknown: 7 });
 
 const blocksHandler = (rows: FctBlockGraffitiClientVersionHourly[]): HttpHandler =>
   http.get(blocksUrl, ({ request }) => {
@@ -168,6 +181,17 @@ export const requiredReleasesHandlers = {
   /** The newest day is listed, and only the day before it has stake */
   operatorStakeLate: http.get(`*/${OPERATOR_STAKE}`, () =>
     HttpResponse.json({ [OPERATOR_STAKE]: operatorStake.map(row => ({ ...row, day_start_date: '2025-12-31' })) })
+  ),
+  /** An operator with stake whose validators made none of the blocks */
+  operatorStakeOffline: http.get(`*/${OPERATOR_STAKE}`, () =>
+    HttpResponse.json({
+      [OPERATOR_STAKE]: stakeOf({ binance: 50, coinbase: 23, figment: 10, offline: 10, unknown: 7 }),
+    })
+  ),
+  operatorNamesFromDora: http.get(`*/${LABELS}`, () =>
+    HttpResponse.json({
+      [LABELS]: [{ role: 'operator_organisation', label: 'binance', display_name: 'binance', source: 'dora' }],
+    })
   ),
   operatorNames: http.get(`*/${LABELS}`, () =>
     HttpResponse.json({

@@ -7,6 +7,7 @@ import {
   REQUIRED_RELEASE_SINCE,
   requiredReleasesHandlers as handlers,
   requiredReleasesNetwork,
+  requiredReleasesTestnet,
 } from '@/test-utils/handlers';
 import { getRequiredReleases, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
 import type { GroupedBy } from '@/pages/ethereum/forks/utils/stake-groups';
@@ -180,6 +181,29 @@ describe('ReleaseReadiness', () => {
     expect(screen.getByText(/for one group here, 226 of 226 is 100%\.$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'By client' }));
     expect(screen.getByText(/for one client here, 0 of 409 is 0%\.$/)).toBeInTheDocument();
+  });
+
+  it("names a testnet's operators as Dora does, with those whose validators made no block", async () => {
+    server.use(handlers.bounds, handlers.blocks, handlers.operatorStakeOffline, handlers.operatorNamesFromDora);
+    render(
+      <NetworkContext
+        value={{
+          currentNetwork: requiredReleasesTestnet,
+          networks: [requiredReleasesTestnet],
+          isLoading: false,
+          setCurrentNetwork: vi.fn(),
+        }}
+      >
+        <Readiness />
+      </NetworkContext>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'offline: no blocks' }));
+    expect(screen.getByText('No blocks in 12 hours.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dora' })).toHaveAttribute('href', 'https://dora.example');
+    expect(screen.queryByText(/Stakalytics/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'How each group is worked out' }));
+    expect(screen.getByText(/^Take the same 12 hours of Hoodi blocks/)).toBeInTheDocument();
+    expect(screen.queryByText(/Lido/)).not.toBeInTheDocument();
   });
 
   it('works through blocks that all hide their version', async () => {

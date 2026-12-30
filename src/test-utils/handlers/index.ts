@@ -8,5 +8,6 @@ export {
   REQUIRED_RELEASE_SINCE,
   requiredReleasesHandlers,
   requiredReleasesNetwork,
+  requiredReleasesTestnet,
 } from './requiredReleases';
 export { stakingHandlers, stakingNetwork } from './staking';

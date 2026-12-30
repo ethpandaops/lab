@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import { getRequiredRelease, getRequiredReleases, releaseState, summariseReadiness } from './required-releases';
+import {
+  getRequiredRelease,
+  getRequiredReleases,
+  missedSlots,
+  releaseState,
+  summariseReadiness,
+  type RequiredRelease,
+} from './required-releases';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 /** 2026-12-29 00:00 UTC */
 const TO = 1798502400;
 
-const RELEASE = {
+const RELEASE: Pick<RequiredRelease, 'minVersions' | 'exceptions'> = {
   minVersions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', lodestar: 'v2.1.1', silver: 'v0.1.0-alpha.33' },
-  conditionalVersions: { lodestar: ['v2.1.0'] },
+  exceptions: { lodestar: { 'v2.1.0': 'unknown', 'v2.1.0-rc.2': 'updated' } },
 };
 
 const blocks = (fields: Partial<VersionCount>): VersionCount => ({
@@ -22,10 +29,12 @@ const blocks = (fields: Partial<VersionCount>): VersionCount => ({
 });
 
 describe('getRequiredReleases', () => {
-  it('gives a network only the releases that activate on it', () => {
-    expect(getRequiredReleases({ name: 'mainnet' })).toContainEqual(
-      expect.objectContaining({ slug: 'eip-8560', epoch: 501248 })
-    );
+  it.each([
+    ['mainnet', 501248],
+    ['hoodi', 148672],
+    ['sepolia', 373880],
+  ])('gives %s its own epoch, and nothing to a network the release does not activate on', (name, epoch) => {
+    expect(getRequiredReleases({ name })).toContainEqual(expect.objectContaining({ slug: 'eip-8560', epoch }));
     expect(getRequiredReleases({ name: 'glamsterdam-devnet-8' })).toEqual([]);
   });
 });
@@ -34,7 +43,7 @@ describe('getRequiredRelease', () => {
   it('finds a release by its URL slug in any case, on its own networks only', () => {
     expect(getRequiredRelease({ name: 'mainnet' }, 'EIP-8560')?.slug).toBe('eip-8560');
     expect(getRequiredRelease({ name: 'mainnet' }, 'eip-1')).toBeUndefined();
-    expect(getRequiredRelease({ name: 'hoodi' }, 'eip-8560')).toBeUndefined();
+    expect(getRequiredRelease({ name: 'glamsterdam-devnet-8' }, 'eip-8560')).toBeUndefined();
   });
 });
 
@@ -48,6 +57,7 @@ describe('releaseState', () => {
     ['a pre-release numbered below the required one', { client: 'silver', version: 'v0.1.0-alpha.9' }, 'old'],
     ['a pre-release numbered above the required one', { client: 'silver', version: 'v0.1.0-alpha.100' }, 'updated'],
     ['a version that needs a setting', { client: 'lodestar', version: 'v2.1.0' }, 'unknown'],
+    ['a pre-release that applies the change', { client: 'lodestar', version: 'v2.1.0-rc.2' }, 'updated'],
     [
       'a development build of an older release',
       { client: 'prysm', version: 'v7.4.0', status: 'commit_untagged' },
@@ -78,6 +88,15 @@ describe('releaseState', () => {
     ['no client', { client: 'unknown', version: null, status: 'none' }, 'unknown'],
   ])('reads %s', (_, row, state) => {
     expect(releaseState({ status: 'commit_match', ...row }, RELEASE)).toBe(state);
+  });
+});
+
+describe('missedSlots', () => {
+  it('gives the part of the slots without a block, over the hours there are, once it is enough to matter', () => {
+    const hours = (count: number): VersionCount[] => [blocks({ count }), blocks({ time: TO - 5 * HOUR, count })];
+    expect(missedSlots(hours(255))).toBeCloseTo(0.15);
+    expect(missedSlots(hours(297))).toBeUndefined();
+    expect(missedSlots([])).toBeUndefined();
   });
 });
 

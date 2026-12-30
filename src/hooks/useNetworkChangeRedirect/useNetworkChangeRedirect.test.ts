@@ -95,6 +95,26 @@ describe('useNetworkChangeRedirect', () => {
     });
   });
 
+  it('should stay when the page exists on the new network, and redirect from there when it does not', () => {
+    let subscribedCallback: ((event: unknown) => void) | undefined;
+    mockSubscribe.mockImplementation((_event, callback) => {
+      subscribedCallback = callback;
+      return vi.fn();
+    });
+    renderHook(() => useNetworkChangeRedirect('/ethereum/forks', network => network !== 'holesky'));
+
+    subscribedCallback?.({ toLocation: { search: { network: 'hoodi' } } });
+    subscribedCallback?.({ toLocation: { search: {} } });
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    subscribedCallback?.({ toLocation: { search: { network: 'holesky' } } });
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: '/ethereum/forks',
+      search: { network: 'holesky' },
+      replace: true,
+    });
+  });
+
   it('should navigate with empty search when network is removed', () => {
     const unsubscribe = vi.fn();
     let subscribedCallback: ((event: unknown) => void) | undefined;

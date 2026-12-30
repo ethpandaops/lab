@@ -51,7 +51,7 @@ export function getNetworkChanges(network: Network, currentEpoch: number): Netwo
       })
     ),
     ...getRequiredReleases(network).map(
-      ({ epoch, ...release }): ReleaseChange => ({ kind: 'release', release, ...timing(epoch) })
+      (release): ReleaseChange => ({ kind: 'release', release, ...timing(release.epoch) })
     ),
   ].sort((a, b) => a.epoch - b.epoch);
 }

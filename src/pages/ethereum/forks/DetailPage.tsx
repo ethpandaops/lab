@@ -1,5 +1,5 @@
 import { useParams, useNavigate, useSearch, Link } from '@tanstack/react-router';
-import { useMemo, useEffect, type ReactNode } from 'react';
+import { useCallback, useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -61,8 +61,9 @@ export function DetailPage(): React.JSX.Element {
   const context = Route.useRouteContext();
   const navigate = useNavigate();
 
-  // Redirect to forks index when network changes
-  useNetworkChangeRedirect(context.redirectOnNetworkChange);
+  // Redirect to forks index when network changes, unless the same required release has a page there
+  const hasRelease = useCallback((name: string) => !!getRequiredRelease({ name }, params.fork), [params.fork]);
+  useNetworkChangeRedirect(context.redirectOnNetworkChange, hasRelease);
 
   const { currentNetwork, isLoading: isNetworkLoading } = useNetwork();
   const { epoch: currentEpoch } = useBeaconClock();
@@ -185,7 +186,12 @@ export function DetailPage(): React.JSX.Element {
 
   if (currentNetwork && requiredRelease) {
     return (
-      <RequiredReleaseContent release={requiredRelease} genesisTime={currentNetwork.genesis_time} navigate={navigate} />
+      <RequiredReleaseContent
+        key={currentNetwork.name}
+        release={requiredRelease}
+        genesisTime={currentNetwork.genesis_time}
+        navigate={navigate}
+      />
     );
   }
 
@@ -403,7 +409,7 @@ function BPODetailContent({
 }
 
 interface RequiredReleaseContentProps {
-  release: RequiredRelease & { epoch: number };
+  release: RequiredRelease;
   genesisTime: number;
   navigate: ReturnType<typeof useNavigate>;
 }

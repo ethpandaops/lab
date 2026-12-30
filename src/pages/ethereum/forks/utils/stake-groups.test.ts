@@ -87,6 +87,25 @@ describe('groupStake', () => {
     ]);
   });
 
+  it('names an operator with enough stake whose validators made no block, and keeps it out of everyone else', () => {
+    const shares = new Map([
+      ['large', 0.5],
+      ['hidden', 0.2],
+      ['offline', 0.1],
+      ['small-offline', 0.004],
+      ['unknown', 0.196],
+      ...Array.from({ length: 12 }, (_, i) => [`small-${i}`, 0] as const),
+    ]);
+    const groups = groupStake(cells, 'operator', 'all', shares);
+    expect(brief(groups)).toEqual([
+      ['large', 60, 20, 0],
+      ['hidden', 0, 3, 90],
+      ['offline', 0, 0, 0],
+      [undefined, 12, 12, 15],
+    ]);
+    expect(groups.at(-1)!.share).toBeCloseTo(0.2);
+  });
+
   it('keeps the order for known stake, and tells nothing of a group that hides nearly all it runs', () => {
     const known = groupStake(cells, 'operator', 'known');
     expect(brief(known).slice(0, 2)).toEqual([

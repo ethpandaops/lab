@@ -88,7 +88,9 @@ function GroupCard({
           <p className="text-sm/5 font-semibold text-foreground">{name}</p>
           <p className="tabular-nums">{formatShare(share)} of stake</p>
         </div>
-        {isHidden ? (
+        {totalCount(all) === 0 ? (
+          <p className="text-foreground">No blocks in {BLOCK_WINDOW_HOURS} hours.</p>
+        ) : isHidden ? (
           <p className="text-foreground">Can&apos;t tell for {wholeShare(all, 'unknown')} of its blocks.</p>
         ) : (
           <>
@@ -197,7 +199,8 @@ export function StakeSquares({
       </div>
       <ul key={by}>
         {groups.map((group, index) => {
-          const { id, share, counts, isHidden } = group;
+          const { id, share, counts, all, isHidden } = group;
+          const isSilent = totalCount(all) === 0;
           const place = layout.places[index]!;
           const key = `${by}-${id ?? 'rest'}`;
           const name = nameOf(id);
@@ -207,11 +210,13 @@ export function StakeSquares({
             const item = element.closest('li');
             if (item) setOpen({ key, anchor: anchorOf(item) });
           };
-          const summary = isHidden
-            ? "can't tell"
-            : shownStates(stake)
-                .map(({ state, label }) => `${wholeShare(counts, state)} ${label.toLowerCase()}`)
-                .join(', ');
+          const summary = isSilent
+            ? 'no blocks'
+            : isHidden
+              ? "can't tell"
+              : shownStates(stake)
+                  .map(({ state, label }) => `${wholeShare(counts, state)} ${label.toLowerCase()}`)
+                  .join(', ');
           return (
             <li
               key={key}
@@ -276,7 +281,7 @@ export function StakeSquares({
                 className="relative block w-full cursor-pointer rounded-2xs text-left text-xs/5 text-foreground-70 before:absolute before:-inset-1.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 style={{ height: place.height }}
               >
-                {isHidden && "Can't tell"}
+                {isSilent ? 'No blocks' : isHidden && "Can't tell"}
               </button>
               {isOpen && <GroupCard group={group} name={name} stake={stake} anchor={open.anchor} />}
             </li>
