@@ -192,7 +192,6 @@ export function ReleaseReadiness({
         by={by}
         onByChange={onByChange}
         stake={stake}
-        onRetry={retry}
       />
 
       <ReleaseFacts facts={release.facts} links={release.links} />

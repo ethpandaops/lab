@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { useEntityStake } from '@/pages/ethereum/entities/hooks/useEntityStake';
@@ -17,6 +18,11 @@ import {
   type StakeGroup,
 } from '@/pages/ethereum/forks/utils/stake-groups';
 
+/** The part (0-1) of the blocks operators need to have. The newest hour can reach their table a little later */
+const MIN_COVERAGE = 0.9;
+
+const blockCount = (rows: VersionCount[]): number => rows.reduce((sum, { count }) => sum + count, 0);
+
 export interface UseStakeGroupsResult {
   /** One for each block, in an order that stays while the reader regroups them */
   blocks: StakeCell[];
@@ -25,13 +31,15 @@ export interface UseStakeGroupsResult {
   operatorName: (id: string) => string;
   /** Operators are still loading; clients don't need them */
   isLoading: boolean;
-  /** Operators failed to load */
-  error: Error | null;
+  /** Operators failed to load, or miss more than an hour of the blocks */
+  hasFailed: boolean;
+  /** Loads operators again */
+  retry: () => void;
 }
 
 /**
  * The blocks of the 12 hours up to `to`, by client or by operator. Clients come from `clientBlocks` until the operators'
- * rows, which name the client too, have loaded.
+ * rows, which name the client too, have loaded whole.
  */
 export function useStakeGroups(
   release: RequiredRelease,
@@ -40,6 +48,7 @@ export function useStakeGroups(
   by: GroupedBy,
   stake: StakeCounted
 ): UseStakeGroupsResult {
+  const queryClient = useQueryClient();
   const enabled = !!clientBlocks;
   const operators = useVersionCounts({
     grain: 'entity-hourly',
@@ -56,9 +65,10 @@ export function useStakeGroups(
     failureReason,
   } = useEntityStake('24h', enabled, 'operator');
   const { labels, isLoading: labelsLoading } = useValidatorLabels('operator_organisation');
-  const loaded = operators.rows.length > 0 && !operators.isLoading && !operators.error;
+  const isComplete =
+    !operators.isLoading && blockCount(operators.rows) >= MIN_COVERAGE * blockCount(clientBlocks ?? []);
 
-  const rows = loaded ? operators.rows : clientBlocks;
+  const rows = isComplete ? operators.rows : clientBlocks;
   const cells = useMemo(() => toStakeCells(rows ?? [], release), [rows, release]);
   const blocks = useMemo(() => cells.flatMap(cell => Array.from({ length: cell.count }, () => cell)), [cells]);
   const shares = useMemo(
@@ -79,6 +89,7 @@ export function useStakeGroups(
     groups,
     operatorName,
     isLoading: operators.isLoading || (stakeLoading && !failureReason) || labelsLoading,
-    error: loaded ? null : operators.error,
+    hasFailed: !operators.isLoading && !isComplete,
+    retry: () => void queryClient.refetchQueries({ queryKey: ['client-pages', 'version-counts'], type: 'active' }),
   };
 }

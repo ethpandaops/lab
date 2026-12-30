@@ -12,8 +12,8 @@ import {
 
 /** How many operators get a group of their own */
 export const NAMED_OPERATORS = 12;
-/** With fewer known blocks than this, a group that hides most of its versions can't be told */
-const MIN_KNOWN_BLOCKS = 20;
+/** A group with a smaller part (0-1) of its blocks known than this can't be told */
+const MIN_KNOWN = 0.2;
 
 export type GroupedBy = 'client' | 'operator';
 
@@ -36,7 +36,7 @@ export interface StakeGroup {
   counts: StateCounts;
   /** All its blocks, by state */
   all: StateCounts;
-  /** Too few of its blocks say what they ran to count only those */
+  /** Too few of its blocks can be told to count only those */
   isHidden: boolean;
 }
 
@@ -95,7 +95,7 @@ export function groupStake(
     const known = all.updated + all.old;
     if (stake === 'all') return [{ id, all, share, counts: all, isHidden: false }];
     if (id === undefined && known === 0) return [];
-    const isHidden = known < MIN_KNOWN_BLOCKS && all.unknown > known;
+    const isHidden = known < MIN_KNOWN * totalCount(all);
     const counts = isHidden ? { updated: 0, unknown: 0, old: 0 } : { ...all, unknown: 0 };
     return [{ id, all, share, counts, isHidden }];
   });

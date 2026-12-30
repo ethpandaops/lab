@@ -70,6 +70,11 @@ export function DetailPage(): React.JSX.Element {
   // Check if this is a BPO slug
   const isBPO = isBPOSlug(params.fork);
 
+  const requiredRelease = useMemo(
+    () => currentNetwork && getRequiredRelease(currentNetwork, params.fork),
+    [currentNetwork, params.fork]
+  );
+
   // Find the fork or BPO by slug
   const fork = useMemo(() => {
     if (!currentNetwork) return null;
@@ -177,8 +182,7 @@ export function DetailPage(): React.JSX.Element {
     );
   }
 
-  const requiredRelease = currentNetwork && getRequiredRelease(currentNetwork, params.fork);
-  if (requiredRelease) {
+  if (currentNetwork && requiredRelease) {
     return (
       <RequiredReleaseContent release={requiredRelease} genesisTime={currentNetwork.genesis_time} navigate={navigate} />
     );

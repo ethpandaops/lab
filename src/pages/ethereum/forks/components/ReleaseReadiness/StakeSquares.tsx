@@ -52,10 +52,29 @@ function shareOf(counts: StateCounts, state: ReleaseState): string {
   const raised = [...exact].sort((a, b) => (b.percent % 1) - (a.percent % 1)).slice(0, missing);
   const percent = (counts[state] / totalCount(counts)) * 100;
   const whole = Math.floor(percent) + (raised.some(entry => entry.state === state) ? 1 : 0);
-  return whole === 0 && percent > 0 ? '<1%' : `${whole}%`;
+  if (whole === 0 && percent > 0) return '<1%';
+  return whole === 100 && percent < 100 ? '>99%' : `${whole}%`;
 }
 
-/** The shares behind a group's squares, under the group or, near the bottom of the screen, over it */
+/** Where on the page a group's card goes: under it or, near the bottom of the screen, over it */
+interface Anchor {
+  left: number;
+  top: number;
+  isOver: boolean;
+}
+
+function anchorOf(element: Element): Anchor {
+  const { left, top, bottom } = element.getBoundingClientRect();
+  const isOver = bottom + CARD_HEIGHT > window.innerHeight && top > CARD_HEIGHT;
+  const furthest = document.documentElement.clientWidth - CARD_WIDTH - EDGE;
+  return {
+    left: Math.max(EDGE, Math.min(left, furthest)) + window.scrollX,
+    top: (isOver ? top : bottom) + window.scrollY,
+    isOver,
+  };
+}
+
+/** The shares behind a group's squares, beside it on the page */
 function GroupCard({
   group: { share, counts, all, isHidden },
   name,
@@ -65,18 +84,16 @@ function GroupCard({
   group: StakeGroup;
   name: string;
   stake: StakeCounted;
-  anchor: DOMRect;
+  anchor: Anchor;
 }): JSX.Element {
-  const isOver = anchor.bottom + CARD_HEIGHT > window.innerHeight && anchor.top > CARD_HEIGHT;
-  const left = Math.max(EDGE, Math.min(anchor.left, document.documentElement.clientWidth - CARD_WIDTH - EDGE));
   const blocks = totalCount(counts);
   return createPortal(
     <div
       className={clsx(
         'pointer-events-none absolute z-50 w-66 animate-row-new',
-        isOver ? '-translate-y-full pb-2' : 'pt-2'
+        anchor.isOver ? '-translate-y-full pb-2' : 'pt-2'
       )}
-      style={{ left: left + window.scrollX, top: (isOver ? anchor.top : anchor.bottom) + window.scrollY }}
+      style={{ left: anchor.left, top: anchor.top }}
     >
       <div className="flex flex-col gap-2 rounded-sm bg-surface p-3 text-xs/5 text-foreground-70 shadow-sm outline -outline-offset-1 outline-foreground-15">
         <div>
@@ -84,7 +101,7 @@ function GroupCard({
           <p className="tabular-nums">{formatShare(share)} of stake</p>
         </div>
         {isHidden ? (
-          <p className="text-foreground">Can&apos;t tell. {shareOf(all, 'unknown')} of its blocks hide the version.</p>
+          <p className="text-foreground">Can&apos;t tell for {shareOf(all, 'unknown')} of its blocks.</p>
         ) : (
           <>
             <dl className="flex flex-col gap-0.5">
@@ -130,7 +147,7 @@ export function StakeSquares({
   const [width, setWidth] = useState(0);
   const [firstBy, setFirstBy] = useState<GroupedBy | undefined>(by);
   if (firstBy !== undefined && firstBy !== by) setFirstBy(undefined);
-  const [open, setOpen] = useState<{ key: string; anchor: DOMRect }>();
+  const [open, setOpen] = useState<{ key: string; anchor: Anchor }>();
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -159,6 +176,8 @@ export function StakeSquares({
     };
   }, [open]);
 
+  // A place given before the width is known would be travelled from
+  const isMeasured = width > 0;
   const pitch = width < NARROW ? 4.5 : 5;
   const layout = useMemo(() => layoutSquares(groups, by, width, pitch), [groups, by, width, pitch]);
   const spots = useMemo(() => placeSquares(blocks, groups, layout, by, pitch), [blocks, groups, layout, by, pitch]);
@@ -171,10 +190,10 @@ export function StakeSquares({
     <div
       ref={boxRef}
       className="relative transition-all duration-500 ease-in-out motion-reduce:transition-none"
-      style={{ height: layout.height }}
+      style={{ height: isMeasured ? layout.height : undefined }}
     >
       <div className="absolute inset-0 overflow-hidden">
-        {width > 0 && (
+        {isMeasured && (
           <SquaresCanvas blocks={blocks} spots={spots} width={width} height={layout.height} pitch={pitch} />
         )}
       </div>
@@ -188,7 +207,7 @@ export function StakeSquares({
           const isOpen = open?.key === key;
           const show = (element: Element): void => {
             const item = element.closest('li');
-            if (item) setOpen({ key, anchor: item.getBoundingClientRect() });
+            if (item) setOpen({ key, anchor: anchorOf(item) });
           };
           const summary = isHidden
             ? "can't tell"
@@ -206,7 +225,7 @@ export function StakeSquares({
                 'absolute transition-all duration-500 ease-in-out motion-reduce:transition-none',
                 firstBy === undefined && 'motion-safe:animate-label-in'
               )}
-              style={{ left: place.x, top: place.y, width: place.width }}
+              style={isMeasured ? { left: place.x, top: place.y, width: place.width } : undefined}
             >
               <div
                 aria-hidden

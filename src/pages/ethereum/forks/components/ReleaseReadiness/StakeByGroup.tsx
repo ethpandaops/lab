@@ -58,7 +58,6 @@ export function StakeByGroup({
   by,
   onByChange,
   stake,
-  onRetry,
 }: {
   release: RequiredRelease;
   /** The end of the window (unix seconds) */
@@ -69,7 +68,6 @@ export function StakeByGroup({
   by: GroupedBy;
   onByChange: (by: GroupedBy) => void;
   stake: StakeCounted;
-  onRetry: () => void;
 }): JSX.Element {
   const squares = useStakeGroups(release, to, clientBlocks, by, stake);
   const seen = useMemo(() => new Set(clientBlocks?.map(row => normalizeClientName(row.client ?? ''))), [clientBlocks]);
@@ -100,24 +98,23 @@ export function StakeByGroup({
       }
       footer={
         <div className="flex flex-wrap gap-x-5 text-xs/5 text-foreground-70">
-          {isOperator ? (
+          {isOperator && (
             <>
-              <span>The {NAMED_OPERATORS} largest. Pools like Lido count under whoever runs their validators.</span>
+              <span>The {NAMED_OPERATORS} largest. Pools like Lido count under their operators.</span>
               <StakalyticsCredit neutral>. Some are inferred.</StakalyticsCredit>
             </>
-          ) : (
-            <VersionNotes release={release} seen={seen} />
           )}
+          <VersionNotes release={release} seen={seen} />
         </div>
       }
     >
       {isLoading || (isOperator && squares.isLoading) ? (
         <LoadingContainer className="h-52 w-full rounded-sm" />
-      ) : isOperator && squares.error ? (
+      ) : isOperator && squares.hasFailed ? (
         <Alert
           variant="error"
           title="Couldn't load operators"
-          actions={[{ label: 'Try again', onClick: onRetry }]}
+          actions={[{ label: 'Try again', onClick: squares.retry }]}
           className="w-full"
         />
       ) : (

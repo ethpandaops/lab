@@ -146,7 +146,7 @@ describe('ReleaseReadiness', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Known stake' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'By operator' }));
     fireEvent.click(await screen.findByRole('button', { name: "Figment: can't tell" }));
-    expect(screen.getByText("Can't tell. 98% of its blocks hide the version.")).toBeInTheDocument();
+    expect(screen.getByText("Can't tell for 98% of its blocks.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Coinbase: 0% updated, 100% not updated' }));
     expect(screen.getByText(/^Leaves out 80% we can't tell/)).toBeInTheDocument();
   });
