@@ -62,8 +62,8 @@ function ViewNote({ view, active, day }: { view: ReadinessView; active: boolean;
   return (
     <p className="text-xs/5 text-foreground-70">
       {view === 'blocks'
-        ? `From blocks in the ${active ? '' : 'last '}${BLOCK_WINDOW_HOURS} hours${active ? ' before activation' : ''}. The real share is likely a bit higher.`
-        : `From nodes seen on ${day}, weighted by each client's blocks.`}
+        ? `${active ? `Blocks in the ${BLOCK_WINDOW_HOURS} hours before activation` : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`}. Real share likely a bit higher.`
+        : `Nodes seen on ${day}, weighted by each client's blocks.`}
     </p>
   );
 }

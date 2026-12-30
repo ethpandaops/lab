@@ -78,14 +78,14 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     facts: [
       { picture: 'reject-block', text: 'Slashing for conflicting votes pauses, for blocks it stays' },
       { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
-      { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected in Q1 2027' },
+      { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected Q1 2027' },
     ],
     roles: [
-      { who: 'Validators', todo: 'Update beacon node and validator client, keep slashing protection on' },
-      { who: 'Other nodes', todo: 'Update beacon node' },
+      { who: 'Validators', todo: 'Beacon node and validator client. Keep slashing protection on.' },
+      { who: 'Other nodes', todo: 'Beacon node' },
       { who: 'Everyone else', todo: 'Nothing to do' },
     ],
-    roleNote: 'Execution clients: no update, unless consensus is built in',
+    roleNote: 'Execution clients: only if consensus is built in',
     links: [
       { label: 'EIP-8560', href: 'https://eips.ethereum.org/EIPS/eip-8560' },
       { label: 'EF announcement', href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727' },
