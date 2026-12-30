@@ -12,8 +12,6 @@ import { formatDay } from './format';
 
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const TRAVEL_MS = 1300;
-/** Points the measured line is drawn with while it moves between two views */
-const MORPH_POINTS = 160;
 const DAY = 86400;
 
 type Point = [x: number, y: number];
@@ -44,19 +42,6 @@ const area = (top: Point[], bottom: Point[]): string => {
   const back = [...bottom].reverse();
   return `${line(top)}L${back[0]!.join(' ')}${curve(back)}Z`;
 };
-
-/** The same number of points along any line, evenly spread over its time */
-function resample(points: Point[]): number[] {
-  const [first, last] = [points[0]![0], points.at(-1)![0]];
-  let next = 1;
-  return Array.from({ length: MORPH_POINTS }, (_, i) => {
-    const x = first + ((last - first) * i) / (MORPH_POINTS - 1);
-    while (next < points.length - 1 && points[next]![0] < x) next += 1;
-    const [a, b] = [points[next - 1] ?? points[0]!, points[next] ?? points[0]!];
-    const part = b[0] === a[0] ? 0 : Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0])));
-    return [x, a[1] + (b[1] - a[1]) * part];
-  }).flat();
-}
 
 /** Each hour alone. Drawn apart from the chart, so they aren't drawn again for every step of a move */
 const HourDots = memo(function HourDots({
@@ -92,22 +77,19 @@ const HourDots = memo(function HourDots({
 export function ShareChart({
   summary: { trend, hours },
   forecast,
-  showForecast,
   stake,
   peak,
   activatesAt,
   isToday,
 }: {
   summary: ReleaseReadinessSummary;
-  /** Sets the scale even while it isn't shown, so the line keeps its place between the views */
   forecast?: Forecast;
-  showForecast: boolean;
   /** Which stake the summary counts; the forecast is of all stake */
   stake: StakeCounted;
   /** The highest measured share (0-1) of known stake */
   peak: number;
   activatesAt: number;
-  /** Whether the last measured point is now, rather than a day gone by */
+  /** Whether the last measured point is now, rather than activation */
   isToday: boolean;
 }): JSX.Element {
   const plotRef = useRef<HTMLDivElement>(null);
@@ -125,20 +107,15 @@ export function ShareChart({
   // Of the stake that can be told, the same updates are a larger share
   const times = stake === 'known' ? 1 / told : 1;
   const [lift = 1] = useTween([times]);
-  // Room for known stake in either view, so the scale stays when the reader switches
+  // Room for known stake whichever is shown, so the scale stays when the reader switches
   const highest = Math.max(peak * 100, finish ? finish.high / told : 0);
   const top = Math.min(100, Math.max(75, Math.ceil((highest + 2) / 25) * 25));
   const x = (time: number): number => ((time - start) / (activatesAt - start)) * 100;
   const y = (value: number): number => (1 - Math.min(value, 100) / top) * 100;
   const now = x(last.time);
 
-  const measured = trend.map((point): Point => [x(point.time), y(share(point))]);
-  const target = resample(measured);
-  const moving = useTween(target);
-  const settled = moving.every((value, i) => Math.abs(value - target[i]!) < 0.01);
-  const drawn = settled
-    ? measured
-    : Array.from({ length: MORPH_POINTS }, (_, i): Point => [moving[i * 2]!, moving[i * 2 + 1]!]);
+  const heights = useTween(trend.map(point => y(share(point))));
+  const drawn = trend.map((point, i): Point => [x(point.time), heights[i]!]);
   const tip = drawn.at(-1)!;
 
   const path = (value: (day: (typeof days)[number]) => number): Point[] =>
@@ -182,7 +159,7 @@ export function ShareChart({
   /** The times the reader can stop at: each measured point, then each projected day */
   const stops = [
     ...trend.map(point => point.time),
-    ...(showForecast
+    ...(forecast
       ? days
           .map(day => day.time)
           .filter(time => time > last.time && (time === activatesAt || formatDay(time) !== formatDay(activatesAt)))
@@ -198,7 +175,7 @@ export function ShareChart({
     // Each midnight, now, and the days to come
     const keyed = stops.filter(time => time % DAY === 0 || time >= last.time);
     const step = (sign: 1 | -1): number =>
-      (sign === 1 ? keyed.find(time => time > stop) : keyed.findLast(time => time < stop)) ?? stop;
+      (sign === 1 ? keyed.find(time => time > stop) : keyed.filter(time => time < stop).at(-1)) ?? stop;
     const moves: Partial<Record<string, () => number | undefined>> = {
       ArrowRight: () => step(1),
       ArrowUp: () => step(1),
@@ -214,7 +191,7 @@ export function ShareChart({
     setPicked(to);
   };
 
-  const day = showForecast ? days.find(({ time }) => time === stop && time > last.time) : undefined;
+  const day = days.find(({ time }) => time === stop && time > last.time);
   const point = trend.find(({ time }) => time === stop);
   const value = day ? day.middle * lift : point ? share(point) : 0;
   const range = day && [day.low * lift, day.high * lift].map(edge => Math.round(Math.min(100, edge)));
@@ -234,15 +211,10 @@ export function ShareChart({
 
   const lineProps = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const, strokeLinecap: 'round' as const };
   const plotProps = { viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': true } as const;
-  const future = clsx(
-    'transition-opacity duration-300 motion-reduce:transition-none',
-    !showForecast && 'pointer-events-none opacity-0'
-  );
-
   return (
     <div className="min-w-0">
       <div className="flex h-5 items-center justify-between gap-3 text-xs/5">
-        <h2 className="font-semibold text-foreground">{showForecast ? "Where it's heading" : 'Updated over time'}</h2>
+        <h2 className="font-semibold text-foreground">{forecast ? "Where it's heading" : 'Updated over time'}</h2>
         <p aria-hidden className="flex items-center gap-1.5 whitespace-nowrap text-foreground-70 tabular-nums">
           {picked !== undefined ? (
             <>
@@ -251,7 +223,7 @@ export function ShareChart({
               {said && `(${said[1]}–${said[2]}%)`}
             </>
           ) : (
-            showForecast && (
+            forecast && (
               <>
                 <span className="h-2.5 w-4 rounded-2xs bg-success-20" />
                 Likely range
@@ -275,7 +247,7 @@ export function ShareChart({
           onPointerDown={pick}
           onPointerCancel={() => setPicked(undefined)}
           onPointerLeave={event => event.pointerType === 'mouse' && setPicked(undefined)}
-          className="relative min-h-0 flex-1 cursor-crosshair touch-pan-y rounded-xs outline-offset-4 outline-foreground focus-visible:outline-2"
+          className="relative min-h-0 flex-1 cursor-crosshair touch-pan-y rounded-xs ring-offset-4 ring-offset-surface focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground"
         >
           {[0, 25, 50, 75, 100]
             .filter(tick => tick <= top)
@@ -295,7 +267,7 @@ export function ShareChart({
 
           {finish && (
             <div data-part="future" className="absolute inset-0">
-              <div className={clsx('absolute inset-0', future)}>
+              <div className="absolute inset-0">
                 <svg className="absolute size-full overflow-visible" {...plotProps}>
                   {[1, 0.75, 0.5, 0.25].map(part => (
                     <path
@@ -355,7 +327,7 @@ export function ShareChart({
           )}
 
           {end && (
-            <div aria-hidden className={clsx('absolute inset-y-0 left-full', future)}>
+            <div aria-hidden className="absolute inset-y-0 left-full">
               {[
                 { edge: end.high, top: `min(${y(end.high)}%, calc(${y(end.middle)}% - 1.25rem))` },
                 { edge: end.low, top: `max(${y(end.low)}%, calc(${y(end.middle)}% + 1.25rem))` },

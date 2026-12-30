@@ -11,32 +11,19 @@ import {
 } from '@/test-utils/handlers';
 import { freezeNow, NOW_MS } from '@/test-utils/time';
 import { ReleaseReadiness } from './ReleaseReadiness';
-import type { ReadinessView } from './ReleaseReadiness.types';
 
 function Readiness({
-  initialView = 'blocks',
   since = REQUIRED_RELEASE_SINCE,
   activatesAt = REQUIRED_RELEASE_ACTIVATES_AT,
 }: {
-  initialView?: ReadinessView;
   since?: string;
   activatesAt?: number;
 }): JSX.Element {
-  const [view, setView] = useState(initialView);
   const [stake, setStake] = useState<StakeCounted>('all');
   const release = useMemo(() => ({ ...getRequiredReleases(requiredReleasesNetwork)[0]!, since }), [since]);
   return (
     <div className="flex flex-col gap-6">
-      <ReleaseReadiness
-        release={release}
-        activatesAt={activatesAt}
-        view={view}
-        stake={stake}
-        onChange={(nextView, nextStake) => {
-          setView(nextView);
-          setStake(nextStake);
-        }}
-      />
+      <ReleaseReadiness release={release} activatesAt={activatesAt} stake={stake} onStakeChange={setStake} />
     </div>
   );
 }
@@ -75,15 +62,15 @@ export const Blocks: Story = {
   },
 };
 
-/** The other view, reached with the toggle */
-export const Nodes: Story = {
+/** Leaves out what can't be told, reached with the switch; the info button works by keyboard */
+export const Known: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole('radio', { name: 'Nodes' }));
-    await expect(await canvas.findAllByText('Version hidden')).toHaveLength(1);
-    canvas.getByRole('button', { name: "About what can't be told" }).focus();
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Known stake' }));
+    await expect(await canvas.findByText('of known stake looked updated')).toBeVisible();
+    canvas.getAllByRole('button', { name: 'About these numbers' }).at(-1)?.focus();
     await userEvent.keyboard('{Enter}');
-    await expect(await screen.findByText(/46% of blocks that name no client/)).toBeVisible();
+    await expect(await screen.findByText(/By nodes: those seen on Dec 31/)).toBeVisible();
     await userEvent.keyboard('{Escape}');
   },
 };
@@ -98,7 +85,7 @@ export const Projected: Story = {
       'aria-valuetext',
       expect.stringMatching(/^Oct 4: \d+% projected/)
     );
-    await userEvent.click(canvas.getByRole('radio', { name: 'Known' }));
+    await userEvent.click(canvas.getByRole('radio', { name: 'Known stake' }));
     await expect(await canvas.findByText('of known stake looks updated')).toBeVisible();
   },
 };

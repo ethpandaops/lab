@@ -11,7 +11,6 @@ import {
 import { getRequiredReleases, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
 import { createQueryClient } from '@/utils/query-client';
 import { ReleaseReadiness } from './ReleaseReadiness';
-import type { ReadinessView } from './ReleaseReadiness.types';
 
 const release = { ...getRequiredReleases(requiredReleasesNetwork)[0]!, since: REQUIRED_RELEASE_SINCE };
 
@@ -30,27 +29,9 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
-function Readiness({
-  initialView = 'blocks',
-  activatesAt = REQUIRED_RELEASE_ACTIVATES_AT,
-}: {
-  initialView?: ReadinessView;
-  activatesAt?: number;
-}): JSX.Element {
-  const [view, setView] = useState(initialView);
+function Readiness({ activatesAt = REQUIRED_RELEASE_ACTIVATES_AT }: { activatesAt?: number }): JSX.Element {
   const [stake, setStake] = useState<StakeCounted>('all');
-  return (
-    <ReleaseReadiness
-      release={release}
-      activatesAt={activatesAt}
-      view={view}
-      stake={stake}
-      onChange={(nextView, nextStake) => {
-        setView(nextView);
-        setStake(nextStake);
-      }}
-    />
-  );
+  return <ReleaseReadiness release={release} activatesAt={activatesAt} stake={stake} onStakeChange={setStake} />;
 }
 
 /** The bar's key for a state, with its share of all stake; the client rows repeat the label */
@@ -73,7 +54,7 @@ describe('ReleaseReadiness', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
     server.use(handlers.bounds, handlers.steadyBlocks);
     render(<Readiness activatesAt={REQUIRED_RELEASE_ACTIVATES_AT + 8 * 86400} />, { wrapper });
-    fireEvent.click(await screen.findByRole('radio', { name: 'Known' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Known stake' }));
     // 60 of the 171 blocks an hour that can be told, and the projection over the same 57%
     expect(await screen.findByText('of known stake looks updated')).toBeInTheDocument();
     await waitFor(() => expect(share('Updated')).toHaveTextContent('35.1%'));
@@ -97,7 +78,7 @@ describe('ReleaseReadiness', () => {
     unmount();
     render(<Readiness />, { wrapper });
     expect(await screen.findByText('Dec 30 estimate: 35% (24% to 47%).')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Known' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
     expect(await screen.findByText('Dec 30 estimate: 62% (42% to 82%).')).toBeInTheDocument();
     expect(screen.getAllByText('Half of known')).toHaveLength(2);
     expect(screen.getByRole('slider', { name: 'Day' })).not.toHaveAttribute(
@@ -141,27 +122,6 @@ describe('ReleaseReadiness', () => {
     expect(share('Updated')).toHaveTextContent('52.0%');
   });
 
-  it('switches to nodes seen, and names the clients that hide their version', async () => {
-    server.use(handlers.bounds, handlers.blocks, handlers.nodes);
-    render(<Readiness />, { wrapper });
-    fireEvent.click(await screen.findByRole('radio', { name: 'Nodes' }));
-    await screen.findByText('Version hidden');
-    expect(share('Updated')).toHaveTextContent('14.1%');
-    expect(share('Not updated')).toHaveTextContent('79.5%');
-    expect(share("Can't tell")).toHaveTextContent('6.4%');
-    expect(screen.getByText('Nimbus').closest('li')).toHaveTextContent('Version hidden');
-    expect(screen.getByText('Lighthouse').closest('li')).not.toHaveTextContent('Version hidden');
-  });
-
-  it('keeps showing blocks when the node counts fail to load', async () => {
-    server.use(handlers.bounds, handlers.blocks, handlers.nodesFailure);
-    render(<Readiness initialView="nodes" />, { wrapper, client: impatientClient() });
-    expect(await screen.findByText("Couldn't load client versions")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Blocks' }));
-    await screen.findByText('Other or unknown');
-    expect(share('Updated')).toHaveTextContent('20.5%');
-  });
-
   it('loads again after a failure when asked', async () => {
     server.use(handlers.bounds, handlers.blocksFailure);
     render(<Readiness />, { wrapper, client: impatientClient() });
@@ -174,17 +134,36 @@ describe('ReleaseReadiness', () => {
     expect(share('Updated')).toHaveTextContent('20.5%');
   });
 
-  it('shows no numbers while loading', async () => {
-    server.use(handlers.bounds, handlers.blocksPending);
-    render(<Readiness />, { wrapper });
-    expect(await screen.findByRole('radio', { name: 'Blocks' })).toBeInTheDocument();
-    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'v9.0.0' })).toBeInTheDocument();
-  });
-
   it('says when there are no blocks', async () => {
     server.use(handlers.bounds, handlers.noBlocks);
     render(<Readiness />, { wrapper });
     expect(await screen.findByText('No blocks in this window.')).toBeInTheDocument();
+  });
+
+  it('says what the share is going by nodes, of the same stake, and nothing when they fail to load', async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    const { unmount } = render(<Readiness />, { wrapper });
+    // Of the newest whole day: 14.1% updated, 79.5% not
+    expect(await screen.findByText('About 14% going by nodes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
+    expect(await screen.findByText('About 15% going by nodes')).toBeInTheDocument();
+    unmount();
+
+    server.use(handlers.nodesFailure);
+    const client = impatientClient();
+    render(<Readiness />, { wrapper, client });
+    await screen.findByText('Other or unknown');
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(share('Updated')).toHaveTextContent('20.5%');
+    expect(screen.queryByText(/going by nodes/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't/)).not.toBeInTheDocument();
+  });
+
+  it('shows no numbers while loading', async () => {
+    server.use(handlers.bounds, handlers.blocksPending);
+    render(<Readiness />, { wrapper });
+    expect(await screen.findByRole('radio', { name: 'All stake' })).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'v9.0.0' })).toBeInTheDocument();
   });
 });

@@ -358,89 +358,61 @@ function validatorNodes(row: FctPeerCountByClClientDaily): number {
   return (row.custody_5_8_peer_count ?? 0) + (row.custody_9_127_peer_count ?? 0) + (row.custody_128_peer_count ?? 0);
 }
 
-/** Blocks per client that names itself, by UTC day */
-function namedBlocksByDay(rows: VersionCount[]): Map<string, Map<string, number>> {
-  const days = new Map<string, Map<string, number>>();
-  for (const row of rows) {
-    const client = normalizeClientName(row.client ?? '');
-    if (!client || client === UNKNOWN_CLIENT) continue;
-    const clients = days.get(row.day) ?? new Map<string, number>();
-    clients.set(client, (clients.get(client) ?? 0) + row.count);
-    days.set(row.day, clients);
-  }
-  return days;
+/** What the nodes of a day say about stake */
+export interface NodesSeen {
+  /** YYYY-MM-DD (UTC) */
+  day: string;
+  /** Shares of all stake */
+  counts: StateCounts;
 }
 
 /**
- * Summarises daily node counts as shares of stake: each client's nodes that look like they run validators, split by
- * state, times the client's share of the blocks that name a client that day. Blocks that name none are left out, which
- * takes their stake to be split across clients like the rest. A client with stake but no such nodes can't be told.
+ * Stake by state on the newest day with both nodes and blocks: each client's nodes that look like they run validators,
+ * split by state, times the client's share of the blocks that name a client that day. Blocks that name none are left
+ * out, which takes their stake to be split across clients like the rest. A client with stake but no such nodes can't be
+ * told.
  */
 export function summariseNodes(
   peers: FctPeerCountByClClientDaily[],
   blocks: VersionCount[],
   release: CheckedRelease
-): ReleaseReadinessSummary {
+): NodesSeen | undefined {
+  const named = blocks
+    .map(row => ({ ...row, client: normalizeClientName(row.client ?? '') }))
+    .filter(({ client }) => client && client !== UNKNOWN_CLIENT);
+  const blockDays = new Set(named.map(row => row.day));
+  const day = peers
+    .map(row => row.day_start_date ?? '')
+    .filter(date => blockDays.has(date))
+    .sort()
+    .at(-1);
+  if (!day) return undefined;
+
+  const stake = new Map<string, number>();
+  for (const row of named) if (row.day === day) stake.set(row.client, (stake.get(row.client) ?? 0) + row.count);
   const nodes = new Map<string, StateCounts>();
   for (const row of peers) {
+    if (row.day_start_date !== day) continue;
     const client = normalizeClientName(row.client ?? '');
-    const key = `${row.day_start_date}/${client}`;
-    const counts = nodes.get(key) ?? { updated: 0, unknown: 0, old: 0 };
+    const counts = nodes.get(client) ?? { updated: 0, unknown: 0, old: 0 };
     const status = row.release_status ?? '';
     // A version that matches no release is only what the node states
     const resolved = RESOLVED_STATUSES.has(status);
     const version = resolved ? (row.version ?? null) : null;
     const stated = resolved ? undefined : row.version;
     counts[releaseState({ client, version, status, stated }, release)] += validatorNodes(row);
-    nodes.set(key, counts);
+    nodes.set(client, counts);
   }
 
-  const peerDays = new Set(peers.map(row => row.day_start_date));
-  const days = [...namedBlocksByDay(blocks)]
-    .filter(([day]) => peerDays.has(day))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([day, clients]) => {
-      const total = [...clients.values()].reduce((sum, count) => sum + count, 0);
-      const shares = new Map(
-        [...clients].map(([client, count]): [string, StateCounts] => {
-          const stake = count / total;
-          const seen = nodes.get(`${day}/${client}`);
-          const seenTotal = seen ? totalCount(seen) : 0;
-          if (!seen || seenTotal === 0) return [client, { updated: 0, unknown: stake, old: 0 }];
-          return [
-            client,
-            {
-              updated: (stake * seen.updated) / seenTotal,
-              unknown: (stake * seen.unknown) / seenTotal,
-              old: (stake * seen.old) / seenTotal,
-            },
-          ];
-        })
-      );
-      return { day, shares };
-    });
-
-  const add = (shares: StateCounts[]): StateCounts =>
-    shares.reduce(
-      (sum, share) => ({
-        updated: sum.updated + share.updated,
-        unknown: sum.unknown + share.unknown,
-        old: sum.old + share.old,
-      }),
-      { updated: 0, unknown: 0, old: 0 }
-    );
-  const latest = days.at(-1)?.shares ?? new Map<string, StateCounts>();
-  const clients = Object.entries(release.minVersions)
-    .map(([client, minVersion]) => ({ client, minVersion, counts: latest.get(client) ?? add([]) }))
-    .sort((a, b) => totalCount(b.counts) - totalCount(a.counts));
-  const others = [...latest].filter(([client]) => !release.minVersions[client]).map(([, share]) => share);
-
-  return {
-    latest: add([...latest.values()]),
-    clients: [...clients, { counts: add(others) }],
-    trend: days.map(({ day, shares }) => ({
-      time: Date.parse(`${day}T00:00:00Z`) / 1000,
-      counts: add([...shares.values()]),
-    })),
-  };
+  const total = [...stake.values()].reduce((sum, count) => sum + count, 0);
+  const counts: StateCounts = { updated: 0, unknown: 0, old: 0 };
+  for (const [client, count] of stake) {
+    const seen = nodes.get(client);
+    const seenTotal = seen ? totalCount(seen) : 0;
+    if (!seen || seenTotal === 0) counts.unknown += count / total;
+    else
+      for (const state of ['updated', 'unknown', 'old'] as const)
+        counts[state] += ((count / total) * seen[state]) / seenTotal;
+  }
+  return { day, counts };
 }

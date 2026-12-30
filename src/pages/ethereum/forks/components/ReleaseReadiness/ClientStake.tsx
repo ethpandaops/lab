@@ -26,17 +26,11 @@ export function ClientStake({
   clients,
   showStake,
   stake,
-  otherLabel,
-  versionHiddenBy,
 }: {
   clients: ClientReadiness[];
   /** Whether the shares are known; without them the list still names the versions */
   showStake: boolean;
   stake: StakeCounted;
-  /** What the row of clients without a required version is called */
-  otherLabel: string;
-  /** Clients that show no version in what the shares count */
-  versionHiddenBy?: ReadonlySet<string>;
 }): JSX.Element {
   const states = STATES.filter(({ state }) => stake === 'all' || state !== 'unknown');
   const columns = stake === 'all' ? 'grid-cols-client-stake' : 'grid-cols-client-stake-known';
@@ -79,7 +73,7 @@ export function ClientStake({
               </>
             ) : (
               <span className="text-sm/5 text-foreground max-md:col-start-1 max-md:row-span-2 max-md:row-start-1 md:col-span-2">
-                {otherLabel}
+                Other or unknown
               </span>
             )}
             {showStake && (
@@ -98,9 +92,6 @@ export function ClientStake({
                       />
                     ))}
                   </div>
-                  {client && versionHiddenBy?.has(client) && (
-                    <span className="text-xs/5 whitespace-nowrap text-foreground-70">Version hidden</span>
-                  )}
                 </div>
                 <dl className="contents">
                   {states.map(({ state, label }) => (

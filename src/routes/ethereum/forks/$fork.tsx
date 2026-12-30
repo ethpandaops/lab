@@ -3,9 +3,7 @@ import { z } from 'zod';
 import { DetailPage } from '@/pages/ethereum/forks';
 
 const forkSearchSchema = z.object({
-  /** What a required release's page counts: blocks, unless it says nodes */
-  view: z.enum(['nodes']).optional().catch(undefined),
-  /** Which stake its shares are of: all of it, unless it says known */
+  /** Which stake the shares on a required release's page are of: all of it, unless it says known */
   stake: z.enum(['known']).optional().catch(undefined),
 });
 

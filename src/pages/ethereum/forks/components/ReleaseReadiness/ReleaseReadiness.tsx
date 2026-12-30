@@ -9,7 +9,7 @@ import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
 import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
-import { BLOCK_WINDOW_HOURS, totalCount, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
+import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
 import { Hint } from '@/components/Overlays/Hint';
 import { formatShare } from '@/utils/number';
@@ -17,12 +17,8 @@ import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
 import { Headline } from './Headline';
 import { ShareChart } from './ShareChart';
-import { STAKES, VIEWS } from './viewOptions';
-import { ViewSwitch } from './ViewSwitch';
-import type { ReadinessView, ReleaseReadinessProps } from './ReleaseReadiness.types';
-
-/** Clients that don't tell peers their version, for security: Nimbus always, Lodestar on Mainnet since v2.0.0 */
-const HIDES_VERSION_FROM_PEERS: ReadonlySet<string> = new Set(['nimbus', 'lodestar']);
+import { StakeSwitch } from './StakeSwitch';
+import type { ReleaseReadinessProps } from './ReleaseReadiness.types';
 
 /** Time left, ticking every second, over the activation time; after activation, that time alone */
 function Activation({ at }: { at: number }): JSX.Element {
@@ -53,78 +49,31 @@ function Activation({ at }: { at: number }): JSX.Element {
   );
 }
 
-/** What the shares count, in a line. The rest is in `CountHint` */
-function ViewNote({
-  view,
-  stake,
-  active,
-  day,
-  unknownShare,
-  hint,
-}: {
-  view: ReadinessView;
-  stake: StakeCounted;
-  active: boolean;
-  day: string;
-  unknownShare: number;
-  hint: JSX.Element;
-}): JSX.Element {
-  const blocks = active
-    ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
-    : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
+/** What can't be told, and what the nodes number takes for granted */
+function CountHint({ conditional, nodesDay }: { conditional: string[]; nodesDay?: string }): JSX.Element {
   return (
-    <p className="flex items-center gap-1.5 text-xs/5 text-foreground-70">
-      {view === 'blocks' ? blocks : `Nodes seen on ${day}`}.
-      {stake === 'known' && ` Leaves out ${formatShare(unknownShare, 0)} we can't tell.`}
-      {stake === 'all' && view === 'blocks' && ' Real share likely higher.'}
-      {stake === 'known' && hint}
-    </p>
-  );
-}
-
-/** What can't be told, and what a view takes for granted */
-function CountHint({
-  view,
-  unnamedShare,
-  conditional,
-}: {
-  view: ReadinessView;
-  unnamedShare: number;
-  /** Versions that may not apply the change */
-  conditional: string[];
-}): JSX.Element {
-  return (
-    <Hint about="what can't be told" tone="neutral">
-      {view === 'blocks' ? (
-        <>
-          No known version, a client not listed below, or a version that may not apply the change
-          {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
-        </>
-      ) : (
-        <>
-          Version hidden or not known, or a client not listed below. Only nodes that hold enough data to run validators
-          count. The {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the rest.
-        </>
-      )}
+    <Hint about="these numbers" tone="neutral">
+      Can&apos;t tell: no known version, a client not listed below, or a version that may not apply the change
+      {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
+      {nodesDay && ` By nodes: those seen on ${nodesDay}, weighted by each client's blocks.`}
     </Hint>
   );
 }
 
 /**
  * A required consensus client release: how much stake runs it against the half it needs, the time left, what it
- * changes, who has to update and to what, and the updated share over time. Shares count proposed blocks or, on the
- * other view, nodes seen; the two are separate estimates. They are of all stake, or of the part that can be told.
+ * changes, who has to update and to what, and where the updated share is heading. Shares count proposed blocks, of all
+ * stake or of the part that can be told.
  */
-export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }: ReleaseReadinessProps): JSX.Element {
+export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, gained, unnamedShare, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
-    useReleaseReadiness(release, activatesAt, view, stake);
+  const { summary, gained, nodes, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
+    useReleaseReadiness(release, activatesAt, stake);
   const first = release.projection?.first;
   const was = first?.[stake];
   const finish = (forecast?.points.at(-1)?.middle ?? 0) / (stake === 'known' ? 1 - (forecast?.unknownShare ?? 0) : 1);
   // Before activation the first projection says something only once the current one has moved away from it
   const moved = was && Math.abs(finish * 100 - was.middle) >= 3;
-  const projected = view === 'blocks' && !active ? forecast : undefined;
   const total = totalCount(summary.latest);
   const hasData = isComplete && total > 0;
   const shares = {
@@ -135,7 +84,11 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
   const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
     versions.map(version => `${formatClientName(client)} ${version}`)
   );
-  const hint = <CountHint view={view} unnamedShare={unnamedShare} conditional={conditional} />;
+  const nodesDay = nodes && formatDay(Date.parse(nodes.day) / 1000);
+  const hint = <CountHint conditional={conditional} nodesDay={nodesDay} />;
+  const counted = active
+    ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
+    : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
   const pending = (release.pendingClients ?? []).map(formatClientName);
   // A client with a release but no stake has nothing to draw, so the footer names it instead
   const unseen = hasData ? summary.clients.filter(({ counts }) => totalCount(counts) === 0) : [];
@@ -160,15 +113,7 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
 
           <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-2">
             <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
-              <div className="flex flex-wrap gap-2">
-                <ViewSwitch
-                  options={VIEWS}
-                  value={view}
-                  onChange={next => onChange(next, stake)}
-                  label="Count stake by"
-                />
-                <ViewSwitch options={STAKES} value={stake} onChange={next => onChange(view, next)} label="Shares of" />
-              </div>
+              <StakeSwitch stake={stake} onChange={onStakeChange} />
               {error && (
                 <Alert
                   variant="error"
@@ -186,22 +131,24 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
                 </>
               ) : hasData ? (
                 <>
-                  <Headline shares={shares} stake={stake} active={active} gained={gained} hint={hint} />
-                  <ViewNote
-                    view={view}
-                    hint={hint}
+                  <Headline
+                    shares={shares}
                     stake={stake}
                     active={active}
-                    day={formatDay(summary.trend.at(-1)?.time ?? 0)}
-                    unknownShare={unknownShare}
+                    gained={gained}
+                    byNodes={nodes?.updated}
+                    hint={hint}
                   />
+                  <p className="flex items-center gap-1.5 text-xs/5 text-foreground-70">
+                    {counted}.{' '}
+                    {stake === 'known'
+                      ? `Leaves out ${formatShare(unknownShare, 0)} we can't tell.`
+                      : 'Real share likely higher.'}
+                    {stake === 'known' && hint}
+                  </p>
                 </>
               ) : (
-                !error && (
-                  <p className="text-sm/6 text-foreground-70">
-                    {view === 'nodes' ? 'No nodes counted yet.' : 'No blocks in this window.'}
-                  </p>
-                )
+                !error && <p className="text-sm/6 text-foreground-70">No blocks in this window.</p>
               )}
             </div>
             {isLoading && <LoadingContainer className="h-72 rounded-sm" />}
@@ -210,14 +157,13 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
                 <ShareChart
                   summary={summary}
                   forecast={active ? undefined : forecast}
-                  showForecast={projected !== undefined}
                   stake={stake}
                   peak={peak}
                   activatesAt={activatesAt}
-                  isToday={!active && view === 'blocks'}
+                  isToday={!active}
                 />
                 {first && was && (forecast || active) && (
-                  <p className={clsx('mt-1 text-xs/5 text-foreground-70', view === 'nodes' && 'invisible')}>
+                  <p className="mt-1 text-xs/5 text-foreground-70">
                     {!active &&
                       (stake === 'known'
                         ? 'From past releases, if the rest keep pace.'
@@ -271,13 +217,7 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
               </li>
             ))}
           </ul>
-          <ClientStake
-            clients={listed}
-            showStake={hasData}
-            stake={stake}
-            otherLabel={view === 'nodes' ? 'Other' : 'Other or unknown'}
-            versionHiddenBy={view === 'nodes' ? HIDES_VERSION_FROM_PEERS : undefined}
-          />
+          <ClientStake clients={listed} showStake={hasData} stake={stake} />
         </div>
       </Card>
     </>

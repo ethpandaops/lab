@@ -164,23 +164,25 @@ describe('summariseNodes', () => {
     blocks({ client: 'grandine', count: 5 }),
     blocks({ client: 'unknown', status: 'none', count: 300 }),
   ];
-  const summary = summariseNodes(peers, rows, RELEASE);
+  const seen = summariseNodes(peers, rows, RELEASE);
 
   it("splits each client's share of named blocks by its nodes that can run validators", () => {
-    // Lighthouse has 40% of named blocks and 15 of its 60 nodes are updated
-    expect(summary.latest.updated).toBeCloseTo(0.1);
-    expect(summary.latest.old).toBeCloseTo(0.3 + 0.2);
-    expect(summary.latest.unknown).toBeCloseTo(0.4);
+    // Lighthouse has 40% of named blocks and 15 of its 60 nodes are updated. Lodestar and Silver show no known version,
+    // and Nimbus and Grandine weren't seen
+    expect(seen?.counts.updated).toBeCloseTo(0.1);
+    expect(seen?.counts.old).toBeCloseTo(0.3 + 0.2);
+    expect(seen?.counts.unknown).toBeCloseTo(0.1 + 0.1 + 0.2);
   });
 
-  it("can't tell a client whose nodes show no known version or weren't seen", () => {
-    const row = (client?: string): unknown => summary.clients.find(entry => entry.client === client)?.counts;
-    expect(row('lodestar')).toEqual({ updated: 0, unknown: 0.1, old: 0 });
-    expect(row('silver')).toEqual({ updated: 0, unknown: 0.1, old: 0 });
-    expect(row(undefined)).toEqual({ updated: 0, unknown: expect.closeTo(0.2), old: 0 });
-  });
-
-  it('gives a point only to days with both nodes and blocks', () => {
-    expect(summary.trend.map(({ time }) => time)).toEqual([TO - DAY]);
+  it('takes the newest day with both nodes and blocks', () => {
+    expect(seen?.day).toBe('2026-12-28');
+    const later = nodes({
+      day_start_date: '2026-12-29',
+      client: 'lighthouse',
+      version: 'v9.0.0',
+      custody_5_8_peer_count: 1,
+    });
+    expect(summariseNodes([...peers, later], rows, RELEASE)?.day).toBe('2026-12-28');
+    expect(summariseNodes([later], rows, RELEASE)).toBeUndefined();
   });
 });

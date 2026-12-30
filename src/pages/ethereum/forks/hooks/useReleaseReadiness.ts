@@ -20,13 +20,13 @@ import {
   type StateCounts,
 } from '@/pages/ethereum/forks/utils/required-releases';
 import { projectRelease, type ForecastPoint } from '@/pages/ethereum/forks/utils/release-projection';
-import { UNKNOWN_CLIENT } from '@/utils/graffiti';
 import { completeBucketEnd } from '@/utils/time';
 
 const DAY = 86400;
 const BLOCK_WINDOW = BLOCK_WINDOW_HOURS * 3600;
+/** Whole days back from the last one that nodes may be from */
+const NODES_MAX_AGE_DAYS = 2;
 
-/** From blocks, whichever view is open */
 export interface Forecast {
   points: ForecastPoint[];
   /** Share (0-1) of all stake that blocks can't tell */
@@ -37,8 +37,6 @@ export interface Forecast {
 interface Counted {
   /** Counts of all stake */
   full: ReleaseReadinessSummary;
-  /** Share (0-1) of the newest day's blocks that name no client; 0 unless nodes are counted */
-  unnamedShare: number;
   /** The updated share of all stake expected from the last hour to activation, when the blocks can carry a projection */
   forecast?: Forecast;
 }
@@ -49,12 +47,14 @@ export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
   gained?: number;
   /** The highest updated share (0-1) of known stake so far, which no share on the page tops */
   peak: number;
+  /** The updated share (0-1) of the same stake going by the nodes seen on a day, unless none are recent enough */
+  nodes?: { day: string; updated: number };
   /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
   unknownShare: number;
   /** Whether the numbers count everything they should, now or when they last loaded */
   isComplete: boolean;
   isLoading: boolean;
-  /** Set when the newest numbers failed to load; the others are then the last that loaded for this view, if any did */
+  /** Set when the newest numbers failed to load; the others are then the last that loaded, if any did */
   error: Error | null;
   /** Loads again whatever failed */
   retry: () => void;
@@ -63,13 +63,12 @@ export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
 const unknownOf = ({ latest }: ReleaseReadinessSummary): number => latest.unknown / totalCount(latest);
 
 /**
- * How much stake runs a required release, up to now or to activation: from the blocks of the last 12 hours, or from the
- * nodes seen on the last whole day weighted by that day's blocks per client.
+ * How much stake runs a required release, up to now or to activation, from the blocks of the last 12 hours; and beside
+ * it, the same going by the nodes seen on the last whole day.
  */
 export function useReleaseReadiness(
   release: RequiredRelease,
   activatesAt: number,
-  view: 'blocks' | 'nodes',
   stake: StakeCounted
 ): UseReleaseReadinessResult {
   const queryClient = useQueryClient();
@@ -80,44 +79,25 @@ export function useReleaseReadiness(
   // The trend's first point looks back over the window before it
   const from = since - BLOCK_WINDOW;
   const blocks = useVersionCounts({ grain: 'hourly', layer: 'consensus', from, to, retry: 3 });
-  const nodes = useDailyByClient<FctPeerCountByClClientDaily>(
+  const peers = useDailyByClient<FctPeerCountByClClientDaily>(
     censusList(CENSUS_TABLES.clPeers),
     CENSUS_TABLES.clPeers,
-    // Loaded for either view, so switching has both ends to move between
     {},
-    since,
+    lastDay - NODES_MAX_AGE_DAYS * DAY,
     lastDay
   );
 
-  const byBlocks = useMemo(() => summariseReadiness(blocks.rows, release, from, to), [blocks.rows, release, from, to]);
-  const byNodes = useMemo(
-    () => (view === 'nodes' ? summariseNodes(nodes.rows, blocks.rows, release) : undefined),
-    [view, nodes.rows, blocks.rows, release]
-  );
-  const full = byNodes ?? byBlocks;
-  const unnamedShare = useMemo(() => {
-    const day = byNodes?.trend.at(-1)?.time;
-    if (day === undefined) return 0;
-    const rows = blocks.rows.filter(row => row.time >= day && row.time < day + DAY);
-    const count = (list: typeof rows): number => list.reduce((total, row) => total + row.count, 0);
-    const unnamed = count(rows.filter(row => !row.client || row.client === UNKNOWN_CLIENT));
-    return rows.length > 0 ? unnamed / count(rows) : 0;
-  }, [byNodes, blocks.rows]);
-
+  const full = useMemo(() => summariseReadiness(blocks.rows, release, from, to), [blocks.rows, release, from, to]);
   const forecast = useMemo(() => {
     const points = projectRelease(blocks.rows, release, to, activatesAt);
-    return points && { points, unknownShare: unknownOf(byBlocks) };
-  }, [blocks.rows, byBlocks, release, to, activatesAt]);
+    return points && { points, unknownShare: unknownOf(full) };
+  }, [blocks.rows, full, release, to, activatesAt]);
 
-  const isLoading = blocks.isLoading || (view === 'nodes' && nodes.isLoading);
-  const error = blocks.error ?? (view === 'nodes' ? nodes.error : null);
+  const { isLoading, error } = blocks;
   // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
-  const [loaded, setLoaded] = useState<{ view: typeof view } & Counted>();
-  if (!isLoading && !error && totalCount(full.latest) > 0 && loaded?.full !== full) {
-    setLoaded({ view, full, unnamedShare, forecast });
-  }
-  const last = loaded?.view === view ? loaded : undefined;
-  const current = (error && last) || { full, unnamedShare, forecast };
+  const [loaded, setLoaded] = useState<Counted>();
+  if (!isLoading && !error && totalCount(full.latest) > 0 && loaded?.full !== full) setLoaded({ full, forecast });
+  const current = (error && loaded) || { full, forecast };
   const { full: counted } = current;
   const summary = useMemo(() => (stake === 'known' ? knownOnly(counted) : counted), [stake, counted]);
   const gained = useMemo(() => {
@@ -130,15 +110,22 @@ export function useReleaseReadiness(
     () => Math.max(0, ...knownOnly(counted).trend.map(({ counts }) => counts.updated / totalCount(counts))),
     [counted]
   );
+  const nodes = useMemo(() => {
+    const seen = peers.error ? undefined : summariseNodes(peers.rows, blocks.rows, release);
+    if (!seen) return undefined;
+    const { updated, old, unknown } = seen.counts;
+    const base = stake === 'known' ? updated + old : updated + old + unknown;
+    return base > 0 ? { day: seen.day, updated: updated / base } : undefined;
+  }, [peers.error, peers.rows, blocks.rows, release, stake]);
 
   return {
     summary,
     gained,
     peak,
-    unnamedShare: current.unnamedShare,
+    nodes,
     unknownShare: unknownOf(counted),
     forecast: current.forecast,
-    isComplete: !isLoading && (!error || !!last),
+    isComplete: !isLoading && (!error || !!loaded),
     isLoading,
     error,
     retry: () =>

@@ -10,6 +10,7 @@ export function Headline({
   stake,
   active,
   gained = 0,
+  byNodes,
   hint,
 }: {
   shares: StateCounts;
@@ -17,6 +18,8 @@ export function Headline({
   active: boolean;
   /** Change of the updated share (0-1) in a day */
   gained?: number;
+  /** The same share (0-1) going by the nodes seen, when there are recent ones */
+  byNodes?: number;
   /** Explains the share that can't be told */
   hint: ReactNode;
 }): JSX.Element {
@@ -24,7 +27,7 @@ export function Headline({
   const points = Math.abs(gained * 100).toFixed(1);
   return (
     <>
-      <div className="flex min-h-15 items-center gap-x-3">
+      <div className="flex min-h-15 items-center gap-x-3 max-sm:min-h-20">
         <span className="text-5xl font-semibold tracking-tight text-success tabular-nums lg:text-6xl">
           {formatShare(updated)}
         </span>
@@ -32,12 +35,15 @@ export function Headline({
           <p className="text-base/5 text-foreground sm:text-lg/6">
             of {stake === 'known' && 'known '}stake {active ? 'looked' : 'looks'} updated
           </p>
-          {!active && points !== '0.0' && (
-            <p className="text-xs/5 text-foreground-70 tabular-nums">
-              {gained > 0 ? '+' : '−'}
-              {points} points in a day
-            </p>
-          )}
+          <p className="flex flex-wrap gap-x-3 text-xs/5 text-foreground-70 tabular-nums">
+            {!active && points !== '0.0' && (
+              <span>
+                {gained > 0 ? '+' : '−'}
+                {points} points in a day
+              </span>
+            )}
+            {byNodes !== undefined && <span>About {formatShare(byNodes, 0)} going by nodes</span>}
+          </p>
         </div>
       </div>
       <StakeBar shares={{ updated, old, unknown }} stake={stake} active={active} hint={hint} />
