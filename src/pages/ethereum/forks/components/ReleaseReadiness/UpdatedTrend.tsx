@@ -77,7 +77,6 @@ export function UpdatedTrend({
             name: 'Updated',
             data: trend.map(updated),
             color: colors.success,
-            showArea: true,
             lineWidth: 2.5,
             showSymbol: view === 'nodes',
             symbolSize: 6,
