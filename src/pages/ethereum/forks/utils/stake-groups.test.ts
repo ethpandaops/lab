@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import { groupStake, toStakeCells, type StakeGroup } from './stake-groups';
+import { groupStake, toStakeCells, withOperators, type StakeGroup } from './stake-groups';
 
 const RELEASE = { minVersions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0' } };
 const row = (operator: string, client: string, version: string | null, count: number): VersionCount => ({
@@ -18,7 +18,7 @@ const cells = toStakeCells(
     row('large', 'prysm', 'v7.4.0', 20),
     row('hidden', 'unknown', null, 90),
     row('hidden', 'prysm', 'v7.4.0', 3),
-    row('unknown', 'grandine', '3.0.0', 15),
+    row('solo_stakers', 'grandine', '3.0.0', 15),
     row('unknown', 'prysm', 'v7.4.0', 12),
     // Operators past the twelve that get a group
     ...Array.from({ length: 12 }, (_, i) => row(`small-${i}`, 'prysm', 'v7.5.0', 1)),
@@ -27,6 +27,26 @@ const cells = toStakeCells(
 );
 const brief = (groups: StakeGroup[]): unknown[] =>
   groups.map(({ id, counts: { updated, old, unknown } }) => [id, updated, old, unknown]);
+
+describe('withOperators', () => {
+  const at = (time: number, operator: string | undefined, count: number): VersionCount => ({
+    ...row(operator ?? '', 'lighthouse', 'v9.0.0', count),
+    operator,
+    time,
+  });
+
+  it('keeps every block clients count, without an operator in hours the operators miss some of', () => {
+    const clients = [at(1, undefined, 300), at(2, undefined, 290), at(3, undefined, 310)];
+    const { rows, covered } = withOperators(clients, [at(1, 'large', 200), at(1, 'small', 100), at(2, 'large', 150)]);
+    expect(rows.map(({ time, operator, count }) => [time, operator, count])).toEqual([
+      [1, 'large', 200],
+      [1, 'small', 100],
+      [2, undefined, 290],
+      [3, undefined, 310],
+    ]);
+    expect(covered).toBeCloseTo(300 / 900);
+  });
+});
 
 describe('groupStake', () => {
   it('gives each client its blocks, largest first, and puts clients without a required version last', () => {

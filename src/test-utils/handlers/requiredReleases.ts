@@ -109,16 +109,17 @@ const nodes = [
  */
 const operatorBlocks = (
   [
-    ['binance', 'lighthouse', 'v9.0.0', 'commit_match', 226],
-    ['coinbase', 'nimbus', 'v26.10.2', 'commit_match', 40],
-    ['coinbase', 'unknown', '', 'none', 160],
-    ['figment', 'prysm', 'v7.4.0', 'commit_match', 2],
-    ['figment', 'unknown', '', 'none', 98],
-    ['unknown', 'prysm', 'v7.4.0', 'commit_match', 407],
-    ['unknown', 'unknown', '', 'none', 167],
+    ['binance', 'lighthouse', 'v9.0.0', 'commit_match', 126, -6],
+    ['binance', 'lighthouse', 'v9.0.0', 'commit_match', 100, 5],
+    ['coinbase', 'nimbus', 'v26.10.2', 'commit_match', 40, -6],
+    ['coinbase', 'unknown', '', 'none', 160, -6],
+    ['figment', 'prysm', 'v7.4.0', 'commit_match', 2, -6],
+    ['figment', 'unknown', '', 'none', 98, -6],
+    ['unknown', 'prysm', 'v7.4.0', 'commit_match', 407, -6],
+    ['unknown', 'unknown', '', 'none', 167, -6],
   ] as const
-).map(([operator_organisation, client, version, status, count]) => ({
-  ...block(MIDNIGHT - 6 * HOUR, client, version, status, count),
+).map(([operator_organisation, client, version, status, count, hour]) => ({
+  ...block(MIDNIGHT + hour * HOUR, client, version, status, count),
   entity: operator_organisation,
   organisation: operator_organisation,
   operator_organisation,
@@ -185,6 +186,7 @@ export const requiredReleasesHandlers = {
     HttpResponse.json({ [VALIDATORS]: [{ day_start_date: '2026-01-01' }] })
   ),
   operatorStake: http.get(`*/${OPERATOR_STAKE}`, () => HttpResponse.json({ [OPERATOR_STAKE]: operatorStake })),
+  operatorStakeFailure: http.get(`*/${OPERATOR_STAKE}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
   operatorNames: http.get(`*/${LABELS}`, () =>
     HttpResponse.json({
       [LABELS]: [

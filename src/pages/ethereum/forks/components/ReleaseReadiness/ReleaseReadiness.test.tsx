@@ -151,8 +151,11 @@ describe('ReleaseReadiness', () => {
     expect(screen.getByText(/^Leaves out 80% we can't tell/)).toBeInTheDocument();
   });
 
-  it('keeps clients up when operators fail to load', async () => {
-    server.use(handlers.bounds, handlers.blocks, handlers.operatorsFailure);
+  it.each([
+    ['operators fail', handlers.operatorsFailure],
+    ['the stake of operators fails', handlers.operatorStakeFailure],
+  ])('keeps clients up when %s to load', async (_, failure) => {
+    server.use(handlers.bounds, handlers.blocks, failure);
     render(<Readiness />, { wrapper, client: impatientClient() });
     expect(await screen.findByRole('button', { name: /^Prysm: / })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'By operator' }));
