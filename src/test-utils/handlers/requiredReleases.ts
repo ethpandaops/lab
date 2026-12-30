@@ -135,6 +135,8 @@ export const requiredReleasesHandlers = {
   ),
   blocks: blocksHandler(blocks),
   mostlyUpdated: blocksHandler(mostlyUpdated),
+  /** Blocks that all hide their client */
+  unknownBlocks: blocksHandler([block(MIDNIGHT, 'unknown', '', 'none', 1000)]),
   steadyBlocks,
   noBlocks: blocksHandler([]),
   blocksPending: http.get(blocksUrl, () => delay('infinite')),

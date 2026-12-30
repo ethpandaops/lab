@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import { useTween } from '@/pages/ethereum/forks/hooks/useTween';
 import type { StakeCounted, StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
@@ -10,15 +10,12 @@ export function Headline({
   stake,
   active,
   gained = 0,
-  hint,
 }: {
   shares: StateCounts;
   stake: StakeCounted;
   active: boolean;
   /** Change of the updated share (0-1) in a day */
   gained?: number;
-  /** Explains the share that can't be told */
-  hint: ReactNode;
 }): JSX.Element {
   const [updated = 0, old = 0, unknown = 0] = useTween([shares.updated, shares.old, shares.unknown]);
   const points = Math.abs(gained * 100).toFixed(1);
@@ -40,7 +37,7 @@ export function Headline({
           )}
         </div>
       </div>
-      <StakeBar shares={{ updated, old, unknown }} stake={stake} active={active} hint={hint} />
+      <StakeBar shares={{ updated, old, unknown }} stake={stake} active={active} />
     </>
   );
 }

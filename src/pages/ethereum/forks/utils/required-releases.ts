@@ -43,6 +43,8 @@ export type StakeCounted = 'all' | 'known';
 export interface ReleaseProjection {
   /** The first projection, in whole percent of all stake and of the stake that could be told, to see how it did */
   first: { on: string } & Record<StakeCounted, { middle: number; low: number; high: number }>;
+  /** When the oldest past release the pace comes from was out, such as "April 2025" */
+  releasesSince: string;
   /** The required versions the pace was worked out for. With any other there is no projection */
   versions: Readonly<Record<string, string>>;
   /** First versions of a client that blocks could be told by when its past releases spread */
@@ -107,6 +109,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
         all: { middle: 35, low: 24, high: 47 },
         known: { middle: 62, low: 42, high: 82 },
       },
+      releasesSince: 'April 2025',
       versions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', teku: '26.12.1', nimbus: 'v26.12.1', lodestar: 'v2.1.1' },
       readableFrom: { prysm: 'v7.1.5' },
       checkable: 0.569,

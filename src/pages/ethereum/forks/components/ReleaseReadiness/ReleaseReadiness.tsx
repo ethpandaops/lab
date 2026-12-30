@@ -9,12 +9,20 @@ import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
 import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
-import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
-import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
-import { Hint } from '@/components/Overlays/Hint';
+import { useReleaseReadiness, type Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
+import {
+  BLOCK_WINDOW_HOURS,
+  totalCount,
+  type RequiredRelease,
+  type StakeCounted,
+  type StateCounts,
+  type TrendPoint,
+} from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
 import { formatDay } from './format';
+import { blocksScene, chartScene } from './noteScenes';
 import { Headline } from './Headline';
+import { OutLink, PanelNote } from './PanelNote';
 import { ShareChart } from './ShareChart';
 import { StakeByGroup } from './StakeByGroup';
 import { StakeSwitch } from './StakeSwitch';
@@ -49,13 +57,128 @@ function Activation({ at }: { at: number }): JSX.Element {
   );
 }
 
-/** What can't be told */
-function CountHint(): JSX.Element {
+const count = (blocks: number): string => blocks.toLocaleString('en-US');
+
+/** How the updated share comes about */
+function BarNote({
+  release,
+  counts,
+  active,
+  stake,
+}: {
+  release: RequiredRelease;
+  /** Blocks of all stake */
+  counts: StateCounts;
+  active: boolean;
+  stake: StakeCounted;
+}): JSX.Element {
+  const all = totalCount(counts);
+  const known = counts.updated + counts.old;
+  const isKnown = stake === 'known';
+  const result = formatShare(counts.updated / (isKnown ? known : all));
   return (
-    <Hint about="these numbers" tone="neutral">
-      Can&apos;t tell: no readable version, a client not listed yet, or a version that may not apply the change. Some of
-      this stake may have updated.
-    </Hint>
+    <PanelNote
+      about="updated stake"
+      scene={blocksScene({ counts, isKnown, result })}
+      steps={[
+        {
+          key: 'take',
+          text: `Take every Mainnet block ${active ? `in the ${BLOCK_WINDOW_HOURS} hours before activation` : `of the last ${BLOCK_WINDOW_HOURS} hours`}: ${count(all)}.`,
+        },
+        { key: 'read', text: 'Read the client version from its graffiti, a short text in each block.' },
+        {
+          key: 'compare',
+          text: (
+            <>
+              Compare it with the <OutLink href={release.versionList.href}>{release.versionList.label}</OutLink>:
+              updated or not. Can&apos;t tell means no readable version, or one not known to apply the change.
+            </>
+          ),
+        },
+        {
+          key: 'divide',
+          text: isKnown
+            ? `Leave out can't tell, then divide: ${count(counts.updated)} of ${count(known)} is ${result}.`
+            : `Divide: ${count(counts.updated)} of ${count(all)} is ${result}.`,
+        },
+      ]}
+      doubts={[
+        {
+          question: 'Why blocks?',
+          answer:
+            'Validators are picked to make them in proportion to stake, so a share of blocks is close to the same share of stake.',
+        },
+      ]}
+    />
+  );
+}
+
+/** How the measured line comes about and, until activation, the projected one */
+function ChartNote({
+  release,
+  trend,
+  stake,
+  forecast,
+}: {
+  release: RequiredRelease;
+  trend: TrendPoint[];
+  stake: StakeCounted;
+  /** Left out once there is nothing to project */
+  forecast?: Forecast;
+}): JSX.Element {
+  const { projection } = release;
+  const last = trend.at(-1);
+  const now = last ? formatShare(last.counts.updated / totalCount(last.counts)) : '';
+  // Of the stake that can be told, the same updates are a larger share
+  const times = stake === 'known' ? 1 / (1 - (forecast?.unknownShare ?? 0)) : 1;
+  const points = forecast?.points.map(point => ({
+    ...point,
+    middle: point.middle * times,
+    low: point.low * times,
+    high: Math.min(1, point.high * times),
+  }));
+  const end = points?.at(-1);
+  const [low, middle, high] = [end?.low, end?.middle, end?.high].map(value => `${Math.round((value ?? 0) * 100)}%`);
+  return (
+    <PanelNote
+      about="the chart"
+      scene={chartScene({ trend, points, middle: middle! })}
+      steps={
+        end && projection
+          ? [
+              {
+                key: 'measured',
+                text: `Solid line: the updated share of the ${BLOCK_WINDOW_HOURS} hours up to each point, now ${now}. Dots are single hours.`,
+              },
+              {
+                key: 'past',
+                text: `Look at how fast each client's past releases spread, as far back as ${projection.releasesSince}.`,
+              },
+              {
+                key: 'ahead',
+                text: 'Dashes: let blocks on an old version update at that pace, plus the extra seen well before past hard forks.',
+              },
+              {
+                key: 'range',
+                text: `That gives ${middle} by ${formatDay(end.time)}. The range, ${low} to ${high}, is how far 8 in 10 tests on past releases missed, then raised for that extra.`,
+              },
+            ]
+          : [
+              { key: 'line', text: `Line: the updated share of the ${BLOCK_WINDOW_HOURS} hours up to each point.` },
+              { key: 'dots', text: 'Dots: the share of each single hour, which jumps around more.' },
+            ]
+      }
+      doubts={
+        end
+          ? [
+              {
+                question: 'How sure is it?',
+                answer: "It's an estimate. The extra is untested, and a late rush isn't in it.",
+              },
+            ]
+          : [{ question: 'Why 12 hours?', answer: 'Long enough to be steady, short enough to follow updates.' }]
+      }
+    />
   );
 }
 
@@ -87,7 +210,12 @@ export function ReleaseReadiness({
     unknown: summary.latest.unknown / total,
     old: summary.latest.old / total,
   };
-  const hint = <CountHint />;
+  const known = summary.latest.updated + summary.latest.old;
+  // Known stake leaves out of the summary what the note shows being left out
+  const allCounts =
+    stake === 'known'
+      ? { ...summary.latest, unknown: Math.round((known * unknownShare) / (1 - unknownShare)) }
+      : summary.latest;
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
     : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
@@ -111,7 +239,10 @@ export function ReleaseReadiness({
 
           <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-2">
             <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
-              <StakeSwitch stake={stake} onChange={onStakeChange} />
+              <div className="@container flex w-full items-center gap-3">
+                <StakeSwitch stake={stake} onChange={onStakeChange} />
+                {hasData && <BarNote release={release} counts={allCounts} active={active} stake={stake} />}
+              </div>
               {error && (
                 <Alert
                   variant="error"
@@ -129,13 +260,12 @@ export function ReleaseReadiness({
                 </>
               ) : hasData ? (
                 <>
-                  <Headline shares={shares} stake={stake} active={active} gained={gained} hint={hint} />
-                  <p className="flex items-center gap-1.5 text-xs/5 text-foreground-70">
+                  <Headline shares={shares} stake={stake} active={active} gained={gained} />
+                  <p className="text-xs/5 text-foreground-70">
                     {counted}.{' '}
                     {stake === 'known'
                       ? `Leaves out ${formatShare(unknownShare, 0)} we can't tell.`
                       : 'Real share likely higher.'}
-                    {stake === 'known' && hint}
                   </p>
                 </>
               ) : (
@@ -152,6 +282,14 @@ export function ReleaseReadiness({
                   peak={peak}
                   activatesAt={activatesAt}
                   isToday={!active}
+                  note={
+                    <ChartNote
+                      release={release}
+                      trend={summary.trend}
+                      stake={stake}
+                      forecast={active ? undefined : forecast}
+                    />
+                  }
                 />
                 {first && was && (forecast || active) && (
                   <p className="mt-1 text-xs/5 text-foreground-70">
