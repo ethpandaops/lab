@@ -6,7 +6,13 @@ import { UNKNOWN_CLIENT } from '@/utils/graffiti';
 import { meetsMinVersion } from '@/utils/version';
 
 const HOUR = 3600;
-const DAY = 86400;
+/**
+ * How far back a share of blocks looks. Shorter follows updates sooner, and longer is steadier: 12 hours are about 3,600
+ * blocks, so chance moves the share by about a point either way.
+ */
+export const BLOCK_WINDOW_HOURS = 12;
+/** An hour has 300 slots. With fewer blocks than this it is still filling up, and too few to show alone */
+const MIN_HOUR_BLOCKS = 150;
 
 /** A picture that goes with a fact; `ReleaseFacts` draws them */
 export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while' | 'one-rule-off' | 'one-chain';
@@ -36,6 +42,8 @@ export interface RequiredRelease {
   goal: string;
   /** Epoch the change activates at, per network name; the release has a page only on these networks */
   epochs: Readonly<Record<string, number>>;
+  /** The UTC day the first version with the change came out, where the trend starts */
+  since: string;
   /** Minimum consensus client version, by normalised client name. Clients without a release yet are left out */
   minVersions: Readonly<Record<string, string>>;
   /** Versions below the minimum that support the change only with a setting a block doesn't show */
@@ -57,6 +65,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     description: 'From 7 January, updated nodes reject blocks that contain an attester slashing.',
     goal: 'More than half of the stake must update for this to work safely.',
     epochs: { mainnet: 501248 },
+    since: '2026-12-25',
     minVersions: {
       lighthouse: 'v9.0.0',
       prysm: 'v7.5.0',
@@ -165,18 +174,26 @@ export interface ClientReadiness {
   counts: StateCounts;
 }
 
+export interface TrendPoint {
+  /** Unix seconds */
+  time: number;
+  counts: StateCounts;
+}
+
 export interface ReleaseReadinessSummary {
-  /** The newest 24 hours, or the newest day */
+  /** The newest 12 hours of blocks, or the newest day of nodes */
   latest: StateCounts;
   /** Clients with a required version in that time, largest first, then everything else in one row */
   clients: ClientReadiness[];
-  /** The 24 hours up to each hour, or each day by its start, oldest first */
-  trend: Array<{ time: number; counts: StateCounts }>;
+  /** The 12 hours up to each hour, or each day by its start, oldest first */
+  trend: TrendPoint[];
+  /** The blocks of each hour alone, by its end, oldest first. Nodes have none */
+  hours?: TrendPoint[];
 }
 
 /**
- * Summarises hourly block counts over [`from`, `to`), both on the hour. Trend points start 24 hours after `from`, so
- * each covers a whole day.
+ * Summarises hourly block counts over [`from`, `to`), both on the hour. Trend points start 12 hours after `from`, so
+ * each covers a whole window.
  */
 export function summariseReadiness(
   rows: VersionCount[],
@@ -184,9 +201,10 @@ export function summariseReadiness(
   from: number,
   to: number
 ): ReleaseReadinessSummary {
-  const lastDay = rows.filter(row => row.time >= to - DAY && row.time < to);
+  const span = BLOCK_WINDOW_HOURS * HOUR;
+  const latest = rows.filter(row => row.time >= to - span && row.time < to);
   const clientRows = (client?: string): VersionCount[] =>
-    lastDay.filter(row => {
+    latest.filter(row => {
       const name = normalizeClientName(row.client ?? '');
       return client ? name === client : !release.minVersions[name];
     });
@@ -204,10 +222,10 @@ export function summariseReadiness(
     counts[releaseState(row, release)] += row.count;
     byHour.set(row.time, counts);
   }
-  const trend: ReleaseReadinessSummary['trend'] = [];
-  for (let time = from + DAY; time <= to; time += HOUR) {
+  const trend: TrendPoint[] = [];
+  for (let time = from + span; time <= to; time += HOUR) {
     const counts: StateCounts = { updated: 0, unknown: 0, old: 0 };
-    for (let hour = time - DAY; hour < time; hour += HOUR) {
+    for (let hour = time - span; hour < time; hour += HOUR) {
       const hourCounts = byHour.get(hour);
       if (!hourCounts) continue;
       counts.updated += hourCounts.updated;
@@ -218,9 +236,13 @@ export function summariseReadiness(
   }
 
   return {
-    latest: countStates(lastDay, release),
+    latest: countStates(latest, release),
     clients: [...clients, { counts: countStates(clientRows(), release) }],
     trend,
+    hours: [...byHour]
+      .map(([hour, counts]) => ({ time: hour + HOUR, counts }))
+      .filter(({ time, counts }) => time > from + span && time <= to && totalCount(counts) >= MIN_HOUR_BLOCKS)
+      .sort((a, b) => a.time - b.time),
   };
 }
 

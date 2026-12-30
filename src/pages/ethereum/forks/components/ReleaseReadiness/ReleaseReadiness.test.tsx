@@ -4,6 +4,7 @@ import { NetworkContext } from '@/contexts/NetworkContext';
 import { fireEvent, render, screen, server } from '@/test-utils';
 import {
   REQUIRED_RELEASE_ACTIVATES_AT,
+  REQUIRED_RELEASE_SINCE,
   requiredReleasesHandlers as handlers,
   requiredReleasesNetwork,
 } from '@/test-utils/handlers';
@@ -12,7 +13,7 @@ import { createQueryClient } from '@/utils/query-client';
 import { ReleaseReadiness } from './ReleaseReadiness';
 import type { ReadinessView } from './ReleaseReadiness.types';
 
-const release = getRequiredReleases(requiredReleasesNetwork)[0]!;
+const release = { ...getRequiredReleases(requiredReleasesNetwork)[0]!, since: REQUIRED_RELEASE_SINCE };
 
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
   return (
@@ -47,7 +48,7 @@ const share = (label: string): HTMLElement =>
 const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
 
 describe('ReleaseReadiness', () => {
-  it('shows updated, unknown and old stake over the 24 hours to the last whole hour', async () => {
+  it('shows updated, unknown and old stake over the 12 hours to the last whole hour', async () => {
     server.use(handlers.bounds, handlers.blocks);
     render(<Readiness />, { wrapper });
     await screen.findByText('of stake looked updated');
@@ -92,7 +93,7 @@ describe('ReleaseReadiness', () => {
     expect(share('Updated')).toHaveTextContent('11.0%');
     expect(share('Not updated')).toHaveTextContent('82.1%');
     expect(share("Can't tell")).toHaveTextContent('7.0%');
-    expect(screen.getByText(/43% of blocks that name no client/)).toBeInTheDocument();
+    expect(screen.getByText(/48% of blocks that name no client/)).toBeInTheDocument();
     expect(screen.getByText('Nimbus').closest('li')).toHaveTextContent('Version hidden');
     expect(screen.getByText('Lighthouse').closest('li')).not.toHaveTextContent('Version hidden');
   });

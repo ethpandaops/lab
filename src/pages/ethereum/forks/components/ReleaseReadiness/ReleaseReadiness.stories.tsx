@@ -5,6 +5,7 @@ import { NetworkContext } from '@/contexts/NetworkContext';
 import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-releases';
 import {
   REQUIRED_RELEASE_ACTIVATES_AT,
+  REQUIRED_RELEASE_SINCE,
   requiredReleasesHandlers as handlers,
   requiredReleasesNetwork,
 } from '@/test-utils/handlers';
@@ -12,7 +13,7 @@ import { freezeNow } from '@/test-utils/time';
 import { ReleaseReadiness } from './ReleaseReadiness';
 import type { ReadinessView } from './ReleaseReadiness.types';
 
-const release = getRequiredReleases(requiredReleasesNetwork)[0]!;
+const release = { ...getRequiredReleases(requiredReleasesNetwork)[0]!, since: REQUIRED_RELEASE_SINCE };
 
 function Readiness({ initialView = 'blocks' }: { initialView?: ReadinessView }): JSX.Element {
   const [view, setView] = useState(initialView);

@@ -71,9 +71,9 @@ describe('releaseState', () => {
 
 describe('summariseReadiness', () => {
   const rows = [
-    // Before the last day: all old
-    blocks({ time: TO - DAY - HOUR, client: 'lighthouse', version: 'v8.3.3', count: 100 }),
-    blocks({ time: TO - DAY, client: 'lighthouse', version: 'v9.0.0', count: 10 }),
+    // Before the last 12 hours: all old
+    blocks({ time: TO - 13 * HOUR, client: 'lighthouse', version: 'v8.3.3', count: 100 }),
+    blocks({ time: TO - 12 * HOUR, client: 'lighthouse', version: 'v9.0.0', count: 10 }),
     blocks({ client: 'lighthouse', version: 'v8.3.3', count: 20 }),
     blocks({ client: 'prysm', version: 'v7.4.0', count: 40 }),
     blocks({ client: 'grandine', version: '2.0.6', count: 5 }),
@@ -83,7 +83,7 @@ describe('summariseReadiness', () => {
   ];
   const summary = summariseReadiness(rows, RELEASE, TO - 2 * DAY, TO);
 
-  it('counts the last 24 hours, with blocks that name no client as unknown', () => {
+  it('counts the last 12 hours, with blocks that name no client as unknown', () => {
     expect(summary.latest).toEqual({ updated: 10, unknown: 30, old: 60 });
   });
 
@@ -97,9 +97,19 @@ describe('summariseReadiness', () => {
     ]);
   });
 
-  it('ends the trend on the last 24 hours and gives each point the 24 hours before it', () => {
+  it('ends the trend on the last 12 hours and gives each point the 12 hours before it', () => {
     expect(summary.trend.at(-1)).toEqual({ time: TO, counts: summary.latest });
     expect(summary.trend.at(-2)).toEqual({ time: TO - HOUR, counts: { updated: 10, unknown: 0, old: 100 } });
+  });
+
+  it('gives each hour alone by its end, once it has enough blocks to say something', () => {
+    const hours = summariseReadiness(
+      [...rows, blocks({ time: TO - HOUR, client: 'lighthouse', version: 'v9.0.0', count: 60 })],
+      RELEASE,
+      TO - 2 * DAY,
+      TO
+    ).hours;
+    expect(hours).toEqual([{ time: TO, counts: { updated: 60, unknown: 30, old: 60 } }]);
   });
 });
 

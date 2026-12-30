@@ -10,7 +10,7 @@ import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
 import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
-import { totalCount } from '@/pages/ethereum/forks/utils/required-releases';
+import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
 import { formatShare } from '@/utils/number';
 import { ClientStake, VersionLink } from './ClientStake';
@@ -76,7 +76,11 @@ function ViewNote({
     <p className="text-xs/5 text-foreground-70">
       {view === 'blocks' ? (
         <>
-          Estimated from versions shown in blocks of the {active ? '24 hours before activation' : 'last 24 hours'}.
+          Estimated from versions shown in blocks of the {active ? '' : 'last '}
+          {BLOCK_WINDOW_HOURS} hours
+          {active
+            ? ' before activation.'
+            : ', so the real share is probably a little higher while stake is updating.'}{' '}
           Can&apos;t tell: no known version, no release yet, or a version that may not apply the change
           {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
         </>
@@ -198,7 +202,19 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                     </span>
                   )}
                 </div>
-                <UpdatedTrend trend={summary.trend} activatesAt={activatesAt} view={view} />
+                {view === 'blocks' && (
+                  <div className="flex gap-4 text-xs/5 text-foreground-70">
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className="h-0.5 w-4 rounded-full bg-success" />
+                      Last {BLOCK_WINDOW_HOURS} hours
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className="size-1.5 rounded-full bg-success-40" />
+                      One hour
+                    </span>
+                  </div>
+                )}
+                <UpdatedTrend summary={summary} activatesAt={activatesAt} view={view} />
               </div>
             )}
           </div>

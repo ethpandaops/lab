@@ -9,6 +9,7 @@ import {
   type FctPeerCountByClClientDaily,
 } from '@/pages/ethereum/clients/api/client-models';
 import {
+  BLOCK_WINDOW_HOURS,
   summariseNodes,
   summariseReadiness,
   totalCount,
@@ -20,8 +21,7 @@ import { UNKNOWN_CLIENT } from '@/utils/graffiti';
 import { completeBucketEnd } from '@/utils/time';
 
 const DAY = 86400;
-/** Days the trend covers */
-const TREND_DAYS = 10;
+const BLOCK_WINDOW = BLOCK_WINDOW_HOURS * 3600;
 
 interface Numbers {
   summary: ReleaseReadinessSummary;
@@ -42,7 +42,7 @@ export interface UseReleaseReadinessResult extends Numbers {
 }
 
 /**
- * How much stake runs a required release, up to now or to activation: from the blocks of the last 24 hours, or from the
+ * How much stake runs a required release, up to now or to activation: from the blocks of the last 12 hours, or from the
  * nodes seen on the last whole day weighted by that day's blocks per client.
  */
 export function useReleaseReadiness(
@@ -54,14 +54,15 @@ export function useReleaseReadiness(
   const endMs = Math.min(useNow(60_000), activatesAt * 1000);
   const to = completeBucketEnd('hour', endMs);
   const lastDay = completeBucketEnd('day', endMs);
-  // The trend's first point looks back over the day before it
-  const from = to - (TREND_DAYS + 1) * DAY;
+  const since = Date.parse(`${release.since}T00:00:00Z`) / 1000;
+  // The trend's first point looks back over the window before it
+  const from = since - BLOCK_WINDOW;
   const blocks = useVersionCounts({ grain: 'hourly', layer: 'consensus', from, to, retry: 3 });
   const nodes = useDailyByClient<FctPeerCountByClClientDaily>(
     censusList(CENSUS_TABLES.clPeers),
     CENSUS_TABLES.clPeers,
     view === 'nodes' ? {} : null,
-    lastDay - TREND_DAYS * DAY,
+    since,
     lastDay
   );
 
@@ -80,9 +81,9 @@ export function useReleaseReadiness(
   }, [summary]);
   const unnamedShare = useMemo(() => {
     const last = summary.trend.at(-1)?.time ?? 0;
-    // A point is the end of its 24 hours for blocks, and the start of its day for nodes
-    const start = view === 'nodes' ? last : last - DAY;
-    const rows = blocks.rows.filter(row => row.time >= start && row.time < start + DAY);
+    // A point is the end of its window for blocks, and the start of its day for nodes
+    const [start, end] = view === 'nodes' ? [last, last + DAY] : [last - BLOCK_WINDOW, last];
+    const rows = blocks.rows.filter(row => row.time >= start && row.time < end);
     const count = (list: typeof rows): number => list.reduce((total, row) => total + row.count, 0);
     const unnamed = count(rows.filter(row => !row.client || row.client === UNKNOWN_CLIENT));
     return rows.length > 0 ? unnamed / count(rows) : 0;

@@ -4,6 +4,7 @@ import { NetworkContext } from '@/contexts/NetworkContext';
 import { act, renderHook, server, waitFor } from '@/test-utils';
 import {
   REQUIRED_RELEASE_ACTIVATES_AT,
+  REQUIRED_RELEASE_SINCE,
   requiredReleasesHandlers as handlers,
   requiredReleasesNetwork,
 } from '@/test-utils/handlers';
@@ -11,7 +12,7 @@ import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-relea
 import { createQueryClient } from '@/utils/query-client';
 import { useReleaseReadiness } from './useReleaseReadiness';
 
-const release = getRequiredReleases(requiredReleasesNetwork)[0]!;
+const release = { ...getRequiredReleases(requiredReleasesNetwork)[0]!, since: REQUIRED_RELEASE_SINCE };
 
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
   return (
@@ -71,6 +72,6 @@ describe('useReleaseReadiness', () => {
       '2025-12-31',
     ]);
     expect(result.current.gained).toBeCloseTo((0.5 * 126) / 575);
-    expect(result.current.unnamedShare).toBeCloseTo(0.425);
+    expect(result.current.unnamedShare).toBeCloseTo(525 / 1100);
   });
 });

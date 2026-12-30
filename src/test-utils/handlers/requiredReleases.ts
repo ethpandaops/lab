@@ -13,6 +13,8 @@ export const requiredReleasesNetwork: Network = {
   forks: { consensus: {} },
 };
 
+/** The day the fixture's trend starts, in place of the release's own */
+export const REQUIRED_RELEASE_SINCE = '2025-12-30';
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 /** The start of the activation day: 2026-01-01 00:00 UTC */
@@ -64,15 +66,16 @@ const node = (
 });
 
 /**
- * In the 24 hours to 06:00, 226 of 1,100 blocks are updated, 449 not and 425 name no client: 20.5%, 40.8% and 38.6%.
- * None were updated in the 24 hours before.
+ * In the 12 hours to 06:00, 226 of 1,100 blocks are updated, 449 not and 425 name no client: 20.5%, 40.8% and 38.6%.
+ * The hour before them holds 100 more that name no client. A day earlier none were updated.
  */
 const blocks = [
-  block(MIDNIGHT - DAY - 12 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 1000),
-  block(MIDNIGHT - 12 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 126),
-  block(MIDNIGHT - 12 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 409),
-  block(MIDNIGHT - 12 * HOUR, 'nimbus', 'v26.10.2', 'commit_match', 40),
-  block(MIDNIGHT - 12 * HOUR, 'unknown', '', 'none', 425),
+  block(MIDNIGHT - DAY - 6 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 1000),
+  block(MIDNIGHT - 7 * HOUR, 'unknown', '', 'none', 100),
+  block(MIDNIGHT - 6 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 126),
+  block(MIDNIGHT - 6 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 409),
+  block(MIDNIGHT - 6 * HOUR, 'nimbus', 'v26.10.2', 'commit_match', 40),
+  block(MIDNIGHT - 6 * HOUR, 'unknown', '', 'none', 425),
   block(MIDNIGHT + 5 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 100),
   block(MIDNIGHT + 6 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 9000),
 ];
