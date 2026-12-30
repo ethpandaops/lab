@@ -165,14 +165,15 @@ export function ShareChart({
       const beyond = sign === 1 ? stops.slice(index + 1) : stops.slice(0, index).reverse();
       return beyond.find(time => Math.abs(time - stop) >= DAY) ?? beyond.at(-1) ?? stop;
     };
-    const to = {
+    const moves: Partial<Record<string, () => number | undefined>> = {
       ArrowRight: () => step(1),
       ArrowUp: () => step(1),
       ArrowLeft: () => step(-1),
       ArrowDown: () => step(-1),
       Home: () => stops[0],
       End: () => stops.at(-1),
-    }[event.key]?.();
+    };
+    const to = moves[event.key]?.();
     if (event.key === 'Escape') setPicked(undefined);
     if (to === undefined) return;
     event.preventDefault();
