@@ -14,9 +14,14 @@ export function wholeShare(counts: StateCounts, state: ReleaseState): string {
   return whole === 100 && percent < 100 ? '>99%' : `${whole}%`;
 }
 
-/** How many points chance moves the updated share by, either way, in 95 of 100 samples of this many blocks */
-export function chancePoints(counts: StateCounts): number {
+/**
+ * How many whole points chance moves the updated share by, either way, in 95 of 100 samples of this many blocks.
+ * Undefined close to 0% and 100%, where an even margin would run past them or claim no doubt at all.
+ */
+export function chancePoints(counts: StateCounts): number | undefined {
   const total = totalCount(counts);
   const share = counts.updated / total;
-  return 1.96 * Math.sqrt((share * (1 - share)) / total) * 100;
+  const points = 1.96 * Math.sqrt((share * (1 - share)) / total) * 100;
+  const isEven = share * 100 - points >= 1 && share * 100 + points <= 99;
+  return isEven ? Math.round(points) : undefined;
 }

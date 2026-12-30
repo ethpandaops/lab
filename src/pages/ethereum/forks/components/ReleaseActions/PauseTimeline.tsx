@@ -47,7 +47,7 @@ export function PauseTimeline({
   until,
   from,
 }: NonNullable<RequiredRelease['pause']> & {
-  /** The day it activates */
+  /** The UTC day it activates */
   from: string;
 }): JSX.Element {
   const { ref, play } = usePlayInView(draw, 300);
@@ -58,20 +58,24 @@ export function PauseTimeline({
         <OnLine>{goesOn.state}</OnLine>
       </Row>
       <Row label={pauses.rule}>
-        <div data-stretch={0} className={clsx(LINE, 'left-0 w-1/4')} />
-        <div data-stretch={1} className="absolute inset-y-0 left-1/4 w-1/2">
+        <div data-stretch={0} className={clsx(LINE, 'left-0 w-1/5')} />
+        <div data-stretch={1} className="absolute inset-y-0 left-1/5 w-3/5">
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-foreground-40" />
           <span className={clsx(DOT, 'bg-foreground')} />
         </div>
-        <div data-stretch={2} className="absolute inset-y-0 left-3/4 w-1/4">
+        <div data-stretch={2} className="absolute inset-y-0 left-4/5 w-1/5">
           <div className={clsx(LINE, 'inset-x-0')} />
           <span className={clsx(DOT, 'bg-success')} />
         </div>
         <OnLine>{pauses.state}</OnLine>
       </Row>
       <Row className="h-5 text-xs/5 whitespace-nowrap text-foreground-70 max-2xl:h-10">
-        <span className="absolute left-1/4 -translate-x-1/2 font-semibold text-foreground">{from}</span>
-        <span className="absolute left-3/4 -translate-x-1/2 text-center">
+        <span className="absolute left-1/5 -translate-x-1/2 font-semibold text-foreground">
+          <span className="sr-only">from </span>
+          {from} UTC
+        </span>
+        <span className="absolute left-4/5 -translate-x-1/2 text-center">
+          <span className="sr-only">until </span>
           <span className="font-semibold text-foreground">{until.name}</span>
           <br className="2xl:hidden" />
           <span className="max-2xl:hidden">, </span>

@@ -1,4 +1,4 @@
-import { useMemo, type JSX } from 'react';
+import type { JSX } from 'react';
 import { Alert } from '@/components/Feedback/Alert';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
@@ -12,50 +12,17 @@ import {
 } from '@/pages/ethereum/forks/utils/required-releases';
 import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
 import { NAMED_OPERATORS, type GroupedBy, type StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
-import { normalizeClientName } from '@/utils/ethereum';
-import { formatClientName } from '@/utils/graffiti';
 import { ChoiceSwitch } from './ChoiceSwitch';
 import { blocksScene } from './noteScenes';
 import { OutLink, PanelNote } from './PanelNote';
 import { chancePoints, wholeShare } from './shares';
 import { SquareKey, StakeSquares } from './StakeSquares';
 import { STATES } from './states';
-import { VersionLink } from './VersionLink';
 
 const OPTIONS = [
   { value: 'operator', label: 'By operator' },
   { value: 'client', label: 'By client' },
 ] as const;
-
-/** Squares by operator name no client */
-const NONE: ReadonlySet<string> = new Set();
-
-/** Versions the squares don't show, and where the list of required ones is */
-function VersionNotes({ release, seen }: { release: RequiredRelease; seen: ReadonlySet<string> }): JSX.Element {
-  const pending = (release.pendingClients ?? []).map(formatClientName);
-  const unseen = Object.entries(release.minVersions).filter(([client]) => !seen.has(client));
-  return (
-    <>
-      {unseen.length > 0 && (
-        <span>
-          Needed:{' '}
-          {unseen.map(([client, version], i) => (
-            <span key={client}>
-              {i > 0 && ', '}
-              <span className="whitespace-nowrap">
-                {formatClientName(client)} <VersionLink client={client} version={version} />
-              </span>
-            </span>
-          ))}
-        </span>
-      )}
-      <span>
-        {['Latest versions', ...pending].join(', ')}: see{' '}
-        <OutLink href={release.versionList.href}>{release.versionList.label}</OutLink>
-      </span>
-    </>
-  );
-}
 
 /** How a group's shares come about, worked through for the largest one that is partly updated */
 function SquaresNote({
@@ -79,7 +46,7 @@ function SquaresNote({
   const { counts, all } = example;
   const total = totalCount(counts);
   const result = wholeShare(counts, 'updated');
-  const points = Math.round(chancePoints(counts));
+  const points = chancePoints(counts);
   const isKnown = stake === 'known';
   const isOperator = by === 'operator';
   return (
@@ -118,11 +85,19 @@ function SquaresNote({
         },
       ]}
       doubts={[
-        ...(points > 0
+        ...(isOperator
+          ? [
+              {
+                question: 'Who is named?',
+                answer: `The ${NAMED_OPERATORS} largest. Pools like Lido count under their operators.`,
+              },
+            ]
+          : []),
+        ...(points
           ? [
               {
                 question: 'How sure is it?',
-                answer: `With ${total} blocks, chance alone can move the share about ${points} points either way.`,
+                answer: `With ${total} blocks, chance alone moves the share by about ±${points} points.`,
               },
             ]
           : []),
@@ -145,10 +120,7 @@ function SquaresNote({
   );
 }
 
-/**
- * The last hours' blocks by the client that made them or by who runs it, split by whether it is updated. Without blocks
- * it still names the version each client needs.
- */
+/** The last hours' blocks by the client that made them or by who runs it, split by whether it is updated */
 export function StakeByGroup({
   release,
   to,
@@ -168,20 +140,17 @@ export function StakeByGroup({
   by: GroupedBy | undefined;
   onByChange: (by: GroupedBy) => void;
   stake: StakeCounted;
-}): JSX.Element {
+}): JSX.Element | null {
   const squares = useStakeGroups(release, to, clientBlocks, chosen, stake);
   const { by } = squares;
-  const seen = useMemo(() => new Set(clientBlocks?.map(row => normalizeClientName(row.client ?? ''))), [clientBlocks]);
-  const hasSquares = isLoading || !!clientBlocks;
-  const isOperator = by === 'operator' && hasSquares;
+  const isOperator = by === 'operator';
+  if (!isLoading && !clientBlocks) return null;
   return (
     <Card
       header={
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div className="flex items-center gap-1.5 max-sm:grow">
-            <h2 className="text-sm/6 font-semibold text-foreground">
-              {hasSquares ? 'Updated stake' : 'Versions needed'}
-            </h2>
+            <h2 className="text-sm/6 font-semibold text-foreground">Updated stake</h2>
             {clientBlocks && !(isOperator && (squares.isLoading || squares.hasFailed)) && (
               <SquaresNote
                 release={release}
@@ -192,33 +161,19 @@ export function StakeByGroup({
               />
             )}
           </div>
-          {hasSquares && (
-            <>
-              <ChoiceSwitch label="Updated stake" options={OPTIONS} value={by} onChange={onByChange} compact />
-              <ul className="flex flex-wrap gap-x-3 text-xs/5 text-foreground-70 sm:gap-x-4 md:ml-auto">
-                {STATES.filter(({ state }) => stake === 'all' || state !== 'unknown').map(({ state, label }) => (
-                  <li key={state} className="flex items-center gap-1.5">
-                    <SquareKey state={state} />
-                    {label}
-                  </li>
-                ))}
-                <li>% of stake</li>
-              </ul>
-            </>
-          )}
+          <ChoiceSwitch label="Updated stake" options={OPTIONS} value={by} onChange={onByChange} compact />
+          <ul className="flex flex-wrap gap-x-3 text-xs/5 text-foreground-70 sm:gap-x-4 md:ml-auto">
+            {STATES.filter(({ state }) => stake === 'all' || state !== 'unknown').map(({ state, label }) => (
+              <li key={state} className="flex items-center gap-1.5">
+                <SquareKey state={state} />
+                {label}
+              </li>
+            ))}
+            <li>% of stake</li>
+          </ul>
         </div>
       }
-      footer={
-        <div className="flex flex-wrap gap-x-5 text-xs/5 text-foreground-70">
-          {isOperator && (
-            <>
-              <span>The {NAMED_OPERATORS} largest. Pools like Lido count under their operators.</span>
-              <StakalyticsCredit neutral>. Some are inferred.</StakalyticsCredit>
-            </>
-          )}
-          <VersionNotes release={release} seen={isOperator ? NONE : seen} />
-        </div>
-      }
+      footer={isOperator && <StakalyticsCredit neutral>. Some are inferred.</StakalyticsCredit>}
     >
       {isLoading || (isOperator && squares.isLoading) ? (
         <LoadingContainer className="h-52 w-full rounded-sm" />

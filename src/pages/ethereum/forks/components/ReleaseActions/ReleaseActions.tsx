@@ -1,11 +1,52 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 import { ArrowTopRightOnSquareIcon, CheckIcon, MinusIcon } from '@heroicons/react/16/solid';
+import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { Card } from '@/components/Layout/Card';
 import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
+import { VersionLink } from '@/pages/ethereum/forks/components/VersionLink';
 import type { RequiredRelease } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatDay } from '@/pages/ethereum/forks/utils/format-day';
+import { formatClientName } from '@/utils/graffiti';
 import { PauseTimeline } from './PauseTimeline';
+
+const LINK_CLASS_NAME =
+  'inline-flex items-center gap-1 text-xs/5 text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground';
+
+/** The version each client needs, with a link to the official list for the clients that had none when this was written */
+function Versions({ release }: { release: RequiredRelease }): JSX.Element {
+  const { minVersions, pendingClients = [], versionList } = release;
+  return (
+    <div className="flex gap-x-6 gap-y-2.5 text-xs/4 text-foreground-70 max-xl:flex-col">
+      <h3 className="flex shrink-0 gap-x-1 xl:flex-col">
+        <span className="font-semibold text-foreground">Update to</span> or later
+      </h3>
+      <ul
+        aria-label="Versions needed"
+        className="flex grow flex-wrap gap-y-1.5 max-sm:-mr-4 sm:grid sm:grid-cols-4 sm:gap-x-6 sm:gap-y-2.5 xl:flex xl:flex-nowrap xl:justify-between"
+      >
+        {[...Object.keys(minVersions), ...pendingClients].map(client => {
+          const version = minVersions[client];
+          return (
+            <li key={client} className="flex min-w-1/2 items-center gap-1 whitespace-nowrap sm:min-w-0 sm:gap-2">
+              <ClientLogo client={client} size={20} className="max-sm:size-3.5!" noLink decorative />
+              <div className="flex items-baseline gap-1 sm:block">
+                <div>{formatClientName(client)}</div>
+                {version ? (
+                  <VersionLink client={client} version={version} />
+                ) : (
+                  <a href={versionList.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS_NAME}>
+                    {versionList.label}
+                  </a>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** Whether a reader has to update for a required release and what, beside what the update does and for how long */
 export function ReleaseActions({
@@ -25,12 +66,7 @@ export function ReleaseActions({
           <ul className="flex gap-x-4 sm:ml-auto">
             {release.links.map(({ label, href }) => (
               <li key={href}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs/5 text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
-                >
+                <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS_NAME}>
                   {label}
                   <ArrowTopRightOnSquareIcon aria-hidden className="size-3.5 text-foreground-60" />
                 </a>
@@ -40,7 +76,7 @@ export function ReleaseActions({
         </div>
       }
     >
-      <div className="flex gap-x-12 gap-y-5 max-xl:flex-col xl:items-center">
+      <div className="mb-5 flex gap-x-12 gap-y-5 max-xl:flex-col xl:items-center">
         <ul className="flex shrink-0 flex-col gap-2.5 xl:max-w-1/2">
           {release.roles.map(({ picture, who, mustUpdate, todo }, i) => (
             <ReleasePicture
@@ -75,6 +111,7 @@ export function ReleaseActions({
           {release.pause && <PauseTimeline {...release.pause} from={formatDay(activatesAt)} />}
         </div>
       </div>
+      <Versions release={release} />
     </Card>
   );
 }
