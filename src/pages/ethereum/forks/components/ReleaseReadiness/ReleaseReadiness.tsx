@@ -121,7 +121,7 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
     useReleaseReadiness(release, activatesAt, view, stake);
   const first = release.projection?.first;
   const was = first?.[stake];
-  const finish = (forecast?.at(-1)?.middle ?? 0) / (stake === 'known' ? 1 - unknownShare : 1);
+  const finish = (forecast?.points.at(-1)?.middle ?? 0) / (stake === 'known' ? 1 - (forecast?.unknownShare ?? 0) : 1);
   // Before activation the first projection says something only once the current one has moved away from it
   const moved = was && Math.abs(finish * 100 - was.middle) >= 3;
   const projected = view === 'blocks' && !active ? forecast : undefined;
@@ -212,7 +212,6 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
                   forecast={active ? undefined : forecast}
                   showForecast={projected !== undefined}
                   stake={stake}
-                  unknownShare={unknownShare}
                   activatesAt={activatesAt}
                   isToday={!active && view === 'blocks'}
                 />

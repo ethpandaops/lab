@@ -78,7 +78,6 @@ describe('ReleaseReadiness', () => {
     expect(await screen.findByText('of known stake looks updated')).toBeInTheDocument();
     await waitFor(() => expect(share('Updated')).toHaveTextContent('35.1%'));
     expect(share('Not updated')).toHaveTextContent('64.9%');
-    expect(screen.queryByText("Can't tell")).not.toBeInTheDocument();
     expect(screen.queryByText('Other or unknown')).not.toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Day' })).toHaveAttribute(
       'aria-valuetext',

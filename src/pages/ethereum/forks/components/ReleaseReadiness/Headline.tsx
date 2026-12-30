@@ -24,7 +24,7 @@ export function Headline({
   const points = Math.abs(gained * 100).toFixed(1);
   return (
     <>
-      <div className="flex items-center gap-x-3">
+      <div className="flex min-h-15 items-center gap-x-3">
         <span className="text-5xl font-semibold tracking-tight text-success tabular-nums lg:text-6xl">
           {formatShare(updated)}
         </span>

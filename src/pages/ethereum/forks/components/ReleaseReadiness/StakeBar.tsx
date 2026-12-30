@@ -44,25 +44,30 @@ export function StakeBar({
         <div className="absolute inset-y-0 left-1/2 -ml-px border-l-2 border-foreground" />
       </div>
       <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs/6 sm:gap-x-5 sm:text-sm/6">
-        {STATES.filter(({ state }) => state !== 'unknown' || shares.unknown > 0).map(
-          ({ state, label, fillClassName }) => (
-            <div key={state} className="flex items-center gap-1.5 sm:gap-2">
-              <dt className="flex items-center gap-1.5 text-foreground sm:gap-2">
-                <span aria-hidden className={clsx('size-3.5 rounded-xs', fillClassName)} />
-                {label}
-              </dt>
-              <dd
-                className={clsx(
-                  'flex items-center gap-1.5 font-semibold text-foreground tabular-nums',
-                  state === 'updated' && 'sr-only'
-                )}
-              >
-                {formatShare(shares[state])}
-                {state === 'unknown' && hint}
-              </dd>
-            </div>
-          )
-        )}
+        {/* What can't be told keeps its place when it is left out, so what follows stays put */}
+        {STATES.map(({ state, label, fillClassName }) => (
+          <div
+            key={state}
+            className={clsx(
+              'flex items-center gap-1.5 sm:gap-2',
+              state === 'unknown' && shares.unknown === 0 && 'invisible'
+            )}
+          >
+            <dt className="flex items-center gap-1.5 text-foreground sm:gap-2">
+              <span aria-hidden className={clsx('size-3.5 rounded-xs', fillClassName)} />
+              {label}
+            </dt>
+            <dd
+              className={clsx(
+                'flex items-center gap-1.5 font-semibold text-foreground tabular-nums',
+                state === 'updated' && 'sr-only'
+              )}
+            >
+              {formatShare(shares[state])}
+              {state === 'unknown' && hint}
+            </dd>
+          </div>
+        ))}
       </dl>
     </div>
   );

@@ -26,6 +26,13 @@ import { completeBucketEnd } from '@/utils/time';
 const DAY = 86400;
 const BLOCK_WINDOW = BLOCK_WINDOW_HOURS * 3600;
 
+/** From blocks, whichever view is open */
+export interface Forecast {
+  points: ForecastPoint[];
+  /** Share (0-1) of all stake that blocks can't tell */
+  unknownShare: number;
+}
+
 interface Numbers {
   summary: ReleaseReadinessSummary;
   /** Change of the updated share (0-1) over the day before the newest point, when that day has a point */
@@ -35,7 +42,7 @@ interface Numbers {
   /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
   unknownShare: number;
   /** The updated share of all stake expected from the last hour to activation, when the blocks can carry a projection */
-  forecast?: ForecastPoint[];
+  forecast?: Forecast;
 }
 
 export interface UseReleaseReadinessResult extends Numbers {
@@ -47,6 +54,8 @@ export interface UseReleaseReadinessResult extends Numbers {
   /** Loads again whatever failed */
   retry: () => void;
 }
+
+const unknownOf = ({ latest }: ReleaseReadinessSummary): number => latest.unknown / totalCount(latest);
 
 /**
  * How much stake runs a required release, up to now or to activation: from the blocks of the last 12 hours, or from the
@@ -75,14 +84,14 @@ export function useReleaseReadiness(
     lastDay
   );
 
-  const nodeRows = view === 'nodes' ? nodes.rows : undefined;
-  const full = useMemo(
-    () =>
-      nodeRows ? summariseNodes(nodeRows, blocks.rows, release) : summariseReadiness(blocks.rows, release, from, to),
-    [nodeRows, blocks.rows, release, from, to]
+  const byBlocks = useMemo(() => summariseReadiness(blocks.rows, release, from, to), [blocks.rows, release, from, to]);
+  const byNodes = useMemo(
+    () => (view === 'nodes' ? summariseNodes(nodes.rows, blocks.rows, release) : undefined),
+    [view, nodes.rows, blocks.rows, release]
   );
+  const full = byNodes ?? byBlocks;
   const summary = useMemo(() => (stake === 'known' ? knownOnly(full) : full), [stake, full]);
-  const unknownShare = full.latest.unknown / totalCount(full.latest);
+  const unknownShare = unknownOf(full);
   const gained = useMemo(() => {
     const updatedShare = ({ counts }: { counts: StateCounts }): number => counts.updated / totalCount(counts);
     const last = summary.trend.at(-1);
@@ -99,10 +108,10 @@ export function useReleaseReadiness(
     return rows.length > 0 ? unnamed / count(rows) : 0;
   }, [view, blocks.rows, summary]);
 
-  const forecast = useMemo(
-    () => projectRelease(blocks.rows, release, to, activatesAt),
-    [blocks.rows, release, to, activatesAt]
-  );
+  const forecast = useMemo(() => {
+    const points = projectRelease(blocks.rows, release, to, activatesAt);
+    return points && { points, unknownShare: unknownOf(byBlocks) };
+  }, [blocks.rows, byBlocks, release, to, activatesAt]);
 
   const isLoading = blocks.isLoading || (view === 'nodes' && nodes.isLoading);
   const error = blocks.error ?? (view === 'nodes' ? nodes.error : null);

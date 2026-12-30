@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
 import clsx from 'clsx';
 import { useTween } from '@/pages/ethereum/forks/hooks/useTween';
-import type { ForecastPoint } from '@/pages/ethereum/forks/utils/release-projection';
+import type { Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import {
   totalCount,
   type ReleaseReadinessSummary,
@@ -67,18 +67,15 @@ export function ShareChart({
   forecast,
   showForecast,
   stake,
-  unknownShare,
   activatesAt,
   isToday,
 }: {
   summary: ReleaseReadinessSummary;
   /** Sets the scale even while it isn't shown, so the line keeps its place between the views */
-  forecast?: ForecastPoint[];
+  forecast?: Forecast;
   showForecast: boolean;
   /** Which stake the summary counts; the forecast is of all stake */
   stake: StakeCounted;
-  /** Share (0-1) of all stake that can't be told */
-  unknownShare: number;
   activatesAt: number;
   /** Whether the last measured point is now, rather than a day gone by */
   isToday: boolean;
@@ -87,16 +84,17 @@ export function ShareChart({
   const [picked, setPicked] = useState<number>();
   const start = trend[0]!.time;
   const last = trend.at(-1)!;
-  const days = (forecast ?? []).map(({ time, middle, low, high }) => ({
+  const days = (forecast?.points ?? []).map(({ time, middle, low, high }) => ({
     time,
     middle: middle * 100,
     low: low * 100,
     high: high * 100,
   }));
   const finish = days.at(-1);
+  const told = 1 - (forecast?.unknownShare ?? 0);
   // Of the stake that can be told, the same updates are a larger share
-  const [lift = 1] = useTween([stake === 'known' ? 1 / (1 - unknownShare) : 1]);
-  const peak = Math.max(...trend.map(share), finish ? finish.high / (1 - unknownShare) : 0);
+  const [lift = 1] = useTween([stake === 'known' ? 1 / told : 1]);
+  const peak = Math.max(...trend.map(share), finish ? finish.high / told : 0);
   const top = Math.min(100, Math.max(75, Math.ceil((peak + 2) / 25) * 25));
   const x = (time: number): number => ((time - start) / (activatesAt - start)) * 100;
   const y = (value: number): number => (1 - Math.min(value, 100) / top) * 100;
