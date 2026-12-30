@@ -58,8 +58,7 @@ type Story = StoryObj<typeof meta>;
 export const Blocks: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks } } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('of stake had visibly updated')).toBeVisible();
-    await expect(canvas.getByText('37.4 points short')).toBeVisible();
+    await expect(await canvas.findByText('of stake looked updated')).toBeVisible();
   },
 };
 
@@ -68,8 +67,7 @@ export const Nodes: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Nodes seen' }));
-    await expect(await canvas.findByText('39.0 points short')).toBeVisible();
-    await expect(canvas.getByText('Version hidden')).toBeVisible();
+    await expect(await canvas.findByText('Version hidden')).toBeVisible();
   },
 };
 
@@ -77,7 +75,7 @@ export const Loading: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocksPending } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('link', { name: 'v9.0.0' })).toBeVisible();
-    await expect(canvas.queryByText(/points short/)).not.toBeInTheDocument();
+    await expect(canvas.queryByText('of stake looked updated')).not.toBeInTheDocument();
   },
 };
 

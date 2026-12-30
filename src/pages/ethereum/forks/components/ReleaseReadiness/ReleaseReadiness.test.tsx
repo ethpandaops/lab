@@ -29,16 +29,15 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
-function Readiness({ initialView = 'blocks' }: { initialView?: ReadinessView }): JSX.Element {
+function Readiness({
+  initialView = 'blocks',
+  activatesAt = REQUIRED_RELEASE_ACTIVATES_AT,
+}: {
+  initialView?: ReadinessView;
+  activatesAt?: number;
+}): JSX.Element {
   const [view, setView] = useState(initialView);
-  return (
-    <ReleaseReadiness
-      release={release}
-      activatesAt={REQUIRED_RELEASE_ACTIVATES_AT}
-      view={view}
-      onViewChange={setView}
-    />
-  );
+  return <ReleaseReadiness release={release} activatesAt={activatesAt} view={view} onViewChange={setView} />;
 }
 
 /** The bar's key for a state, with its share of all stake; the client rows repeat the label */
@@ -51,15 +50,38 @@ describe('ReleaseReadiness', () => {
   it('shows updated, unknown and old stake over the 24 hours to the last whole hour', async () => {
     server.use(handlers.bounds, handlers.blocks);
     render(<Readiness />, { wrapper });
-    await screen.findByText('Other or not shown');
-    expect(share('Updated')).toHaveTextContent('12.6%');
-    expect(screen.getByText('37.4 points short')).toBeInTheDocument();
-    expect(screen.queryByText('Version hidden')).not.toBeInTheDocument();
-    expect(share("Can't tell")).toHaveTextContent('42.5%');
-    expect(share('Not updated')).toHaveTextContent('44.9%');
-    expect(screen.getByText('Other or not shown').closest('li')).toHaveTextContent('42.5%');
+    await screen.findByText('of stake looked updated');
+    expect(share('Updated')).toHaveTextContent('20.5%');
+    expect(share("Can't tell")).toHaveTextContent('38.6%');
+    expect(share('Not updated')).toHaveTextContent('40.8%');
+    expect(screen.getByText('Other or not shown').closest('li')).toHaveTextContent('38.6%');
     expect(screen.queryByText('Silver')).not.toBeInTheDocument();
     expect(screen.getByText(/^Silver needs/)).toHaveTextContent('Silver needs v0.1.0-alpha.33, no stake seen');
+  });
+
+  it('counts down to activation, with how far the updated share is from half and how it moved', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness activatesAt={REQUIRED_RELEASE_ACTIVATES_AT + 8 * 86400} />, { wrapper });
+    await screen.findByText('of stake looks updated');
+    expect(screen.getByText('29.5 points to go')).toBeInTheDocument();
+    expect(screen.getByText('Up 20.5 points in a day')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("claims no shortfall after activation, since stake it can't tell may have updated", async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness />, { wrapper });
+    await screen.findByText('of stake looked updated');
+    expect(screen.queryByText(/points/)).not.toBeInTheDocument();
+  });
+
+  it('says when over half has updated', async () => {
+    server.use(handlers.bounds, handlers.mostlyUpdated);
+    render(<Readiness />, { wrapper });
+    expect(await screen.findByText('Over half')).toBeInTheDocument();
+    expect(share('Updated')).toHaveTextContent('52.0%');
   });
 
   it('switches to nodes seen, and says what that estimate takes for granted', async () => {
@@ -81,7 +103,7 @@ describe('ReleaseReadiness', () => {
     expect(await screen.findByText("Couldn't load client versions")).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Blocks proposed' }));
     await screen.findByText('Other or not shown');
-    expect(share('Updated')).toHaveTextContent('12.6%');
+    expect(share('Updated')).toHaveTextContent('20.5%');
   });
 
   it('loads again after a failure when asked', async () => {
@@ -93,7 +115,7 @@ describe('ReleaseReadiness', () => {
     server.use(handlers.blocks);
     fireEvent.click(retry);
     await screen.findByText('Other or not shown');
-    expect(share('Updated')).toHaveTextContent('12.6%');
+    expect(share('Updated')).toHaveTextContent('20.5%');
   });
 
   it('shows no numbers while loading', async () => {

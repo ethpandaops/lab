@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNow } from '@/hooks/useNow';
 import { useDailyByClient } from '@/pages/ethereum/clients/hooks/useDailyByClient';
@@ -23,13 +23,19 @@ const DAY = 86400;
 /** Days the trend covers */
 const TREND_DAYS = 10;
 
-export interface UseReleaseReadinessResult {
+interface Numbers {
   summary: ReleaseReadinessSummary;
   /** Change of the updated share (0-1) over the day before the newest point, when that day has a point */
   gained?: number;
-  /** Share (0-1) of the newest day's blocks that name no client */
+  /** Share (0-1) of the blocks behind the newest point that name no client */
   unnamedShare: number;
+}
+
+export interface UseReleaseReadinessResult extends Numbers {
+  /** Whether the numbers count everything they should, now or when they last loaded */
+  isComplete: boolean;
   isLoading: boolean;
+  /** Set when the newest numbers failed to load; the others are then the last that loaded for this view, if any did */
   error: Error | null;
   /** Loads again whatever failed */
   retry: () => void;
@@ -73,19 +79,32 @@ export function useReleaseReadiness(
     return before && updatedShare(last) - updatedShare(before);
   }, [summary]);
   const unnamedShare = useMemo(() => {
-    const day = summary.trend.at(-1)?.time ?? 0;
-    const rows = blocks.rows.filter(row => row.time >= day && row.time < day + DAY);
+    const last = summary.trend.at(-1)?.time ?? 0;
+    // A point is the end of its 24 hours for blocks, and the start of its day for nodes
+    const start = view === 'nodes' ? last : last - DAY;
+    const rows = blocks.rows.filter(row => row.time >= start && row.time < start + DAY);
     const count = (list: typeof rows): number => list.reduce((total, row) => total + row.count, 0);
     const unnamed = count(rows.filter(row => !row.client || row.client === UNKNOWN_CLIENT));
     return rows.length > 0 ? unnamed / count(rows) : 0;
-  }, [blocks.rows, summary]);
+  }, [view, blocks.rows, summary]);
+
+  const isLoading = blocks.isLoading || (view === 'nodes' && nodes.isLoading);
+  const error = blocks.error ?? (view === 'nodes' ? nodes.error : null);
+  // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
+  const [loaded, setLoaded] = useState<{ view: typeof view } & Numbers>();
+  if (!isLoading && !error && totalCount(summary.latest) > 0 && loaded?.summary !== summary) {
+    setLoaded({ view, summary, gained, unnamedShare });
+  }
+  const last = loaded?.view === view ? loaded : undefined;
+  const current = (error && last) || { summary, gained, unnamedShare };
 
   return {
-    summary,
-    gained,
-    unnamedShare,
-    isLoading: blocks.isLoading || (view === 'nodes' && nodes.isLoading),
-    error: blocks.error ?? (view === 'nodes' ? nodes.error : null),
+    summary: current.summary,
+    gained: current.gained,
+    unnamedShare: current.unnamedShare,
+    isComplete: !isLoading && (!error || !!last),
+    isLoading,
+    error,
     retry: () =>
       void queryClient.refetchQueries({
         queryKey: ['client-pages'],

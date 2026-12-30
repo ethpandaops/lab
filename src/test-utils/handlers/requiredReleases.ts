@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, type HttpHandler } from 'msw';
 import type { FctBlockGraffitiClientVersionHourly, FctPeerCountByClClientDaily } from '@/api/types.gen';
 import type { Network } from '@/hooks/useConfig/useConfig.types';
 import { BASE_URL, PATH_PREFIX } from '@/utils/api-config';
@@ -13,11 +13,12 @@ export const requiredReleasesNetwork: Network = {
   forks: { consensus: {} },
 };
 
-/** An activation in the past, so what it covers ends before it whatever the clock says: 2026-01-01 00:27:35 UTC */
-export const REQUIRED_RELEASE_ACTIVATES_AT = 1767227255;
-/** The last whole hour before it, which also starts its day */
-const WINDOW_END = 1767225600;
-const LAST_DAY = '2025-12-31';
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+/** The start of the activation day: 2026-01-01 00:00 UTC */
+const MIDNIGHT = 1767225600;
+/** An activation in the past, partway through a day and an hour, so the fixture's hours and days end before it: 06:27:35 */
+export const REQUIRED_RELEASE_ACTIVATES_AT = MIDNIGHT + 6 * HOUR + 27 * 60 + 35;
 
 const BLOCKS = 'fct_block_graffiti_client_version_hourly';
 const NODES = 'fct_peer_count_by_cl_client_daily';
@@ -26,13 +27,14 @@ const blocksUrl = `*/${BLOCKS}`;
 const nodesUrl = `*/${NODES}`;
 
 const block = (
+  hour_start_date_time: number,
   client: string,
   version: string,
   release_status: string,
   block_count: number
 ): FctBlockGraffitiClientVersionHourly => ({
-  updated_date_time: WINDOW_END,
-  hour_start_date_time: WINDOW_END - 3600,
+  updated_date_time: MIDNIGHT,
+  hour_start_date_time,
   layer: 'consensus',
   client,
   version,
@@ -42,13 +44,14 @@ const block = (
 });
 
 const node = (
+  day_start_date: string,
   client: string,
   version: string,
   release_status: string,
   custody_5_8_peer_count: number
 ): FctPeerCountByClClientDaily => ({
-  updated_date_time: WINDOW_END,
-  day_start_date: LAST_DAY,
+  updated_date_time: MIDNIGHT,
+  day_start_date,
   client,
   version,
   release_status,
@@ -60,36 +63,63 @@ const node = (
   custody_known_peer_count: custody_5_8_peer_count,
 });
 
-/** 12.6% updated, 44.9% not and 42.5% that names no client */
+/**
+ * In the 24 hours to 06:00, 226 of 1,100 blocks are updated, 449 not and 425 name no client: 20.5%, 40.8% and 38.6%.
+ * None were updated in the 24 hours before.
+ */
 const blocks = [
-  block('lighthouse', 'v9.0.0', 'commit_match', 126),
-  block('prysm', 'v7.4.0', 'commit_match', 409),
-  block('nimbus', 'v26.10.2', 'commit_match', 40),
-  block('unknown', '', 'none', 425),
+  block(MIDNIGHT - DAY - 12 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 1000),
+  block(MIDNIGHT - 12 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 126),
+  block(MIDNIGHT - 12 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 409),
+  block(MIDNIGHT - 12 * HOUR, 'nimbus', 'v26.10.2', 'commit_match', 40),
+  block(MIDNIGHT - 12 * HOUR, 'unknown', '', 'none', 425),
+  block(MIDNIGHT + 5 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 100),
+  block(MIDNIGHT + 6 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 9000),
 ];
-/** Half of Lighthouse's nodes updated, none of Prysm's, and Nimbus hiding its version: 11.0%, 82.1% and 7.0% */
+/** 520 of 1,000 blocks updated */
+const mostlyUpdated = [
+  block(MIDNIGHT, 'lighthouse', 'v9.0.0', 'commit_match', 520),
+  block(MIDNIGHT, 'prysm', 'v7.4.0', 'commit_match', 480),
+];
+/**
+ * On the last whole day half of Lighthouse's nodes are updated, none of Prysm's, and Nimbus hides its version. Of the
+ * 575 blocks that name a client that day: 11.0%, 82.1% and 7.0%. The activation day, which is partial, is all updated.
+ */
 const nodes = [
-  node('lighthouse', 'v9.0.0', 'commit_match', 50),
-  node('lighthouse', 'v8.3.3', 'commit_match', 50),
-  node('prysm', 'v7.4.0', 'commit_match', 30),
-  node('nimbus', '', 'none', 20),
+  node('2025-12-30', 'prysm', 'v7.4.0', 'commit_match', 30),
+  node('2025-12-31', 'lighthouse', 'v9.0.0', 'commit_match', 50),
+  node('2025-12-31', 'lighthouse', 'v8.3.3', 'commit_match', 50),
+  node('2025-12-31', 'prysm', 'v7.4.0', 'commit_match', 30),
+  node('2025-12-31', 'nimbus', '', 'none', 20),
+  node('2026-01-01', 'lighthouse', 'v9.0.0', 'commit_match', 80),
 ];
+
+const blocksHandler = (rows: FctBlockGraffitiClientVersionHourly[]): HttpHandler =>
+  http.get(blocksUrl, ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const from = Number(query.get('hour_start_date_time_gte'));
+    const to = Number(query.get('hour_start_date_time_lt'));
+    return HttpResponse.json({
+      [BLOCKS]: rows.filter(({ hour_start_date_time: hour = 0 }) => hour >= from && hour < to),
+    });
+  });
 
 /** MSW handlers for how much stake runs a required release, one per state a test or story needs */
 export const requiredReleasesHandlers = {
   bounds: http.get(`${BASE_URL}${PATH_PREFIX}/:network/bounds`, () =>
     HttpResponse.json({
-      [BLOCKS]: { min: 0, max: WINDOW_END + 3600 },
-      [NODES]: { min: 0, max: WINDOW_END + 3600 },
+      [BLOCKS]: { min: 0, max: MIDNIGHT + DAY },
+      [NODES]: { min: 0, max: MIDNIGHT + DAY },
     })
   ),
-  blocks: http.get(blocksUrl, ({ request }) => {
-    const last = new URL(request.url).searchParams.get('hour_start_date_time_lt') === String(WINDOW_END);
-    return HttpResponse.json({ [BLOCKS]: last ? blocks : [] });
-  }),
-  noBlocks: http.get(blocksUrl, () => HttpResponse.json({ [BLOCKS]: [] })),
+  blocks: blocksHandler(blocks),
+  mostlyUpdated: blocksHandler(mostlyUpdated),
+  noBlocks: blocksHandler([]),
   blocksPending: http.get(blocksUrl, () => delay('infinite')),
   blocksFailure: http.get(blocksUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
-  nodes: http.get(nodesUrl, () => HttpResponse.json({ [NODES]: nodes })),
+  nodes: http.get(nodesUrl, ({ request }) => {
+    const days = new URL(request.url).searchParams.get('day_start_date_in_values')?.split(',') ?? [];
+    return HttpResponse.json({ [NODES]: nodes.filter(({ day_start_date: day = '' }) => days.includes(day)) });
+  }),
   nodesFailure: http.get(nodesUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
 };

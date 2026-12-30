@@ -75,7 +75,12 @@ export function UpdatedTrend({
           },
         ]}
         xAxis={{ type: 'time', min: start, max: activatesAt }}
-        yAxis={{ min: 0, max: peak > 55 ? 100 : 60, formatter: value => `${value}%` }}
+        yAxis={{
+          min: 0,
+          max: peak > 55 ? 100 : 60,
+          minInterval: peak > 55 ? 25 : undefined,
+          formatter: value => `${value}%`,
+        }}
         tooltipFormatter={tooltip}
         grid={{ left: 36, right: 12, top: 10, bottom: 22 }}
         height="100%"

@@ -15,7 +15,7 @@ export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-whil
 interface ReleaseFact {
   title: string;
   text: string;
-  picture: FactPicture;
+  picture?: FactPicture;
 }
 
 /** Who has to do what before the change */
@@ -224,7 +224,7 @@ export function summariseReadiness(
   };
 }
 
-/** Nodes that custody at least the 8 groups a node with validators must */
+/** Nodes that look like they run validators, which must custody at least 8 groups; the table joins 5 to 8 */
 function validatorNodes(row: FctPeerCountByClClientDaily): number {
   return (row.custody_5_8_peer_count ?? 0) + (row.custody_9_127_peer_count ?? 0) + (row.custody_128_peer_count ?? 0);
 }

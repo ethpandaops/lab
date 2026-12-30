@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { JSX, ReactNode } from 'react';
+import { NetworkContext } from '@/contexts/NetworkContext';
+import { act, renderHook, server, waitFor } from '@/test-utils';
+import {
+  REQUIRED_RELEASE_ACTIVATES_AT,
+  requiredReleasesHandlers as handlers,
+  requiredReleasesNetwork,
+} from '@/test-utils/handlers';
+import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-releases';
+import { createQueryClient } from '@/utils/query-client';
+import { useReleaseReadiness } from './useReleaseReadiness';
+
+const release = getRequiredReleases(requiredReleasesNetwork)[0]!;
+
+function wrapper({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <NetworkContext
+      value={{
+        currentNetwork: requiredReleasesNetwork,
+        networks: [requiredReleasesNetwork],
+        isLoading: false,
+        setCurrentNetwork: vi.fn(),
+      }}
+    >
+      {children}
+    </NetworkContext>
+  );
+}
+
+/** A client that retries at once, so a failure settles within a test */
+const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
+
+describe('useReleaseReadiness', () => {
+  it('keeps the last complete numbers when a refresh fails', async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    const { result, client } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'blocks'), {
+      wrapper,
+      client: impatientClient(),
+    });
+    await waitFor(() => expect(result.current.isComplete).toBe(true));
+    const { summary } = result.current;
+    expect(summary.latest).toEqual({ updated: 226, unknown: 425, old: 449 });
+    expect(result.current.unnamedShare).toBeCloseTo(425 / 1100);
+
+    server.use(handlers.blocksFailure);
+    act(() => void client.resetQueries({ queryKey: ['client-pages'] }));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.isComplete).toBe(true);
+    expect(result.current.summary).toBe(summary);
+  });
+
+  it('has no complete numbers when the first load fails', async () => {
+    server.use(handlers.bounds, handlers.blocksFailure);
+    const { result } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'blocks'), {
+      wrapper,
+      client: impatientClient(),
+    });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.isComplete).toBe(false);
+  });
+
+  it('counts nodes on the last whole day before activation, and the change since the day before', async () => {
+    server.use(handlers.bounds, handlers.blocks, handlers.nodes);
+    const { result } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'nodes'), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isComplete).toBe(true));
+    expect(result.current.summary.trend.map(({ time }) => new Date(time * 1000).toISOString().slice(0, 10))).toEqual([
+      '2025-12-30',
+      '2025-12-31',
+    ]);
+    expect(result.current.gained).toBeCloseTo((0.5 * 126) / 575);
+    expect(result.current.unnamedShare).toBeCloseTo(0.425);
+  });
+});

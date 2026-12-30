@@ -5,18 +5,26 @@ import { formatShare } from '@/utils/number';
 import { STATES } from './states';
 
 /**
+ * How far the updated share is from half. Nothing after activation: stake that can't be told may have updated, so
+ * falling short of half then says nothing certain.
+ */
+function gapLabel(updated: number, active: boolean): string {
+  if (updated > 0.5) return 'Over half';
+  if (active) return '';
+  const points = ((0.5 - updated) * 100).toFixed(1);
+  return points === '0.0' ? 'Just under half' : `${points} points to go`;
+}
+
+/**
  * Shares (0-1) of stake in one bar, with half marked and how far the updated part is from it. The key under it leaves
  * out the updated share, which the headline above the bar gives.
  */
 export function StakeBar({ shares, active }: { shares: StateCounts; active: boolean }): JSX.Element {
-  const gap = 0.5 - shares.updated;
   return (
     <div className="w-full">
       <div className="relative pt-6">
         <div className="absolute inset-x-0 top-0 grid grid-cols-2 text-xs/5 font-medium text-foreground">
-          <span className="pr-2 text-right tabular-nums">
-            {gap > 0 && `${(gap * 100).toFixed(1)} points ${active ? 'short' : 'to go'}`}
-          </span>
+          <span className="pr-2 text-right tabular-nums">{gapLabel(shares.updated, active)}</span>
           <span className="pl-2 font-semibold">Half of stake</span>
         </div>
         <div className="flex h-10 gap-0.5 overflow-hidden rounded-sm">

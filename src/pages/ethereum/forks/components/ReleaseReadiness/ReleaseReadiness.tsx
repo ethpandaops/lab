@@ -97,9 +97,13 @@ function ViewNote({
  */
 export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, gained, unnamedShare, isLoading, error, retry } = useReleaseReadiness(release, activatesAt, view);
+  const { summary, gained, unnamedShare, isComplete, isLoading, error, retry } = useReleaseReadiness(
+    release,
+    activatesAt,
+    view
+  );
   const total = totalCount(summary.latest);
-  const hasData = !error && !isLoading && total > 0;
+  const hasData = isComplete && total > 0;
   const shares = {
     updated: summary.latest.updated / total,
     unknown: summary.latest.unknown / total,
@@ -140,31 +144,29 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 ariaLabel="What to count"
                 tone="neutral"
               />
-              {error ? (
+              {error && (
                 <Alert
                   variant="error"
-                  title="Couldn't load client versions"
+                  title={hasData ? "Couldn't refresh client versions" : "Couldn't load client versions"}
+                  description={hasData && 'These are the last numbers that loaded.'}
                   actions={[{ label: 'Try again', onClick: retry }]}
                   className="w-full"
                 />
-              ) : isLoading ? (
+              )}
+              {isLoading ? (
                 <>
                   <LoadingContainer className="h-12 w-64 rounded-sm" />
                   <LoadingContainer className="h-24 w-full rounded-sm" />
                   <LoadingContainer className="h-10 w-full rounded-sm" />
                 </>
-              ) : total === 0 ? (
-                <p className="text-sm/6 text-foreground-70">
-                  {view === 'nodes' ? 'No nodes counted yet.' : 'No blocks in this window.'}
-                </p>
-              ) : (
+              ) : hasData ? (
                 <>
                   <div className="flex items-baseline gap-x-3">
                     <span className="text-5xl font-semibold tracking-tight text-success tabular-nums">
                       {formatShare(shares.updated)}
                     </span>
                     <span className="text-base/5 text-foreground sm:text-lg/6">
-                      of stake {active ? 'had' : 'has'} visibly updated
+                      of stake {active ? 'looked' : 'looks'} updated
                     </span>
                   </div>
                   <StakeBar shares={shares} active={active} />
@@ -176,9 +178,15 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                     conditional={conditional}
                   />
                 </>
+              ) : (
+                !error && (
+                  <p className="text-sm/6 text-foreground-70">
+                    {view === 'nodes' ? 'No nodes counted yet.' : 'No blocks in this window.'}
+                  </p>
+                )
               )}
             </div>
-            {isLoading && !error && <LoadingContainer className="h-58 rounded-sm" />}
+            {isLoading && <LoadingContainer className="h-58 rounded-sm" />}
             {hasData && (
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-3 text-xs/5">
