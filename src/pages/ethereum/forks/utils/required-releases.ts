@@ -14,25 +14,23 @@ export const BLOCK_WINDOW_HOURS = 12;
 /** An hour has 300 slots. With fewer blocks than this it is still filling up, and too few to show alone */
 const MIN_HOUR_BLOCKS = 270;
 
-/** A picture that goes with a fact or a role; `ReleasePicture` draws them */
-export type ReleasePictureName =
-  | 'reject-block'
-  | 'shield-validators'
-  | 'off-for-a-while'
-  | 'update-both'
-  | 'update-node'
-  | 'goes-on';
+/** A picture that goes with a role; `ReleasePicture` draws them */
+export type ReleasePictureName = 'update-both' | 'update-node' | 'goes-on';
 
-/** Something a reader should know about the change, short enough for one line beside its picture */
-interface ReleaseFact {
-  text: string;
-  picture: ReleasePictureName;
+/** A rule the change pauses from its activation until an upgrade, beside one it leaves alone */
+interface ReleasePause {
+  /** Each with a few words on what becomes of it */
+  goesOn: { rule: string; state: string };
+  pauses: { rule: string; state: string };
+  until: { name: string; when: string };
 }
 
-/** Who has to update what before the change */
+/** Whether a kind of reader has to update, and what */
 interface ReleaseRole {
   picture: ReleasePictureName;
+  /** In the reader's words */
   who: string;
+  mustUpdate: boolean;
   todo: string;
 }
 
@@ -87,7 +85,10 @@ export interface RequiredRelease {
   pendingClients?: readonly string[];
   /** The official list of required versions, which can change after this was written */
   versionList: { label: string; href: string };
-  facts: readonly ReleaseFact[];
+  /** What the change does and why, in a sentence */
+  change: string;
+  /** Left out when the change isn't a pause */
+  pause?: ReleasePause;
   roles: readonly ReleaseRole[];
   /** Who the client list doesn't cover */
   roleNote?: string;
@@ -197,19 +198,21 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       label: 'EF list',
       href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727#client-releases',
     },
-    facts: [
-      { picture: 'reject-block', text: 'Only double proposals are slashed, not conflicting votes' },
-      { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
-      { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected Q1\u00a02027' },
-    ],
+    change: 'The update pauses slashing for conflicting votes, to protect validators if BLS signatures ever weaken.',
+    pause: {
+      goesOn: { rule: 'Double proposals', state: 'still slashed' },
+      pauses: { rule: 'Conflicting votes', state: 'not slashed' },
+      until: { name: 'Izar upgrade', when: 'expected Q1 2027' },
+    },
     roles: [
       {
         picture: 'update-both',
-        who: 'Validators',
+        who: 'I run validators',
+        mustUpdate: true,
         todo: 'Beacon node and validator client. Keep slashing protection on.',
       },
-      { picture: 'update-node', who: 'Other nodes', todo: 'Beacon node' },
-      { picture: 'goes-on', who: 'Everyone else', todo: 'Nothing to do' },
+      { picture: 'update-node', who: 'I run another node', mustUpdate: true, todo: 'Beacon node' },
+      { picture: 'goes-on', who: 'Neither', mustUpdate: false, todo: 'Nothing to do' },
     ],
     roleNote: 'Execution clients: only if consensus is built in',
     links: [

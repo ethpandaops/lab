@@ -17,7 +17,7 @@ import {
   type StakeCounted,
   type TrendPoint,
 } from '@/pages/ethereum/forks/utils/required-releases';
-import { formatDay } from './format';
+import { formatDay } from '@/pages/ethereum/forks/utils/format-day';
 
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const TRAVEL_MS = 1300;
