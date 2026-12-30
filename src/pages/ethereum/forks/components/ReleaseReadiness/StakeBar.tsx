@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import clsx from 'clsx';
 import type { StakeCounted, StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
@@ -23,14 +23,11 @@ export function StakeBar({
   shares,
   stake,
   active,
-  hint,
 }: {
   shares: StateCounts;
   /** Half of known stake isn't the half that must update, so the bar says which one it marks */
   stake: StakeCounted;
   active: boolean;
-  /** Explains the share that can't be told, beside it */
-  hint: ReactNode;
 }): JSX.Element {
   return (
     <div className="w-full">
@@ -62,14 +59,8 @@ export function StakeBar({
               <span aria-hidden className={clsx('size-3.5 rounded-xs', fillClassName)} />
               {label}
             </dt>
-            <dd
-              className={clsx(
-                'flex items-center gap-1.5 font-semibold text-foreground tabular-nums',
-                state === 'updated' && 'sr-only'
-              )}
-            >
+            <dd className={clsx('font-semibold text-foreground tabular-nums', state === 'updated' && 'sr-only')}>
               {formatShare(shares[state])}
-              {state === 'unknown' && hint}
             </dd>
           </div>
         ))}

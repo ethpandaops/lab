@@ -1,4 +1,13 @@
-import { memo, useEffect, useRef, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import clsx from 'clsx';
 import { useTween } from '@/pages/ethereum/forks/hooks/useTween';
 import type { Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
@@ -81,6 +90,7 @@ export function ShareChart({
   peak,
   activatesAt,
   isToday,
+  note,
 }: {
   summary: ReleaseReadinessSummary;
   forecast?: Forecast;
@@ -91,6 +101,8 @@ export function ShareChart({
   activatesAt: number;
   /** Whether the last measured point is now, rather than activation */
   isToday: boolean;
+  /** How its lines come about, beside its title */
+  note: ReactNode;
 }): JSX.Element {
   const plotRef = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<number>();
@@ -208,7 +220,10 @@ export function ShareChart({
   return (
     <div className="min-w-0">
       <div className="flex h-5 items-center justify-between gap-3 text-xs/5">
-        <h2 className="font-semibold text-foreground">{forecast ? "Where it's heading" : 'Updated over time'}</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="font-semibold text-foreground">{forecast ? "Where it's heading" : 'Updated over time'}</h2>
+          {note}
+        </div>
         <p aria-hidden className="flex items-center gap-1.5 whitespace-nowrap text-foreground-70 tabular-nums">
           {picked !== undefined ? (
             <>

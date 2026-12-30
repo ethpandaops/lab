@@ -169,6 +169,21 @@ describe('ReleaseReadiness', () => {
     expect(screen.getByText('33.0% of stake')).toBeInTheDocument();
   });
 
+  it("works through each panel's method with its own numbers, on demand", async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'How updated stake is worked out' }));
+    expect(screen.getByText('Divide: 226 of 1,100 is 20.5%.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
+    expect(screen.getByText("Leave out can't tell, then divide: 226 of 675 is 33.5%.")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText("How it's worked out")).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'How each group is worked out' }));
+    expect(screen.getByText(/for one operator here, 226 of 226 is 100%\.$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'By client' }));
+    expect(screen.getByText(/for one client here, 0 of 409 is 0%\.$/)).toBeInTheDocument();
+  });
+
   it('counts down to activation, with how far the updated share is from half and how it moved', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
     server.use(handlers.bounds, handlers.blocks);

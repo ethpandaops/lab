@@ -4,12 +4,20 @@ import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { useStakeGroups } from '@/pages/ethereum/forks/hooks/useStakeGroups';
-import type { RequiredRelease, StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
+import {
+  BLOCK_WINDOW_HOURS,
+  totalCount,
+  type RequiredRelease,
+  type StakeCounted,
+} from '@/pages/ethereum/forks/utils/required-releases';
 import { StakalyticsCredit } from '@/pages/ethereum/entities/components/StakalyticsCredit';
-import { NAMED_OPERATORS, type GroupedBy } from '@/pages/ethereum/forks/utils/stake-groups';
+import { NAMED_OPERATORS, type GroupedBy, type StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
 import { normalizeClientName } from '@/utils/ethereum';
 import { formatClientName } from '@/utils/graffiti';
 import { ChoiceSwitch } from './ChoiceSwitch';
+import { blocksScene } from './noteScenes';
+import { OutLink, PanelNote } from './PanelNote';
+import { chancePoints, wholeShare } from './shares';
 import { SquareKey, StakeSquares } from './StakeSquares';
 import { STATES } from './states';
 import { VersionLink } from './VersionLink';
@@ -43,16 +51,97 @@ function VersionNotes({ release, seen }: { release: RequiredRelease; seen: Reado
       )}
       <span>
         {['Latest versions', ...pending].join(', ')}: see{' '}
-        <a
-          href={release.versionList.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
-        >
-          {release.versionList.label}
-        </a>
+        <OutLink href={release.versionList.href}>{release.versionList.label}</OutLink>
       </span>
     </>
+  );
+}
+
+/** How a group's shares come about, worked through for the largest one that is partly updated */
+function SquaresNote({
+  release,
+  groups,
+  blocks,
+  by,
+  stake,
+}: {
+  release: RequiredRelease;
+  groups: StakeGroup[];
+  /** Blocks of all groups */
+  blocks: number;
+  by: GroupedBy;
+  stake: StakeCounted;
+}): JSX.Element | null {
+  const example =
+    groups.find(({ id, counts }) => id !== undefined && counts.updated > 0 && counts.updated < totalCount(counts)) ??
+    groups.find(({ counts }) => totalCount(counts) > 0);
+  if (!example) return null;
+  const { counts, all } = example;
+  const total = totalCount(counts);
+  const result = wholeShare(counts, 'updated');
+  const points = Math.round(chancePoints(counts));
+  const isKnown = stake === 'known';
+  const isOperator = by === 'operator';
+  return (
+    <PanelNote
+      about="each group"
+      scene={blocksScene({ counts: all, isGroup: true, isKnown, result })}
+      steps={[
+        {
+          key: 'take',
+          text: `Take the same ${BLOCK_WINDOW_HOURS} hours of Mainnet blocks: ${blocks.toLocaleString('en-US')}, a square each.`,
+        },
+        {
+          key: 'keep',
+          text: isOperator ? (
+            <>
+              Keep those whose validator one operator runs, by{' '}
+              <OutLink href="https://pintail.xyz/staking">Stakalytics</OutLink> labels. Some are inferred.
+            </>
+          ) : (
+            'Keep those whose graffiti names one client.'
+          ),
+        },
+        {
+          key: 'compare',
+          text: (
+            <>
+              Compare each version with the{' '}
+              <OutLink href={release.versionList.href}>{release.versionList.label}</OutLink>: updated, not updated, or
+              can&apos;t tell.
+            </>
+          ),
+        },
+        {
+          key: 'divide',
+          text: `${isKnown ? "Leave out can't tell, then divide" : 'Divide'}: for one ${by} here, ${counts.updated} of ${total} is ${result}.`,
+        },
+      ]}
+      doubts={[
+        ...(points > 0
+          ? [
+              {
+                question: 'How sure is it?',
+                answer: `Chance alone can move ${total} blocks about ${points} points either way.`,
+              },
+            ]
+          : []),
+        {
+          question: '% of stake?',
+          answer: isOperator
+            ? "The share under a name is its validators' stake, not its blocks."
+            : 'The share under a name is its part of all these blocks.',
+        },
+        ...(isKnown
+          ? [
+              {
+                question: "Why can't tell?",
+                answer: 'Under 40% of the blocks of those groups have a version we can check.',
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
@@ -89,9 +178,20 @@ export function StakeByGroup({
     <Card
       header={
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <h2 className="text-sm/6 font-semibold text-foreground max-sm:grow">
-            {hasSquares ? 'Updated stake' : 'Versions needed'}
-          </h2>
+          <div className="flex items-center gap-1.5 max-sm:grow">
+            <h2 className="text-sm/6 font-semibold text-foreground">
+              {hasSquares ? 'Updated stake' : 'Versions needed'}
+            </h2>
+            {clientBlocks && !(isOperator && (squares.isLoading || squares.hasFailed)) && (
+              <SquaresNote
+                release={release}
+                groups={squares.groups}
+                blocks={squares.blocks.length}
+                by={by}
+                stake={stake}
+              />
+            )}
+          </div>
           {hasSquares && (
             <>
               <ChoiceSwitch label="Updated stake" options={OPTIONS} value={by} onChange={onByChange} compact />

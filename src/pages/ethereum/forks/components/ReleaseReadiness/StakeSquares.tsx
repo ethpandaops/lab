@@ -8,13 +8,13 @@ import {
   totalCount,
   type ReleaseState,
   type StakeCounted,
-  type StateCounts,
 } from '@/pages/ethereum/forks/utils/required-releases';
 import type { GroupedBy, StakeCell, StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
 import { formatClientName } from '@/utils/graffiti';
 import { formatShare } from '@/utils/number';
 import { layoutSquares, LABEL_HEIGHT, placeSquares } from './squares';
 import { SquaresCanvas } from './SquaresCanvas';
+import { wholeShare } from './shares';
 import { STATES } from './states';
 import { VersionLink } from './VersionLink';
 
@@ -41,20 +41,6 @@ export function SquareKey({ state }: { state: ReleaseState }): JSX.Element {
 
 const shownStates = (stake: StakeCounted): typeof STATES =>
   STATES.filter(({ state }) => stake === 'all' || state !== 'unknown');
-
-/** The state's whole percentage, rounded so that the three add up to 100 */
-function shareOf(counts: StateCounts, state: ReleaseState): string {
-  const exact = STATES.map(entry => ({
-    state: entry.state,
-    percent: (counts[entry.state] / totalCount(counts)) * 100,
-  }));
-  const missing = 100 - exact.reduce((sum, { percent }) => sum + Math.floor(percent), 0);
-  const raised = [...exact].sort((a, b) => (b.percent % 1) - (a.percent % 1)).slice(0, missing);
-  const percent = (counts[state] / totalCount(counts)) * 100;
-  const whole = Math.floor(percent) + (raised.some(entry => entry.state === state) ? 1 : 0);
-  if (whole === 0 && percent > 0) return '<1%';
-  return whole === 100 && percent < 100 ? '>99%' : `${whole}%`;
-}
 
 /** Where on the page a group's card goes: under it or, near the bottom of the screen, over it */
 interface Anchor {
@@ -101,7 +87,7 @@ function GroupCard({
           <p className="tabular-nums">{formatShare(share)} of stake</p>
         </div>
         {isHidden ? (
-          <p className="text-foreground">Can&apos;t tell for {shareOf(all, 'unknown')} of its blocks.</p>
+          <p className="text-foreground">Can&apos;t tell for {wholeShare(all, 'unknown')} of its blocks.</p>
         ) : (
           <>
             <dl className="flex flex-col gap-0.5">
@@ -109,12 +95,12 @@ function GroupCard({
                 <div key={state} className="flex items-center gap-2 text-sm/5 text-foreground">
                   <SquareKey state={state} />
                   <dt className="grow">{label}</dt>
-                  <dd className="font-semibold tabular-nums">{shareOf(counts, state)}</dd>
+                  <dd className="font-semibold tabular-nums">{wholeShare(counts, state)}</dd>
                 </div>
               ))}
             </dl>
             <p>
-              {stake === 'known' && all.unknown > 0 && `Leaves out ${shareOf(all, 'unknown')} we can't tell. `}
+              {stake === 'known' && all.unknown > 0 && `Leaves out ${wholeShare(all, 'unknown')} we can't tell. `}
               By the client version in {blocks === 1
                 ? 'one block'
                 : `${blocks.toLocaleString('en-US')} blocks`} over {BLOCK_WINDOW_HOURS} hours.
@@ -213,7 +199,7 @@ export function StakeSquares({
           const summary = isHidden
             ? "can't tell"
             : shownStates(stake)
-                .map(({ state, label }) => `${shareOf(counts, state)} ${label.toLowerCase()}`)
+                .map(({ state, label }) => `${wholeShare(counts, state)} ${label.toLowerCase()}`)
                 .join(', ');
           return (
             <li

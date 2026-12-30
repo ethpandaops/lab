@@ -83,9 +83,9 @@ export const Known: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, ...common } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('of stake looked updated')).toBeVisible();
-    canvas.getByRole('button', { name: 'About these numbers' }).focus();
+    canvas.getByRole('button', { name: 'How updated stake is worked out' }).focus();
     await userEvent.keyboard('{Enter}');
-    await expect(await screen.findByText(/^Can't tell: no/)).toBeVisible();
+    await waitFor(() => expect(screen.getByText(/^Read the client version from its graffiti/)).toBeVisible());
     await userEvent.keyboard('{Escape}');
     await userEvent.click(canvas.getByRole('radio', { name: 'Known stake' }));
     await expect(await canvas.findByText('of known stake looked updated')).toBeVisible();
