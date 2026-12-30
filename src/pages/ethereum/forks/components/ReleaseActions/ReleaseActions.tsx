@@ -52,11 +52,11 @@ function RoleGroup({ roles, mustUpdate }: { roles: RequiredRelease['roles']; mus
   const Icon = mustUpdate ? CheckIcon : MinusIcon;
   return (
     <section
-      className={clsx('flex gap-x-4 rounded-sm p-3 sm:items-center', mustUpdate ? 'bg-success-15' : 'bg-foreground-5')}
+      className={clsx('flex items-center gap-x-4 rounded-sm p-3', mustUpdate ? 'bg-success-15' : 'bg-foreground-5')}
     >
       <h3
         className={clsx(
-          'flex w-14 shrink-0 items-center gap-1 text-lg/6 font-semibold',
+          'order-last ml-auto flex w-14 shrink-0 items-center gap-1 text-lg/6 font-semibold',
           mustUpdate ? 'text-success' : 'text-foreground-70'
         )}
       >
