@@ -1,4 +1,4 @@
-import { useParams, useNavigate, Link } from '@tanstack/react-router';
+import { useParams, useNavigate, useSearch, Link } from '@tanstack/react-router';
 import { useMemo, useEffect, type ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
@@ -38,7 +38,7 @@ import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { ReleaseReadiness } from './components/ReleaseReadiness';
-import { getRequiredReleases, type RequiredRelease } from './utils/required-releases';
+import { getRequiredRelease, type RequiredRelease } from './utils/required-releases';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
 /**
@@ -176,16 +176,10 @@ export function DetailPage(): React.JSX.Element {
     );
   }
 
-  const requiredRelease =
-    currentNetwork && getRequiredReleases(currentNetwork).find(release => release.slug === params.fork.toLowerCase());
+  const requiredRelease = currentNetwork && getRequiredRelease(currentNetwork, params.fork);
   if (requiredRelease) {
     return (
-      <RequiredReleaseContent
-        release={requiredRelease}
-        isActive={currentEpoch >= requiredRelease.epoch}
-        genesisTime={currentNetwork.genesis_time}
-        navigate={navigate}
-      />
+      <RequiredReleaseContent release={requiredRelease} genesisTime={currentNetwork.genesis_time} navigate={navigate} />
     );
   }
 
@@ -404,17 +398,12 @@ function BPODetailContent({
 
 interface RequiredReleaseContentProps {
   release: RequiredRelease & { epoch: number };
-  isActive: boolean;
   genesisTime: number;
   navigate: ReturnType<typeof useNavigate>;
 }
 
-function RequiredReleaseContent({
-  release,
-  isActive,
-  genesisTime,
-  navigate,
-}: RequiredReleaseContentProps): React.JSX.Element {
+function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredReleaseContentProps): React.JSX.Element {
+  const { view = 'blocks' } = useSearch({ from: '/ethereum/forks/$fork' });
   return (
     <Container>
       <div className="mb-6">
@@ -431,22 +420,20 @@ function RequiredReleaseContent({
       </div>
 
       <div className="space-y-6">
-        <Card>
-          <div className="mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 text-5xl">{release.emoji}</div>
-            <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
-              <h2 className="text-2xl font-semibold text-foreground">{release.displayName}</h2>
-              <ForkStatusBadge isActive={isActive} isCurrent={false} />
-            </div>
-            <p className="max-w-2xl text-sm text-muted">{release.description}</p>
-          </div>
-
-          <ActivationStatus isActive={isActive} isCurrent={false} epoch={release.epoch} genesisTime={genesisTime} />
-
-          <ForkQuickLinks epoch={release.epoch} />
-        </Card>
-
-        <ReleaseReadiness release={release} activatesAt={epochToTimestamp(release.epoch, genesisTime)} />
+        <ReleaseReadiness
+          release={release}
+          activatesAt={epochToTimestamp(release.epoch, genesisTime)}
+          view={view}
+          onViewChange={next =>
+            navigate({
+              to: '/ethereum/forks/$fork',
+              params: { fork: release.slug },
+              search: { view: next === 'blocks' ? undefined : next },
+              replace: true,
+              resetScroll: false,
+            })
+          }
+        />
 
         <ExternalResourcesCard links={release.links} />
       </div>

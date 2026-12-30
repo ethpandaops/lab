@@ -30,12 +30,19 @@ const TIME_WINDOWS = [
   { value: 'all', label: 'All' },
 ];
 
-function TimeWindowExample(): JSX.Element {
+function TimeWindowExample({ tone }: { tone?: 'neutral' }): JSX.Element {
   const [value, setValue] = useState('7d');
-  return <SegmentedControl options={TIME_WINDOWS} value={value} onChange={setValue} ariaLabel="Time window" />;
+  return (
+    <SegmentedControl options={TIME_WINDOWS} value={value} onChange={setValue} ariaLabel="Time window" tone={tone} />
+  );
 }
 
 export const Default: Story = {
   args: {} as never,
   render: () => <TimeWindowExample />,
+};
+
+export const Neutral: Story = {
+  args: {} as never,
+  render: () => <TimeWindowExample tone="neutral" />,
 };

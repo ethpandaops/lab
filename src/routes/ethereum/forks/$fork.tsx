@@ -1,5 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { z } from 'zod';
 import { DetailPage } from '@/pages/ethereum/forks';
+
+const forkSearchSchema = z.object({
+  /** What a required release's page counts: blocks, unless it says nodes */
+  view: z.enum(['nodes']).optional().catch(undefined),
+});
 
 /**
  * Format a fork slug for display in breadcrumbs.
@@ -20,6 +26,7 @@ function formatForkLabel(slug: string): string {
 
 export const Route = createFileRoute('/ethereum/forks/$fork')({
   component: DetailPage,
+  validateSearch: forkSearchSchema,
   beforeLoad: ({ params }) => ({
     getBreadcrumb: () => ({ label: formatForkLabel(params.fork) }),
     redirectOnNetworkChange: '/ethereum/forks',

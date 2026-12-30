@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { FctPeerCountByClClientDaily } from '@/pages/ethereum/clients/api/client-models';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import { getRequiredReleases, releaseState, summariseReadiness, totalBlocks } from './required-releases';
+import {
+  getRequiredRelease,
+  getRequiredReleases,
+  releaseState,
+  summariseNodes,
+  summariseReadiness,
+  totalCount,
+} from './required-releases';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -27,6 +35,14 @@ describe('getRequiredReleases', () => {
       expect.objectContaining({ slug: 'eip-8560', epoch: 501248 })
     );
     expect(getRequiredReleases({ name: 'glamsterdam-devnet-8' })).toEqual([]);
+  });
+});
+
+describe('getRequiredRelease', () => {
+  it('finds a release by its URL slug in any case, on its own networks only', () => {
+    expect(getRequiredRelease({ name: 'mainnet' }, 'EIP-8560')?.slug).toBe('eip-8560');
+    expect(getRequiredRelease({ name: 'mainnet' }, 'eip-1')).toBeUndefined();
+    expect(getRequiredRelease({ name: 'hoodi' }, 'eip-8560')).toBeUndefined();
   });
 });
 
@@ -72,7 +88,7 @@ describe('summariseReadiness', () => {
   });
 
   it('splits those blocks by client without losing any', () => {
-    expect(summary.clients.map(row => [row.client, totalBlocks(row.counts)])).toEqual([
+    expect(summary.clients.map(row => [row.client, totalCount(row.counts)])).toEqual([
       ['prysm', 40],
       ['lighthouse', 30],
       ['lodestar', 0],
@@ -84,5 +100,51 @@ describe('summariseReadiness', () => {
   it('ends the trend on the last 24 hours and gives each point the 24 hours before it', () => {
     expect(summary.trend.at(-1)).toEqual({ time: TO, counts: summary.latest });
     expect(summary.trend.at(-2)).toEqual({ time: TO - HOUR, counts: { updated: 10, unknown: 0, old: 100 } });
+  });
+});
+
+describe('summariseNodes', () => {
+  const nodes = (fields: Partial<FctPeerCountByClClientDaily>): FctPeerCountByClClientDaily => ({
+    day_start_date: '2026-12-28',
+    release_status: 'commit_match',
+    custody_4_peer_count: 1000,
+    ...fields,
+  });
+  const peers = [
+    nodes({ client: 'lighthouse', version: 'v9.0.0', custody_5_8_peer_count: 10, custody_9_127_peer_count: 5 }),
+    nodes({ client: 'lighthouse', version: 'v8.3.3', custody_5_8_peer_count: 40, custody_128_peer_count: 5 }),
+    nodes({ client: 'prysm', version: 'v7.4.0', custody_5_8_peer_count: 3 }),
+    nodes({ client: 'lodestar', version: '', release_status: 'none', custody_5_8_peer_count: 7 }),
+    nodes({ client: 'silver', version: 'v0.0.1', release_status: 'version_unmatched', custody_5_8_peer_count: 9 }),
+    // A day with no blocks to weigh it by
+    nodes({ day_start_date: '2026-12-20', client: 'lighthouse', version: 'v9.0.0', custody_5_8_peer_count: 1 }),
+  ];
+  const rows = [
+    blocks({ client: 'lighthouse', count: 40 }),
+    blocks({ client: 'prysm', count: 20 }),
+    blocks({ client: 'lodestar', count: 10 }),
+    blocks({ client: 'silver', count: 10 }),
+    blocks({ client: 'nimbus', count: 15 }),
+    blocks({ client: 'grandine', count: 5 }),
+    blocks({ client: 'unknown', status: 'none', count: 300 }),
+  ];
+  const summary = summariseNodes(peers, rows, RELEASE);
+
+  it("splits each client's share of named blocks by its nodes that can run validators", () => {
+    // Lighthouse has 40% of named blocks and 15 of its 60 nodes are updated
+    expect(summary.latest.updated).toBeCloseTo(0.1);
+    expect(summary.latest.old).toBeCloseTo(0.3 + 0.2);
+    expect(summary.latest.unknown).toBeCloseTo(0.4);
+  });
+
+  it("can't tell a client whose nodes show no known version or weren't seen", () => {
+    const row = (client?: string): unknown => summary.clients.find(entry => entry.client === client)?.counts;
+    expect(row('lodestar')).toEqual({ updated: 0, unknown: 0.1, old: 0 });
+    expect(row('silver')).toEqual({ updated: 0, unknown: 0.1, old: 0 });
+    expect(row(undefined)).toEqual({ updated: 0, unknown: expect.closeTo(0.2), old: 0 });
+  });
+
+  it('gives a point only to days with both nodes and blocks', () => {
+    expect(summary.trend.map(({ time }) => time)).toEqual([TO - DAY]);
   });
 });

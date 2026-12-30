@@ -1,88 +1,106 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { JSX, ReactNode } from 'react';
-import { http, HttpResponse } from 'msw';
+import { useState, type JSX, type ReactNode } from 'react';
 import { NetworkContext } from '@/contexts/NetworkContext';
-import type { Network } from '@/hooks/useConfig';
-import { render, screen, server } from '@/test-utils';
+import { fireEvent, render, screen, server } from '@/test-utils';
+import {
+  REQUIRED_RELEASE_ACTIVATES_AT,
+  requiredReleasesHandlers as handlers,
+  requiredReleasesNetwork,
+} from '@/test-utils/handlers';
 import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-releases';
-import { BASE_URL, PATH_PREFIX } from '@/utils/api-config';
 import { createQueryClient } from '@/utils/query-client';
 import { ReleaseReadiness } from './ReleaseReadiness';
+import type { ReadinessView } from './ReleaseReadiness.types';
 
-const mainnet: Network = {
-  name: 'mainnet',
-  display_name: 'Mainnet',
-  chain_id: 1,
-  genesis_time: 1606824023,
-  genesis_delay: 604800,
-  forks: { consensus: {} },
-};
-const release = getRequiredReleases(mainnet)[0]!;
-/** Activated, so the window is the 24 hours before its hour whatever the clock says */
-const ACTIVATES_AT = 1767227255;
-const WINDOW_END = 1767225600;
-
-const tableUrl = `${BASE_URL}${PATH_PREFIX}/fct_block_graffiti_client_version_hourly`;
-const bounds = http.get(`${BASE_URL}${PATH_PREFIX}/:network/bounds`, () =>
-  HttpResponse.json({ fct_block_graffiti_client_version_hourly: { min: 0, max: WINDOW_END + 3600 } })
-);
-const row = (client: string, version: string, status: string, count: number): object => ({
-  updated_date_time: WINDOW_END,
-  hour_start_date_time: WINDOW_END - 3600,
-  layer: 'consensus',
-  client,
-  version,
-  commit_prefix: '',
-  release_status: status,
-  block_count: count,
-});
+const release = getRequiredReleases(requiredReleasesNetwork)[0]!;
 
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
   return (
     <NetworkContext
-      value={{ currentNetwork: mainnet, networks: [mainnet], isLoading: false, setCurrentNetwork: vi.fn() }}
+      value={{
+        currentNetwork: requiredReleasesNetwork,
+        networks: [requiredReleasesNetwork],
+        isLoading: false,
+        setCurrentNetwork: vi.fn(),
+      }}
     >
       {children}
     </NetworkContext>
   );
 }
 
+function Readiness({ initialView = 'blocks' }: { initialView?: ReadinessView }): JSX.Element {
+  const [view, setView] = useState(initialView);
+  return (
+    <ReleaseReadiness
+      release={release}
+      activatesAt={REQUIRED_RELEASE_ACTIVATES_AT}
+      view={view}
+      onViewChange={setView}
+    />
+  );
+}
+
+/** The legend's term for a state, which carries its share of all stake; the client rows repeat the label */
+const share = (label: string): HTMLElement => screen.getAllByText(label)[0]!.closest('dt')!;
+/** A client that retries at once, so a failure settles within a test */
+const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
+
 describe('ReleaseReadiness', () => {
   it('shows updated, unknown and old stake over the 24 hours to the last whole hour', async () => {
-    server.use(
-      bounds,
-      http.get(tableUrl, ({ request }) =>
-        HttpResponse.json({
-          fct_block_graffiti_client_version_hourly:
-            new URL(request.url).searchParams.get('hour_start_date_time_lt') !== String(WINDOW_END)
-              ? []
-              : [
-                  row('lighthouse', 'v9.0.0', 'commit_match', 126),
-                  row('prysm', 'v7.4.0', 'commit_match', 449),
-                  row('unknown', '', 'none', 425),
-                ],
-        })
-      )
-    );
-    render(<ReleaseReadiness release={release} activatesAt={ACTIVATES_AT} />, { wrapper });
-    const share = (label: string): HTMLElement | null =>
-      screen.getAllByText(label).find(element => element.tagName === 'DT')!.parentElement;
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness />, { wrapper });
     await screen.findByText('Other or not shown');
     expect(share('Updated')).toHaveTextContent('12.6%');
+    expect(screen.getByText('37.4 points to half')).toBeInTheDocument();
+    expect(screen.queryByText('Version hidden')).not.toBeInTheDocument();
     expect(share("Can't tell")).toHaveTextContent('42.5%');
     expect(share('Not updated')).toHaveTextContent('44.9%');
-    expect(screen.getByText('Other or not shown').closest('tr')).toHaveTextContent('42.5%');
+    expect(screen.getByText('Other or not shown').closest('li')).toHaveTextContent('42.5%');
   });
 
-  it('says when client versions fail to load', async () => {
-    server.use(
-      bounds,
-      http.get(tableUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 }))
-    );
-    render(<ReleaseReadiness release={release} activatesAt={ACTIVATES_AT} />, {
-      wrapper,
-      client: createQueryClient({ retryDelay: 0 }),
-    });
+  it('switches to nodes seen, and says what that estimate takes for granted', async () => {
+    server.use(handlers.bounds, handlers.blocks, handlers.nodes);
+    render(<Readiness />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'Nodes seen' }));
+    await screen.findByText('Other clients');
+    expect(share('Updated')).toHaveTextContent('11.0%');
+    expect(share('Not updated')).toHaveTextContent('89.0%');
+    expect(share("Can't tell")).toHaveTextContent('0.0%');
+    expect(screen.getByText(/43% of blocks name no client/)).toBeInTheDocument();
+    expect(screen.getByText('Nimbus').closest('li')).toHaveTextContent('Version hidden');
+    expect(screen.getByText('Lighthouse').closest('li')).not.toHaveTextContent('Version hidden');
+  });
+
+  it('keeps showing blocks when the node counts fail to load', async () => {
+    server.use(handlers.bounds, handlers.blocks, handlers.nodesFailure);
+    render(<Readiness initialView="nodes" />, { wrapper, client: impatientClient() });
     expect(await screen.findByText("Couldn't load client versions")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Blocks proposed' }));
+    await screen.findByText('Other or not shown');
+    expect(share('Updated')).toHaveTextContent('12.6%');
+  });
+
+  it('loads again after a failure when asked', async () => {
+    server.use(handlers.bounds, handlers.blocksFailure);
+    render(<Readiness />, { wrapper, client: impatientClient() });
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    server.use(handlers.blocks);
+    fireEvent.click(retry);
+    await screen.findByText('Other or not shown');
+    expect(share('Updated')).toHaveTextContent('12.6%');
+  });
+
+  it('shows no numbers while loading', async () => {
+    server.use(handlers.bounds, handlers.blocksPending);
+    render(<Readiness />, { wrapper });
+    expect(await screen.findByRole('button', { name: 'Blocks proposed' })).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+  });
+
+  it('says when there are no blocks', async () => {
+    server.use(handlers.bounds, handlers.noBlocks);
+    render(<Readiness />, { wrapper });
+    expect(await screen.findByText('No blocks in this window.')).toBeInTheDocument();
   });
 });
