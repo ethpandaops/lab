@@ -13,6 +13,7 @@ import {
 import {
   groupStake,
   toStakeCells,
+  withOperators,
   type GroupedBy,
   type StakeCell,
   type StakeGroup,
@@ -20,8 +21,6 @@ import {
 
 /** The part (0-1) of the blocks operators need to have. The newest hour can reach their table a little later */
 const MIN_COVERAGE = 0.9;
-
-const blockCount = (rows: VersionCount[]): number => rows.reduce((sum, { count }) => sum + count, 0);
 
 export interface UseStakeGroupsResult {
   /** One for each block, in an order that stays while the reader regroups them */
@@ -31,7 +30,7 @@ export interface UseStakeGroupsResult {
   operatorName: (id: string) => string;
   /** Operators are still loading; clients don't need them */
   isLoading: boolean;
-  /** Operators failed to load, or miss more than an hour of the blocks */
+  /** Operators or their stake failed to load, or miss more than an hour of the blocks */
   hasFailed: boolean;
   /** Loads operators again */
   retry: () => void;
@@ -65,11 +64,11 @@ export function useStakeGroups(
     failureReason,
   } = useEntityStake('24h', enabled, 'operator');
   const { labels, isLoading: labelsLoading } = useValidatorLabels('operator_organisation');
-  const isComplete =
-    !operators.isLoading && blockCount(operators.rows) >= MIN_COVERAGE * blockCount(clientBlocks ?? []);
-
-  const rows = isComplete ? operators.rows : clientBlocks;
-  const cells = useMemo(() => toStakeCells(rows ?? [], release), [rows, release]);
+  const { rows, covered } = useMemo(
+    () => withOperators(clientBlocks ?? [], operators.isLoading ? [] : operators.rows),
+    [clientBlocks, operators.isLoading, operators.rows]
+  );
+  const cells = useMemo(() => toStakeCells(rows, release), [rows, release]);
   const blocks = useMemo(() => cells.flatMap(cell => Array.from({ length: cell.count }, () => cell)), [cells]);
   const shares = useMemo(
     () =>
@@ -84,12 +83,17 @@ export function useStakeGroups(
   );
   const operatorName = useMemo(() => (id: string) => labelName(labels, id), [labels]);
 
+  const isLoading = operators.isLoading || (stakeLoading && !failureReason) || labelsLoading;
   return {
     blocks,
     groups,
     operatorName,
-    isLoading: operators.isLoading || (stakeLoading && !failureReason) || labelsLoading,
-    hasFailed: !operators.isLoading && !isComplete,
-    retry: () => void queryClient.refetchQueries({ queryKey: ['client-pages', 'version-counts'], type: 'active' }),
+    isLoading,
+    hasFailed: !isLoading && (covered < MIN_COVERAGE || !shares),
+    retry: () =>
+      void queryClient.refetchQueries({
+        type: 'active',
+        predicate: ({ queryKey, state }) => state.fetchFailureCount > 0 || queryKey[1] === 'version-counts',
+      }),
   };
 }

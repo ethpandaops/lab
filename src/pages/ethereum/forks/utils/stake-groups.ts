@@ -1,5 +1,5 @@
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import { UNATTRIBUTED } from '@/pages/ethereum/entities/utils/labels';
+import { AGGREGATE_ENTITIES } from '@/pages/ethereum/entities/utils/labels';
 import { normalizeClientName } from '@/utils/ethereum';
 import {
   releaseState,
@@ -40,6 +40,29 @@ export interface StakeGroup {
   isHidden: boolean;
 }
 
+/**
+ * The operators' rows, with the clients' in place of any hour where the two count different blocks, so they add up to
+ * what clients do. Those blocks have no operator. `covered` is the part (0-1) of the blocks whose operators are known.
+ */
+export function withOperators(
+  clientRows: VersionCount[],
+  operatorRows: VersionCount[]
+): { rows: VersionCount[]; covered: number } {
+  const byHour = (rows: VersionCount[]): Map<number, number> => {
+    const counts = new Map<number, number>();
+    for (const { time, count } of rows) counts.set(time, (counts.get(time) ?? 0) + count);
+    return counts;
+  };
+  const [clients, operators] = [byHour(clientRows), byHour(operatorRows)];
+  const matches = ({ time }: VersionCount): boolean => clients.get(time) === operators.get(time);
+  const sum = (rows: VersionCount[]): number => rows.reduce((total, { count }) => total + count, 0);
+  const matched = operatorRows.filter(matches);
+  return {
+    rows: [...matched, ...clientRows.filter(row => !matches(row))],
+    covered: sum(matched) / Math.max(1, sum(clientRows)),
+  };
+}
+
 /** Adds up blocks by client, operator and state */
 export function toStakeCells(
   rows: VersionCount[],
@@ -49,7 +72,7 @@ export function toStakeCells(
   for (const row of rows) {
     const name = normalizeClientName(row.client ?? '');
     const client = release.minVersions[name] ? name : undefined;
-    const operator = row.operator === UNATTRIBUTED ? undefined : row.operator;
+    const operator = AGGREGATE_ENTITIES.has(row.operator ?? '') ? undefined : row.operator;
     const state = releaseState(row, release);
     const key = [client, operator, state].join('|');
     const cell = cells.get(key) ?? { client, operator, state, count: 0 };
