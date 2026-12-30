@@ -89,7 +89,7 @@ function SquaresNote({
       steps={[
         {
           key: 'take',
-          text: `Take the same ${BLOCK_WINDOW_HOURS} hours of Mainnet blocks: ${blocks.toLocaleString('en-US')}, a square each.`,
+          text: `Take the same ${BLOCK_WINDOW_HOURS} hours of Mainnet blocks: ${blocks.toLocaleString('en-US')}${isKnown ? '' : ', a square each'}.`,
         },
         {
           key: 'keep',
@@ -122,7 +122,7 @@ function SquaresNote({
           ? [
               {
                 question: 'How sure is it?',
-                answer: `Chance alone can move ${total} blocks about ${points} points either way.`,
+                answer: `With ${total} blocks, chance alone can move the share about ${points} points either way.`,
               },
             ]
           : []),
@@ -132,11 +132,11 @@ function SquaresNote({
             ? "The share under a name is its validators' stake, not its blocks."
             : 'The share under a name is its part of all these blocks.',
         },
-        ...(isKnown
+        ...(groups.some(({ isHidden }) => isHidden)
           ? [
               {
                 question: "Why can't tell?",
-                answer: 'Under 40% of the blocks of those groups have a version we can check.',
+                answer: "Under 40% of that group's blocks have a version we can check.",
               },
             ]
           : []),

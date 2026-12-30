@@ -106,7 +106,7 @@ function BarNote({
         {
           question: 'Why blocks?',
           answer:
-            'Validators are picked to make them in proportion to stake, so their share is close to that of stake.',
+            'Validators are picked to make them in proportion to stake, so a share of blocks is close to the same share of stake.',
         },
       ]}
     />
@@ -152,15 +152,15 @@ function ChartNote({
               },
               {
                 key: 'past',
-                text: `Look at how fast each client's past releases spread, since ${projection.releasesSince}.`,
+                text: `Look at how fast each client's past releases spread, as far back as ${projection.releasesSince}.`,
               },
               {
                 key: 'ahead',
-                text: 'Dashes: let the rest update at that pace, plus the extra seen before past hard forks.',
+                text: 'Dashes: let blocks on an old version update at that pace, plus the extra seen well before past hard forks.',
               },
               {
                 key: 'range',
-                text: `That gives ${middle} by ${formatDay(end.time)}. The range, ${low} to ${high}, is where 8 in 10 tests on past releases ended, moved up by that extra.`,
+                text: `That gives ${middle} by ${formatDay(end.time)}. The range, ${low} to ${high}, is how far 8 in 10 tests on past releases missed, then raised for that extra.`,
               },
             ]
           : [
@@ -170,7 +170,12 @@ function ChartNote({
       }
       doubts={
         end
-          ? [{ question: 'How sure is it?', answer: "It's an estimate. A late rush isn't in it." }]
+          ? [
+              {
+                question: 'How sure is it?',
+                answer: "It's an estimate. The extra is untested, and a late rush isn't in it.",
+              },
+            ]
           : [{ question: 'Why 12 hours?', answer: 'Long enough to be steady, short enough to follow updates.' }]
       }
     />

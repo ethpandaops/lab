@@ -118,9 +118,11 @@ export function PanelNote({
     if (!isOpen || !note || !button) return;
     // The browser's top layer, so the panel the note is in doesn't cut it off
     note.showPopover?.();
+    const { clientWidth } = document.documentElement;
+    note.style.maxWidth = `${clientWidth - 2 * EDGE}px`;
     const at = button.getBoundingClientRect();
     const isOver = at.bottom + GAP + note.offsetHeight > window.innerHeight && at.top > note.offsetHeight + GAP;
-    const furthest = document.documentElement.clientWidth - note.offsetWidth - EDGE;
+    const furthest = clientWidth - note.offsetWidth - EDGE;
     note.style.left = `${Math.max(EDGE, Math.min(at.left - EDGE, furthest)) + window.scrollX}px`;
     note.style.top = `${(isOver ? at.top - GAP - note.offsetHeight : at.bottom + GAP) + window.scrollY}px`;
   }, [isOpen]);
@@ -185,7 +187,7 @@ export function PanelNote({
           ref={noteRef}
           id={id}
           popover="manual"
-          className="absolute inset-auto m-0 w-78 max-w-full animate-row-new rounded-sm bg-surface p-3 text-left text-xs/5 font-normal whitespace-normal text-foreground-70 shadow-sm outline -outline-offset-1 outline-foreground-15"
+          className="absolute inset-auto m-0 w-78 animate-row-new rounded-sm bg-surface p-3 text-left text-xs/5 font-normal whitespace-normal text-foreground-70 shadow-sm outline -outline-offset-1 outline-foreground-15"
         >
           <div className="flex flex-col gap-2.5">
             <Method scene={scene} steps={steps} />
