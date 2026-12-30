@@ -140,13 +140,14 @@ describe('ReleaseReadiness', () => {
     expect(await screen.findByText('No blocks in this window.')).toBeInTheDocument();
   });
 
-  it('says what the share is going by nodes, of the same stake, and nothing when they fail to load', async () => {
+  it('says what the share of all stake is going by nodes, and nothing for known stake or when they fail to load', async () => {
     server.use(handlers.bounds, handlers.blocks);
     const { unmount } = render(<Readiness />, { wrapper });
-    // Of the newest whole day: 14.1% updated, 79.5% not
+    // Of the newest whole day: 14.1% updated
     expect(await screen.findByText('About 14% going by nodes')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
-    expect(await screen.findByText('About 15% going by nodes')).toBeInTheDocument();
+    expect(await screen.findByText('of known stake looked updated')).toBeInTheDocument();
+    expect(screen.queryByText(/going by nodes/)).not.toBeInTheDocument();
     unmount();
 
     server.use(handlers.nodesFailure);

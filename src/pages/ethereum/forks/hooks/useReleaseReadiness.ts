@@ -47,7 +47,7 @@ export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
   gained?: number;
   /** The highest updated share (0-1) of known stake so far, which no share on the page tops */
   peak: number;
-  /** The updated share (0-1) of the same stake going by the nodes seen on a day, unless none are recent enough */
+  /** The updated share (0-1) of all stake going by the nodes seen on a day, unless none are recent enough */
   nodes?: { day: string; updated: number };
   /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
   unknownShare: number;
@@ -113,10 +113,8 @@ export function useReleaseReadiness(
   const nodes = useMemo(() => {
     const seen = peers.error ? undefined : summariseNodes(peers.rows, blocks.rows, release);
     if (!seen) return undefined;
-    const { updated, old, unknown } = seen.counts;
-    const base = stake === 'known' ? updated + old : updated + old + unknown;
-    return base > 0 ? { day: seen.day, updated: updated / base } : undefined;
-  }, [peers.error, peers.rows, blocks.rows, release, stake]);
+    return { day: seen.day, updated: seen.counts.updated };
+  }, [peers.error, peers.rows, blocks.rows, release]);
 
   return {
     summary,

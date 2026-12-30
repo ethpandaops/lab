@@ -18,7 +18,7 @@ export function Headline({
   active: boolean;
   /** Change of the updated share (0-1) in a day */
   gained?: number;
-  /** The same share (0-1) going by the nodes seen, when there are recent ones */
+  /** The updated share (0-1) of all stake going by the nodes seen, when that is what the shares are of */
   byNodes?: number;
   /** Explains the share that can't be told */
   hint: ReactNode;

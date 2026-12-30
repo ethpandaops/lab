@@ -84,7 +84,9 @@ export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }:
   const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
     versions.map(version => `${formatClientName(client)} ${version}`)
   );
-  const nodesDay = nodes && formatDay(Date.parse(nodes.day) / 1000);
+  // Nodes and blocks can't tell different clients, so only their shares of all stake compare
+  const byNodes = stake === 'all' ? nodes : undefined;
+  const nodesDay = byNodes && formatDay(Date.parse(byNodes.day) / 1000);
   const hint = <CountHint conditional={conditional} nodesDay={nodesDay} />;
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
@@ -136,7 +138,7 @@ export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }:
                     stake={stake}
                     active={active}
                     gained={gained}
-                    byNodes={nodes?.updated}
+                    byNodes={byNodes?.updated}
                     hint={hint}
                   />
                   <p className="flex items-center gap-1.5 text-xs/5 text-foreground-70">

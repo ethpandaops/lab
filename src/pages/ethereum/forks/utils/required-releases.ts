@@ -161,8 +161,8 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       push: { days: 8.27, middle: 0.1, low: 0.02, high: 0.1 },
       path: [
         { part: 0, middle: 0, low: 0, high: 0 },
-        { part: 0.121, middle: 0.136, low: 0.251, high: 0.186 },
-        { part: 0.242, middle: 0.244, low: 0.443, high: 0.398 },
+        { part: 0.121, middle: 0.136, low: 0.348, high: 0.348 },
+        { part: 0.242, middle: 0.244, low: 0.492, high: 0.492 },
         { part: 0.363, middle: 0.423, low: 0.702, high: 0.558 },
         { part: 0.484, middle: 0.55, low: 0.732, high: 0.602 },
         { part: 0.605, middle: 0.681, low: 0.906, high: 0.673 },

@@ -94,8 +94,8 @@ describe('projectRelease', () => {
     );
     expect(percent.at(-1)).toEqual([35.4, 23.7, 46.7]);
     expect(percent.slice(1, -2).map(day => day.map(Math.round))).toEqual([
-      [17, 14, 19],
-      [19, 14, 24],
+      [17, 13, 21],
+      [19, 14, 25],
       [23, 15, 29],
       [26, 17, 33],
       [29, 18, 36],

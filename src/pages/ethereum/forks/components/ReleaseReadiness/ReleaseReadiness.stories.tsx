@@ -66,12 +66,14 @@ export const Blocks: Story = {
 export const Known: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole('radio', { name: 'Known stake' }));
-    await expect(await canvas.findByText('of known stake looked updated')).toBeVisible();
-    canvas.getAllByRole('button', { name: 'About these numbers' }).at(-1)?.focus();
+    await expect(await canvas.findByText('About 14% going by nodes')).toBeVisible();
+    canvas.getByRole('button', { name: 'About these numbers' }).focus();
     await userEvent.keyboard('{Enter}');
     await expect(await screen.findByText(/By nodes: those seen on Dec 31/)).toBeVisible();
     await userEvent.keyboard('{Escape}');
+    await userEvent.click(canvas.getByRole('radio', { name: 'Known stake' }));
+    await expect(await canvas.findByText('of known stake looked updated')).toBeVisible();
+    await expect(canvas.queryByText(/going by nodes/)).not.toBeInTheDocument();
   },
 };
 
