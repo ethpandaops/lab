@@ -23,14 +23,14 @@ function Versions({ release }: { release: RequiredRelease }): JSX.Element {
       </h3>
       <ul
         aria-label="Versions needed"
-        className="grid grow gap-x-6 gap-y-2 sm:grid-cols-4 sm:gap-y-2.5 xl:flex xl:justify-between"
+        className="flex grow flex-wrap gap-y-1.5 sm:grid sm:grid-cols-4 sm:gap-x-6 sm:gap-y-2.5 xl:flex xl:flex-nowrap xl:justify-between"
       >
         {[...Object.keys(minVersions), ...pendingClients].map(client => {
           const version = minVersions[client];
           return (
-            <li key={client} className="flex items-center gap-2 whitespace-nowrap">
-              <ClientLogo client={client} size={20} noLink decorative />
-              <div className="flex grow items-baseline justify-between sm:block">
+            <li key={client} className="flex min-w-1/2 items-center gap-2 whitespace-nowrap sm:min-w-0">
+              <ClientLogo client={client} size={20} className="max-sm:hidden" noLink decorative />
+              <div className="flex items-baseline gap-1.5 sm:block">
                 <div>{formatClientName(client)}</div>
                 {version ? (
                   <VersionLink client={client} version={version} />
