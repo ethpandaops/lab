@@ -160,26 +160,6 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
       ),
     ],
   },
-  'one-rule-off': {
-    still: (
-      <>
-        <rect data-part="track" x={4} y={4} width={38} height={20} rx={10} className="fill-foreground-25" />
-        <circle data-part="knob" cx={14} cy={14} r={7} className="fill-surface" />
-        <rect x={52} y={11} width={64} height={6} rx={3} className="fill-foreground-15" />
-        <rect x={4} y={32} width={38} height={20} rx={10} className="fill-success" />
-        <circle cx={32} cy={42} r={7} className="fill-surface" />
-        <rect x={52} y={39} width={84} height={6} rx={3} className="fill-success-40" />
-      </>
-    ),
-    play: svg => [
-      ...parts(svg, 'knob').map(el =>
-        animate(el, [{ transform: 'translateX(18px)' }, { transform: 'translateX(0)' }], 400, 350)
-      ),
-      ...parts(svg, 'track').map(el =>
-        animate(el, [{ fill: 'var(--color-success)' }, { fill: 'var(--color-foreground-25)' }], 400, 350)
-      ),
-    ],
-  },
   'one-chain': {
     still: (
       <>
@@ -251,7 +231,7 @@ export function FactPicture({ name }: { name: FactPictureName }): JSX.Element {
       viewBox="0 0 160 56"
       aria-hidden
       onPointerEnter={start}
-      className="h-9 w-26 shrink-0 overflow-visible xl:h-12 xl:w-34"
+      className="h-7 w-20 shrink-0 overflow-visible"
     >
       {PICTURES[name].still}
     </svg>

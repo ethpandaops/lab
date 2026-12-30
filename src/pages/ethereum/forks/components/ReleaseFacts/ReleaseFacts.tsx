@@ -29,14 +29,11 @@ export function ReleaseFacts({ facts, links }: ReleaseFactsProps): JSX.Element {
         </div>
       }
     >
-      <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-5">
-        {facts.map(({ picture, title, text }) => (
-          <li key={title} className="flex items-center gap-4 xl:flex-col xl:items-start xl:gap-2">
+      <ul className="grid gap-x-6 gap-y-3 md:grid-cols-2">
+        {facts.map(({ picture, text }) => (
+          <li key={text} className="flex items-center gap-4 text-sm/5 text-foreground">
             {picture && <FactPicture name={picture} />}
-            <div>
-              <h3 className="text-sm/5 font-semibold text-foreground">{title}</h3>
-              <p className="text-sm/5 text-foreground-70">{text}</p>
-            </div>
+            {text}
           </li>
         ))}
       </ul>

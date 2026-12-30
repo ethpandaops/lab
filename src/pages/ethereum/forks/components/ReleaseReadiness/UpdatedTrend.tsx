@@ -13,7 +13,7 @@ import { formatDay } from './format';
 import { STATES } from './states';
 import type { ReadinessView } from './ReleaseReadiness.types';
 
-const GRID = { left: 36, right: 22, top: 10, bottom: 22 };
+const GRID = { left: 40, right: 22, top: 10, bottom: 22 };
 
 /**
  * The updated share against half. For blocks, the last 12 hours at each hour up to now, over each hour alone. For nodes,
@@ -50,7 +50,7 @@ export function UpdatedTrend({
       `<div style="display: flex; gap: 16px; justify-content: space-between;"><span>${label}</span><strong>${share.toFixed(1)}%</strong></div>`;
     const rows = STATES.map(({ state, label }) => row(label, percent(point, state)));
     const hour = hourByTime.get(point.time);
-    if (hour) rows.push(row('Its last hour alone', percent(hour, 'updated')));
+    if (hour) rows.push(row('Updated in the last hour alone', percent(hour, 'updated')));
     return `<div style="margin-bottom: 4px; font-weight: 600;">${heading}</div>${rows.join('')}`;
   };
 

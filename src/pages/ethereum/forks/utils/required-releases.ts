@@ -12,14 +12,13 @@ const HOUR = 3600;
  */
 export const BLOCK_WINDOW_HOURS = 12;
 /** An hour has 300 slots. With fewer blocks than this it is still filling up, and too few to show alone */
-const MIN_HOUR_BLOCKS = 150;
+const MIN_HOUR_BLOCKS = 270;
 
 /** A picture that goes with a fact; `ReleaseFacts` draws them */
-export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while' | 'one-rule-off' | 'one-chain';
+export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while' | 'one-chain';
 
-/** Something a reader should know about the change, in a sentence or two */
+/** Something a reader should know about the change, short enough for one line beside its picture */
 interface ReleaseFact {
-  title: string;
   text: string;
   picture?: FactPicture;
 }
@@ -77,34 +76,13 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     conditionalVersions: { lodestar: ['v2.1.0'] },
     pendingClients: ['grandine', 'ethlambda'],
     facts: [
-      {
-        picture: 'reject-block',
-        title: 'What changes',
-        text: 'Updated nodes reject blocks that contain an attester slashing.',
-      },
-      {
-        picture: 'shield-validators',
-        title: 'Why',
-        text: 'A precaution: if BLS signatures ever weakened, one forged proof could slash many honest validators.',
-      },
-      {
-        picture: 'off-for-a-while',
-        title: 'How long',
-        text: 'Until the Izar upgrade, expected in Q1 2027. Then attester slashings are back on.',
-      },
-      {
-        picture: 'one-rule-off',
-        title: 'What stays',
-        text: 'Proposer slashings, and the stake finality needs. Keep slashing protection on.',
-      },
-      {
-        picture: 'one-chain',
-        title: 'Why over half',
-        text: 'Older nodes then follow the same chain. With less, updated nodes could stop following it.',
-      },
+      { picture: 'reject-block', text: 'Attester slashings pause, proposer slashings stay on' },
+      { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
+      { picture: 'off-for-a-while', text: 'Only until the Izar upgrade, expected in Q1 2027' },
+      { picture: 'one-chain', text: 'Over half updated keeps everyone on one chain' },
     ],
     roles: [
-      { who: 'You run validators', todo: 'Update your beacon node and validator client' },
+      { who: 'You run validators', todo: 'Update your beacon node and validator client. Keep slashing protection on.' },
       { who: 'You run a node without validators', todo: 'Update your beacon node' },
       { who: 'Everyone else', todo: 'Nothing to do' },
     ],

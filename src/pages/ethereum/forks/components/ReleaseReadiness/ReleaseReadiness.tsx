@@ -77,11 +77,9 @@ function ViewNote({
       {view === 'blocks' ? (
         <>
           Estimated from versions shown in blocks of the {active ? '' : 'last '}
-          {BLOCK_WINDOW_HOURS} hours
-          {active
-            ? ' before activation.'
-            : ', so the real share is probably a little higher while stake is updating.'}{' '}
-          Can&apos;t tell: no known version, no release yet, or a version that may not apply the change
+          {BLOCK_WINDOW_HOURS} hours{active && ' before activation'}. The real share is probably a little higher:
+          updates take hours to show, and stake we can&apos;t tell may have updated. Can&apos;t tell: no known version,
+          no release yet, or a version that may not apply the change
           {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
         </>
       ) : (

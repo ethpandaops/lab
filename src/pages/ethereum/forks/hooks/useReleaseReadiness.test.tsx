@@ -71,7 +71,7 @@ describe('useReleaseReadiness', () => {
       '2025-12-30',
       '2025-12-31',
     ]);
-    expect(result.current.gained).toBeCloseTo((0.5 * 126) / 575);
-    expect(result.current.unnamedShare).toBeCloseTo(525 / 1100);
+    expect(result.current.gained).toBeCloseTo((0.5 * 176) / 625);
+    expect(result.current.unnamedShare).toBeCloseTo(525 / 1150);
   });
 });

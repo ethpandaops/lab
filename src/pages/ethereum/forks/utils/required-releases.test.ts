@@ -104,12 +104,12 @@ describe('summariseReadiness', () => {
 
   it('gives each hour alone by its end, once it has enough blocks to say something', () => {
     const hours = summariseReadiness(
-      [...rows, blocks({ time: TO - HOUR, client: 'lighthouse', version: 'v9.0.0', count: 60 })],
+      [...rows, blocks({ time: TO - HOUR, client: 'lighthouse', version: 'v9.0.0', count: 200 })],
       RELEASE,
       TO - 2 * DAY,
       TO
     ).hours;
-    expect(hours).toEqual([{ time: TO, counts: { updated: 60, unknown: 30, old: 60 } }]);
+    expect(hours).toEqual([{ time: TO, counts: { updated: 200, unknown: 30, old: 60 } }]);
   });
 });
 

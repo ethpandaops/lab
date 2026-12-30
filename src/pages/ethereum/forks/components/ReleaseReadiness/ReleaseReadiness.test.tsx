@@ -90,10 +90,10 @@ describe('ReleaseReadiness', () => {
     render(<Readiness />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Nodes seen' }));
     await screen.findByText('Version hidden');
-    expect(share('Updated')).toHaveTextContent('11.0%');
-    expect(share('Not updated')).toHaveTextContent('82.1%');
-    expect(share("Can't tell")).toHaveTextContent('7.0%');
-    expect(screen.getByText(/48% of blocks that name no client/)).toBeInTheDocument();
+    expect(share('Updated')).toHaveTextContent('14.1%');
+    expect(share('Not updated')).toHaveTextContent('79.5%');
+    expect(share("Can't tell")).toHaveTextContent('6.4%');
+    expect(screen.getByText(/46% of blocks that name no client/)).toBeInTheDocument();
     expect(screen.getByText('Nimbus').closest('li')).toHaveTextContent('Version hidden');
     expect(screen.getByText('Lighthouse').closest('li')).not.toHaveTextContent('Version hidden');
   });

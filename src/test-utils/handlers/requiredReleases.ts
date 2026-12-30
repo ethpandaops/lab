@@ -67,10 +67,11 @@ const node = (
 
 /**
  * In the 12 hours to 06:00, 226 of 1,100 blocks are updated, 449 not and 425 name no client: 20.5%, 40.8% and 38.6%.
- * The hour before them holds 100 more that name no client. A day earlier none were updated.
+ * The hour before them holds 50 more updated and 100 that name no client. A day earlier none were updated.
  */
 const blocks = [
   block(MIDNIGHT - DAY - 6 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 1000),
+  block(MIDNIGHT - 7 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 50),
   block(MIDNIGHT - 7 * HOUR, 'unknown', '', 'none', 100),
   block(MIDNIGHT - 6 * HOUR, 'lighthouse', 'v9.0.0', 'commit_match', 126),
   block(MIDNIGHT - 6 * HOUR, 'prysm', 'v7.4.0', 'commit_match', 409),
@@ -86,9 +87,10 @@ const mostlyUpdated = [
 ];
 /**
  * On the last whole day half of Lighthouse's nodes are updated, none of Prysm's, and Nimbus hides its version. Of the
- * 575 blocks that name a client that day: 11.0%, 82.1% and 7.0%. The activation day, which is partial, is all updated.
+ * 625 blocks that name a client that day: 14.1%, 79.5% and 6.4%. The activation day, which is partial, is all updated.
  */
 const nodes = [
+  node('2025-12-29', 'prysm', 'v7.4.0', 'commit_match', 30),
   node('2025-12-30', 'prysm', 'v7.4.0', 'commit_match', 30),
   node('2025-12-31', 'lighthouse', 'v9.0.0', 'commit_match', 50),
   node('2025-12-31', 'lighthouse', 'v8.3.3', 'commit_match', 50),

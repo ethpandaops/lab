@@ -55,7 +55,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** After activation: the shares stay as they were in the 24 hours before it */
+/** After activation: the shares stay as they were in the 12 hours before it */
 export const Blocks: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks } } },
   play: async ({ canvas }) => {
