@@ -97,7 +97,7 @@ function SquaresNote({
           ? [
               {
                 question: 'How sure is it?',
-                answer: `With ${total} blocks, chance alone can move the share about ${points} points either way (±${points}).`,
+                answer: `With ${total} blocks, chance alone moves the share by about ±${points} points.`,
               },
             ]
           : []),
