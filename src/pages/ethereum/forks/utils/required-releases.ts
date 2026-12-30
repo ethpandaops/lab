@@ -16,17 +16,24 @@ export const BLOCK_WINDOW_HOURS = 12;
 /** An hour has 300 slots. With fewer blocks than this it is still filling up, and too few to show alone */
 const MIN_HOUR_BLOCKS = 270;
 
-/** A picture that goes with a fact; `ReleaseFacts` draws them */
-export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while';
+/** A picture that goes with a fact or a role; `ReleasePicture` draws them */
+export type ReleasePictureName =
+  | 'reject-block'
+  | 'shield-validators'
+  | 'off-for-a-while'
+  | 'update-both'
+  | 'update-node'
+  | 'goes-on';
 
 /** Something a reader should know about the change, short enough for one line beside its picture */
 interface ReleaseFact {
   text: string;
-  picture: FactPicture;
+  picture: ReleasePictureName;
 }
 
-/** Who has to do what before the change */
+/** Who has to update what before the change */
 interface ReleaseRole {
+  picture: ReleasePictureName;
   who: string;
   todo: string;
 }
@@ -194,9 +201,13 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected Q1\u00a02027' },
     ],
     roles: [
-      { who: 'Validators', todo: 'Update beacon node and validator client. Keep slashing protection on.' },
-      { who: 'Other nodes', todo: 'Update beacon node' },
-      { who: 'Everyone else', todo: 'Nothing to do' },
+      {
+        picture: 'update-both',
+        who: 'Validators',
+        todo: 'Beacon node and validator client. Keep slashing protection on.',
+      },
+      { picture: 'update-node', who: 'Other nodes', todo: 'Beacon node' },
+      { picture: 'goes-on', who: 'Everyone else', todo: 'Nothing to do' },
     ],
     roleNote: 'Execution clients: only if consensus is built in',
     links: [
@@ -264,13 +275,6 @@ function countStates(rows: VersionCount[], release: CheckedRelease): StateCounts
   return counts;
 }
 
-/** A row of the client table: a client with a required version, or every other client together */
-export interface ClientReadiness {
-  client?: string;
-  minVersion?: string;
-  counts: StateCounts;
-}
-
 export interface TrendPoint {
   /** Unix seconds */
   time: number;
@@ -280,8 +284,6 @@ export interface TrendPoint {
 export interface ReleaseReadinessSummary {
   /** The newest 12 hours of blocks, or the newest day of nodes */
   latest: StateCounts;
-  /** Clients with a required version in that time, largest first, then everything else in one row */
-  clients: ClientReadiness[];
   /** The 12 hours up to each hour, or each day by its start, oldest first */
   trend: TrendPoint[];
   /** The blocks of each hour alone, by its end, oldest first. Nodes have none */
@@ -295,7 +297,6 @@ export function knownOnly(summary: ReleaseReadinessSummary): ReleaseReadinessSum
     list.map(point => ({ ...point, counts: known(point.counts) })).filter(({ counts }) => totalCount(counts) > 0);
   return {
     latest: known(summary.latest),
-    clients: summary.clients.map(row => ({ ...row, counts: known(row.counts) })),
     trend: points(summary.trend),
     hours: summary.hours && points(summary.hours),
   };
@@ -313,18 +314,6 @@ export function summariseReadiness(
 ): ReleaseReadinessSummary {
   const span = BLOCK_WINDOW_HOURS * HOUR;
   const latest = rows.filter(row => row.time >= to - span && row.time < to);
-  const clientRows = (client?: string): VersionCount[] =>
-    latest.filter(row => {
-      const name = normalizeClientName(row.client ?? '');
-      return client ? name === client : !release.minVersions[name];
-    });
-  const clients = Object.entries(release.minVersions)
-    .map(([client, minVersion]) => ({
-      client,
-      minVersion,
-      counts: countStates(clientRows(client), release),
-    }))
-    .sort((a, b) => totalCount(b.counts) - totalCount(a.counts));
 
   const byHour = new Map<number, StateCounts>();
   for (const row of rows) {
@@ -347,7 +336,6 @@ export function summariseReadiness(
 
   return {
     latest: countStates(latest, release),
-    clients: [...clients, { counts: countStates(clientRows(), release) }],
     trend,
     hours: [...byHour]
       .map(([hour, counts]) => ({ time: hour + HOUR, counts }))

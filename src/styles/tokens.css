@@ -125,6 +125,8 @@ html.star {
   --animate-shimmer: shimmer 2s linear infinite;
   --animate-scroll-travel: scroll-travel 2s ease-in-out infinite;
   --animate-highlight-new: highlight-new 0.5s ease-out;
+  /* Names a group once the squares it gathers have nearly settled. */
+  --animate-label-in: highlight-new 0.3s 0.52s ease-out backwards;
   --animate-row-new: row-new 0.3s ease-out;
 
   /* Colours. A base colour is a light-dark(light, dark) pair, and star overrides its dark side

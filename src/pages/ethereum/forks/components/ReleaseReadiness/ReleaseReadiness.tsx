@@ -8,15 +8,16 @@ import { useNow } from '@/hooks/useNow';
 import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
 import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
+import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
 import { Hint } from '@/components/Overlays/Hint';
 import { formatShare } from '@/utils/number';
-import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
 import { Headline } from './Headline';
 import { ShareChart } from './ShareChart';
+import { StakeByGroup } from './StakeByGroup';
 import { StakeSwitch } from './StakeSwitch';
 import type { ReleaseReadinessProps } from './ReleaseReadiness.types';
 
@@ -65,9 +66,16 @@ function CountHint({ conditional, nodesDay }: { conditional: string[]; nodesDay?
  * changes, who has to update and to what, and where the updated share is heading. Shares count proposed blocks, of all
  * stake or of the part that can be told.
  */
-export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }: ReleaseReadinessProps): JSX.Element {
+export function ReleaseReadiness({
+  release,
+  activatesAt,
+  stake,
+  onStakeChange,
+  by,
+  onByChange,
+}: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, gained, nodes, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
+  const { summary, latest, to, gained, nodes, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
     useReleaseReadiness(release, activatesAt, stake);
   const first = release.projection?.first;
   const was = first?.[stake];
@@ -91,10 +99,6 @@ export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }:
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
     : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
-  const pending = (release.pendingClients ?? []).map(formatClientName);
-  // A client with a release but no stake has nothing to draw, so the footer names it instead
-  const unseen = hasData ? summary.clients.filter(({ counts }) => totalCount(counts) === 0) : [];
-  const listed = summary.clients.filter(row => (hasData ? !unseen.includes(row) : row.client));
 
   return (
     <>
@@ -180,47 +184,43 @@ export function ReleaseReadiness({ release, activatesAt, stake, onStakeChange }:
         </div>
       </Card>
 
+      <StakeByGroup
+        release={release}
+        to={to}
+        clientBlocks={hasData ? latest : undefined}
+        isLoading={isLoading}
+        by={by}
+        onByChange={onByChange}
+        stake={stake}
+        onRetry={retry}
+      />
+
       <ReleaseFacts facts={release.facts} links={release.links} />
 
       <Card
-        header={<h2 className="text-sm/6 font-semibold text-foreground">Who needs to update</h2>}
-        footer={
-          <div className="flex flex-wrap gap-x-5 text-xs/5 text-foreground-70">
-            {unseen.map(
-              ({ client, minVersion }) =>
-                client &&
-                minVersion && (
-                  <span key={client} className="whitespace-nowrap">
-                    {formatClientName(client)} needs <VersionLink client={client} version={minVersion} />
-                  </span>
-                )
-            )}
-            <span>
-              {['Latest versions', ...pending].join(', ')}: see{' '}
-              <a
-                href={release.versionList.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
-              >
-                {release.versionList.label}
-              </a>
-            </span>
-            {release.roleNote && <span>{release.roleNote}</span>}
+        header={
+          <div className="flex flex-wrap items-center justify-between gap-x-6">
+            <h2 className="text-sm/6 font-semibold text-foreground">Who needs to update</h2>
+            {release.roleNote && <p className="text-xs/5 text-foreground-70">{release.roleNote}</p>}
           </div>
         }
       >
-        <div className="flex flex-col gap-4">
-          <ul className="grid gap-x-6 gap-y-2 text-sm/5 md:grid-cols-3">
-            {release.roles.map(({ who, todo }) => (
-              <li key={who}>
+        <ul className="flex gap-x-8 gap-y-2.5 max-md:flex-col md:justify-between">
+          {release.roles.map(({ picture, who, todo }, index) => (
+            <ReleasePicture
+              key={who}
+              picture={picture}
+              delay={index * 500}
+              className="flex items-center gap-3"
+              pictureClassName="h-9 w-18"
+            >
+              <div className="text-sm/5">
                 <div className="font-semibold text-foreground">{who}</div>
                 <div className="text-foreground-70">{todo}</div>
-              </li>
-            ))}
-          </ul>
-          <ClientStake clients={listed} showStake={hasData} stake={stake} />
-        </div>
+              </div>
+            </ReleasePicture>
+          ))}
+        </ul>
       </Card>
     </>
   );
