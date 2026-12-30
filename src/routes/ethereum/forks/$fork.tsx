@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
+import { linkPreviewMeta } from '@/link-previews';
 import { DetailPage } from '@/pages/ethereum/forks';
 
 const forkSearchSchema = z.object({
@@ -30,13 +31,11 @@ function formatForkLabel(slug: string): string {
 }
 
 function pageTitle(slug: string): string {
-  return `${isEipSlug(slug) ? formatForkLabel(slug) : slug} | Forks | ${import.meta.env.VITE_BASE_TITLE}`;
+  return `${slug} | Forks | ${import.meta.env.VITE_BASE_TITLE}`;
 }
 
 function pageDescription(slug: string): string {
-  return isEipSlug(slug)
-    ? `How much stake has updated for ${formatForkLabel(slug)}, what it changes, and the client version each node needs.`
-    : `Detailed information about the ${slug} Ethereum network upgrade including activation epoch, timeline, and related blob schedule changes.`;
+  return `Detailed information about the ${slug} Ethereum network upgrade including activation epoch, timeline, and related blob schedule changes.`;
 }
 
 export const Route = createFileRoute('/ethereum/forks/$fork')({
@@ -47,7 +46,11 @@ export const Route = createFileRoute('/ethereum/forks/$fork')({
     redirectOnNetworkChange: '/ethereum/forks',
   }),
   head: ctx => ({
-    meta: [
+    meta: linkPreviewMeta(
+      `/ethereum/forks/${ctx.params.fork.toLowerCase()}`,
+      import.meta.env.VITE_BASE_URL,
+      import.meta.env.VITE_BASE_TITLE
+    ) ?? [
       { title: pageTitle(ctx.params.fork) },
       {
         name: 'description',

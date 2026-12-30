@@ -26,8 +26,8 @@ export function RequiredReleasesCard({ network, currentEpoch }: RequiredReleases
       <ul className="space-y-6">
         {releases.map(release => (
           <li key={release.slug} className="flex items-start gap-x-4">
-            <div className="flex size-14 flex-none items-center justify-center rounded-sm border border-border bg-surface text-3xl">
-              {release.emoji}
+            <div className="flex size-14 flex-none items-center justify-center rounded-sm border border-border bg-surface">
+              <release.icon className="size-7 text-foreground" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-y-3 sm:flex-row sm:items-start sm:justify-between sm:gap-x-4">
               <div className="space-y-1">

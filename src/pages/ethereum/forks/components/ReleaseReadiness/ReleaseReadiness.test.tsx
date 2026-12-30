@@ -60,7 +60,7 @@ describe('ReleaseReadiness', () => {
     await waitFor(() => expect(share('Updated')).toHaveTextContent('35.1%'));
     expect(share('Not updated')).toHaveTextContent('64.9%');
     expect(screen.queryByText('Other or unknown')).not.toBeInTheDocument();
-    expect(screen.getByRole('slider', { name: 'Day' })).toHaveAttribute(
+    expect(screen.getByRole('slider', { name: 'Updated share by day' })).toHaveAttribute(
       'aria-valuetext',
       'Jan 9: 68% projected, likely 48% to 88%'
     );
@@ -70,7 +70,7 @@ describe('ReleaseReadiness', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
     server.use(handlers.bounds, handlers.steadyBlocks);
     const { unmount } = render(<Readiness activatesAt={REQUIRED_RELEASE_ACTIVATES_AT + 8 * 86400} />, { wrapper });
-    const day = await screen.findByRole('slider', { name: 'Day' });
+    const day = await screen.findByRole('slider', { name: 'Updated share by day' });
     // Of the 57% that can be checked: 58.3% by each client's pace, and 9.7% for the date
     expect(day).toHaveAttribute('aria-valuetext', 'Jan 9: 39% projected, likely 27% to 50%');
     fireEvent.keyDown(day, { key: 'ArrowLeft' });
@@ -81,7 +81,7 @@ describe('ReleaseReadiness', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Known stake' }));
     expect(await screen.findByText('Dec 30 estimate: 62% (42% to 82%).')).toBeInTheDocument();
     expect(screen.getAllByText('Half of known')).toHaveLength(2);
-    expect(screen.getByRole('slider', { name: 'Day' })).not.toHaveAttribute(
+    expect(screen.getByRole('slider', { name: 'Updated share by day' })).not.toHaveAttribute(
       'aria-valuetext',
       expect.stringMatching(/projected/)
     );

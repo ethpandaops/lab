@@ -81,4 +81,22 @@ describe('useReleaseReadiness', () => {
     expect((await nodesAt(2))?.day).toBe('2026-01-01');
     expect(await nodesAt(3)).toBeUndefined();
   });
+
+  it('keeps the last numbers and moves on to the new day when a tab is left open past midnight', async () => {
+    const midnight = Date.parse('2026-01-01T00:00:00Z');
+    vi.useFakeTimers({ toFake: ['Date'], now: midnight - 600_000 });
+    server.use(handlers.bounds, handlers.blocks);
+    const { result } = renderHook(() => useReleaseReadiness(release, midnight / 1000 + 86400, 'all'), {
+      wrapper,
+      client: impatientClient(),
+    });
+    await waitFor(() => expect(result.current.nodes?.day).toBe('2025-12-30'));
+    server.use(handlers.blocksFailure);
+    vi.setSystemTime(midnight + 600_000);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.isComplete).toBe(true);
+    expect(result.current.summary.latest.updated).toBeGreaterThan(0);
+    vi.useRealTimers();
+  });
 });

@@ -6,7 +6,7 @@ import { totalCount, type ClientReadiness, type StakeCounted } from '@/pages/eth
 import { formatShare } from '@/utils/number';
 import { STATES } from './states';
 
-const rowClassName = 'grid items-center gap-x-3 px-card-inset md:gap-x-4';
+const rowClassName = 'grid items-center gap-x-2 px-card-inset md:gap-x-4';
 
 /** A client's required version, linked to its page */
 export function VersionLink({ client, version }: { client: string; version: string }): JSX.Element {
@@ -14,7 +14,7 @@ export function VersionLink({ client, version }: { client: string; version: stri
     <Link
       to="/ethereum/clients/$client/$version"
       params={{ client, version }}
-      className="font-mono text-xs/5 font-medium whitespace-nowrap text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
+      className="font-mono text-xs/5 font-medium text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
     >
       {version}
     </Link>
@@ -46,13 +46,13 @@ export function ClientStake({
           'border-b border-border py-1.5 text-xs/5 font-medium text-foreground-70'
         )}
       >
-        <span>Client</span>
+        <span className="self-end">Client</span>
         <span className="max-md:hidden">Needs</span>
         {showStake && (
           <>
             <span className="max-md:hidden">Stake</span>
             {states.map(({ state, label }) => (
-              <span key={state} className="text-right whitespace-nowrap">
+              <span key={state} className="self-end text-right md:whitespace-nowrap">
                 {label}
               </span>
             ))}
@@ -67,7 +67,7 @@ export function ClientStake({
                 <span className="flex max-md:col-start-1 max-md:row-start-1">
                   <ClientLabel client={client} noLink />
                 </span>
-                <span className="flex max-md:col-start-1 max-md:row-start-2">
+                <span className="flex max-md:col-start-1 max-md:row-start-2 md:whitespace-nowrap">
                   <VersionLink client={client} version={minVersion} />
                 </span>
               </>

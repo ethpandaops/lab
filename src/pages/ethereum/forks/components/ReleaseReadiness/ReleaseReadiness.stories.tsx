@@ -83,7 +83,7 @@ export const Projected: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.steadyBlocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('of stake looks updated')).toBeVisible();
-    await expect(canvas.getByRole('slider', { name: 'Day' })).toHaveAttribute(
+    await expect(canvas.getByRole('slider', { name: 'Updated share by day' })).toHaveAttribute(
       'aria-valuetext',
       expect.stringMatching(/^Oct 4: \d+% projected/)
     );
