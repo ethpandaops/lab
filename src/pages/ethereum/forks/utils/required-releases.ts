@@ -20,7 +20,7 @@ export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-whil
 /** Something a reader should know about the change, short enough for one line beside its picture */
 interface ReleaseFact {
   text: string;
-  picture?: FactPicture;
+  picture: FactPicture;
 }
 
 /** Who has to do what before the change */
@@ -29,10 +29,13 @@ interface ReleaseRole {
   todo: string;
 }
 
+/** Whether shares are of all stake, or only of the stake whose version can be told */
+export type StakeCounted = 'all' | 'known';
+
 /** How past releases of each client spread, for projecting this one from the blocks so far. Shares are 0-1 */
 export interface ReleaseProjection {
-  /** The first projection, in whole percent of all stake, so readers can see how it did */
-  first: { on: string; middle: number; low: number; high: number };
+  /** The first projection, in whole percent of all stake and of the stake that could be told, to see how it did */
+  first: { on: string } & Record<StakeCounted, { middle: number; low: number; high: number }>;
   /** The required versions the pace was worked out for. With any other there is no projection */
   versions: Readonly<Record<string, string>>;
   /** First versions of a client that blocks could be told by when its past releases spread */
@@ -91,7 +94,11 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     epochs: { mainnet: 501248 },
     since: '2026-12-25',
     projection: {
-      first: { on: '2026-12-30', middle: 35, low: 24, high: 47 },
+      first: {
+        on: '2026-12-30',
+        all: { middle: 35, low: 24, high: 47 },
+        known: { middle: 62, low: 42, high: 82 },
+      },
       versions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0', teku: '26.12.1', nimbus: 'v26.12.1', lodestar: 'v2.1.1' },
       readableFrom: { prysm: 'v7.1.5' },
       checkable: 0.569,
@@ -276,6 +283,19 @@ export interface ReleaseReadinessSummary {
   trend: TrendPoint[];
   /** The blocks of each hour alone, by its end, oldest first. Nodes have none */
   hours?: TrendPoint[];
+}
+
+/** A summary that leaves out what can't be told, so its shares are of the rest */
+export function knownOnly(summary: ReleaseReadinessSummary): ReleaseReadinessSummary {
+  const known = (counts: StateCounts): StateCounts => ({ ...counts, unknown: 0 });
+  const points = (list: TrendPoint[]): TrendPoint[] =>
+    list.map(point => ({ ...point, counts: known(point.counts) })).filter(({ counts }) => totalCount(counts) > 0);
+  return {
+    latest: known(summary.latest),
+    clients: summary.clients.map(row => ({ ...row, counts: known(row.counts) })),
+    trend: points(summary.trend),
+    hours: summary.hours && points(summary.hours),
+  };
 }
 
 /**

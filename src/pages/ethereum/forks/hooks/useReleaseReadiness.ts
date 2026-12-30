@@ -10,11 +10,13 @@ import {
 } from '@/pages/ethereum/clients/api/client-models';
 import {
   BLOCK_WINDOW_HOURS,
+  knownOnly,
   summariseNodes,
   summariseReadiness,
   totalCount,
   type ReleaseReadinessSummary,
   type RequiredRelease,
+  type StakeCounted,
   type StateCounts,
 } from '@/pages/ethereum/forks/utils/required-releases';
 import { projectRelease, type ForecastPoint } from '@/pages/ethereum/forks/utils/release-projection';
@@ -30,7 +32,9 @@ interface Numbers {
   gained?: number;
   /** Share (0-1) of the blocks behind the newest point that name no client */
   unnamedShare: number;
-  /** The updated share expected from the last hour to activation, when the blocks can carry a projection */
+  /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
+  unknownShare: number;
+  /** The updated share of all stake expected from the last hour to activation, when the blocks can carry a projection */
   forecast?: ForecastPoint[];
 }
 
@@ -51,7 +55,8 @@ export interface UseReleaseReadinessResult extends Numbers {
 export function useReleaseReadiness(
   release: RequiredRelease,
   activatesAt: number,
-  view: 'blocks' | 'nodes'
+  view: 'blocks' | 'nodes',
+  stake: StakeCounted
 ): UseReleaseReadinessResult {
   const queryClient = useQueryClient();
   const endMs = Math.min(useNow(60_000), activatesAt * 1000);
@@ -64,18 +69,20 @@ export function useReleaseReadiness(
   const nodes = useDailyByClient<FctPeerCountByClClientDaily>(
     censusList(CENSUS_TABLES.clPeers),
     CENSUS_TABLES.clPeers,
-    view === 'nodes' ? {} : null,
+    // Loaded for either view, so switching has both ends to move between
+    {},
     since,
     lastDay
   );
 
-  const summary = useMemo(
+  const nodeRows = view === 'nodes' ? nodes.rows : undefined;
+  const full = useMemo(
     () =>
-      view === 'nodes'
-        ? summariseNodes(nodes.rows, blocks.rows, release)
-        : summariseReadiness(blocks.rows, release, from, to),
-    [view, nodes.rows, blocks.rows, release, from, to]
+      nodeRows ? summariseNodes(nodeRows, blocks.rows, release) : summariseReadiness(blocks.rows, release, from, to),
+    [nodeRows, blocks.rows, release, from, to]
   );
+  const summary = useMemo(() => (stake === 'known' ? knownOnly(full) : full), [stake, full]);
+  const unknownShare = full.latest.unknown / totalCount(full.latest);
   const gained = useMemo(() => {
     const updatedShare = ({ counts }: { counts: StateCounts }): number => counts.updated / totalCount(counts);
     const last = summary.trend.at(-1);
@@ -100,17 +107,18 @@ export function useReleaseReadiness(
   const isLoading = blocks.isLoading || (view === 'nodes' && nodes.isLoading);
   const error = blocks.error ?? (view === 'nodes' ? nodes.error : null);
   // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
-  const [loaded, setLoaded] = useState<{ view: typeof view } & Numbers>();
+  const [loaded, setLoaded] = useState<{ view: typeof view; stake: StakeCounted } & Numbers>();
   if (!isLoading && !error && totalCount(summary.latest) > 0 && loaded?.summary !== summary) {
-    setLoaded({ view, summary, gained, unnamedShare, forecast });
+    setLoaded({ view, stake, unknownShare, summary, gained, unnamedShare, forecast });
   }
-  const last = loaded?.view === view ? loaded : undefined;
-  const current = (error && last) || { summary, gained, unnamedShare, forecast };
+  const last = loaded?.view === view && loaded.stake === stake ? loaded : undefined;
+  const current = (error && last) || { unknownShare, summary, gained, unnamedShare, forecast };
 
   return {
     summary: current.summary,
     gained: current.gained,
     unnamedShare: current.unnamedShare,
+    unknownShare: current.unknownShare,
     forecast: current.forecast,
     isComplete: !isLoading && (!error || !!last),
     isLoading,

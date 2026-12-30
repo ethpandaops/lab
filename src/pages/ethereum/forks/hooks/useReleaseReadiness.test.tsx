@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JSX, ReactNode } from 'react';
 import { NetworkContext } from '@/contexts/NetworkContext';
 import { act, renderHook, server, waitFor } from '@/test-utils';
@@ -33,12 +33,17 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
 
 describe('useReleaseReadiness', () => {
+  beforeEach(() => server.use(handlers.nodes));
+
   it('keeps the last complete numbers when a refresh fails', async () => {
     server.use(handlers.bounds, handlers.blocks);
-    const { result, client } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'blocks'), {
-      wrapper,
-      client: impatientClient(),
-    });
+    const { result, client } = renderHook(
+      () => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'blocks', 'all'),
+      {
+        wrapper,
+        client: impatientClient(),
+      }
+    );
     await waitFor(() => expect(result.current.isComplete).toBe(true));
     const { summary } = result.current;
     expect(summary.latest).toEqual({ updated: 226, unknown: 425, old: 449 });
@@ -53,7 +58,7 @@ describe('useReleaseReadiness', () => {
 
   it('has no complete numbers when the first load fails', async () => {
     server.use(handlers.bounds, handlers.blocksFailure);
-    const { result } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'blocks'), {
+    const { result } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'blocks', 'all'), {
       wrapper,
       client: impatientClient(),
     });
@@ -63,7 +68,7 @@ describe('useReleaseReadiness', () => {
 
   it('counts nodes on the last whole day before activation, and the change since the day before', async () => {
     server.use(handlers.bounds, handlers.blocks, handlers.nodes);
-    const { result } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'nodes'), {
+    const { result } = renderHook(() => useReleaseReadiness(release, REQUIRED_RELEASE_ACTIVATES_AT, 'nodes', 'all'), {
       wrapper,
     });
     await waitFor(() => expect(result.current.isComplete).toBe(true));

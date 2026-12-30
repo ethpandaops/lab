@@ -33,7 +33,7 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
             />
           </g>
         ))}
-        <path d="M98 10v36" className="stroke-foreground" strokeWidth={1.5} strokeDasharray="3 3" />
+        <path data-part="line" d="M98 10v36" className="stroke-foreground" strokeWidth={1.5} strokeDasharray="3 3" />
         <g data-part="bad">
           <rect
             x={112}
@@ -63,20 +63,42 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
         </g>
       </>
     ),
+    // Comes in towards the chain, bounces off the line, and is marked
     play: svg => [
       ...parts(svg, 'bad').map(el =>
         animate(
           el,
           [
-            { transform: 'translateX(46px)', opacity: 0 },
-            { transform: 'translateX(0)', opacity: 1 },
+            { transform: 'translateX(44px)', opacity: 0 },
+            { transform: 'translateX(20px)', opacity: 1, offset: 0.25, easing: 'ease-in' },
+            { transform: 'translateX(-13px)', offset: 0.5, easing: 'ease-out' },
+            { transform: 'translateX(12px)', offset: 0.75, easing: 'ease-in-out' },
+            { transform: 'translateX(0)' },
           ],
-          150,
-          600
+          100,
+          1300
+        )
+      ),
+      ...parts(svg, 'line').map(el =>
+        animate(
+          el,
+          [
+            { transform: 'none' },
+            { transform: 'translateX(-4px)', offset: 0.25 },
+            { transform: 'translateX(2px)', offset: 0.6 },
+            { transform: 'none' },
+          ],
+          750,
+          350
         )
       ),
       ...parts(svg, 'x').map(el =>
-        animate(el, [{ transform: 'scale(0)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 700, 300)
+        animate(
+          el,
+          [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: 0.6 }, { transform: 'scale(1)' }],
+          1150,
+          320
+        )
       ),
     ],
   },
@@ -106,18 +128,39 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
           />
         ))}
         <g transform="translate(86.5 28)">
-          <rect data-part="wall" x={-2.5} y={-26} width={5} height={52} rx={2.5} className="fill-foreground" />
+          <g data-part="shield">
+            <rect data-part="wall" x={-2.5} y={-26} width={5} height={52} rx={2.5} className="fill-foreground" />
+          </g>
         </g>
         {VALIDATORS.map(d => (
-          <circle key={`${d.x}-${d.y}`} cx={d.x} cy={d.y} r={3.6} className="fill-success" />
+          <g key={`${d.x}-${d.y}`} transform={`translate(${d.x} ${d.y})`}>
+            <circle data-part="validator" r={3.6} className="fill-success" />
+          </g>
         ))}
       </>
     ),
+    // The proof fires, the wall takes the hit, and the validators behind it stay as they are
     play: svg => [
-      ...parts(svg, 'ray').map((el, i) =>
-        animate(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 100 + i * 60, 450)
-      ),
       ...parts(svg, 'wall').map(el => animate(el, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 0, 350)),
+      ...parts(svg, 'ray').map((el, i) =>
+        animate(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 450 + i * 50, 380)
+      ),
+      ...parts(svg, 'shield').map(el =>
+        animate(
+          el,
+          [{ transform: 'none' }, { transform: 'translateX(4px)', offset: 0.3 }, { transform: 'none' }],
+          780,
+          420
+        )
+      ),
+      ...parts(svg, 'validator').map((el, i) =>
+        animate(
+          el,
+          [{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.4 }, { transform: 'none' }],
+          950 + (i % 5) * 60,
+          360
+        )
+      ),
     ],
   },
   'off-for-a-while': {
@@ -125,7 +168,6 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
       <>
         <rect x={2} y={18} width={42} height={20} rx={4} className="fill-success" />
         <rect
-          data-part="gap"
           x={49}
           y={18}
           width={58}
@@ -135,46 +177,67 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
           strokeWidth={1.5}
           strokeDasharray="4 3"
         />
-        <path
-          data-part="gap"
-          d="M75 24v8m6 -8v8"
-          className="stroke-foreground"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-        />
-        <rect data-part="after" x={112} y={18} width={42} height={20} rx={4} className="fill-success" />
+        <g transform="translate(78 28)">
+          <path
+            data-part="pause"
+            d="M-3 -4v8m6 -8v8"
+            className="stroke-foreground"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+          />
+        </g>
+        <g transform="translate(49 18)">
+          <rect data-part="closing" width={58} height={20} rx={4} className="fill-success" opacity={0} />
+        </g>
+        <g transform="translate(112 18)">
+          <rect data-part="after" width={42} height={20} rx={4} className="fill-success" />
+        </g>
       </>
     ),
+    // Runs on, closes into the pause, and opens again after it
     play: svg => [
-      ...parts(svg, 'gap').map(el => animate(el, [{ opacity: 0 }, { opacity: 1 }], 150, 400)),
-      ...parts(svg, 'after').map(el =>
+      ...parts(svg, 'closing').map(el =>
         animate(
           el,
           [
-            { opacity: 0, transform: 'translateX(-8px)' },
+            { opacity: 1, transform: 'none' },
+            { opacity: 1, transform: 'none', offset: 0.3 },
+            { opacity: 1, transform: 'scaleX(0)', offset: 0.99 },
+            { opacity: 0, transform: 'scaleX(0)' },
+          ],
+          0,
+          750
+        )
+      ),
+      ...parts(svg, 'pause').map(el =>
+        animate(
+          el,
+          [
+            { opacity: 0, transform: 'scale(0.3)' },
+            { opacity: 1, transform: 'scale(1.3)', offset: 0.6 },
             { opacity: 1, transform: 'none' },
           ],
-          650,
-          400
+          600,
+          380
         )
+      ),
+      ...parts(svg, 'after').map(el =>
+        animate(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 1150, 500)
       ),
     ],
   },
 };
 
-/**
- * A fact as a picture. It moves once when it comes into view and again when pointed at. With reduced motion on it stays
- * still.
- */
-export function FactPicture({ name }: { name: FactPictureName }): JSX.Element {
+/** A fact beside its picture, which moves once when it comes into view and again when the fact is pointed at or tapped */
+export function Fact({ picture, text }: { picture: FactPictureName; text: string }): JSX.Element {
   const svgRef = useRef<SVGSVGElement>(null);
   const playingRef = useRef<Animation[]>([]);
   const start = useCallback((): void => {
     const svg = svgRef.current;
     if (!svg || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (playingRef.current.some(animation => animation.playState !== 'finished')) return;
-    playingRef.current = PICTURES[name].play(svg);
-  }, [name]);
+    playingRef.current = PICTURES[picture].play(svg);
+  }, [picture]);
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -194,14 +257,11 @@ export function FactPicture({ name }: { name: FactPictureName }): JSX.Element {
     };
   }, [start]);
   return (
-    <svg
-      ref={svgRef}
-      viewBox="0 0 160 56"
-      aria-hidden
-      onPointerEnter={start}
-      className="h-7 w-20 shrink-0 overflow-visible"
-    >
-      {PICTURES[name].still}
-    </svg>
+    <li onPointerEnter={start} className="flex items-center gap-3 text-sm/5 text-foreground">
+      <svg ref={svgRef} viewBox="0 0 160 56" aria-hidden className="h-8 w-23 shrink-0 overflow-visible">
+        {PICTURES[picture].still}
+      </svg>
+      {text}
+    </li>
   );
 }

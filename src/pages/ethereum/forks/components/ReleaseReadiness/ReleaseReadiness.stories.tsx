@@ -2,7 +2,7 @@ import { useMemo, useState, type JSX } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, userEvent } from 'storybook/test';
 import { NetworkContext } from '@/contexts/NetworkContext';
-import { getRequiredReleases } from '@/pages/ethereum/forks/utils/required-releases';
+import { getRequiredReleases, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
 import {
   REQUIRED_RELEASE_ACTIVATES_AT,
   REQUIRED_RELEASE_SINCE,
@@ -23,10 +23,20 @@ function Readiness({
   activatesAt?: number;
 }): JSX.Element {
   const [view, setView] = useState(initialView);
+  const [stake, setStake] = useState<StakeCounted>('all');
   const release = useMemo(() => ({ ...getRequiredReleases(requiredReleasesNetwork)[0]!, since }), [since]);
   return (
     <div className="flex flex-col gap-6">
-      <ReleaseReadiness release={release} activatesAt={activatesAt} view={view} onViewChange={setView} />
+      <ReleaseReadiness
+        release={release}
+        activatesAt={activatesAt}
+        view={view}
+        stake={stake}
+        onChange={(nextView, nextStake) => {
+          setView(nextView);
+          setStake(nextStake);
+        }}
+      />
     </div>
   );
 }
@@ -59,7 +69,7 @@ type Story = StoryObj<typeof meta>;
 
 /** After activation: the shares stay as they were in the 12 hours before it */
 export const Blocks: Story = {
-  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks } } },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('of stake looked updated')).toBeVisible();
   },
@@ -69,7 +79,7 @@ export const Blocks: Story = {
 export const Nodes: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'By nodes' }));
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Nodes' }));
     await expect(await canvas.findAllByText('Version hidden')).toHaveLength(1);
     canvas.getByRole('button', { name: "About what can't be told" }).focus();
     await userEvent.keyboard('{Enter}');
@@ -81,15 +91,20 @@ export const Nodes: Story = {
 /** Eight days before activation, with enough blocks to project the updated share */
 export const Projected: Story = {
   args: { since: '2026-09-21', activatesAt: NOW_MS / 1000 + 8 * 86400 },
-  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.steadyBlocks } } },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.steadyBlocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('of stake looks updated')).toBeVisible();
-    await expect(canvas.getByText(/Dec 30 estimate: 35%/)).toBeVisible();
+    await expect(canvas.getByRole('slider', { name: 'Day' })).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^Oct 4: \d+% projected/)
+    );
+    await userEvent.click(canvas.getByRole('radio', { name: 'Known' }));
+    await expect(await canvas.findByText('of known stake looks updated')).toBeVisible();
   },
 };
 
 export const Loading: Story = {
-  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocksPending } } },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocksPending, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('link', { name: 'v9.0.0' })).toBeVisible();
     await expect(canvas.queryByText('of stake looked updated')).not.toBeInTheDocument();
@@ -98,7 +113,7 @@ export const Loading: Story = {
 
 /** No blocks to count, such as a table that has no data yet */
 export const Empty: Story = {
-  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.noBlocks } } },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.noBlocks, nodes: handlers.nodes } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('No blocks in this window.')).toBeVisible();
   },

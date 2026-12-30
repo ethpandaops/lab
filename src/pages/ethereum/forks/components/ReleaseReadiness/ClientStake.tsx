@@ -2,11 +2,11 @@ import type { JSX } from 'react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { ClientLabel } from '@/components/Ethereum/ClientLabel';
-import { totalCount, type ClientReadiness } from '@/pages/ethereum/forks/utils/required-releases';
+import { totalCount, type ClientReadiness, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
 import { STATES } from './states';
 
-const rowClassName = 'grid grid-cols-client-stake items-center gap-x-3 px-card-inset md:gap-x-4';
+const rowClassName = 'grid items-center gap-x-3 px-card-inset md:gap-x-4';
 
 /** A client's required version, linked to its page */
 export function VersionLink({ client, version }: { client: string; version: string }): JSX.Element {
@@ -25,31 +25,39 @@ export function VersionLink({ client, version }: { client: string; version: stri
 export function ClientStake({
   clients,
   showStake,
+  stake,
   otherLabel,
   versionHiddenBy,
 }: {
   clients: ClientReadiness[];
   /** Whether the shares are known; without them the list still names the versions */
   showStake: boolean;
+  stake: StakeCounted;
   /** What the row of clients without a required version is called */
   otherLabel: string;
   /** Clients that show no version in what the shares count */
   versionHiddenBy?: ReadonlySet<string>;
 }): JSX.Element {
+  const states = STATES.filter(({ state }) => stake === 'all' || state !== 'unknown');
+  const columns = stake === 'all' ? 'grid-cols-client-stake' : 'grid-cols-client-stake-known';
   const total = clients.reduce((sum, { counts }) => sum + totalCount(counts), 0);
   const largest = Math.max(...clients.map(({ counts }) => totalCount(counts)));
   return (
     <div className="mx-card-bleed mb-card-bleed border-t border-border">
       <div
         aria-hidden
-        className={clsx(rowClassName, 'border-b border-border py-1.5 text-xs/5 font-medium text-foreground-70')}
+        className={clsx(
+          rowClassName,
+          columns,
+          'border-b border-border py-1.5 text-xs/5 font-medium text-foreground-70'
+        )}
       >
         <span>Client</span>
         <span className="max-md:hidden">Needs</span>
         {showStake && (
           <>
             <span className="max-md:hidden">Stake</span>
-            {STATES.map(({ state, label }) => (
+            {states.map(({ state, label }) => (
               <span key={state} className="text-right whitespace-nowrap">
                 {label}
               </span>
@@ -59,7 +67,7 @@ export function ClientStake({
       </div>
       <ul className="divide-y divide-border">
         {clients.map(({ client, minVersion, counts }) => (
-          <li key={client ?? 'other'} className={clsx(rowClassName, 'py-1.5 text-sm/6')}>
+          <li key={client ?? 'other'} className={clsx(rowClassName, columns, 'py-1.5 text-sm/6')}>
             {client && minVersion ? (
               <>
                 <span className="flex max-md:col-start-1 max-md:row-start-1">
@@ -76,16 +84,16 @@ export function ClientStake({
             )}
             {showStake && (
               <>
-                <div className="flex items-center gap-2 max-md:col-span-3 max-md:col-start-2 max-md:row-start-2">
+                <div className="flex items-center gap-2 max-md:col-start-2 max-md:-col-end-1 max-md:row-start-2">
                   <div
                     aria-hidden
-                    className="flex h-2.5 gap-px overflow-hidden rounded-2xs"
+                    className="flex h-2.5 gap-px overflow-hidden rounded-2xs transition-all duration-500 motion-reduce:transition-none"
                     style={{ width: `${(totalCount(counts) / largest) * 100}%` }}
                   >
                     {STATES.filter(({ state }) => counts[state] > 0).map(({ state, fillClassName }) => (
                       <div
                         key={state}
-                        className={fillClassName}
+                        className={clsx(fillClassName, 'transition-all duration-500 motion-reduce:transition-none')}
                         style={{ width: `${(counts[state] / totalCount(counts)) * 100}%` }}
                       />
                     ))}
@@ -95,7 +103,7 @@ export function ClientStake({
                   )}
                 </div>
                 <dl className="contents">
-                  {STATES.map(({ state, label }) => (
+                  {states.map(({ state, label }) => (
                     <div key={state} className="text-right max-md:row-start-1">
                       <dt className="sr-only">{label}</dt>
                       <dd

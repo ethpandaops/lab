@@ -14,7 +14,11 @@ const RELEASE: RequiredRelease = {
   ...getRequiredReleases({ name: 'mainnet' })[0]!,
   minVersions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0' },
   projection: {
-    first: { on: '2026-12-30', middle: 35, low: 24, high: 47 },
+    first: {
+      on: '2026-12-30',
+      all: { middle: 35, low: 24, high: 47 },
+      known: { middle: 62, low: 42, high: 82 },
+    },
     versions: { lighthouse: 'v9.0.0', prysm: 'v7.5.0' },
     readableFrom: { prysm: 'v7.1.5' },
     checkable: 0.6,

@@ -1,8 +1,7 @@
-import { useRef, type JSX } from 'react';
+import type { JSX } from 'react';
 import clsx from 'clsx';
 import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { Alert } from '@/components/Feedback/Alert';
-import { SegmentedControl } from '@/components/Forms/SegmentedControl';
 import { Card } from '@/components/Layout/Card';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useNow } from '@/hooks/useNow';
@@ -10,21 +9,17 @@ import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
 import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
-import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
+import { BLOCK_WINDOW_HOURS, totalCount, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
 import { Hint } from '@/components/Overlays/Hint';
 import { formatShare } from '@/utils/number';
 import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
-import { StakeBar } from './StakeBar';
-import { UpdatedTrend } from './UpdatedTrend';
-import { UpdateForecast } from './UpdateForecast';
+import { Headline } from './Headline';
+import { ShareChart } from './ShareChart';
+import { STAKES, VIEWS } from './viewOptions';
+import { ViewSwitch } from './ViewSwitch';
 import type { ReadinessView, ReleaseReadinessProps } from './ReleaseReadiness.types';
-
-const VIEWS: ReadonlyArray<{ value: ReadinessView; label: string }> = [
-  { value: 'blocks', label: 'By blocks' },
-  { value: 'nodes', label: 'By nodes' },
-];
 
 /** Clients that don't tell peers their version, for security: Nimbus always, Lodestar on Mainnet since v2.0.0 */
 const HIDES_VERSION_FROM_PEERS: ReadonlySet<string> = new Set(['nimbus', 'lodestar']);
@@ -58,13 +53,31 @@ function Activation({ at }: { at: number }): JSX.Element {
   );
 }
 
-/** What a view counts, in a line. The rest is in `CountHint` */
-function ViewNote({ view, active, day }: { view: ReadinessView; active: boolean; day: string }): JSX.Element {
+/** What the shares count, in a line. The rest is in `CountHint` */
+function ViewNote({
+  view,
+  stake,
+  active,
+  day,
+  unknownShare,
+  hint,
+}: {
+  view: ReadinessView;
+  stake: StakeCounted;
+  active: boolean;
+  day: string;
+  unknownShare: number;
+  hint: JSX.Element;
+}): JSX.Element {
+  const blocks = active
+    ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
+    : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
   return (
-    <p className="text-xs/5 text-foreground-70">
-      {view === 'blocks'
-        ? `${active ? `Blocks in the ${BLOCK_WINDOW_HOURS} hours before activation` : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`}. Real share likely higher.`
-        : `Nodes seen on ${day}, weighted by each client's blocks.`}
+    <p className="flex items-center gap-1.5 text-xs/5 text-foreground-70">
+      {view === 'blocks' ? blocks : `Nodes seen on ${day}`}.
+      {stake === 'known' && ` Leaves out ${formatShare(unknownShare, 0)} we can't tell.`}
+      {stake === 'all' && view === 'blocks' && ' Real share likely higher.'}
+      {stake === 'known' && hint}
     </p>
   );
 }
@@ -100,17 +113,17 @@ function CountHint({
 /**
  * A required consensus client release: how much stake runs it against the half it needs, the time left, what it
  * changes, who has to update and to what, and the updated share over time. Shares count proposed blocks or, on the
- * other view, nodes seen; the two are separate estimates.
+ * other view, nodes seen; the two are separate estimates. They are of all stake, or of the part that can be told.
  */
-export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: ReleaseReadinessProps): JSX.Element {
+export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, gained, unnamedShare, forecast, isComplete, isLoading, error, retry } = useReleaseReadiness(
-    release,
-    activatesAt,
-    view
-  );
+  const { summary, gained, unnamedShare, unknownShare, forecast, isComplete, isLoading, error, retry } =
+    useReleaseReadiness(release, activatesAt, view, stake);
   const first = release.projection?.first;
-  const playedRef = useRef(false);
+  const was = first?.[stake];
+  const finish = (forecast?.at(-1)?.middle ?? 0) / (stake === 'known' ? 1 - unknownShare : 1);
+  // Before activation the first projection says something only once the current one has moved away from it
+  const moved = was && Math.abs(finish * 100 - was.middle) >= 3;
   const projected = view === 'blocks' && !active ? forecast : undefined;
   const total = totalCount(summary.latest);
   const hasData = isComplete && total > 0;
@@ -122,11 +135,11 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
   const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
     versions.map(version => `${formatClientName(client)} ${version}`)
   );
+  const hint = <CountHint view={view} unnamedShare={unnamedShare} conditional={conditional} />;
   const pending = (release.pendingClients ?? []).map(formatClientName);
   // A client with a release but no stake has nothing to draw, so the footer names it instead
   const unseen = hasData ? summary.clients.filter(({ counts }) => totalCount(counts) === 0) : [];
   const listed = summary.clients.filter(row => (hasData ? !unseen.includes(row) : row.client));
-  const movedPoints = Math.abs((gained ?? 0) * 100).toFixed(1);
 
   return (
     <>
@@ -145,20 +158,17 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
             <Activation at={activatesAt} />
           </div>
 
-          <div
-            className={clsx(
-              'grid gap-x-8 gap-y-4 border-t border-border pt-4',
-              !active && (forecast || (isLoading && first)) ? 'lg:grid-cols-2' : 'lg:grid-cols-share-trend'
-            )}
-          >
+          <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-2">
             <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
-              <SegmentedControl
-                options={VIEWS}
-                value={view}
-                onChange={onViewChange}
-                ariaLabel="What to count"
-                tone="neutral"
-              />
+              <div className="flex flex-wrap gap-2">
+                <ViewSwitch
+                  options={VIEWS}
+                  value={view}
+                  onChange={next => onChange(next, stake)}
+                  label="Count stake by"
+                />
+                <ViewSwitch options={STAKES} value={stake} onChange={next => onChange(view, next)} label="Shares of" />
+              </div>
               {error && (
                 <Alert
                   variant="error"
@@ -176,26 +186,15 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 </>
               ) : hasData ? (
                 <>
-                  <div className="flex items-baseline gap-x-3">
-                    <span className="text-5xl font-semibold tracking-tight text-success tabular-nums">
-                      {formatShare(shares.updated)}
-                    </span>
-                    <span className="text-base/5 text-foreground sm:text-lg/6">
-                      of stake {active ? 'looked' : 'looks'} updated
-                      {projected && gained !== undefined && movedPoints !== '0.0' && (
-                        <span className="block text-xs/5 text-foreground-70 tabular-nums">
-                          {gained > 0 ? '+' : '−'}
-                          {movedPoints} points in a day
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  <StakeBar
-                    shares={shares}
+                  <Headline shares={shares} stake={stake} active={active} gained={gained} hint={hint} />
+                  <ViewNote
+                    view={view}
+                    hint={hint}
+                    stake={stake}
                     active={active}
-                    hint={<CountHint view={view} unnamedShare={unnamedShare} conditional={conditional} />}
+                    day={formatDay(summary.trend.at(-1)?.time ?? 0)}
+                    unknownShare={unknownShare}
                   />
-                  <ViewNote view={view} active={active} day={formatDay(summary.trend.at(-1)?.time ?? 0)} />
                 </>
               ) : (
                 !error && (
@@ -205,58 +204,28 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 )
               )}
             </div>
-            {isLoading && <LoadingContainer className="h-65 rounded-sm" />}
-            {hasData && projected && first && (
+            {isLoading && <LoadingContainer className="h-72 rounded-sm" />}
+            {hasData && (
               <div className="min-w-0">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 text-xs/5">
-                  <h2 className="font-semibold text-foreground">Where it&apos;s heading</h2>
-                  <span className="flex items-center gap-1.5 text-foreground-70">
-                    <span aria-hidden className="h-2.5 w-4 rounded-2xs bg-success-20" />
-                    Likely range
-                  </span>
-                </div>
-                <UpdateForecast
+                <ShareChart
                   summary={summary}
-                  forecast={projected}
-                  first={first.middle}
+                  forecast={active ? undefined : forecast}
+                  showForecast={projected !== undefined}
+                  stake={stake}
+                  unknownShare={unknownShare}
                   activatesAt={activatesAt}
-                  playedRef={playedRef}
+                  isToday={!active && view === 'blocks'}
                 />
-                <p className="mt-1.5 text-xs/5 text-foreground-70">
-                  From past releases. {formatDay(Date.parse(first.on) / 1000)} estimate: {first.middle}%. The{' '}
-                  {formatShare(shares.unknown, 0)} we can&apos;t tell may add more.
-                </p>
-              </div>
-            )}
-            {hasData && !projected && (
-              <div className="min-w-0">
-                <div className="flex items-baseline justify-between gap-3 text-xs/5">
-                  <h2 className="font-semibold text-foreground">Updated over time</h2>
-                  {active && first && view === 'blocks' && (
-                    <span className="text-foreground-70 tabular-nums">
-                      {formatDay(Date.parse(first.on) / 1000)} estimate: {first.middle}% ({first.low}% to {first.high}%)
-                    </span>
-                  )}
-                  {!active && gained !== undefined && movedPoints !== '0.0' && (
-                    <span className="text-foreground-70 tabular-nums">
-                      {gained > 0 ? '+' : '−'}
-                      {movedPoints} points in a day
-                    </span>
-                  )}
-                </div>
-                {view === 'blocks' && (
-                  <div className="flex gap-4 text-xs/5 text-foreground-70">
-                    <span className="flex items-center gap-1.5">
-                      <span aria-hidden className="h-0.5 w-4 rounded-full bg-success" />
-                      Last {BLOCK_WINDOW_HOURS} hours
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span aria-hidden className="size-1.5 rounded-full bg-success-40" />
-                      One hour
-                    </span>
-                  </div>
+                {first && was && (forecast || active) && (
+                  <p className={clsx('mt-1 text-xs/5 text-foreground-70', view === 'nodes' && 'invisible')}>
+                    {!active &&
+                      (stake === 'known'
+                        ? 'From past releases, if the rest keep pace.'
+                        : `From past releases. The ${formatShare(unknownShare, 0)} we can't tell may add more.`)}{' '}
+                    {(active || moved) &&
+                      `${formatDay(Date.parse(first.on) / 1000)} estimate: ${was.middle}% (${was.low}% to ${was.high}%).`}
+                  </p>
                 )}
-                <UpdatedTrend summary={summary} activatesAt={activatesAt} view={view} />
               </div>
             )}
           </div>
@@ -305,6 +274,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
           <ClientStake
             clients={listed}
             showStake={hasData}
+            stake={stake}
             otherLabel={view === 'nodes' ? 'Other' : 'Other or unknown'}
             versionHiddenBy={view === 'nodes' ? HIDES_VERSION_FROM_PEERS : undefined}
           />

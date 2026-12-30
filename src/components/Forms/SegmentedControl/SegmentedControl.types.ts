@@ -16,7 +16,5 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   /** Accessible name for the group, e.g. "Time window" */
   ariaLabel?: string;
-  /** Colour of the selected option: the brand's, or neutral beside a chart whose colours should stand out */
-  tone?: 'primary' | 'neutral';
   className?: string;
 }

@@ -5,6 +5,8 @@ import { DetailPage } from '@/pages/ethereum/forks';
 const forkSearchSchema = z.object({
   /** What a required release's page counts: blocks, unless it says nodes */
   view: z.enum(['nodes']).optional().catch(undefined),
+  /** Which stake its shares are of: all of it, unless it says known */
+  stake: z.enum(['known']).optional().catch(undefined),
 });
 
 /** Whether a slug names a required release outside the fork schedule, whose page isn't about a network upgrade */

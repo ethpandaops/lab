@@ -403,7 +403,7 @@ interface RequiredReleaseContentProps {
 }
 
 function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredReleaseContentProps): React.JSX.Element {
-  const { view = 'blocks' } = useSearch({ from: '/ethereum/forks/$fork' });
+  const { view = 'blocks', stake = 'all' } = useSearch({ from: '/ethereum/forks/$fork' });
   const activatesAt = epochToTimestamp(release.epoch, genesisTime);
   // The daily counts end on the day the page was opened, so each day starts afresh until activation
   const day = completeBucketEnd('day', Math.min(useNow(60_000), activatesAt * 1000));
@@ -415,11 +415,16 @@ function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredRele
           release={release}
           activatesAt={activatesAt}
           view={view}
-          onViewChange={next =>
+          stake={stake}
+          onChange={(nextView, nextStake) =>
             navigate({
               to: '/ethereum/forks/$fork',
               params: { fork: release.slug },
-              search: previous => ({ ...previous, view: next === 'blocks' ? undefined : next }),
+              search: previous => ({
+                ...previous,
+                view: nextView === 'blocks' ? undefined : nextView,
+                stake: nextStake === 'all' ? undefined : nextStake,
+              }),
               replace: true,
               resetScroll: false,
             })
