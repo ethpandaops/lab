@@ -198,10 +198,11 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       label: 'EF list',
       href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727#client-releases',
     },
-    change: 'The update pauses slashing for conflicting votes, to protect validators if BLS signatures ever weaken.',
+    change:
+      'The update pauses automatic slashing for conflicting votes, to protect validators if BLS signatures ever weaken.',
     pause: {
       goesOn: { rule: 'Double proposals', state: 'still slashed' },
-      pauses: { rule: 'Conflicting votes', state: 'not slashed' },
+      pauses: { rule: 'Conflicting votes', state: 'slashing paused' },
       until: { name: 'Izar upgrade', when: 'expected Q1 2027' },
     },
     roles: [
@@ -211,7 +212,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
         mustUpdate: true,
         todo: 'Beacon node and validator client. Keep slashing protection on.',
       },
-      { picture: 'update-node', who: 'I run another node', mustUpdate: true, todo: 'Beacon node' },
+      { picture: 'update-node', who: 'I run a node without validators', mustUpdate: true, todo: 'Beacon node' },
       { picture: 'goes-on', who: 'Neither', mustUpdate: false, todo: 'Nothing to do' },
     ],
     roleNote: 'Execution clients: only if consensus is built in',

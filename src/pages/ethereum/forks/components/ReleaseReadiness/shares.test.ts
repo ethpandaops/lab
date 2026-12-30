@@ -20,9 +20,17 @@ describe('wholeShare', () => {
 });
 
 describe('chancePoints', () => {
-  it('is about 5 points for a third of 335 blocks, less for more blocks, and nothing for all or none', () => {
-    expect(chancePoints({ updated: 107, old: 87, unknown: 141 })).toBeCloseTo(4.99, 1);
-    expect(chancePoints({ updated: 214, old: 174, unknown: 282 })).toBeCloseTo(3.53, 1);
-    expect(chancePoints({ updated: 0, old: 335, unknown: 0 })).toBe(0);
+  it('is about 5 points for a third of 335 blocks, and less for more blocks', () => {
+    expect(chancePoints({ updated: 107, old: 87, unknown: 141 })).toBe(5);
+    expect(chancePoints({ updated: 214, old: 174, unknown: 282 })).toBe(4);
+  });
+
+  it.each([
+    ['none', { updated: 0, old: 335, unknown: 0 }],
+    ['all', { updated: 335, old: 0, unknown: 0 }],
+    ['one of ten', { updated: 1, old: 9, unknown: 0 }],
+    ['nine of ten', { updated: 9, old: 1, unknown: 0 }],
+  ])('claims no margin for %s, where it would be ±0 or run past the ends', (_, counts) => {
+    expect(chancePoints(counts)).toBeUndefined();
   });
 });

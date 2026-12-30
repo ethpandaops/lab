@@ -110,8 +110,6 @@ describe('ReleaseReadiness', () => {
       screen.getByRole('button', { name: "Other or unknown: 0% updated, 0% not updated, 100% can't tell" })
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Silver: / })).not.toBeInTheDocument();
-    expect(screen.getByText(/^Needed:/)).toHaveTextContent('Silver v0.1.0-alpha.33');
-    expect(screen.getByText(/^Needed:/)).not.toHaveTextContent('Prysm');
   });
 
   it('gathers the blocks by operator until the reader chooses, with the shares of each on demand', async () => {

@@ -9,14 +9,14 @@ import {
   type ReleaseState,
   type StakeCounted,
 } from '@/pages/ethereum/forks/utils/required-releases';
+import { VersionLink } from '@/pages/ethereum/forks/components/VersionLink';
 import type { GroupedBy, StakeCell, StakeGroup } from '@/pages/ethereum/forks/utils/stake-groups';
 import { formatClientName } from '@/utils/graffiti';
 import { formatShare } from '@/utils/number';
 import { layoutSquares, LABEL_HEIGHT, placeSquares } from './squares';
 import { SquaresCanvas } from './SquaresCanvas';
-import { wholeShare } from './shares';
+import { chancePoints, wholeShare } from './shares';
 import { STATES } from './states';
-import { VersionLink } from './VersionLink';
 
 /** Below this width squares are smaller, so a phone fits more of them */
 const NARROW = 600;
@@ -73,6 +73,7 @@ function GroupCard({
   anchor: Anchor;
 }): JSX.Element {
   const blocks = totalCount(counts);
+  const points = chancePoints(counts);
   return createPortal(
     <div
       className={clsx(
@@ -95,7 +96,14 @@ function GroupCard({
                 <div key={state} className="flex items-center gap-2 text-sm/5 text-foreground">
                   <SquareKey state={state} />
                   <dt className="grow">{label}</dt>
-                  <dd className="font-semibold tabular-nums">{wholeShare(counts, state)}</dd>
+                  <dd className="tabular-nums">
+                    <span className="font-semibold">{wholeShare(counts, state)}</span>
+                    {points ? (
+                      <span className={clsx('pl-1 text-foreground-70', state !== 'updated' && 'invisible')}>
+                        ±{points}
+                      </span>
+                    ) : null}
+                  </dd>
                 </div>
               ))}
             </dl>
