@@ -13,6 +13,9 @@ import { createQueryClient } from '@/utils/query-client';
 import { ReleaseReadiness } from './ReleaseReadiness';
 import type { ReadinessView } from './ReleaseReadiness.types';
 
+// jsdom has no canvas to draw it on
+vi.mock('@/components/Charts/MultiLine', () => ({ MultiLineChart: () => null }));
+
 const release = { ...getRequiredReleases(requiredReleasesNetwork)[0]!, since: REQUIRED_RELEASE_SINCE };
 
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
@@ -48,6 +51,21 @@ const share = (label: string): HTMLElement =>
 const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
 
 describe('ReleaseReadiness', () => {
+  it('projects the share up to activation, and shows the first projection beside the result after it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    server.use(handlers.bounds, handlers.steadyBlocks);
+    const { unmount } = render(<Readiness activatesAt={REQUIRED_RELEASE_ACTIVATES_AT + 8 * 86400} />, { wrapper });
+    // Of the 57% that can be checked: 58.3% by each client's pace, and 9.7% for the date
+    expect(await screen.findByText(/Jan 9 at activation about 39%, likely 27% to 50%/)).toBeInTheDocument();
+    unmount();
+    render(<Readiness />, { wrapper });
+    expect(await screen.findByText('Dec 30 estimate: 35% (24% to 47%)')).toBeInTheDocument();
+    expect(screen.queryByText(/at activation about/)).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it('shows updated, unknown and old stake over the 12 hours to the last whole hour', async () => {
     server.use(handlers.bounds, handlers.blocks);
     render(<Readiness />, { wrapper });

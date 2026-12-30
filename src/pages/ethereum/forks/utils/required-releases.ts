@@ -217,6 +217,9 @@ export type ReleaseState = 'updated' | 'unknown' | 'old';
 /** Blocks, or shares of stake, in each state */
 export type StateCounts = Record<ReleaseState, number>;
 
+/** A build of a full release with changes of its own, such as v7.5.0+custom */
+const CUSTOM_BUILD = /^v?\d+\.\d+\.\d+\+custom$/;
+
 type CheckedRelease = Pick<RequiredRelease, 'minVersions' | 'conditionalVersions'>;
 
 /**
@@ -232,7 +235,7 @@ export function releaseState(
   const minVersion = release.minVersions[client];
   if (!minVersion) return 'unknown';
   if (!row.version) {
-    return row.stated?.endsWith('+custom') && meetsMinVersion(row.stated, minVersion) ? 'updated' : 'unknown';
+    return CUSTOM_BUILD.test(row.stated ?? '') && meetsMinVersion(row.stated ?? '', minVersion) ? 'updated' : 'unknown';
   }
   if (release.conditionalVersions?.[client]?.includes(row.version)) return 'unknown';
   if (meetsMinVersion(row.version, minVersion)) return 'updated';
@@ -364,7 +367,7 @@ export function summariseNodes(
     const key = `${row.day_start_date}/${client}`;
     const counts = nodes.get(key) ?? { updated: 0, unknown: 0, old: 0 };
     const status = row.release_status ?? '';
-    // A version that matches no release is only what the node states, so it can't be told, as with blocks
+    // A version that matches no release is only what the node states, so it can't be told
     const version = RESOLVED_STATUSES.has(status) ? (row.version ?? null) : null;
     counts[releaseState({ client, version, status }, release)] += validatorNodes(row);
     nodes.set(key, counts);

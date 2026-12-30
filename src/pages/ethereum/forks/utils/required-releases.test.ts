@@ -73,6 +73,11 @@ describe('releaseState', () => {
       'unknown',
     ],
     [
+      'a custom development build',
+      { client: 'prysm', version: null, status: 'commit_unmatched', stated: 'v7.5.0-develop+custom' },
+      'unknown',
+    ],
+    [
       'a version that matches no release',
       { client: 'prysm', version: null, status: 'commit_unmatched', stated: 'v7.5.0' },
       'unknown',

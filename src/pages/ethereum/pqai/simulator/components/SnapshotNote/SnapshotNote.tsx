@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
+import { Hint } from '@/components/Overlays/Hint';
 import { formatDayLabel } from '@/utils/time';
 
 import type { SnapshotNoteProps } from './SnapshotNote.types';

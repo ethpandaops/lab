@@ -84,7 +84,7 @@ export const Projected: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.steadyBlocks } } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('of stake looks updated')).toBeVisible();
-    await expect(canvas.getByText(/35% on Dec 30/)).toBeVisible();
+    await expect(canvas.getByText(/Dec 30 estimate: 35%/)).toBeVisible();
   },
 };
 

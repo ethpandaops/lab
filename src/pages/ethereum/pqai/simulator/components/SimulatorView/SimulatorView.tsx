@@ -14,7 +14,7 @@ import { ActionsMenu } from '@/pages/ethereum/pqai/simulator/components/ActionsM
 import { Answers } from '@/pages/ethereum/pqai/simulator/components/Answers';
 import { CoreRings, type RingPart } from '@/pages/ethereum/pqai/simulator/components/CoreRings';
 import { ForkTimeline, type Timeline } from '@/pages/ethereum/pqai/simulator/components/ForkTimeline';
-import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
+import { Hint } from '@/components/Overlays/Hint';
 import { HoldersTable, type HolderRow } from '@/pages/ethereum/pqai/simulator/components/HoldersTable';
 import { HowItWorks } from '@/pages/ethereum/pqai/simulator/components/HowItWorks';
 import { MergeSlider } from '@/pages/ethereum/pqai/simulator/components/MainControls';

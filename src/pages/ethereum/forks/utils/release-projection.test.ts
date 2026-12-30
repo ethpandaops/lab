@@ -56,6 +56,50 @@ const finish = (list = rows, release = RELEASE): number[] | undefined => {
 };
 
 describe('projectRelease', () => {
+  it('gives the numbers of the method the EIP-8560 table comes from, for the blocks of 30 December 00:00 UTC', () => {
+    const release = getRequiredReleases({ name: 'mainnet' })[0]!;
+    const at = (time: number, client: string, version: string | null, count: number): VersionCount => ({
+      time,
+      day: '',
+      status: 'commit_match',
+      client,
+      version,
+      count,
+    });
+    const [lately, before] = [TO - HOUR, TO - 13 * HOUR];
+    const mainnet = [
+      at(lately, 'lighthouse', 'v9.0.0', 335),
+      at(lately, 'lighthouse', 'v8.3.3', 514),
+      at(lately, 'prysm', 'v7.5.0', 46),
+      at(lately, 'prysm', 'v7.4.0', 729),
+      at(lately, 'teku', '26.12.1', 117),
+      at(lately, 'teku', '26.11.0', 130),
+      at(lately, 'nimbus', 'v26.12.1', 7),
+      at(lately, 'nimbus', 'v26.10.2', 129),
+      at(lately, 'lodestar', 'v2.1.1', 1),
+      at(lately, 'lodestar', 'v2.0.0', 25),
+      at(lately, 'unknown', null, 1541),
+      at(before, 'lighthouse', 'v8.3.3', 2626),
+      at(before, 'prysm', 'v7.4.0', 2193),
+      at(before, 'teku', '26.11.0', 752),
+      at(before, 'nimbus', 'v26.10.2', 491),
+      at(before, 'unknown', null, 4664),
+    ];
+    const percent = projectRelease(mainnet, release, TO, 1799303255)!.map(({ middle, low, high }) =>
+      [middle, low, high].map(share => Number((share * 100).toFixed(1)))
+    );
+    expect(percent.at(-1)).toEqual([35.4, 23.7, 46.7]);
+    expect(percent.slice(1, -2).map(day => day.map(Math.round))).toEqual([
+      [17, 14, 19],
+      [19, 14, 24],
+      [23, 15, 29],
+      [26, 17, 33],
+      [29, 18, 36],
+      [30, 19, 39],
+      [33, 22, 43],
+    ]);
+  });
+
   it('closes each client by its own pace, weighted by blocks, plus the push for the date', () => {
     // Clients: (2 × (0.5 + 0.5 × 0.5) + 0.2) / 3 of the 60% that can be checked
     expect(finish()).toEqual([0.37, 0.28, 0.49]);
@@ -71,6 +115,22 @@ describe('projectRelease', () => {
   it('counts blocks past releases could not be told by as they are, without projecting them', () => {
     const readable = rows.map(row => (row.commit ? { ...row, client: 'prysm', version: 'v7.5.0' } : row));
     expect(finish(readable)).toEqual([0.47, 0.38, 0.59]);
+  });
+
+  it('leaves versions blocks could not be told by out of the pace', () => {
+    const early = rows.map(row =>
+      row.commit ? { ...row, client: 'prysm', version: 'v7.1.4', commit: undefined } : row
+    );
+    expect(finish(early)).toEqual([0.37, 0.28, 0.49]);
+  });
+
+  it('never finishes below the share measured now', () => {
+    const still = { ...RELEASE.projection!, push: { days: 10, middle: 0, low: 0, high: 0 } };
+    const pace = still.pace.map(row => ({ ...row, closes: { lighthouse: 0, prysm: 0 }, high: 0 }));
+    const lately = rows.map(row =>
+      row.time < TO - 12 * HOUR && row.client === 'lighthouse' ? { ...row, count: 30 } : row
+    );
+    expect(finish(lately, { ...RELEASE, projection: { ...still, pace } })).toEqual([0.2, 0.1067, 0.2]);
   });
 
   it('counts a client added to the list as it is', () => {

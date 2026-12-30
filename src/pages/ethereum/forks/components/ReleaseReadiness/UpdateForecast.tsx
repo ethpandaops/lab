@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type JSX, type PointerEvent, type RefObject } from 'react';
 import { clsx } from 'clsx';
 import {
   BLOCK_WINDOW_HOURS,
@@ -52,12 +52,15 @@ export function UpdateForecast({
   forecast,
   first,
   activatesAt,
+  playedRef,
 }: {
   summary: ReleaseReadinessSummary;
   forecast: ForecastPoint[];
   /** Where the first projection finished, in percent */
   first?: number;
   activatesAt: number;
+  /** Whether the opening has played, kept by the page so another view and back doesn't play it again */
+  playedRef: RefObject<boolean>;
 }): JSX.Element {
   const plotRef = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<number>();
@@ -82,7 +85,7 @@ export function UpdateForecast({
 
   useEffect(() => {
     const element = plotRef.current;
-    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!element || playedRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const parts = (name: string): Element[] => [...element.querySelectorAll(`[data-part="${name}"]`)];
     const options = { easing: EASE, fill: 'backwards' as const };
     const running = [
@@ -106,10 +109,23 @@ export function UpdateForecast({
         el.animate([{ opacity: 0 }, { opacity: 1 }], { ...options, delay: TRAVEL_MS + 100, duration: 350 })
       ),
     ];
-    return () => running.forEach(animation => animation.cancel());
+    const opened = setTimeout(() => (playedRef.current = true), TRAVEL_MS);
+    return () => {
+      clearTimeout(opened);
+      running.forEach(animation => animation.cancel());
+    };
     // Plays once, when the chart first shows
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (picked === undefined) return;
+    const close = (event: Event): void => {
+      if (!plotRef.current?.contains(event.target as Node)) setPicked(undefined);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [picked]);
 
   const pick = (event: PointerEvent<HTMLDivElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -127,9 +143,11 @@ export function UpdateForecast({
     <div className="flex h-48 w-full flex-col pr-15 pl-9 text-xs/4 tabular-nums lg:h-53">
       <div
         ref={plotRef}
+        aria-hidden
         className="relative min-h-0 flex-1 cursor-crosshair touch-pan-y"
         onPointerMove={pick}
         onPointerDown={pick}
+        onPointerCancel={() => setPicked(undefined)}
         onPointerLeave={event => event.pointerType === 'mouse' && setPicked(undefined)}
       >
         {[0, 25, 50, 75, 100]
@@ -262,12 +280,12 @@ export function UpdateForecast({
           </div>
         )}
       </div>
-      <div className="relative mt-2 text-muted">
+      <div aria-hidden className="relative mt-2 text-muted">
         <span>{formatDay(start)}</span>
         <span
           className={clsx(
             'absolute left-0 font-semibold text-foreground',
-            now > 84 ? '-ml-6 -translate-x-full' : '-translate-x-1/2'
+            now > 78 ? '-ml-6 -translate-x-full' : '-translate-x-1/2'
           )}
           style={{ left: `${now}%` }}
         >
@@ -276,8 +294,15 @@ export function UpdateForecast({
         <span className="absolute right-0 translate-x-1/2 font-semibold text-foreground">{formatDay(activatesAt)}</span>
       </div>
       <p className="sr-only">
-        {share(today).toFixed(1)}% now. Projected for {formatDay(activatesAt)}: about {Math.round(finish.middle)}%,
-        likely {Math.round(finish.low)}% to {Math.round(finish.high)}%.
+        {share(today).toFixed(1)}% now, against the half that must update. Projected:{' '}
+        {days
+          .slice(1)
+          .map(
+            day =>
+              `${formatDay(day.time)}${day === finish ? ' at activation' : ''} about ${Math.round(day.middle)}%, likely ${Math.round(day.low)}% to ${Math.round(day.high)}%`
+          )
+          .join('; ')}
+        .
       </p>
     </div>
   );

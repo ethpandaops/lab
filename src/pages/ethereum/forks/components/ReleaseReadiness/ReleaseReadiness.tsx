@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useRef, type JSX } from 'react';
 import clsx from 'clsx';
 import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { Alert } from '@/components/Feedback/Alert';
@@ -12,7 +12,7 @@ import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
-import { Hint } from '@/pages/ethereum/pqai/simulator/components/Hint';
+import { Hint } from '@/components/Overlays/Hint';
 import { formatShare } from '@/utils/number';
 import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
@@ -63,7 +63,7 @@ function ViewNote({ view, active, day }: { view: ReadinessView; active: boolean;
   return (
     <p className="text-xs/5 text-foreground-70">
       {view === 'blocks'
-        ? `${active ? `Blocks in the ${BLOCK_WINDOW_HOURS} hours before activation` : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`}. Real share likely a bit higher.`
+        ? `${active ? `Blocks in the ${BLOCK_WINDOW_HOURS} hours before activation` : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`}. Real share likely higher.`
         : `Nodes seen on ${day}, weighted by each client's blocks.`}
     </p>
   );
@@ -84,13 +84,13 @@ function CountHint({
     <Hint about="what can't be told" tone="neutral">
       {view === 'blocks' ? (
         <>
-          No known version, no listed release, or a version that may not apply the change
+          No known version, a client not listed below, or a version that may not apply the change
           {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
         </>
       ) : (
         <>
-          Version hidden or not known, or no listed release. Only nodes that hold enough data to run validators count.
-          The {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the rest.
+          Version hidden or not known, or a client not listed below. Only nodes that hold enough data to run validators
+          count. The {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the rest.
         </>
       )}
     </Hint>
@@ -110,6 +110,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
     view
   );
   const first = release.projection?.first;
+  const playedRef = useRef(false);
   const projected = view === 'blocks' && !active ? forecast : undefined;
   const total = totalCount(summary.latest);
   const hasData = isComplete && total > 0;
@@ -147,7 +148,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
           <div
             className={clsx(
               'grid gap-x-8 gap-y-4 border-t border-border pt-4',
-              forecast && !active ? 'lg:grid-cols-2' : 'lg:grid-cols-share-trend'
+              !active && (forecast || (isLoading && first)) ? 'lg:grid-cols-2' : 'lg:grid-cols-share-trend'
             )}
           >
             <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
@@ -204,7 +205,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 )
               )}
             </div>
-            {isLoading && <LoadingContainer className="h-58 rounded-sm" />}
+            {isLoading && <LoadingContainer className="h-65 rounded-sm" />}
             {hasData && projected && first && (
               <div className="min-w-0">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 text-xs/5">
@@ -214,10 +215,16 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                     Likely range
                   </span>
                 </div>
-                <UpdateForecast summary={summary} forecast={projected} first={first.middle} activatesAt={activatesAt} />
+                <UpdateForecast
+                  summary={summary}
+                  forecast={projected}
+                  first={first.middle}
+                  activatesAt={activatesAt}
+                  playedRef={playedRef}
+                />
                 <p className="mt-1.5 text-xs/5 text-foreground-70">
-                  Estimate from past releases ({first.middle}% on {formatDay(Date.parse(first.on) / 1000)}). Leaves out{' '}
-                  {formatShare(shares.unknown, 0)} we can&apos;t tell.
+                  From past releases. {formatDay(Date.parse(first.on) / 1000)} estimate: {first.middle}%. The{' '}
+                  {formatShare(shares.unknown, 0)} we can&apos;t tell may add more.
                 </p>
               </div>
             )}
@@ -227,7 +234,7 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                   <h2 className="font-semibold text-foreground">Updated over time</h2>
                   {active && first && view === 'blocks' && (
                     <span className="text-foreground-70 tabular-nums">
-                      {formatDay(Date.parse(first.on) / 1000)} estimate: {first.middle}%
+                      {formatDay(Date.parse(first.on) / 1000)} estimate: {first.middle}% ({first.low}% to {first.high}%)
                     </span>
                   )}
                   {!active && gained !== undefined && movedPoints !== '0.0' && (
@@ -271,19 +278,17 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                   </span>
                 )
             )}
-            {pending.length > 0 && (
-              <span>
-                {pending.join(', ')}: see{' '}
-                <a
-                  href={release.versionList.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
-                >
-                  {release.versionList.label}
-                </a>
-              </span>
-            )}
+            <span>
+              {['Latest versions', ...pending].join(', ')}: see{' '}
+              <a
+                href={release.versionList.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
+              >
+                {release.versionList.label}
+              </a>
+            </span>
             {release.roleNote && <span>{release.roleNote}</span>}
           </div>
         }
