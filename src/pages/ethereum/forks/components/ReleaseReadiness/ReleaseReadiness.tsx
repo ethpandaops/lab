@@ -231,7 +231,6 @@ export function ReleaseReadiness({
                 </h1>
                 {active && <ForkStatusBadge isActive isCurrent={false} />}
               </div>
-              <p className="text-sm/5 text-foreground-70">{release.goal}</p>
             </div>
             <Activation at={activatesAt} />
           </div>
@@ -295,14 +294,9 @@ export function ReleaseReadiness({
                   />
                 }
               />
-              {first && was && (forecast || active) && (
+              {first && was && (active || (forecast && moved)) && (
                 <p className="mt-1 text-xs/5 text-foreground-70">
-                  {!active &&
-                    (stake === 'known'
-                      ? 'From past releases, if the rest keep pace. A late rush would beat this.'
-                      : `From past releases. A late rush, or the ${formatShare(unknownShare, 0)} we can't tell, may add more.`)}{' '}
-                  {(active || moved) &&
-                    `${formatDay(Date.parse(first.on) / 1000)} estimate: ${was.middle}% (${was.low}% to ${was.high}%).`}
+                  {formatDay(Date.parse(first.on) / 1000)} estimate: {was.middle}% ({was.low}% to {was.high}%).
                 </p>
               )}
             </div>
