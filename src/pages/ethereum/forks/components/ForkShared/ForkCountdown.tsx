@@ -49,25 +49,3 @@ export function ForkCountdown({ timestamp, footer }: ForkCountdownProps): React.
     </div>
   );
 }
-
-/**
- * Countdown placeholder shown until the network genesis time is known.
- */
-export function ForkCountdownSkeleton(): React.JSX.Element {
-  return (
-    <div className="mb-6 rounded-sm border border-border py-6">
-      <div className="mb-3 text-center text-xs font-medium text-muted">Goes Live In</div>
-      <div className="flex items-center justify-center gap-4">
-        {['days', 'hours', 'minutes', 'seconds'].map((unit, index) => (
-          <div key={unit} className="flex items-center gap-4">
-            {index > 0 && <Separator />}
-            <div className="text-center">
-              <div className="h-12 w-16 animate-pulse rounded-xs bg-muted-20"></div>
-              <div className="mt-1 text-xs text-muted">{unit}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

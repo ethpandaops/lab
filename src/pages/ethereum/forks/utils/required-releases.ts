@@ -67,8 +67,6 @@ export interface RequiredRelease {
   icon: ComponentType<{ className?: string }>;
   /** What the change does, in a sentence */
   description: string;
-  /** How much stake it needs, in a sentence */
-  goal: string;
   /** Epoch the change activates at, per network name; the release has a page only on these networks */
   epochs: Readonly<Record<string, number>>;
   /** The UTC day the first version with the change came out, where the trend starts */
@@ -96,8 +94,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     slug: 'eip-8560',
     displayName: 'Attester slashing pause',
     icon: PauseIcon,
-    description: 'From 7 January, updated nodes reject blocks that contain an attester slashing.',
-    goal: 'Over half of stake must update to keep one chain.',
+    description: 'Updated nodes reject blocks that contain an attester slashing.',
     epochs: { mainnet: 501248 },
     since: '2026-12-25',
     projection: {

@@ -310,6 +310,14 @@ export function getForkSlug(fork: ForkInfo): string {
 }
 
 /**
+ * The name an upgrade is known by: the combined name (e.g. "Fusaka") when it has one, otherwise the consensus name.
+ */
+export function getUpgradeName(fork: ForkInfo): string {
+  const { combinedName } = fork;
+  return combinedName ? combinedName.charAt(0).toUpperCase() + combinedName.slice(1) : fork.displayName;
+}
+
+/**
  * Information about a Blob Parameter-Only (BPO) fork.
  * BPO forks are blob schedule changes that happen independently of consensus forks.
  */
