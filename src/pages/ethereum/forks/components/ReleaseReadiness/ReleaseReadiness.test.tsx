@@ -9,6 +9,7 @@ import {
   requiredReleasesNetwork,
 } from '@/test-utils/handlers';
 import { getRequiredReleases, type StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
+import type { GroupedBy } from '@/pages/ethereum/forks/utils/stake-groups';
 import { createQueryClient } from '@/utils/query-client';
 import { ReleaseReadiness } from './ReleaseReadiness';
 
@@ -31,10 +32,20 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 
 function Readiness({ activatesAt = REQUIRED_RELEASE_ACTIVATES_AT }: { activatesAt?: number }): JSX.Element {
   const [stake, setStake] = useState<StakeCounted>('all');
-  return <ReleaseReadiness release={release} activatesAt={activatesAt} stake={stake} onStakeChange={setStake} />;
+  const [by, setBy] = useState<GroupedBy>('client');
+  return (
+    <ReleaseReadiness
+      release={release}
+      activatesAt={activatesAt}
+      stake={stake}
+      onStakeChange={setStake}
+      by={by}
+      onByChange={setBy}
+    />
+  );
 }
 
-/** The bar's key for a state, with its share of all stake; the client rows repeat the label */
+/** The bar's key for a state, with its share of all stake */
 const share = (label: string): HTMLElement =>
   screen.getAllByText(label).find(element => element.tagName === 'DT')!.parentElement!;
 /** A client that retries at once, so a failure settles within a test */
@@ -43,7 +54,13 @@ const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryC
 describe('ReleaseReadiness', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    server.use(handlers.nodes);
+    server.use(
+      handlers.nodes,
+      handlers.operators,
+      handlers.operatorStakeDay,
+      handlers.operatorStake,
+      handlers.operatorNames
+    );
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -94,9 +111,54 @@ describe('ReleaseReadiness', () => {
     expect(share('Updated')).toHaveTextContent('20.5%');
     expect(share("Can't tell")).toHaveTextContent('38.6%');
     expect(share('Not updated')).toHaveTextContent('40.8%');
-    expect(screen.getByText('Other or unknown').closest('li')).toHaveTextContent('38.6%');
+    expect(screen.getByRole('button', { name: "Other or unknown: 0% updated, 0% not updated, 100% can't tell" }));
     expect(screen.queryByText('Silver')).not.toBeInTheDocument();
     expect(screen.getByText(/^Silver needs/)).toHaveTextContent('Silver needs v0.1.0-alpha.33');
+  });
+
+  it('gathers the same blocks by operator, with the shares of each on demand', async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness />, { wrapper });
+    fireEvent.click(await screen.findByRole('radio', { name: 'By operator' }));
+    const coinbase = await screen.findByRole('button', {
+      name: "Coinbase: 0% updated, 20% not updated, 80% can't tell",
+    });
+    expect(screen.getAllByRole('button', { name: /updated/ }).map(button => button.getAttribute('aria-label'))).toEqual(
+      [
+        "Binance: 100% updated, 0% not updated, 0% can't tell",
+        "Coinbase: 0% updated, 20% not updated, 80% can't tell",
+        "Figment: 0% updated, 2% not updated, 98% can't tell",
+        "Other or unknown: 0% updated, 71% not updated, 29% can't tell",
+      ]
+    );
+    expect(screen.queryByText(/one square each/)).not.toBeInTheDocument();
+    fireEvent.click(coinbase);
+    // Its share is of validators, not of the blocks it happened to make
+    expect(screen.getByText('33.0% of stake')).toBeInTheDocument();
+    expect(screen.getByText('200 blocks in 12 hours, one square each.')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText(/one square each/)).not.toBeInTheDocument();
+  });
+
+  it("says it can't tell for an operator that hides nearly every version, rather than not updated", async () => {
+    server.use(handlers.bounds, handlers.blocks);
+    render(<Readiness />, { wrapper });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Known stake' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'By operator' }));
+    fireEvent.click(await screen.findByRole('button', { name: "Figment: can't tell" }));
+    expect(screen.getByText("Can't tell for 98% of its blocks.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Coinbase: 0% updated, 100% not updated' }));
+    expect(screen.getByText(/^Leaves out 80% we can't tell/)).toBeInTheDocument();
+  });
+
+  it('keeps clients up when operators fail to load', async () => {
+    server.use(handlers.bounds, handlers.blocks, handlers.operatorsFailure);
+    render(<Readiness />, { wrapper, client: impatientClient() });
+    expect(await screen.findByRole('button', { name: /^Prysm: / })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'By operator' }));
+    expect(await screen.findByText("Couldn't load operators")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'By client' }));
+    expect(screen.getByRole('button', { name: /^Prysm: / })).toBeInTheDocument();
   });
 
   it('counts down to activation, with how far the updated share is from half and how it moved', async () => {
@@ -164,7 +226,7 @@ describe('ReleaseReadiness', () => {
     server.use(handlers.bounds, handlers.blocksPending);
     render(<Readiness />, { wrapper });
     expect(await screen.findByRole('radio', { name: 'All stake' })).toBeInTheDocument();
-    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d%/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'v9.0.0' })).toBeInTheDocument();
   });
 });

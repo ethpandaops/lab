@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/16/solid';
 import { Card } from '@/components/Layout/Card';
+import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
 import type { ReleaseFactsProps } from './ReleaseFacts.types';
-import { Fact } from './FactPicture';
 
 /** What a required release changes, a picture and a line for each fact, with links to where the facts come from */
 export function ReleaseFacts({ facts, links }: ReleaseFactsProps): JSX.Element {
@@ -30,8 +30,15 @@ export function ReleaseFacts({ facts, links }: ReleaseFactsProps): JSX.Element {
       }
     >
       <ul className="grid gap-x-6 gap-y-3 md:grid-cols-3">
-        {facts.map(fact => (
-          <Fact key={fact.text} {...fact} />
+        {facts.map(({ picture, text }) => (
+          <ReleasePicture
+            key={text}
+            picture={picture}
+            className="flex items-center gap-3 text-sm/5 text-foreground"
+            pictureClassName="h-8 w-23"
+          >
+            {text}
+          </ReleasePicture>
         ))}
       </ul>
     </Card>

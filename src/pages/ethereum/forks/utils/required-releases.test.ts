@@ -7,7 +7,6 @@ import {
   releaseState,
   summariseNodes,
   summariseReadiness,
-  totalCount,
 } from './required-releases';
 
 const HOUR = 3600;
@@ -105,16 +104,6 @@ describe('summariseReadiness', () => {
 
   it('counts the last 12 hours, with blocks that name no client as unknown', () => {
     expect(summary.latest).toEqual({ updated: 10, unknown: 30, old: 60 });
-  });
-
-  it('splits those blocks by client without losing any', () => {
-    expect(summary.clients.map(row => [row.client, totalCount(row.counts)])).toEqual([
-      ['prysm', 40],
-      ['lighthouse', 30],
-      ['lodestar', 0],
-      ['silver', 0],
-      [undefined, 30],
-    ]);
   });
 
   it('ends the trend on the last 12 hours and gives each point the 12 hours before it', () => {

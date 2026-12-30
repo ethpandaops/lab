@@ -16,7 +16,7 @@ const LINK_PREVIEWS: Readonly<Record<string, LinkPreview>> = {
   '/ethereum/forks/eip-8560': {
     title: 'Attester slashing pause (EIP-8560)',
     description:
-      'Mainnet nodes must update before 7 January 2027. See how much stake has, and the version each client needs.',
+      'Mainnet nodes must update before 7 January 2027. See how much stake has updated, and the version each client needs.',
     image: '/images/ethereum/forks/eip-8560.png',
     imageAlt: 'Attester slashing pause, 7 January 2027. Over half of stake must update.',
   },

@@ -148,6 +148,7 @@ export interface VersionCount {
   /** Commit prefix the graffiti carried */
   commit?: string;
   entity?: string;
+  operator?: string;
   count: number;
 }
 
@@ -176,6 +177,7 @@ type AggregateRow = {
   week_start_date?: string;
   hour_start_date_time?: number;
   organisation?: string;
+  operator_organisation?: string;
   version?: string;
   commit_prefix?: string;
   release_status?: string;
@@ -202,6 +204,7 @@ export function toVersionCounts(rows: AggregateRow[]): VersionCount[] {
         layer: row.layer || undefined,
         commit: row.commit_prefix || undefined,
         entity: row.organisation || undefined,
+        operator: row.operator_organisation || undefined,
         count: row.block_count ?? 0,
       };
     });

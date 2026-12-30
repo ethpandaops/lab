@@ -24,6 +24,10 @@ export const REQUIRED_RELEASE_ACTIVATES_AT = MIDNIGHT + 6 * HOUR + 27 * 60 + 35;
 
 const BLOCKS = 'fct_block_graffiti_client_version_hourly';
 const NODES = 'fct_peer_count_by_cl_client_daily';
+const OPERATORS = 'fct_block_graffiti_client_version_by_entity_hourly';
+const OPERATOR_STAKE = 'fct_validator_stake_by_entity_daily';
+const VALIDATORS = 'fct_validator_count_by_credential_type_daily';
+const LABELS = 'dim_validator_label';
 /** The app puts the network in the path, which unit tests leave out */
 const blocksUrl = `*/${BLOCKS}`;
 const nodesUrl = `*/${NODES}`;
@@ -99,6 +103,36 @@ const nodes = [
   node('2026-01-01', 'lighthouse', 'v9.0.0', 'commit_match', 80),
 ];
 
+/**
+ * Who made the blocks of the 12 hours to 06:00. Binance has half of stake and has updated, Coinbase a third and hasn't
+ * for the 40 blocks that tell, and Figment names a version in 2 of its 100 blocks.
+ */
+const operatorBlocks = (
+  [
+    ['binance', 'lighthouse', 'v9.0.0', 'commit_match', 226],
+    ['coinbase', 'nimbus', 'v26.10.2', 'commit_match', 40],
+    ['coinbase', 'unknown', '', 'none', 160],
+    ['figment', 'prysm', 'v7.4.0', 'commit_match', 2],
+    ['figment', 'unknown', '', 'none', 98],
+    ['unknown', 'prysm', 'v7.4.0', 'commit_match', 407],
+    ['unknown', 'unknown', '', 'none', 167],
+  ] as const
+).map(([operator_organisation, client, version, status, count]) => ({
+  ...block(MIDNIGHT - 6 * HOUR, client, version, status, count),
+  entity: operator_organisation,
+  organisation: operator_organisation,
+  operator_organisation,
+}));
+const operatorStake = Object.entries({ binance: 50, coinbase: 33, figment: 10, unknown: 7 }).map(
+  ([operator_organisation, share]) => ({
+    day_start_date: '2026-01-01',
+    organisation: operator_organisation,
+    operator_organisation,
+    active_validator_count: share,
+    active_effective_balance: share * 32e9,
+  })
+);
+
 const blocksHandler = (rows: FctBlockGraffitiClientVersionHourly[]): HttpHandler =>
   http.get(blocksUrl, ({ request }) => {
     const query = new URL(request.url).searchParams;
@@ -132,6 +166,7 @@ export const requiredReleasesHandlers = {
     HttpResponse.json({
       [BLOCKS]: { min: 0, max: MIDNIGHT + DAY },
       [NODES]: { min: 0, max: MIDNIGHT + DAY },
+      [OPERATORS]: { min: 0, max: MIDNIGHT + DAY },
     })
   ),
   blocks: blocksHandler(blocks),
@@ -144,5 +179,20 @@ export const requiredReleasesHandlers = {
     const days = new URL(request.url).searchParams.get('day_start_date_in_values')?.split(',') ?? [];
     return HttpResponse.json({ [NODES]: nodes.filter(({ day_start_date: day = '' }) => days.includes(day)) });
   }),
+  operators: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ [OPERATORS]: operatorBlocks })),
+  operatorsFailure: http.get(`*/${OPERATORS}`, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
+  operatorStakeDay: http.get(`*/${VALIDATORS}`, () =>
+    HttpResponse.json({ [VALIDATORS]: [{ day_start_date: '2026-01-01' }] })
+  ),
+  operatorStake: http.get(`*/${OPERATOR_STAKE}`, () => HttpResponse.json({ [OPERATOR_STAKE]: operatorStake })),
+  operatorNames: http.get(`*/${LABELS}`, () =>
+    HttpResponse.json({
+      [LABELS]: [
+        ['binance', 'Binance'],
+        ['coinbase', 'Coinbase'],
+        ['figment', 'Figment'],
+      ].map(([label, display_name]) => ({ role: 'operator_organisation', label, display_name })),
+    })
+  ),
   nodesFailure: http.get(nodesUrl, () => HttpResponse.json({ message: 'down' }, { status: 500 })),
 };

@@ -1,0 +1,1 @@
+export { ReleasePicture } from './ReleasePicture';

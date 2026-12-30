@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNow } from '@/hooks/useNow';
+import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { useDailyByClient } from '@/pages/ethereum/clients/hooks/useDailyByClient';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
 import {
@@ -37,11 +38,15 @@ export interface Forecast {
 interface Counted {
   /** Counts of all stake */
   full: ReleaseReadinessSummary;
+  /** The blocks of the newest 12 hours */
+  latest: VersionCount[];
   /** The updated share of all stake expected from the last hour to activation, when the blocks can carry a projection */
   forecast?: Forecast;
 }
 
 export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
+  /** The end of those 12 hours */
+  to: number;
   summary: ReleaseReadinessSummary;
   /** Change of the updated share (0-1) over the day before the newest point, when that day has a point */
   gained?: number;
@@ -93,11 +98,14 @@ export function useReleaseReadiness(
     return points && { points, unknownShare: unknownOf(full) };
   }, [blocks.rows, full, release, to, activatesAt]);
 
+  const latest = useMemo(() => blocks.rows.filter(row => row.time >= to - BLOCK_WINDOW), [blocks.rows, to]);
+
   const { isLoading, error } = blocks;
   // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
   const [loaded, setLoaded] = useState<Counted>();
-  if (!isLoading && !error && totalCount(full.latest) > 0 && loaded?.full !== full) setLoaded({ full, forecast });
-  const current = (error && loaded) || { full, forecast };
+  if (!isLoading && !error && totalCount(full.latest) > 0 && loaded?.full !== full)
+    setLoaded({ full, latest, forecast });
+  const current = (error && loaded) || { full, latest, forecast };
   const { full: counted } = current;
   const summary = useMemo(() => (stake === 'known' ? knownOnly(counted) : counted), [stake, counted]);
   const gained = useMemo(() => {
@@ -123,6 +131,8 @@ export function useReleaseReadiness(
     nodes,
     unknownShare: unknownOf(counted),
     forecast: current.forecast,
+    latest: current.latest,
+    to,
     isComplete: !isLoading && (!error || !!loaded),
     isLoading,
     error,

@@ -38,7 +38,8 @@ import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { ReleaseReadiness } from './components/ReleaseReadiness';
-import { getRequiredRelease, type RequiredRelease } from './utils/required-releases';
+import { getRequiredRelease, type RequiredRelease, type StakeCounted } from './utils/required-releases';
+import type { GroupedBy } from './utils/stake-groups';
 import { Route } from '@/routes/ethereum/forks/$fork';
 
 /**
@@ -68,6 +69,11 @@ export function DetailPage(): React.JSX.Element {
 
   // Check if this is a BPO slug
   const isBPO = isBPOSlug(params.fork);
+
+  const requiredRelease = useMemo(
+    () => currentNetwork && getRequiredRelease(currentNetwork, params.fork),
+    [currentNetwork, params.fork]
+  );
 
   // Find the fork or BPO by slug
   const fork = useMemo(() => {
@@ -176,8 +182,7 @@ export function DetailPage(): React.JSX.Element {
     );
   }
 
-  const requiredRelease = currentNetwork && getRequiredRelease(currentNetwork, params.fork);
-  if (requiredRelease) {
+  if (currentNetwork && requiredRelease) {
     return (
       <RequiredReleaseContent release={requiredRelease} genesisTime={currentNetwork.genesis_time} navigate={navigate} />
     );
@@ -403,8 +408,20 @@ interface RequiredReleaseContentProps {
 }
 
 function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredReleaseContentProps): React.JSX.Element {
-  const { stake = 'all' } = useSearch({ from: '/ethereum/forks/$fork' });
+  const { stake = 'all', by = 'client' } = useSearch({ from: '/ethereum/forks/$fork' });
   const activatesAt = epochToTimestamp(release.epoch, genesisTime);
+  const setSearch = (nextStake: StakeCounted, nextBy: GroupedBy): void =>
+    void navigate({
+      to: '/ethereum/forks/$fork',
+      params: { fork: release.slug },
+      search: previous => ({
+        ...previous,
+        stake: nextStake === 'all' ? undefined : nextStake,
+        by: nextBy === 'client' ? undefined : nextBy,
+      }),
+      replace: true,
+      resetScroll: false,
+    });
   return (
     <Container>
       <div className="space-y-4">
@@ -412,15 +429,9 @@ function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredRele
           release={release}
           activatesAt={activatesAt}
           stake={stake}
-          onStakeChange={next =>
-            navigate({
-              to: '/ethereum/forks/$fork',
-              params: { fork: release.slug },
-              search: previous => ({ ...previous, stake: next === 'all' ? undefined : next }),
-              replace: true,
-              resetScroll: false,
-            })
-          }
+          onStakeChange={next => setSearch(next, by)}
+          by={by}
+          onByChange={next => setSearch(stake, next)}
         />
       </div>
     </Container>
