@@ -50,7 +50,8 @@ function Activation({ at }: { at: number }): JSX.Element {
         </div>
       )}
       <div className="text-xs/5 text-foreground-70">
-        {left > 0 ? 'Starts' : 'Started'} <Timestamp timestamp={at} format="long" className="text-foreground-70" />
+        {left > 0 ? 'Starts' : 'Started'}{' '}
+        <Timestamp timestamp={at} format="long" className="whitespace-normal! text-foreground-70" />
       </div>
     </div>
   );
