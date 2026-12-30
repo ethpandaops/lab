@@ -268,9 +268,17 @@
   grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 4rem 4.5rem;
 }
 
-/* A client and its version, its bar, then its shares. */
+/* A client, the version it needs, its bar and its shares; on a phone the version and bar go under the others. */
 @utility grid-cols-client-stake {
-  grid-template-columns: --spacing(68) minmax(0, 1fr) repeat(3, --spacing(20));
+  grid-template-columns: minmax(0, 1fr) repeat(3, --spacing(17));
+  @variant md {
+    grid-template-columns: --spacing(30) --spacing(24) minmax(0, 1fr) repeat(3, --spacing(20));
+  }
+}
+
+/* A number and its bar beside the trend that explains them. */
+@utility grid-cols-share-trend {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 
 /* A flex item sharing space in tenths: flex-share-13 is flex: 1.3. */

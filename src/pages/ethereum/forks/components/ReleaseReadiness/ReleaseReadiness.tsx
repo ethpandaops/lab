@@ -1,6 +1,5 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
-import { ArrowPathIcon, CheckCircleIcon } from '@heroicons/react/20/solid';
 import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
@@ -11,13 +10,12 @@ import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
 import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
-import { totalCount, type RequiredRelease, type StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
+import { totalCount } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatClientName } from '@/utils/graffiti';
 import { formatShare } from '@/utils/number';
-import { ClientStake } from './ClientStake';
+import { ClientStake, VersionLink } from './ClientStake';
 import { formatDay } from './format';
 import { StakeBar } from './StakeBar';
-import { STATES } from './states';
 import { UpdatedTrend } from './UpdatedTrend';
 import type { ReadinessView, ReleaseReadinessProps } from './ReleaseReadiness.types';
 
@@ -34,108 +32,61 @@ function Activation({ at }: { at: number }): JSX.Element {
   const left = at - Math.floor(useNow() / 1000);
   const { days, hours, minutes, seconds } = secondsToCountdown(Math.max(0, left));
   const cells: Array<[number, string]> = [
-    [days, 'days'],
-    [hours, 'hours'],
-    [minutes, 'min'],
-    [seconds, 'sec'],
+    [days, 'd'],
+    [hours, 'h'],
+    [minutes, 'm'],
+    [seconds, 's'],
   ];
   return (
-    <div className="shrink-0 lg:text-right">
+    <div className="shrink-0 md:text-right">
       {left > 0 && (
-        <div className="flex gap-5 lg:justify-end">
+        <div className="flex gap-2.5 text-2xl/8 font-semibold tracking-tight text-foreground tabular-nums md:justify-end">
           {cells.map(([value, unit]) => (
-            <div key={unit}>
-              <div className="text-3xl/9 font-semibold tracking-tight text-foreground tabular-nums">
-                {unit === 'days' ? value : String(value).padStart(2, '0')}
-              </div>
-              <div className="text-xs/5 text-foreground-70">{unit}</div>
-            </div>
+            <span key={unit}>
+              {unit === 'd' ? value : String(value).padStart(2, '0')}
+              <span className="ml-0.5 text-sm font-medium text-foreground-70">{unit}</span>
+            </span>
           ))}
         </div>
       )}
-      <div className="mt-1 text-xs/5 text-foreground-70">
+      <div className="text-xs/5 text-foreground-70">
         {left > 0 ? 'Starts' : 'Started'} <Timestamp timestamp={at} format="long" className="text-foreground-70" />
       </div>
     </div>
   );
 }
 
-/** What a view counts, and what it takes for granted */
+/** What a view counts, what it takes for granted, and what can't be told from it */
 function ViewNote({
   view,
   active,
   day,
   unnamedShare,
+  conditional,
 }: {
   view: ReadinessView;
   active: boolean;
   day: string;
   unnamedShare: number;
+  /** Versions that may not apply the change */
+  conditional: string[];
 }): JSX.Element {
   return (
-    <p className="max-w-4xl text-xs/5 text-foreground-70">
+    <p className="text-xs/5 text-foreground-70">
       {view === 'blocks' ? (
         <>
-          Estimated from the client versions shown in blocks proposed in the{' '}
-          {active ? '24 hours before activation' : 'last 24 hours'}.
+          Estimated from versions shown in blocks of the {active ? '24 hours before activation' : 'last 24 hours'}.
+          Can&apos;t tell: no known version, no release yet, or a version that may not apply the change
+          {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}.
         </>
       ) : (
         <>
-          Estimated from nodes seen on the network on {day} that hold as much data as a node with validators must. Each
-          client counts for its share of stake, estimated from blocks. {formatShare(unnamedShare, 0)} of blocks name no
-          client; this assumes their stake is split across clients like the rest.
+          Estimated from nodes seen on {day} that hold enough data to run validators, each client weighted by its share
+          of blocks. The {formatShare(unnamedShare, 0)} of blocks that name no client are assumed to split like the
+          rest. Can&apos;t tell: version hidden or not known, or no release yet.
         </>
       )}
     </p>
-  );
-}
-
-function Legend({ shares, notes }: { shares: StateCounts; notes: Record<keyof StateCounts, string> }): JSX.Element {
-  return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-      {STATES.map(({ state, label, fillClassName }) => (
-        <div key={state} className="grid grid-cols-auto-fill content-start gap-x-3">
-          <dt className="col-span-2 grid grid-cols-subgrid items-center text-sm/6 font-medium text-foreground">
-            <span aria-hidden className={clsx('size-4 rounded-xs', fillClassName)} />
-            <span className="flex gap-2">
-              {label}
-              <span className="font-semibold tabular-nums">{formatShare(shares[state])}</span>
-            </span>
-          </dt>
-          <dd className="col-start-2 text-xs/5 text-foreground-70">{notes[state]}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** Who has to update, and to which version */
-function Roles({ release }: { release: RequiredRelease }): JSX.Element {
-  return (
-    <ul className="grid gap-4 sm:grid-cols-3">
-      {release.roles.map(({ who, todo, mustUpdate }) => {
-        const Icon = mustUpdate ? ArrowPathIcon : CheckCircleIcon;
-        return (
-          <li key={who} className="flex gap-3">
-            <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-foreground-60" />
-            <div className="text-sm/6">
-              <div className="font-medium text-foreground">{who}</div>
-              <div className="text-foreground-70">{todo}</div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function ShareSkeleton(): JSX.Element {
-  return (
-    <div className="flex flex-col gap-4">
-      <LoadingContainer className="h-15 w-64 rounded-sm" />
-      <LoadingContainer className="my-7 h-14 rounded-sm" />
-      <LoadingContainer className="h-11 rounded-sm" />
-    </div>
   );
 }
 
@@ -157,30 +108,31 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
   const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
     versions.map(version => `${formatClientName(client)} ${version}`)
   );
-  const unknownNote =
-    view === 'nodes'
-      ? 'Version hidden or not known, or no release yet'
-      : `No known version, no release yet, or a version that may not apply the change${conditional.length > 0 ? `, such as ${conditional.join(' or ')}` : ''}`;
   const pending = (release.pendingClients ?? []).map(formatClientName);
+  // A client with a release but no stake has nothing to draw, so the footer names it instead
+  const unseen = hasData ? summary.clients.filter(({ counts }) => totalCount(counts) === 0) : [];
+  const listed = summary.clients.filter(row => (hasData ? !unseen.includes(row) : row.client));
   const movedPoints = Math.abs((gained ?? 0) * 100).toFixed(1);
 
   return (
     <>
       <Card>
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col justify-between gap-5 lg:flex-row">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col justify-between gap-x-6 gap-y-2 md:flex-row">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="text-2xl/8 font-semibold tracking-tight text-foreground">{release.displayName}</h1>
+              <div className="flex flex-wrap items-center gap-x-3">
+                <h1 className="text-xl/8 font-semibold tracking-tight text-foreground sm:text-2xl/8">
+                  {release.displayName}
+                </h1>
                 <ForkStatusBadge isActive={active} isCurrent={false} />
               </div>
-              <p className="mt-1 max-w-xl text-sm/6 text-foreground-70">{release.description}</p>
+              <p className="text-sm/5 text-foreground-70">{release.goal}</p>
             </div>
             <Activation at={activatesAt} />
           </div>
 
-          <div className="flex flex-col gap-4 border-t border-border pt-5">
-            <div>
+          <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-share-trend">
+            <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
               <SegmentedControl
                 options={VIEWS}
                 value={view}
@@ -188,81 +140,97 @@ export function ReleaseReadiness({ release, activatesAt, view, onViewChange }: R
                 ariaLabel="What to count"
                 tone="neutral"
               />
-            </div>
-            {error ? (
-              <Alert
-                variant="error"
-                title="Couldn't load client versions"
-                actions={[{ label: 'Try again', onClick: retry }]}
-              />
-            ) : isLoading ? (
-              <ShareSkeleton />
-            ) : total === 0 ? (
-              <p className="text-sm/6 text-foreground-70">
-                {view === 'nodes' ? 'No nodes counted yet.' : 'No blocks in this window.'}
-              </p>
-            ) : (
-              <>
-                <div>
-                  <div className="flex flex-wrap items-baseline gap-x-3">
-                    <span className="text-5xl font-semibold tracking-tight text-success tabular-nums sm:text-6xl">
+              {error ? (
+                <Alert
+                  variant="error"
+                  title="Couldn't load client versions"
+                  actions={[{ label: 'Try again', onClick: retry }]}
+                  className="w-full"
+                />
+              ) : isLoading ? (
+                <>
+                  <LoadingContainer className="h-12 w-64 rounded-sm" />
+                  <LoadingContainer className="h-24 w-full rounded-sm" />
+                  <LoadingContainer className="h-10 w-full rounded-sm" />
+                </>
+              ) : total === 0 ? (
+                <p className="text-sm/6 text-foreground-70">
+                  {view === 'nodes' ? 'No nodes counted yet.' : 'No blocks in this window.'}
+                </p>
+              ) : (
+                <>
+                  <div className="flex items-baseline gap-x-3">
+                    <span className="text-5xl font-semibold tracking-tight text-success tabular-nums">
                       {formatShare(shares.updated)}
                     </span>
-                    <span className="text-lg/7 text-foreground">of stake has updated</span>
-                    {gained !== undefined && movedPoints !== '0.0' && (
-                      <span className="text-sm/6 text-foreground-70 tabular-nums sm:ml-auto">
-                        {gained > 0 ? 'Up' : 'Down'} {movedPoints} points in a day
-                      </span>
-                    )}
+                    <span className="text-base/5 text-foreground sm:text-lg/6">
+                      of stake {active ? 'had' : 'has'} visibly updated
+                    </span>
                   </div>
-                  <StakeBar shares={shares} />
+                  <StakeBar shares={shares} active={active} />
+                  <ViewNote
+                    view={view}
+                    active={active}
+                    day={formatDay(summary.trend.at(-1)?.time ?? 0)}
+                    unnamedShare={unnamedShare}
+                    conditional={conditional}
+                  />
+                </>
+              )}
+            </div>
+            {isLoading && !error && <LoadingContainer className="h-58 rounded-sm" />}
+            {hasData && (
+              <div className="min-w-0">
+                <div className="flex items-baseline justify-between gap-3 text-xs/5">
+                  <h2 className="font-semibold text-foreground">Updated over time</h2>
+                  {!active && gained !== undefined && movedPoints !== '0.0' && (
+                    <span className="text-foreground-70 tabular-nums">
+                      {gained > 0 ? 'Up' : 'Down'} {movedPoints} points in a day
+                    </span>
+                  )}
                 </div>
-                <Legend
-                  shares={shares}
-                  notes={{
-                    updated: 'On a version that applies the change',
-                    old: 'On an older version',
-                    unknown: unknownNote,
-                  }}
-                />
-                <ViewNote
-                  view={view}
-                  active={active}
-                  day={formatDay(summary.trend.at(-1)?.time ?? 0)}
-                  unnamedShare={unnamedShare}
-                />
-              </>
+                <UpdatedTrend trend={summary.trend} activatesAt={activatesAt} view={view} />
+              </div>
             )}
           </div>
         </div>
       </Card>
 
-      {hasData && (
-        <Card title="Updated stake over time">
-          <UpdatedTrend trend={summary.trend} activatesAt={activatesAt} view={view} />
-        </Card>
-      )}
-
-      <ReleaseFacts facts={release.facts} timeline={release.timeline} />
+      <ReleaseFacts facts={release.facts} links={release.links} />
 
       <Card
         title="Who needs to update"
         footer={
-          <div className="flex flex-col gap-1 text-xs/5 text-foreground-70">
-            {pending.length > 0 && <p>No release yet: {pending.join(', ')}</p>}
-            {release.roleNote && <p>{release.roleNote}</p>}
+          <div className="flex flex-wrap gap-x-5 text-xs/5 text-foreground-70">
+            {unseen.map(
+              ({ client, minVersion }) =>
+                client &&
+                minVersion && (
+                  <span key={client}>
+                    {formatClientName(client)} needs <VersionLink client={client} version={minVersion} />, no stake seen
+                  </span>
+                )
+            )}
+            {pending.length > 0 && <span>No release yet: {pending.join(', ')}</span>}
+            {release.roleNote && <span>{release.roleNote}</span>}
           </div>
         }
       >
-        <div className="flex flex-col gap-6">
-          <Roles release={release} />
-          {hasData && (
-            <ClientStake
-              clients={summary.clients}
-              otherLabel={view === 'nodes' ? 'Other clients' : 'Other or not shown'}
-              versionHiddenBy={view === 'nodes' ? HIDES_VERSION_FROM_PEERS : undefined}
-            />
-          )}
+        <div className="flex flex-col gap-4">
+          <ul className="grid gap-x-6 gap-y-2 text-sm/5 md:grid-cols-3">
+            {release.roles.map(({ who, todo }) => (
+              <li key={who}>
+                <div className="font-semibold text-foreground">{who}</div>
+                <div className="text-foreground-70">{todo}</div>
+              </li>
+            ))}
+          </ul>
+          <ClientStake
+            clients={listed}
+            showStake={hasData}
+            otherLabel={view === 'nodes' ? 'Other clients' : 'Other or not shown'}
+            versionHiddenBy={view === 'nodes' ? HIDES_VERSION_FROM_PEERS : undefined}
+          />
         </div>
       </Card>
     </>

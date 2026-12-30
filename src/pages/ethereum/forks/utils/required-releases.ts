@@ -1,7 +1,6 @@
 import type { Network } from '@/hooks/useConfig';
 import { RESOLVED_STATUSES, type FctPeerCountByClClientDaily } from '@/pages/ethereum/clients/api/client-models';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import type { ExternalResource } from '@/pages/ethereum/forks/components/ForkShared';
 import { normalizeClientName } from '@/utils/ethereum';
 import { UNKNOWN_CLIENT } from '@/utils/graffiti';
 import { meetsMinVersion } from '@/utils/version';
@@ -10,7 +9,7 @@ const HOUR = 3600;
 const DAY = 86400;
 
 /** A picture that goes with a fact; `ReleaseFacts` draws them */
-export type FactPicture = 'reject-block' | 'shield-validators' | 'one-rule-off' | 'one-chain';
+export type FactPicture = 'reject-block' | 'shield-validators' | 'off-for-a-while' | 'one-rule-off' | 'one-chain';
 
 /** Something a reader should know about the change, in a sentence or two */
 interface ReleaseFact {
@@ -19,19 +18,10 @@ interface ReleaseFact {
   picture: FactPicture;
 }
 
-/** A stretch of the change's life, in order */
-interface ReleasePhase {
-  when: string;
-  state: string;
-  /** Whether what the change turns off is on */
-  on: boolean;
-}
-
 /** Who has to do what before the change */
 interface ReleaseRole {
   who: string;
   todo: string;
-  mustUpdate: boolean;
 }
 
 /** A change consensus clients must be updated for by a date, outside the fork schedule */
@@ -40,7 +30,10 @@ export interface RequiredRelease {
   slug: string;
   displayName: string;
   emoji: string;
+  /** What the change does, in a sentence */
   description: string;
+  /** How much stake it needs, in a sentence */
+  goal: string;
   /** Epoch the change activates at, per network name; the release has a page only on these networks */
   epochs: Readonly<Record<string, number>>;
   /** Minimum consensus client version, by normalised client name. Clients without a release yet are left out */
@@ -50,12 +43,10 @@ export interface RequiredRelease {
   /** Clients whose release with the change is still to come */
   pendingClients?: readonly string[];
   facts: readonly ReleaseFact[];
-  /** What the change turns off, and when */
-  timeline: { title: string; phases: readonly ReleasePhase[] };
   roles: readonly ReleaseRole[];
   /** Who the client list doesn't cover */
   roleNote?: string;
-  links: ExternalResource[];
+  links: ReadonlyArray<{ label: string; href: string }>;
 }
 
 const REQUIRED_RELEASES: readonly RequiredRelease[] = [
@@ -63,8 +54,8 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     slug: 'eip-8560',
     displayName: 'Attester slashing pause',
     emoji: '⏸️',
-    description:
-      'From 7 January, updated nodes reject blocks that contain an attester slashing. For this to work safely, more than half of the stake must update.',
+    description: 'From 7 January, updated nodes reject blocks that contain an attester slashing.',
+    goal: 'More than half of the stake must update for this to work safely.',
     epochs: { mainnet: 501248 },
     minVersions: {
       lighthouse: 'v9.0.0',
@@ -80,49 +71,38 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       {
         picture: 'reject-block',
         title: 'What changes',
-        text: 'Updated nodes reject any block that contains an attester slashing, and ignore attester slashings sent on their own.',
+        text: 'Updated nodes reject blocks that contain an attester slashing.',
       },
       {
         picture: 'shield-validators',
         title: 'Why',
-        text: 'A precaution. If BLS signatures were ever weakened, one forged proof could slash many honest validators at once.',
+        text: 'A precaution: if BLS signatures ever weakened, one forged proof could slash many honest validators.',
+      },
+      {
+        picture: 'off-for-a-while',
+        title: 'How long',
+        text: 'Until the Izar upgrade, expected in Q1 2027. Then attester slashings are back on.',
       },
       {
         picture: 'one-rule-off',
-        title: 'What stays the same',
-        text: 'Proposer slashings stay on, and finality needs as much stake as before. Keep slashing protection enabled.',
+        title: 'What stays',
+        text: 'Proposer slashings, and the stake finality needs. Keep slashing protection on.',
       },
       {
         picture: 'one-chain',
-        title: 'Why more than half',
-        text: 'With a majority, nodes that haven’t updated still follow the same chain. Without one, updated nodes could stop following the chain.',
+        title: 'Why over half',
+        text: 'Older nodes then follow the same chain. With less, updated nodes could stop following it.',
       },
     ],
-    timeline: {
-      title: 'Attester slashings',
-      phases: [
-        { when: 'Until 7 January', state: 'On', on: true },
-        { when: 'From 7 January', state: 'Paused', on: false },
-        { when: 'From the Izar upgrade', state: 'On again, expected in Q1 2027', on: true },
-      ],
-    },
     roles: [
-      { who: 'You run validators', todo: 'Update your beacon node and your validator client', mustUpdate: true },
-      { who: 'You run a node without validators', todo: 'Update your beacon node', mustUpdate: true },
-      { who: 'Everyone else', todo: 'Nothing to do', mustUpdate: false },
+      { who: 'You run validators', todo: 'Update your beacon node and validator client' },
+      { who: 'You run a node without validators', todo: 'Update your beacon node' },
+      { who: 'Everyone else', todo: 'Nothing to do' },
     ],
-    roleNote: 'Execution clients don’t need an update for this, unless yours has a built-in consensus client.',
+    roleNote: 'Execution clients need no update, unless yours has a built-in consensus client.',
     links: [
-      {
-        label: 'Ethereum Foundation announcement',
-        href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727',
-        description: 'Client releases and what node operators need to do',
-      },
-      {
-        label: 'EIP-8560',
-        href: 'https://eips.ethereum.org/EIPS/eip-8560',
-        description: 'Temporarily Disable Attester Slashings specification',
-      },
+      { label: 'EIP-8560', href: 'https://eips.ethereum.org/EIPS/eip-8560' },
+      { label: 'EF announcement', href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727' },
     ],
   },
 ];

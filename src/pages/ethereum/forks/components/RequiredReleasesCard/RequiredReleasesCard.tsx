@@ -41,7 +41,9 @@ export function RequiredReleasesCard({ network, currentEpoch }: RequiredReleases
                   </Link>
                   <ForkStatusBadge isActive={currentEpoch >= release.epoch} isCurrent={false} />
                 </div>
-                <p className="text-sm text-muted">{release.description}</p>
+                <p className="text-sm text-muted">
+                  {release.description} {release.goal}
+                </p>
               </div>
               <div className="flex flex-none flex-col items-start gap-y-2 sm:items-end">
                 <div className="flex items-center gap-x-2">

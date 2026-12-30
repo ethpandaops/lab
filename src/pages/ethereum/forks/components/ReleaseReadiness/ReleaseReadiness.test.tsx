@@ -41,8 +41,9 @@ function Readiness({ initialView = 'blocks' }: { initialView?: ReadinessView }):
   );
 }
 
-/** The legend's term for a state, which carries its share of all stake; the client rows repeat the label */
-const share = (label: string): HTMLElement => screen.getAllByText(label)[0]!.closest('dt')!;
+/** The bar's key for a state, with its share of all stake; the client rows repeat the label */
+const share = (label: string): HTMLElement =>
+  screen.getAllByText(label).find(element => element.tagName === 'DT')!.parentElement!;
 /** A client that retries at once, so a failure settles within a test */
 const impatientClient = (): ReturnType<typeof createQueryClient> => createQueryClient({ retryDelay: 0 });
 
@@ -52,22 +53,24 @@ describe('ReleaseReadiness', () => {
     render(<Readiness />, { wrapper });
     await screen.findByText('Other or not shown');
     expect(share('Updated')).toHaveTextContent('12.6%');
-    expect(screen.getByText('37.4 points to half')).toBeInTheDocument();
+    expect(screen.getByText('37.4 points short')).toBeInTheDocument();
     expect(screen.queryByText('Version hidden')).not.toBeInTheDocument();
     expect(share("Can't tell")).toHaveTextContent('42.5%');
     expect(share('Not updated')).toHaveTextContent('44.9%');
     expect(screen.getByText('Other or not shown').closest('li')).toHaveTextContent('42.5%');
+    expect(screen.queryByText('Silver')).not.toBeInTheDocument();
+    expect(screen.getByText(/^Silver needs/)).toHaveTextContent('Silver needs v0.1.0-alpha.33, no stake seen');
   });
 
   it('switches to nodes seen, and says what that estimate takes for granted', async () => {
     server.use(handlers.bounds, handlers.blocks, handlers.nodes);
     render(<Readiness />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Nodes seen' }));
-    await screen.findByText('Other clients');
+    await screen.findByText('Version hidden');
     expect(share('Updated')).toHaveTextContent('11.0%');
-    expect(share('Not updated')).toHaveTextContent('89.0%');
-    expect(share("Can't tell")).toHaveTextContent('0.0%');
-    expect(screen.getByText(/43% of blocks name no client/)).toBeInTheDocument();
+    expect(share('Not updated')).toHaveTextContent('82.1%');
+    expect(share("Can't tell")).toHaveTextContent('7.0%');
+    expect(screen.getByText(/43% of blocks that name no client/)).toBeInTheDocument();
     expect(screen.getByText('Nimbus').closest('li')).toHaveTextContent('Version hidden');
     expect(screen.getByText('Lighthouse').closest('li')).not.toHaveTextContent('Version hidden');
   });
@@ -85,6 +88,8 @@ describe('ReleaseReadiness', () => {
     server.use(handlers.bounds, handlers.blocksFailure);
     render(<Readiness />, { wrapper, client: impatientClient() });
     const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('link', { name: 'v9.0.0' })).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     server.use(handlers.blocks);
     fireEvent.click(retry);
     await screen.findByText('Other or not shown');
@@ -96,6 +101,7 @@ describe('ReleaseReadiness', () => {
     render(<Readiness />, { wrapper });
     expect(await screen.findByRole('button', { name: 'Blocks proposed' })).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'v9.0.0' })).toBeInTheDocument();
   });
 
   it('says when there are no blocks', async () => {

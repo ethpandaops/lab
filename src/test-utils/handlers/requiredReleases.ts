@@ -21,8 +21,9 @@ const LAST_DAY = '2025-12-31';
 
 const BLOCKS = 'fct_block_graffiti_client_version_hourly';
 const NODES = 'fct_peer_count_by_cl_client_daily';
-const blocksUrl = `${BASE_URL}${PATH_PREFIX}/${BLOCKS}`;
-const nodesUrl = `${BASE_URL}${PATH_PREFIX}/${NODES}`;
+/** The app puts the network in the path, which unit tests leave out */
+const blocksUrl = `*/${BLOCKS}`;
+const nodesUrl = `*/${NODES}`;
 
 const block = (
   client: string,
@@ -62,14 +63,16 @@ const node = (
 /** 12.6% updated, 44.9% not and 42.5% that names no client */
 const blocks = [
   block('lighthouse', 'v9.0.0', 'commit_match', 126),
-  block('prysm', 'v7.4.0', 'commit_match', 449),
+  block('prysm', 'v7.4.0', 'commit_match', 409),
+  block('nimbus', 'v26.10.2', 'commit_match', 40),
   block('unknown', '', 'none', 425),
 ];
-/** Half of Lighthouse's nodes updated and none of Prysm's: 11.0% of the stake that names a client */
+/** Half of Lighthouse's nodes updated, none of Prysm's, and Nimbus hiding its version: 11.0%, 82.1% and 7.0% */
 const nodes = [
   node('lighthouse', 'v9.0.0', 'commit_match', 50),
   node('lighthouse', 'v8.3.3', 'commit_match', 50),
   node('prysm', 'v7.4.0', 'commit_match', 30),
+  node('nimbus', '', 'none', 20),
 ];
 
 /** MSW handlers for how much stake runs a required release, one per state a test or story needs */

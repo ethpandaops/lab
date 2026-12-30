@@ -1,32 +1,44 @@
 import type { JSX } from 'react';
+import clsx from 'clsx';
 import type { StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
+import { formatShare } from '@/utils/number';
 import { STATES } from './states';
 
-/** Shares (0-1) of stake in one bar, with half marked and how far the updated part is from it */
-export function StakeBar({ shares }: { shares: StateCounts }): JSX.Element {
+/**
+ * Shares (0-1) of stake in one bar, with half marked and how far the updated part is from it. The key under it leaves
+ * out the updated share, which the headline above the bar gives.
+ */
+export function StakeBar({ shares, active }: { shares: StateCounts; active: boolean }): JSX.Element {
   const gap = 0.5 - shares.updated;
   return (
-    <div className="relative pt-8 pb-7">
-      <div className="flex h-14 gap-0.5 overflow-hidden rounded-sm">
-        {STATES.filter(({ state }) => shares[state] > 0).map(({ state, fillClassName }) => (
-          <div key={state} className={fillClassName} style={{ width: `${shares[state] * 100}%` }} />
-        ))}
-      </div>
-      <div className="absolute top-0 bottom-7 left-1/2 -ml-px border-l-2 border-foreground">
-        <span className="absolute top-0 left-2 text-sm/6 font-semibold whitespace-nowrap text-foreground">
-          Half of stake
-        </span>
-      </div>
-      {gap > 0 && (
-        <div
-          className="absolute bottom-0 flex h-6 items-center justify-center gap-1 text-xs/5 font-medium whitespace-nowrap text-foreground sm:gap-2"
-          style={{ left: `${shares.updated * 100}%`, width: `${gap * 100}%` }}
-        >
-          <span aria-hidden className="h-px flex-1 bg-foreground-40 max-sm:hidden" />
-          <span className="tabular-nums">{(gap * 100).toFixed(1)} points to half</span>
-          <span aria-hidden className="h-px flex-1 bg-foreground-40 max-sm:hidden" />
+    <div className="w-full">
+      <div className="relative pt-6">
+        <div className="absolute inset-x-0 top-0 grid grid-cols-2 text-xs/5 font-medium text-foreground">
+          <span className="pr-2 text-right tabular-nums">
+            {gap > 0 && `${(gap * 100).toFixed(1)} points ${active ? 'short' : 'to go'}`}
+          </span>
+          <span className="pl-2 font-semibold">Half of stake</span>
         </div>
-      )}
+        <div className="flex h-10 gap-0.5 overflow-hidden rounded-sm">
+          {STATES.filter(({ state }) => shares[state] > 0).map(({ state, fillClassName }) => (
+            <div key={state} className={fillClassName} style={{ width: `${shares[state] * 100}%` }} />
+          ))}
+        </div>
+        <div className="absolute inset-y-0 left-1/2 -ml-px border-l-2 border-foreground" />
+      </div>
+      <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs/6 sm:gap-x-5 sm:text-sm/6">
+        {STATES.map(({ state, label, fillClassName }) => (
+          <div key={state} className="flex items-center gap-1.5 sm:gap-2">
+            <dt className="flex items-center gap-1.5 text-foreground sm:gap-2">
+              <span aria-hidden className={clsx('size-3.5 rounded-xs', fillClassName)} />
+              {label}
+            </dt>
+            <dd className={clsx('font-semibold text-foreground tabular-nums', state === 'updated' && 'sr-only')}>
+              {formatShare(shares[state])}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

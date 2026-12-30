@@ -51,34 +51,35 @@ export function UpdatedTrend({
   };
 
   return (
-    <MultiLineChart
-      series={[
-        {
-          name: 'Updated',
-          data: points.map((point): [number, number] => [point.time, percent(point, 'updated')]),
-          color: colors.success,
-          showArea: true,
-          lineWidth: 2.5,
-          showSymbol: view === 'nodes',
-          symbolSize: 6,
-        },
-        {
-          name: 'Half of stake',
-          data: [
-            [start, 50],
-            [activatesAt, 50],
-          ],
-          color: colors.foreground,
-          lineStyle: 'dashed',
-          showSymbol: false,
-        },
-      ]}
-      xAxis={{ type: 'time', min: start, max: activatesAt }}
-      yAxis={{ min: 0, max: peak > 55 ? 100 : 60, formatter: value => `${value}%` }}
-      tooltipFormatter={tooltip}
-      height={300}
-      showLegend
-      legendPosition="top"
-    />
+    <div className="h-40 lg:h-53">
+      <MultiLineChart
+        series={[
+          {
+            name: 'Updated',
+            data: points.map((point): [number, number] => [point.time, percent(point, 'updated')]),
+            color: colors.success,
+            showArea: true,
+            lineWidth: 2.5,
+            showSymbol: view === 'nodes',
+            symbolSize: 6,
+          },
+          {
+            name: 'Half of stake',
+            data: [
+              [start, 50],
+              [activatesAt, 50],
+            ],
+            color: colors.foreground,
+            lineStyle: 'dashed',
+            showSymbol: false,
+          },
+        ]}
+        xAxis={{ type: 'time', min: start, max: activatesAt }}
+        yAxis={{ min: 0, max: peak > 55 ? 100 : 60, formatter: value => `${value}%` }}
+        tooltipFormatter={tooltip}
+        grid={{ left: 36, right: 12, top: 10, bottom: 22 }}
+        height="100%"
+      />
+    </div>
   );
 }

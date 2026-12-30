@@ -406,20 +406,7 @@ function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredRele
   const { view = 'blocks' } = useSearch({ from: '/ethereum/forks/$fork' });
   return (
     <Container>
-      <div className="mb-6">
-        <Button
-          variant="secondary"
-          size="sm"
-          rounded="sm"
-          leadingIcon={<ChevronLeftIcon />}
-          onClick={() => navigate({ to: '/ethereum/forks' })}
-          aria-label="All forks"
-        >
-          All Forks
-        </Button>
-      </div>
-
-      <div className="space-y-6">
+      <div className="space-y-4">
         <ReleaseReadiness
           release={release}
           activatesAt={epochToTimestamp(release.epoch, genesisTime)}
@@ -434,8 +421,6 @@ function RequiredReleaseContent({ release, genesisTime, navigate }: RequiredRele
             })
           }
         />
-
-        <ExternalResourcesCard links={release.links} />
       </div>
     </Container>
   );

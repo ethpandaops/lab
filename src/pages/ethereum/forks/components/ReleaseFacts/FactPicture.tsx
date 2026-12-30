@@ -120,6 +120,46 @@ const PICTURES: Record<FactPictureName, { still: JSX.Element; play: Play }> = {
       ...parts(svg, 'wall').map(el => animate(el, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 0, 350)),
     ],
   },
+  'off-for-a-while': {
+    still: (
+      <>
+        <rect x={2} y={18} width={42} height={20} rx={4} className="fill-success" />
+        <rect
+          data-part="gap"
+          x={49}
+          y={18}
+          width={58}
+          height={20}
+          rx={4}
+          className="fill-none stroke-foreground-60"
+          strokeWidth={1.5}
+          strokeDasharray="4 3"
+        />
+        <path
+          data-part="gap"
+          d="M75 24v8m6 -8v8"
+          className="stroke-foreground"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+        <rect data-part="after" x={112} y={18} width={42} height={20} rx={4} className="fill-success" />
+      </>
+    ),
+    play: svg => [
+      ...parts(svg, 'gap').map(el => animate(el, [{ opacity: 0 }, { opacity: 1 }], 150, 400)),
+      ...parts(svg, 'after').map(el =>
+        animate(
+          el,
+          [
+            { opacity: 0, transform: 'translateX(-8px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          650,
+          400
+        )
+      ),
+    ],
+  },
   'one-rule-off': {
     still: (
       <>
@@ -211,7 +251,7 @@ export function FactPicture({ name }: { name: FactPictureName }): JSX.Element {
       viewBox="0 0 160 56"
       aria-hidden
       onPointerEnter={start}
-      className="h-14 w-40 shrink-0 overflow-visible"
+      className="h-9 w-26 shrink-0 overflow-visible xl:h-12 xl:w-34"
     >
       {PICTURES[name].still}
     </svg>
