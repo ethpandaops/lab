@@ -29,7 +29,10 @@ export function useBuildUp(
     () =>
       [
         ...new Set(
-          clientRows.flatMap(row => (row.version && releaseState(row, release) === 'updated' ? [row.version] : []))
+          clientRows.flatMap(row => {
+            const version = row.version ?? row.stated;
+            return version && releaseState(row, release) === 'updated' ? [version] : [];
+          })
         ),
       ].sort(),
     [clientRows, release]

@@ -206,6 +206,15 @@ describe('ReleaseReadiness', () => {
     );
   });
 
+  it('names the operator of updated custom builds, which match no release', async () => {
+    server.use(handlers.bounds, handlers.customBuilds, handlers.operatorsCustomBuilds);
+    render(<Readiness />, { wrapper });
+    expect(await screen.findByRole('slider', { name: 'Who updated, by day' })).toHaveAttribute(
+      'aria-valuetext',
+      'Jan 1: Binance 20.0%'
+    );
+  });
+
   it('counts down to activation, with how far the updated share is from half and how it moved', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: REQUIRED_RELEASE_ACTIVATES_AT * 1000 });
     server.use(handlers.bounds, handlers.blocks);
