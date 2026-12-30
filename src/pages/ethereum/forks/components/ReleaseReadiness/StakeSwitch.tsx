@@ -5,7 +5,7 @@ import { ChoiceSwitch } from './ChoiceSwitch';
 /** The page's bar in small: updated, not updated, and what can't be told, which Known leaves out */
 function BarIcon({ updated, old, unknown = false }: { updated: number; old: number; unknown?: boolean }): JSX.Element {
   return (
-    <svg viewBox="0 0 24 12" aria-hidden className="h-3 w-6">
+    <svg viewBox="0 0 24 12" aria-hidden className="h-3 w-6 @max-xs:hidden">
       <rect width={updated} height={12} rx={1} className="fill-success" />
       <rect x={updated + 1} width={old} height={12} rx={1} className="fill-foreground-25" />
       {unknown && (

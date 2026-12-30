@@ -239,7 +239,7 @@ export function ReleaseReadiness({
 
           <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 lg:grid-cols-2">
             <div className={clsx('flex min-w-0 flex-col items-start gap-3', !hasData && !isLoading && 'lg:col-span-2')}>
-              <div className="flex items-center gap-3">
+              <div className="@container flex w-full items-center gap-3">
                 <StakeSwitch stake={stake} onChange={onStakeChange} />
                 {hasData && <BarNote release={release} counts={allCounts} active={active} stake={stake} />}
               </div>
