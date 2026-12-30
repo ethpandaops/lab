@@ -13,7 +13,7 @@ import {
 /** How many operators get a group of their own */
 export const NAMED_OPERATORS = 12;
 /** A group with a smaller part (0-1) of its blocks known than this can't be told */
-const MIN_KNOWN = 0.2;
+const MIN_KNOWN = 0.4;
 
 export type GroupedBy = 'client' | 'operator';
 

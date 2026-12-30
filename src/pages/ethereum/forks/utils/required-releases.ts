@@ -1,10 +1,8 @@
 import type { ComponentType } from 'react';
 import { PauseIcon } from '@heroicons/react/24/solid';
 import type { Network } from '@/hooks/useConfig';
-import { RESOLVED_STATUSES, type FctPeerCountByClClientDaily } from '@/pages/ethereum/clients/api/client-models';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { normalizeClientName } from '@/utils/ethereum';
-import { UNKNOWN_CLIENT } from '@/utils/graffiti';
 import { meetsMinVersion } from '@/utils/version';
 
 const HOUR = 3600;
@@ -188,9 +186,10 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       nimbus: 'v26.12.1',
       lodestar: 'v2.1.1',
       silver: 'v0.1.0-alpha.33',
+      ethlambda: 'v3.0.0',
     },
     conditionalVersions: { lodestar: ['v2.1.0'] },
-    pendingClients: ['grandine', 'ethlambda'],
+    pendingClients: ['grandine'],
     versionList: {
       label: 'EF list',
       href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727#client-releases',
@@ -282,11 +281,11 @@ export interface TrendPoint {
 }
 
 export interface ReleaseReadinessSummary {
-  /** The newest 12 hours of blocks, or the newest day of nodes */
+  /** The newest 12 hours of blocks */
   latest: StateCounts;
-  /** The 12 hours up to each hour, or each day by its start, oldest first */
+  /** The 12 hours up to each hour, oldest first */
   trend: TrendPoint[];
-  /** The blocks of each hour alone, by its end, oldest first. Nodes have none */
+  /** The blocks of each hour alone, by its end, oldest first */
   hours?: TrendPoint[];
 }
 
@@ -342,68 +341,4 @@ export function summariseReadiness(
       .filter(({ time, counts }) => time > from + span && time <= to && totalCount(counts) >= MIN_HOUR_BLOCKS)
       .sort((a, b) => a.time - b.time),
   };
-}
-
-/** Nodes that look like they run validators, which must custody at least 8 groups; the table joins 5 to 8 */
-function validatorNodes(row: FctPeerCountByClClientDaily): number {
-  return (row.custody_5_8_peer_count ?? 0) + (row.custody_9_127_peer_count ?? 0) + (row.custody_128_peer_count ?? 0);
-}
-
-/** What the nodes of a day say about stake */
-export interface NodesSeen {
-  /** YYYY-MM-DD (UTC) */
-  day: string;
-  /** Shares of all stake */
-  counts: StateCounts;
-}
-
-/**
- * Stake by state on the newest day with both nodes and blocks: each client's nodes that look like they run validators,
- * split by state, times the client's share of the blocks that name a client that day. Blocks that name none are left
- * out, which takes their stake to be split across clients like the rest. A client with stake but no such nodes can't be
- * told.
- */
-export function summariseNodes(
-  peers: FctPeerCountByClClientDaily[],
-  blocks: VersionCount[],
-  release: CheckedRelease
-): NodesSeen | undefined {
-  const named = blocks
-    .map(row => ({ ...row, client: normalizeClientName(row.client ?? '') }))
-    .filter(({ client }) => client && client !== UNKNOWN_CLIENT);
-  const blockDays = new Set(named.map(row => row.day));
-  const day = peers
-    .map(row => row.day_start_date ?? '')
-    .filter(date => blockDays.has(date))
-    .sort()
-    .at(-1);
-  if (!day) return undefined;
-
-  const stake = new Map<string, number>();
-  for (const row of named) if (row.day === day) stake.set(row.client, (stake.get(row.client) ?? 0) + row.count);
-  const nodes = new Map<string, StateCounts>();
-  for (const row of peers) {
-    if (row.day_start_date !== day) continue;
-    const client = normalizeClientName(row.client ?? '');
-    const counts = nodes.get(client) ?? { updated: 0, unknown: 0, old: 0 };
-    const status = row.release_status ?? '';
-    // A version that matches no release is only what the node states
-    const resolved = RESOLVED_STATUSES.has(status);
-    const version = resolved ? (row.version ?? null) : null;
-    const stated = resolved ? undefined : row.version;
-    counts[releaseState({ client, version, status, stated }, release)] += validatorNodes(row);
-    nodes.set(client, counts);
-  }
-
-  const total = [...stake.values()].reduce((sum, count) => sum + count, 0);
-  const counts: StateCounts = { updated: 0, unknown: 0, old: 0 };
-  for (const [client, count] of stake) {
-    const seen = nodes.get(client);
-    const seenTotal = seen ? totalCount(seen) : 0;
-    if (!seen || seenTotal === 0) counts.unknown += count / total;
-    else
-      for (const state of ['updated', 'unknown', 'old'] as const)
-        counts[state] += ((count / total) * seen[state]) / seenTotal;
-  }
-  return { day, counts };
 }

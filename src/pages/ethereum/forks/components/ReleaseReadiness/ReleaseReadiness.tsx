@@ -11,7 +11,6 @@ import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
-import { formatClientName } from '@/utils/graffiti';
 import { Hint } from '@/components/Overlays/Hint';
 import { formatShare } from '@/utils/number';
 import { formatDay } from './format';
@@ -50,13 +49,12 @@ function Activation({ at }: { at: number }): JSX.Element {
   );
 }
 
-/** What can't be told, and what the nodes number takes for granted */
-function CountHint({ conditional, nodesDay }: { conditional: string[]; nodesDay?: string }): JSX.Element {
+/** What can't be told */
+function CountHint(): JSX.Element {
   return (
     <Hint about="these numbers" tone="neutral">
-      Can&apos;t tell: no known version, a client not listed below, or a version that may not apply the change
-      {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
-      {nodesDay && ` By nodes: those seen on ${nodesDay}, weighted by each client's blocks.`}
+      Can&apos;t tell: no readable version, a client not listed yet, or a version that may not apply the change. Some of
+      this stake may have updated.
     </Hint>
   );
 }
@@ -75,7 +73,7 @@ export function ReleaseReadiness({
   onByChange,
 }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, latest, to, gained, nodes, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
+  const { summary, latest, to, gained, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
     useReleaseReadiness(release, activatesAt, stake);
   const first = release.projection?.first;
   const was = first?.[stake];
@@ -89,13 +87,7 @@ export function ReleaseReadiness({
     unknown: summary.latest.unknown / total,
     old: summary.latest.old / total,
   };
-  const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
-    versions.map(version => `${formatClientName(client)} ${version}`)
-  );
-  // Nodes and blocks can't tell different clients, so only their shares of all stake compare
-  const byNodes = stake === 'all' ? nodes : undefined;
-  const nodesDay = byNodes && formatDay(Date.parse(byNodes.day) / 1000);
-  const hint = <CountHint conditional={conditional} nodesDay={nodesDay} />;
+  const hint = <CountHint />;
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
     : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
@@ -137,14 +129,7 @@ export function ReleaseReadiness({
                 </>
               ) : hasData ? (
                 <>
-                  <Headline
-                    shares={shares}
-                    stake={stake}
-                    active={active}
-                    gained={gained}
-                    byNodes={byNodes?.updated}
-                    hint={hint}
-                  />
+                  <Headline shares={shares} stake={stake} active={active} gained={gained} hint={hint} />
                   <p className="flex items-center gap-1.5 text-xs/5 text-foreground-70">
                     {counted}.{' '}
                     {stake === 'known'

@@ -23,6 +23,7 @@ import {
 const MIN_COVERAGE = 0.9;
 
 export interface UseStakeGroupsResult {
+  by: GroupedBy;
   /** One for each block, in an order that stays while the reader regroups them */
   blocks: StakeCell[];
   groups: StakeGroup[];
@@ -38,13 +39,13 @@ export interface UseStakeGroupsResult {
 
 /**
  * The blocks of the 12 hours up to `to`, by client or by operator. Clients come from `clientBlocks` until the operators'
- * rows, which name the client too, have loaded whole.
+ * rows, which name the client too, have loaded whole. Without a `chosen` grouping it is by operator, unless they fail.
  */
 export function useStakeGroups(
   release: RequiredRelease,
   to: number,
   clientBlocks: VersionCount[] | undefined,
-  by: GroupedBy,
+  chosen: GroupedBy | undefined,
   stake: StakeCounted
 ): UseStakeGroupsResult {
   const queryClient = useQueryClient();
@@ -70,26 +71,30 @@ export function useStakeGroups(
   );
   const cells = useMemo(() => toStakeCells(rows, release), [rows, release]);
   const blocks = useMemo(() => cells.flatMap(cell => Array.from({ length: cell.count }, () => cell)), [cells]);
-  const shares = useMemo(
-    () =>
-      totalStakeEth > 0
-        ? new Map(entities.map(({ entity, stakeEth }) => [entity, stakeEth / totalStakeEth]))
-        : undefined,
-    [entities, totalStakeEth]
-  );
+  const shares = useMemo(() => {
+    // A new day is listed a little before its stake is in, so until then the day before stands in
+    const total = totalStakeEth || entities.reduce((sum, { startEth }) => sum + startEth, 0);
+    if (total === 0) return undefined;
+    return new Map(
+      entities.map(({ entity, stakeEth, startEth }) => [entity, (totalStakeEth ? stakeEth : startEth) / total])
+    );
+  }, [entities, totalStakeEth]);
+  const isLoading = operators.isLoading || (stakeLoading && !failureReason) || labelsLoading;
+  const hasFailed = enabled && !isLoading && (covered < MIN_COVERAGE || !shares);
+  const by = chosen ?? (hasFailed ? 'client' : 'operator');
   const groups = useMemo(
     () => groupStake(cells, by, stake, by === 'operator' ? shares : undefined),
     [cells, by, stake, shares]
   );
   const operatorName = useMemo(() => (id: string) => labelName(labels, id), [labels]);
 
-  const isLoading = operators.isLoading || (stakeLoading && !failureReason) || labelsLoading;
   return {
+    by,
     blocks,
     groups,
     operatorName,
     isLoading,
-    hasFailed: !isLoading && (covered < MIN_COVERAGE || !shares),
+    hasFailed,
     retry: () =>
       void queryClient.refetchQueries({
         type: 'active',

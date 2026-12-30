@@ -7,7 +7,7 @@ export interface ReleaseReadinessProps {
   activatesAt: number;
   stake: StakeCounted;
   onStakeChange: (stake: StakeCounted) => void;
-  /** Whether the squares are gathered by client or by operator */
-  by: GroupedBy;
+  /** What the reader gathers the squares by. Until they choose, by operator, or by client when operators can't load */
+  by: GroupedBy | undefined;
   onByChange: (by: GroupedBy) => void;
 }

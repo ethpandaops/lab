@@ -2,17 +2,10 @@ import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNow } from '@/hooks/useNow';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
-import { useDailyByClient } from '@/pages/ethereum/clients/hooks/useDailyByClient';
 import { useVersionCounts } from '@/pages/ethereum/clients/hooks/useVersionCounts';
-import {
-  CENSUS_TABLES,
-  censusList,
-  type FctPeerCountByClClientDaily,
-} from '@/pages/ethereum/clients/api/client-models';
 import {
   BLOCK_WINDOW_HOURS,
   knownOnly,
-  summariseNodes,
   summariseReadiness,
   totalCount,
   type ReleaseReadinessSummary,
@@ -25,9 +18,6 @@ import { completeBucketEnd } from '@/utils/time';
 
 const DAY = 86400;
 const BLOCK_WINDOW = BLOCK_WINDOW_HOURS * 3600;
-/** Whole days back from the last one that nodes may be from */
-const NODES_MAX_AGE_DAYS = 2;
-
 export interface Forecast {
   points: ForecastPoint[];
   /** Share (0-1) of all stake that blocks can't tell */
@@ -52,8 +42,6 @@ export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
   gained?: number;
   /** The highest updated share (0-1) of known stake so far, which no share on the page tops */
   peak: number;
-  /** The updated share (0-1) of all stake going by the nodes seen on a day, unless none are recent enough */
-  nodes?: { day: string; updated: number };
   /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
   unknownShare: number;
   /** Whether the numbers count everything they should, now or when they last loaded */
@@ -68,8 +56,7 @@ export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
 const unknownOf = ({ latest }: ReleaseReadinessSummary): number => latest.unknown / totalCount(latest);
 
 /**
- * How much stake runs a required release, up to now or to activation, from the blocks of the last 12 hours; and beside
- * it, the same going by the nodes seen on the last whole day.
+ * How much stake runs a required release, up to now or to activation, from the blocks of the last 12 hours.
  */
 export function useReleaseReadiness(
   release: RequiredRelease,
@@ -79,19 +66,10 @@ export function useReleaseReadiness(
   const queryClient = useQueryClient();
   const endMs = Math.min(useNow(60_000), activatesAt * 1000);
   const to = completeBucketEnd('hour', endMs);
-  const lastDay = completeBucketEnd('day', endMs);
   const since = Date.parse(`${release.since}T00:00:00Z`) / 1000;
   // The trend's first point looks back over the window before it
   const from = since - BLOCK_WINDOW;
   const blocks = useVersionCounts({ grain: 'hourly', layer: 'consensus', from, to, retry: 3 });
-  const peers = useDailyByClient<FctPeerCountByClClientDaily>(
-    censusList(CENSUS_TABLES.clPeers),
-    CENSUS_TABLES.clPeers,
-    {},
-    lastDay - NODES_MAX_AGE_DAYS * DAY,
-    lastDay
-  );
-
   const full = useMemo(() => summariseReadiness(blocks.rows, release, from, to), [blocks.rows, release, from, to]);
   const forecast = useMemo(() => {
     const points = projectRelease(blocks.rows, release, to, activatesAt);
@@ -118,17 +96,10 @@ export function useReleaseReadiness(
     () => Math.max(0, ...knownOnly(counted).trend.map(({ counts }) => counts.updated / totalCount(counts))),
     [counted]
   );
-  const nodes = useMemo(() => {
-    const seen = peers.error ? undefined : summariseNodes(peers.rows, blocks.rows, release);
-    if (!seen) return undefined;
-    return { day: seen.day, updated: seen.counts.updated };
-  }, [peers.error, peers.rows, blocks.rows, release]);
-
   return {
     summary,
     gained,
     peak,
-    nodes,
     unknownShare: unknownOf(counted),
     forecast: current.forecast,
     latest: current.latest,

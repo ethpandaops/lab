@@ -21,7 +21,7 @@ function Readiness({
   activatesAt?: number;
 }): JSX.Element {
   const [stake, setStake] = useState<StakeCounted>('all');
-  const [by, setBy] = useState<GroupedBy>('client');
+  const [by, setBy] = useState<GroupedBy>();
   const release = useMemo(() => ({ ...getRequiredReleases(requiredReleasesNetwork)[0]!, since }), [since]);
   return (
     <div className="flex flex-col gap-6">
@@ -38,7 +38,6 @@ function Readiness({
 }
 
 const common = {
-  nodes: handlers.nodes,
   operators: handlers.operators,
   operatorStakeDay: handlers.operatorStakeDay,
   operatorStake: handlers.operatorStake,
@@ -83,14 +82,13 @@ export const Blocks: Story = {
 export const Known: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, ...common } } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('About 14% going by nodes')).toBeVisible();
+    await expect(await canvas.findByText('of stake looked updated')).toBeVisible();
     canvas.getByRole('button', { name: 'About these numbers' }).focus();
     await userEvent.keyboard('{Enter}');
-    await expect(await screen.findByText(/By nodes: those seen on Dec 31/)).toBeVisible();
+    await expect(await screen.findByText(/^Can't tell: no/)).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(canvas.getByRole('radio', { name: 'Known stake' }));
     await expect(await canvas.findByText('of known stake looked updated')).toBeVisible();
-    await expect(canvas.queryByText(/going by nodes/)).not.toBeInTheDocument();
   },
 };
 
@@ -98,7 +96,6 @@ export const Known: Story = {
 export const Operators: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, blocks: handlers.blocks, ...common } } },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole('radio', { name: 'By operator' }));
     (await canvas.findByRole('button', { name: /^Coinbase: / })).focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(screen.getByText('33.0% of stake')).toBeVisible());
