@@ -33,19 +33,24 @@ export interface Forecast {
   unknownShare: number;
 }
 
-interface Numbers {
-  summary: ReleaseReadinessSummary;
-  /** Change of the updated share (0-1) over the day before the newest point, when that day has a point */
-  gained?: number;
-  /** Share (0-1) of the blocks behind the newest point that name no client */
+/** What the rows add up to, before a choice of stake */
+interface Counted {
+  /** Counts of all stake */
+  full: ReleaseReadinessSummary;
+  /** Share (0-1) of the newest day's blocks that name no client; 0 unless nodes are counted */
   unnamedShare: number;
-  /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
-  unknownShare: number;
   /** The updated share of all stake expected from the last hour to activation, when the blocks can carry a projection */
   forecast?: Forecast;
 }
 
-export interface UseReleaseReadinessResult extends Numbers {
+export interface UseReleaseReadinessResult extends Omit<Counted, 'full'> {
+  summary: ReleaseReadinessSummary;
+  /** Change of the updated share (0-1) over the day before the newest point, when that day has a point */
+  gained?: number;
+  /** The highest updated share (0-1) of known stake so far, which no share on the page tops */
+  peak: number;
+  /** Share (0-1) of all stake that can't be told, whichever stake the summary counts */
+  unknownShare: number;
   /** Whether the numbers count everything they should, now or when they last loaded */
   isComplete: boolean;
   isLoading: boolean;
@@ -90,23 +95,14 @@ export function useReleaseReadiness(
     [view, nodes.rows, blocks.rows, release]
   );
   const full = byNodes ?? byBlocks;
-  const summary = useMemo(() => (stake === 'known' ? knownOnly(full) : full), [stake, full]);
-  const unknownShare = unknownOf(full);
-  const gained = useMemo(() => {
-    const updatedShare = ({ counts }: { counts: StateCounts }): number => counts.updated / totalCount(counts);
-    const last = summary.trend.at(-1);
-    const before = last && summary.trend.find(point => point.time === last.time - DAY);
-    return before && updatedShare(last) - updatedShare(before);
-  }, [summary]);
   const unnamedShare = useMemo(() => {
-    const last = summary.trend.at(-1)?.time ?? 0;
-    // A point is the end of its window for blocks, and the start of its day for nodes
-    const [start, end] = view === 'nodes' ? [last, last + DAY] : [last - BLOCK_WINDOW, last];
-    const rows = blocks.rows.filter(row => row.time >= start && row.time < end);
+    const day = byNodes?.trend.at(-1)?.time;
+    if (day === undefined) return 0;
+    const rows = blocks.rows.filter(row => row.time >= day && row.time < day + DAY);
     const count = (list: typeof rows): number => list.reduce((total, row) => total + row.count, 0);
     const unnamed = count(rows.filter(row => !row.client || row.client === UNKNOWN_CLIENT));
     return rows.length > 0 ? unnamed / count(rows) : 0;
-  }, [view, blocks.rows, summary]);
+  }, [byNodes, blocks.rows]);
 
   const forecast = useMemo(() => {
     const points = projectRelease(blocks.rows, release, to, activatesAt);
@@ -116,18 +112,31 @@ export function useReleaseReadiness(
   const isLoading = blocks.isLoading || (view === 'nodes' && nodes.isLoading);
   const error = blocks.error ?? (view === 'nodes' ? nodes.error : null);
   // A failed chunk leaves the rows incomplete, so the last complete numbers stand in for them
-  const [loaded, setLoaded] = useState<{ view: typeof view; stake: StakeCounted } & Numbers>();
-  if (!isLoading && !error && totalCount(summary.latest) > 0 && loaded?.summary !== summary) {
-    setLoaded({ view, stake, unknownShare, summary, gained, unnamedShare, forecast });
+  const [loaded, setLoaded] = useState<{ view: typeof view } & Counted>();
+  if (!isLoading && !error && totalCount(full.latest) > 0 && loaded?.full !== full) {
+    setLoaded({ view, full, unnamedShare, forecast });
   }
-  const last = loaded?.view === view && loaded.stake === stake ? loaded : undefined;
-  const current = (error && last) || { unknownShare, summary, gained, unnamedShare, forecast };
+  const last = loaded?.view === view ? loaded : undefined;
+  const current = (error && last) || { full, unnamedShare, forecast };
+  const { full: counted } = current;
+  const summary = useMemo(() => (stake === 'known' ? knownOnly(counted) : counted), [stake, counted]);
+  const gained = useMemo(() => {
+    const updatedShare = ({ counts }: { counts: StateCounts }): number => counts.updated / totalCount(counts);
+    const newest = summary.trend.at(-1);
+    const before = newest && summary.trend.find(point => point.time === newest.time - DAY);
+    return before && updatedShare(newest) - updatedShare(before);
+  }, [summary]);
+  const peak = useMemo(
+    () => Math.max(0, ...knownOnly(counted).trend.map(({ counts }) => counts.updated / totalCount(counts))),
+    [counted]
+  );
 
   return {
-    summary: current.summary,
-    gained: current.gained,
+    summary,
+    gained,
+    peak,
     unnamedShare: current.unnamedShare,
-    unknownShare: current.unknownShare,
+    unknownShare: unknownOf(counted),
     forecast: current.forecast,
     isComplete: !isLoading && (!error || !!last),
     isLoading,

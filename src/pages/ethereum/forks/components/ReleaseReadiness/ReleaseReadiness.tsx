@@ -117,7 +117,7 @@ function CountHint({
  */
 export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }: ReleaseReadinessProps): JSX.Element {
   const active = useNow(60_000) / 1000 >= activatesAt;
-  const { summary, gained, unnamedShare, unknownShare, forecast, isComplete, isLoading, error, retry } =
+  const { summary, gained, unnamedShare, unknownShare, peak, forecast, isComplete, isLoading, error, retry } =
     useReleaseReadiness(release, activatesAt, view, stake);
   const first = release.projection?.first;
   const was = first?.[stake];
@@ -212,6 +212,7 @@ export function ReleaseReadiness({ release, activatesAt, view, stake, onChange }
                   forecast={active ? undefined : forecast}
                   showForecast={projected !== undefined}
                   stake={stake}
+                  peak={peak}
                   activatesAt={activatesAt}
                   isToday={!active && view === 'blocks'}
                 />

@@ -40,7 +40,7 @@ export function Headline({
           )}
         </div>
       </div>
-      <StakeBar shares={{ updated, old, unknown }} active={active} hint={hint} />
+      <StakeBar shares={{ updated, old, unknown }} stake={stake} active={active} hint={hint} />
     </>
   );
 }

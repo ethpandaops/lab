@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
 import clsx from 'clsx';
 import { useTween } from '@/pages/ethereum/forks/hooks/useTween';
 import type { Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
@@ -58,6 +58,33 @@ function resample(points: Point[]): number[] {
   }).flat();
 }
 
+/** Each hour alone. Drawn apart from the chart, so they aren't drawn again for every step of a move */
+const HourDots = memo(function HourDots({
+  hours,
+  start,
+  end,
+  top,
+}: {
+  hours: TrendPoint[];
+  start: number;
+  end: number;
+  top: number;
+}): JSX.Element {
+  return (
+    <svg className="absolute inset-0 size-full motion-safe:animate-highlight-new" aria-hidden>
+      {hours.map(hour => (
+        <circle
+          key={hour.time}
+          cx={`${((hour.time - start) / (end - start)) * 100}%`}
+          cy={`${(1 - share(hour) / top) * 100}%`}
+          r={1.75}
+          className="fill-success-40 transition-all duration-500 motion-reduce:transition-none"
+        />
+      ))}
+    </svg>
+  );
+});
+
 /**
  * The updated share so far against half and, with a forecast, where it is likely to finish. Solid is measured; dashed
  * and hollow are projected. Any day can be read by pointing, touching or with the arrow keys.
@@ -67,6 +94,7 @@ export function ShareChart({
   forecast,
   showForecast,
   stake,
+  peak,
   activatesAt,
   isToday,
 }: {
@@ -76,6 +104,8 @@ export function ShareChart({
   showForecast: boolean;
   /** Which stake the summary counts; the forecast is of all stake */
   stake: StakeCounted;
+  /** The highest measured share (0-1) of known stake */
+  peak: number;
   activatesAt: number;
   /** Whether the last measured point is now, rather than a day gone by */
   isToday: boolean;
@@ -93,9 +123,11 @@ export function ShareChart({
   const finish = days.at(-1);
   const told = 1 - (forecast?.unknownShare ?? 0);
   // Of the stake that can be told, the same updates are a larger share
-  const [lift = 1] = useTween([stake === 'known' ? 1 / told : 1]);
-  const peak = Math.max(...trend.map(share), finish ? finish.high / told : 0);
-  const top = Math.min(100, Math.max(75, Math.ceil((peak + 2) / 25) * 25));
+  const times = stake === 'known' ? 1 / told : 1;
+  const [lift = 1] = useTween([times]);
+  // Room for known stake in either view, so the scale stays when the reader switches
+  const highest = Math.max(peak * 100, finish ? finish.high / told : 0);
+  const top = Math.min(100, Math.max(75, Math.ceil((highest + 2) / 25) * 25));
   const x = (time: number): number => ((time - start) / (activatesAt - start)) * 100;
   const y = (value: number): number => (1 - Math.min(value, 100) / top) * 100;
   const now = x(last.time);
@@ -150,7 +182,11 @@ export function ShareChart({
   /** The times the reader can stop at: each measured point, then each projected day */
   const stops = [
     ...trend.map(point => point.time),
-    ...(showForecast ? days.map(day => day.time).filter(time => time > last.time) : []),
+    ...(showForecast
+      ? days
+          .map(day => day.time)
+          .filter(time => time > last.time && (time === activatesAt || formatDay(time) !== formatDay(activatesAt)))
+      : []),
   ];
   const pick = (event: PointerEvent<HTMLDivElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -159,12 +195,10 @@ export function ShareChart({
   };
   const stop = picked !== undefined && stops.includes(picked) ? picked : stops.at(-1)!;
   const onKeyDown = (event: KeyboardEvent): void => {
-    const index = stops.indexOf(stop);
-    // The nearest stop a day away, or the next one when days are further apart
-    const step = (sign: 1 | -1): number => {
-      const beyond = sign === 1 ? stops.slice(index + 1) : stops.slice(0, index).reverse();
-      return beyond.find(time => Math.abs(time - stop) >= DAY) ?? beyond.at(-1) ?? stop;
-    };
+    // Each midnight, now, and the days to come
+    const keyed = stops.filter(time => time % DAY === 0 || time >= last.time);
+    const step = (sign: 1 | -1): number =>
+      (sign === 1 ? keyed.find(time => time > stop) : keyed.findLast(time => time < stop)) ?? stop;
     const moves: Partial<Record<string, () => number | undefined>> = {
       ArrowRight: () => step(1),
       ArrowUp: () => step(1),
@@ -184,7 +218,13 @@ export function ShareChart({
   const point = trend.find(({ time }) => time === stop);
   const value = day ? day.middle * lift : point ? share(point) : 0;
   const range = day && [day.low * lift, day.high * lift].map(edge => Math.round(Math.min(100, edge)));
-  const valueText = day ? `${Math.round(value)}%` : `${value.toFixed(1)}%`;
+  // Read out where a move ends, not each step of it
+  const said = day && [day.middle, day.low, day.high].map(edge => Math.round(Math.min(100, edge * times)));
+  const valueText = said ? `${said[0]}%` : `${value.toFixed(1)}%`;
+  const name =
+    stop === last.time && isToday
+      ? 'Now'
+      : `${formatDay(stop)}${stop % DAY !== 0 && stop < last.time ? `, ${new Date(stop * 1000).toISOString().slice(11, 16)}` : ''}`;
 
   const end = finish && {
     middle: finish.middle * lift,
@@ -206,9 +246,9 @@ export function ShareChart({
         <p aria-hidden className="flex items-center gap-1.5 whitespace-nowrap text-foreground-70 tabular-nums">
           {picked !== undefined ? (
             <>
-              {formatDay(stop)}
+              {name}
               <span className="font-semibold text-foreground">{valueText}</span>
-              {range && `likely ${range[0]}% to ${range[1]}%`}
+              {said && `(${said[1]}–${said[2]}%)`}
             </>
           ) : (
             showForecast && (
@@ -220,7 +260,7 @@ export function ShareChart({
           )}
         </p>
       </div>
-      <div className={clsx('mt-3 flex h-52 flex-col pl-9 text-xs/4 tabular-nums lg:h-52', finish ? 'pr-14' : 'pr-5')}>
+      <div className={clsx('mt-3 flex h-52 flex-col pl-9 text-xs/4 tabular-nums', finish ? 'pr-14' : 'pr-5')}>
         <div
           ref={plotRef}
           role="slider"
@@ -229,13 +269,13 @@ export function ShareChart({
           aria-valuemin={0}
           aria-valuemax={stops.length - 1}
           aria-valuenow={stops.indexOf(stop)}
-          aria-valuetext={`${formatDay(stop)}: ${valueText}${range ? ` projected, likely ${range[0]}% to ${range[1]}%` : ' updated'}`}
+          aria-valuetext={`${name}: ${valueText}${said ? ` projected, likely ${said[1]}% to ${said[2]}%` : ' updated'}`}
           onKeyDown={onKeyDown}
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerCancel={() => setPicked(undefined)}
           onPointerLeave={event => event.pointerType === 'mouse' && setPicked(undefined)}
-          className="relative min-h-0 flex-1 cursor-crosshair touch-pan-y rounded-xs outline-offset-4 outline-foreground focus:outline-hidden focus-visible:outline-2"
+          className="relative min-h-0 flex-1 cursor-crosshair touch-pan-y rounded-xs outline-offset-4 outline-foreground focus-visible:outline-2"
         >
           {[0, 25, 50, 75, 100]
             .filter(tick => tick <= top)
@@ -250,7 +290,7 @@ export function ShareChart({
               </div>
             ))}
           <span className="absolute left-0 pt-1.5 font-semibold text-foreground" style={{ top: `${y(50)}%` }}>
-            Half
+            {stake === 'known' ? 'Half of known' : 'Half'}
           </span>
 
           {finish && (
@@ -280,19 +320,7 @@ export function ShareChart({
             </div>
           )}
 
-          {hours && (
-            <svg className="absolute inset-0 size-full motion-safe:animate-highlight-new" aria-hidden>
-              {hours.map(hour => (
-                <circle
-                  key={hour.time}
-                  cx={`${x(hour.time)}%`}
-                  cy={`${y(share(hour))}%`}
-                  r={1.75}
-                  className="fill-success-40 transition-all duration-500 motion-reduce:transition-none"
-                />
-              ))}
-            </svg>
-          )}
+          {hours && <HourDots hours={hours} start={start} end={activatesAt} top={top} />}
           <svg className="absolute inset-0 size-full overflow-visible" {...plotProps}>
             <path
               d={`M${drawn.map(pair => pair.join(' ')).join('L')}`}
@@ -354,7 +382,7 @@ export function ShareChart({
           )}
         </div>
         <div aria-hidden className="relative mt-2 h-4 text-muted">
-          {now > 22 && <span>{formatDay(start)}</span>}
+          {now > 22 && <span className={clsx(now < 38 && 'max-sm:hidden')}>{formatDay(start)}</span>}
           {now < 97 && (
             <span
               className={clsx(

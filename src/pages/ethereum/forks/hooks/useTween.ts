@@ -13,6 +13,7 @@ export function useTween(target: readonly number[]): readonly number[] {
   useEffect(() => {
     const goal = key.split(',').map(Number);
     const from = shownRef.current;
+    if (from.length === goal.length && goal.every((value, i) => value === from[i])) return;
     const show = (values: readonly number[]): void => {
       shownRef.current = values;
       setShown(values);

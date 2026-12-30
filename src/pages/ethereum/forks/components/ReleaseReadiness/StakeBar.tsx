@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 import clsx from 'clsx';
-import type { StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
+import type { StakeCounted, StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
 import { STATES } from './states';
 
@@ -8,11 +8,11 @@ import { STATES } from './states';
  * How far the updated share is from half. Nothing after activation: stake that can't be told may have updated, so
  * falling short of half then says nothing certain.
  */
-function gapLabel(updated: number, active: boolean): string {
-  if (updated > 0.5) return 'Over half';
+function gapLabel(updated: number, active: boolean, half: string): string {
+  if (updated > 0.5) return `Over ${half}`;
   if (active) return '';
   const points = ((0.5 - updated) * 100).toFixed(1);
-  return points === '0.0' ? 'Just under half' : `${points} points to go`;
+  return points === '0.0' ? `Just under ${half}` : `${points} points to go`;
 }
 
 /**
@@ -21,10 +21,13 @@ function gapLabel(updated: number, active: boolean): string {
  */
 export function StakeBar({
   shares,
+  stake,
   active,
   hint,
 }: {
   shares: StateCounts;
+  /** Half of known stake isn't the half that must update, so the bar says which one it marks */
+  stake: StakeCounted;
   active: boolean;
   /** Explains the share that can't be told, beside it */
   hint: ReactNode;
@@ -33,8 +36,10 @@ export function StakeBar({
     <div className="w-full">
       <div className="relative pt-6">
         <div className="absolute inset-x-0 top-0 grid grid-cols-2 text-xs/5 font-medium text-foreground">
-          <span className="pr-2 text-right tabular-nums">{gapLabel(shares.updated, active)}</span>
-          <span className="pl-2 font-semibold">Half</span>
+          <span className="pr-2 text-right tabular-nums">
+            {gapLabel(shares.updated, active, stake === 'known' ? 'half of known' : 'half')}
+          </span>
+          <span className="pl-2 font-semibold">{stake === 'known' ? 'Half of known' : 'Half'}</span>
         </div>
         <div className="flex h-10 gap-0.5 overflow-hidden rounded-sm lg:h-12">
           {STATES.filter(({ state }) => shares[state] > 0).map(({ state, fillClassName }) => (

@@ -97,6 +97,9 @@ describe('ReleaseReadiness', () => {
     unmount();
     render(<Readiness />, { wrapper });
     expect(await screen.findByText('Dec 30 estimate: 35% (24% to 47%).')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Known' }));
+    expect(await screen.findByText('Dec 30 estimate: 62% (42% to 82%).')).toBeInTheDocument();
+    expect(screen.getAllByText('Half of known')).toHaveLength(2);
     expect(screen.getByRole('slider', { name: 'Day' })).not.toHaveAttribute(
       'aria-valuetext',
       expect.stringMatching(/projected/)

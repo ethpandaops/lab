@@ -21,7 +21,7 @@ export function VersionLink({ client, version }: { client: string; version: stri
   );
 }
 
-/** The version each client needs and, once counted, its share of all stake split by state, every bar on one scale */
+/** The version each client needs and, once counted, its share of stake split by state, every bar on one scale */
 export function ClientStake({
   clients,
   showStake,
