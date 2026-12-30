@@ -11,7 +11,6 @@ import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
 import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
 import { useReleaseReadiness } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import { BLOCK_WINDOW_HOURS, totalCount } from '@/pages/ethereum/forks/utils/required-releases';
-import { formatClientName } from '@/utils/graffiti';
 import { Hint } from '@/components/Overlays/Hint';
 import { formatShare } from '@/utils/number';
 import { formatDay } from './format';
@@ -51,11 +50,11 @@ function Activation({ at }: { at: number }): JSX.Element {
 }
 
 /** What can't be told */
-function CountHint({ conditional }: { conditional: string[] }): JSX.Element {
+function CountHint(): JSX.Element {
   return (
     <Hint about="these numbers" tone="neutral">
-      Can&apos;t tell: no known version, a client not listed below, or a version that may not apply the change
-      {conditional.length > 0 && `, such as ${conditional.join(' or ')}`}. Some of this stake may have updated.
+      Can&apos;t tell: no readable version, a client not listed yet, or a version that may not apply the change. Some of
+      this stake may have updated.
     </Hint>
   );
 }
@@ -88,10 +87,7 @@ export function ReleaseReadiness({
     unknown: summary.latest.unknown / total,
     old: summary.latest.old / total,
   };
-  const conditional = Object.entries(release.conditionalVersions ?? {}).flatMap(([client, versions]) =>
-    versions.map(version => `${formatClientName(client)} ${version}`)
-  );
-  const hint = <CountHint conditional={conditional} />;
+  const hint = <CountHint />;
   const counted = active
     ? `${BLOCK_WINDOW_HOURS} hours of blocks before activation`
     : `Last ${BLOCK_WINDOW_HOURS} hours of blocks`;
