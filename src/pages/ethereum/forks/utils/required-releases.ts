@@ -367,9 +367,11 @@ export function summariseNodes(
     const key = `${row.day_start_date}/${client}`;
     const counts = nodes.get(key) ?? { updated: 0, unknown: 0, old: 0 };
     const status = row.release_status ?? '';
-    // A version that matches no release is only what the node states, so it can't be told
-    const version = RESOLVED_STATUSES.has(status) ? (row.version ?? null) : null;
-    counts[releaseState({ client, version, status }, release)] += validatorNodes(row);
+    // A version that matches no release is only what the node states
+    const resolved = RESOLVED_STATUSES.has(status);
+    const version = resolved ? (row.version ?? null) : null;
+    const stated = resolved ? undefined : row.version;
+    counts[releaseState({ client, version, status, stated }, release)] += validatorNodes(row);
     nodes.set(key, counts);
   }
 

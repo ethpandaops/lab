@@ -141,7 +141,13 @@ describe('summariseNodes', () => {
     ...fields,
   });
   const peers = [
-    nodes({ client: 'lighthouse', version: 'v9.0.0', custody_5_8_peer_count: 10, custody_9_127_peer_count: 5 }),
+    nodes({ client: 'lighthouse', version: 'v9.0.0', custody_5_8_peer_count: 6, custody_9_127_peer_count: 5 }),
+    nodes({
+      client: 'lighthouse',
+      version: 'v9.0.0+custom',
+      release_status: 'version_unmatched',
+      custody_5_8_peer_count: 4,
+    }),
     nodes({ client: 'lighthouse', version: 'v8.3.3', custody_5_8_peer_count: 40, custody_128_peer_count: 5 }),
     nodes({ client: 'prysm', version: 'v7.4.0', custody_5_8_peer_count: 3 }),
     nodes({ client: 'lodestar', version: '', release_status: 'none', custody_5_8_peer_count: 7 }),
