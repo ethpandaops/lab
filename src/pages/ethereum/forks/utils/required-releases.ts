@@ -78,11 +78,11 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
     facts: [
       { picture: 'reject-block', text: 'Slashing for conflicting votes pauses, for blocks it stays' },
       { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
-      { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected Q1 2027' },
+      { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected Q1\u00a02027' },
     ],
     roles: [
-      { who: 'Validators', todo: 'Beacon node and validator client. Keep slashing protection on.' },
-      { who: 'Other nodes', todo: 'Beacon node' },
+      { who: 'Validators', todo: 'Update beacon node and validator client. Keep slashing protection on.' },
+      { who: 'Other nodes', todo: 'Update beacon node' },
       { who: 'Everyone else', todo: 'Nothing to do' },
     ],
     roleNote: 'Execution clients: only if consensus is built in',

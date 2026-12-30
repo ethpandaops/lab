@@ -80,7 +80,7 @@ function CountHint({
   conditional: string[];
 }): JSX.Element {
   return (
-    <Hint about="what can't be told">
+    <Hint about="what can't be told" tone="neutral">
       {view === 'blocks' ? (
         <>
           No known version, no release yet, or a version that may not apply the change
