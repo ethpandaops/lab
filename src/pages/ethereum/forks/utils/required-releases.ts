@@ -186,7 +186,7 @@ const REQUIRED_RELEASES: readonly RequiredRelease[] = [
       href: 'https://blog.ethereum.org/en/2026/12/29/cl-upgrade-jan727#client-releases',
     },
     facts: [
-      { picture: 'reject-block', text: 'Slashing for conflicting votes pauses, for blocks it stays' },
+      { picture: 'reject-block', text: 'Only double proposals are slashed, not conflicting votes' },
       { picture: 'shield-validators', text: 'Protects validators if BLS signatures ever weaken' },
       { picture: 'off-for-a-while', text: 'Until the Izar upgrade, expected Q1\u00a02027' },
     ],
