@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useRef, type JSX, type ReactNode } from 'react';
+import { useCallback, type JSX, type ReactNode } from 'react';
 import clsx from 'clsx';
+import { usePlayInView } from '@/pages/ethereum/forks/hooks/usePlayInView';
 import type { ReleasePictureName } from '@/pages/ethereum/forks/utils/required-releases';
 
 type Play = (svg: SVGSVGElement) => Animation[];
 
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
-/** Left edges of the blocks on the chain the pictures draw */
-const CHAIN = [2, 36, 70];
 /** The nodes that one talks to */
 const PEERS = [
   { x: 86, y: 8 },
   { x: 104, y: 28 },
   { x: 86, y: 48 },
 ];
-const VALIDATORS = Array.from({ length: 20 }, (_, i) => ({ x: 108 + (i % 5) * 11, y: 10 + Math.floor(i / 5) * 12 }));
 
 const parts = (svg: SVGSVGElement, name: string): Element[] => [...svg.querySelectorAll(`[data-part="${name}"]`)];
 
@@ -87,167 +85,8 @@ const playUpdate = (svg: SVGSVGElement, part: string, delay: number): Animation[
 ];
 
 /** Each picture at rest, whose moving parts carry a `data-part`, and how those parts play */
-const PICTURES: Record<ReleasePictureName, { width?: number; still: JSX.Element; play: Play }> = {
-  'reject-block': {
-    still: (
-      <>
-        {CHAIN.map((x, i) => (
-          <g key={x}>
-            {i > 0 && <path d={`M${x - 10} 28h10`} className="stroke-foreground-25" strokeWidth={2} />}
-            <rect
-              x={x}
-              y={16}
-              width={24}
-              height={24}
-              rx={4}
-              className="fill-success-20 stroke-success"
-              strokeWidth={1.5}
-            />
-          </g>
-        ))}
-        <path d="M98 10v36" className="stroke-foreground" strokeWidth={1.5} strokeDasharray="3 3" />
-        <g data-part="bad">
-          <rect
-            x={112}
-            y={16}
-            width={24}
-            height={24}
-            rx={4}
-            className="fill-surface stroke-foreground-60"
-            strokeWidth={1.5}
-            strokeDasharray="4 3"
-          />
-          <rect
-            x={119}
-            y={23}
-            width={10}
-            height={10}
-            rx={1.5}
-            className="fill-foreground"
-            transform="rotate(45 124 28)"
-          />
-        </g>
-        <g transform="translate(137 15)">
-          <g data-part="x">
-            <circle r={7.5} className="fill-foreground" />
-            <path d="M-3 -3l6 6m0-6l-6 6" className="stroke-surface" strokeWidth={1.8} strokeLinecap="round" />
-          </g>
-        </g>
-      </>
-    ),
-    // Comes in towards the chain, stops at the line, is turned back, and is marked
-    play: svg => [
-      ...parts(svg, 'bad').map(el =>
-        animate(
-          el,
-          [
-            { transform: 'translateX(44px)', opacity: 0 },
-            { transform: 'translateX(-12px)', opacity: 1, offset: 0.55 },
-            { transform: 'translateX(-12px)', offset: 0.65 },
-            { transform: 'none' },
-          ],
-          100,
-          1100
-        )
-      ),
-      ...parts(svg, 'x').map(el => animate(el, [{ opacity: 0 }, { opacity: 1 }], 1050, 250)),
-    ],
-  },
-  'shield-validators': {
-    still: (
-      <>
-        <rect
-          x={6}
-          y={14}
-          width={22}
-          height={28}
-          rx={3}
-          className="fill-foreground-5 stroke-foreground-60"
-          strokeWidth={1.5}
-          strokeDasharray="4 3"
-        />
-        <path d="M11 22h12M11 28h12M11 34h7" className="stroke-foreground-60" strokeWidth={1.5} strokeLinecap="round" />
-        {[8, 18, 28, 38, 48].map(y => (
-          <path
-            key={y}
-            data-part="ray"
-            d={`M32 28L82 ${y}`}
-            pathLength={1}
-            strokeDasharray="1 1"
-            className="stroke-foreground-40"
-            strokeWidth={1.5}
-          />
-        ))}
-        <g transform="translate(86.5 28)">
-          <rect data-part="wall" x={-2.5} y={-26} width={5} height={52} rx={2.5} className="fill-foreground" />
-        </g>
-        {VALIDATORS.map(d => (
-          <circle key={`${d.x}-${d.y}`} cx={d.x} cy={d.y} r={3.6} className="fill-success" />
-        ))}
-      </>
-    ),
-    // The wall goes up, the proof fires, and the validators behind the wall stay as they are
-    play: svg => [
-      ...parts(svg, 'wall').map(el => animate(el, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 0, 350)),
-      ...parts(svg, 'ray').map((el, i) =>
-        animate(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 450 + i * 50, 380)
-      ),
-    ],
-  },
-  'off-for-a-while': {
-    still: (
-      <>
-        <rect x={2} y={18} width={42} height={20} rx={4} className="fill-success" />
-        <rect
-          x={49}
-          y={18}
-          width={58}
-          height={20}
-          rx={4}
-          className="fill-none stroke-foreground-60"
-          strokeWidth={1.5}
-          strokeDasharray="4 3"
-        />
-        <g transform="translate(78 28)">
-          <path
-            data-part="pause"
-            d="M-3 -4v8m6 -8v8"
-            className="stroke-foreground"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-          />
-        </g>
-        <g transform="translate(49 18)">
-          <rect data-part="closing" width={58} height={20} rx={4} className="fill-success" opacity={0} />
-        </g>
-        <g transform="translate(112 18)">
-          <rect data-part="after" width={42} height={20} rx={4} className="fill-success" />
-        </g>
-      </>
-    ),
-    // Runs on, closes into the pause, and opens again after it
-    play: svg => [
-      ...parts(svg, 'closing').map(el =>
-        animate(
-          el,
-          [
-            { opacity: 1, transform: 'none' },
-            { opacity: 1, transform: 'none', offset: 0.3 },
-            { opacity: 1, transform: 'scaleX(0)', offset: 0.99 },
-            { opacity: 0, transform: 'scaleX(0)' },
-          ],
-          0,
-          750
-        )
-      ),
-      ...parts(svg, 'pause').map(el => animate(el, [{ opacity: 0 }, { opacity: 1 }], 600, 300)),
-      ...parts(svg, 'after').map(el =>
-        animate(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 1150, 500)
-      ),
-    ],
-  },
+const PICTURES: Record<ReleasePictureName, { still: JSX.Element; play: Play }> = {
   'update-both': {
-    width: 112,
     still: (
       <>
         <path d="M41 28h20" className="stroke-foreground-25" strokeWidth={2} />
@@ -282,7 +121,6 @@ const PICTURES: Record<ReleasePictureName, { width?: number; still: JSX.Element;
     ],
   },
   'update-node': {
-    width: 112,
     still: (
       <>
         {PEERS.map(({ x, y }) => (
@@ -314,7 +152,6 @@ const PICTURES: Record<ReleasePictureName, { width?: number; still: JSX.Element;
     ],
   },
   'goes-on': {
-    width: 112,
     still: (
       <>
         <path d="M37 28H53" className="stroke-foreground-25" strokeWidth={1.5} strokeDasharray="3 3" />
@@ -357,8 +194,8 @@ const PICTURES: Record<ReleasePictureName, { width?: number; still: JSX.Element;
 };
 
 /**
- * Words beside or under a picture, which moves once when it comes into view, `delay` ms after it does, and again when
- * the item is pointed at or tapped
+ * Words beside a picture, which moves once when it comes into view, `delay` ms after it does, and again when the item is
+ * pointed at or tapped
  */
 export function ReleasePicture({
   picture,
@@ -373,48 +210,22 @@ export function ReleasePicture({
   pictureClassName?: string;
   children: ReactNode;
 }): JSX.Element {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const playingRef = useRef<Animation[]>([]);
-  const start = useCallback(
-    (after = 0): void => {
-      const svg = svgRef.current;
-      if (!svg || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (playingRef.current.some(animation => animation.playState !== 'finished')) return;
-      playingRef.current = PICTURES[picture].play(svg);
-      for (const { effect } of playingRef.current) {
-        if (effect && after > 0) effect.updateTiming({ delay: Number(effect.getTiming().delay) + after });
+  const { still, play } = PICTURES[picture];
+  const animatePicture = useCallback(
+    (svg: SVGSVGElement, after: number): Animation[] => {
+      const animations = play(svg);
+      for (const { effect } of animations) {
+        effect?.updateTiming({ delay: Number(effect.getTiming().delay) + after });
       }
+      return animations;
     },
-    [picture]
+    [play]
   );
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        start(delay);
-        observer.disconnect();
-      },
-      { threshold: 1 }
-    );
-    observer.observe(svg);
-    return () => {
-      observer.disconnect();
-      playingRef.current.forEach(animation => animation.cancel());
-      playingRef.current = [];
-    };
-  }, [start, delay]);
+  const { ref, play: replay } = usePlayInView(animatePicture, delay);
   return (
-    <li onPointerEnter={() => start()} className={className}>
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${PICTURES[picture].width ?? 160} 56`}
-        preserveAspectRatio="xMinYMid"
-        aria-hidden
-        className={clsx('shrink-0 overflow-visible', pictureClassName)}
-      >
-        {PICTURES[picture].still}
+    <li onPointerEnter={replay} className={className}>
+      <svg ref={ref} viewBox="0 0 112 56" aria-hidden className={clsx('shrink-0 overflow-visible', pictureClassName)}>
+        {still}
       </svg>
       {children}
     </li>

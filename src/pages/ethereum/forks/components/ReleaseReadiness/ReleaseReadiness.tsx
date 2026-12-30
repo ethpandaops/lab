@@ -7,8 +7,7 @@ import { LoadingContainer } from '@/components/Layout/LoadingContainer';
 import { useNow } from '@/hooks/useNow';
 import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { secondsToCountdown } from '@/pages/ethereum/forks/components/ForkShared/countdown';
-import { ReleaseFacts } from '@/pages/ethereum/forks/components/ReleaseFacts';
-import { ReleasePicture } from '@/pages/ethereum/forks/components/ReleasePicture';
+import { ReleaseActions } from '@/pages/ethereum/forks/components/ReleaseActions';
 import { useReleaseReadiness, type Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import {
   BLOCK_WINDOW_HOURS,
@@ -19,7 +18,7 @@ import {
   type TrendPoint,
 } from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
-import { formatDay } from './format';
+import { formatDay } from '@/pages/ethereum/forks/utils/format-day';
 import { blocksScene, chartScene } from './noteScenes';
 import { Headline } from './Headline';
 import { OutLink, PanelNote } from './PanelNote';
@@ -317,33 +316,7 @@ export function ReleaseReadiness({
         stake={stake}
       />
 
-      <ReleaseFacts facts={release.facts} links={release.links} />
-
-      <Card
-        header={
-          <div className="flex flex-wrap items-center justify-between gap-x-6">
-            <h2 className="text-sm/6 font-semibold text-foreground">Who needs to update</h2>
-            {release.roleNote && <p className="text-xs/5 text-foreground-70">{release.roleNote}</p>}
-          </div>
-        }
-      >
-        <ul className="flex gap-x-8 gap-y-2.5 max-md:flex-col md:justify-between">
-          {release.roles.map(({ picture, who, todo }, index) => (
-            <ReleasePicture
-              key={who}
-              picture={picture}
-              delay={index * 500}
-              className="flex items-center gap-3"
-              pictureClassName="h-9 w-18"
-            >
-              <div className="text-sm/5">
-                <div className="font-semibold text-foreground">{who}</div>
-                <div className="text-foreground-70">{todo}</div>
-              </div>
-            </ReleasePicture>
-          ))}
-        </ul>
-      </Card>
+      <ReleaseActions release={release} activatesAt={activatesAt} />
     </>
   );
 }
