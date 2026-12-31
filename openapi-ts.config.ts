@@ -26,13 +26,20 @@ const prettier = {
   args: ['--ignore-unknown', '--write', '--ignore-path', '.gitignore', '{{path}}'],
 };
 
+// Emits zod.gen.js + a lightweight zod.gen.d.ts so TypeScript does not re-infer
+// thousands of nested ZodMiniObject schemas on every typecheck. Runtime validation is unchanged.
+const splitZodTypes = {
+  command: 'node',
+  args: ['scripts/split-zod-types.ts', '{{path}}'],
+};
+
 // Generates src/api (the CBT tables) and src/lab-api (lab-backend's own routes): `pnpm generate:api`. Never edit
 // either. Each gets its own client: NetworkProvider rewrites CBT paths to the current network, while lab-backend's
 // paths name their network themselves.
 export default defineConfig([
   {
     input: OPENAPI_INPUT,
-    output: { path: 'src/api', postProcess: [prettier] },
+    output: { path: 'src/api', postProcess: [prettier, splitZodTypes] },
     // The CBT schemas are megabytes, loaded with the pages that query them; zod/mini keeps them small
     plugins: plugins({ compatibilityVersion: 'mini' }, 'zod'),
   },

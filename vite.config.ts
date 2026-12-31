@@ -31,12 +31,16 @@ export default defineConfig({
     }),
     tailwindcss(),
     react(),
-    visualizer({
-      open: false,
-      gzipSize: true,
-      brotliSize: true,
-      filename: 'build/stats.html',
-    }),
+    ...(process.env.ANALYZE === 'true'
+      ? [
+          visualizer({
+            open: false,
+            gzipSize: true,
+            brotliSize: true,
+            filename: 'build/stats.html',
+          }),
+        ]
+      : []),
     generateHeadPlugin(linkPreviewHeads),
   ],
   server: {
