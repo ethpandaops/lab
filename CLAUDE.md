@@ -109,7 +109,7 @@ src/
 - **Layout**: Card, Container, Disclosure, Divider, Header, ListContainer, LoadingContainer, PopoutCard, ScrollArea, Sidebar, ThemeToggle
 - **Lists**: ScrollingTimeline, Table
 - **Navigation**: Breadcrumb, ProgressBar, ProgressSteps, ScrollableTabs, ScrollAnchor, Tab
-- **Overlays**: ConfigGate, Dialog, FatalError, FeatureGate, NotFound, Notification, Popover
+- **Overlays**: ConfigGate, Dialog, FatalError, FeatureGate, NotFound, Notification, PanelNote, Popover
 
 ### Page Sections
 
