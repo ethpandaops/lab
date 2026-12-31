@@ -25,6 +25,7 @@ import {
   type RequestTypeSlug,
 } from './constants';
 import { useExecutionRequests } from './hooks/useExecutionRequests';
+import { RequestFees } from '@/pages/ethereum/validators/components/RequestFees';
 import {
   REQUEST_TYPES,
   coveredDays,
@@ -70,6 +71,9 @@ export function RequestsTab(): JSX.Element {
       <p className="mb-4 max-w-3xl text-sm/6 text-muted">
         Deposits, withdrawals, exits and consolidations sent from the execution layer, and whether each took effect
       </p>
+      <div className="mb-6 empty:hidden">
+        <RequestFees />
+      </div>
       <SegmentedControl
         options={REQUESTS_WINDOW_OPTIONS}
         value={window}

@@ -12,3 +12,4 @@ export { ValidatorBalance } from './ValidatorBalance';
 export { ValidatorDuties } from './ValidatorDuties';
 export { TableCard, TableSearch } from './TableCard';
 export { InspectSection } from './InspectSection';
+export { RequestFees } from './RequestFees';

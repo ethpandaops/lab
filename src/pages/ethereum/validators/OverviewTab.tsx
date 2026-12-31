@@ -16,7 +16,7 @@ import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { fctProposerRewardDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import { buildProposerRewardChartConfig } from '@/pages/ethereum/consensus/overview/overview.utils';
 import { Alert } from '@/components/Feedback/Alert';
-import { InspectSection, ValidatorsSkeleton } from './components';
+import { InspectSection, RequestFees, ValidatorsSkeleton } from './components';
 import { useOverviewData } from './hooks/useOverviewData';
 import type { OverviewPeriod } from './hooks/useOverviewData';
 import {
@@ -212,7 +212,8 @@ export function OverviewTab(): JSX.Element {
   );
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
+      <RequestFees isLinked />
       {error && <Alert variant="error" title="Could not load validator data" description={error.message} />}
       {!error && isLoading && <ValidatorsSkeleton />}
       {!error && !isLoading && !snapshot && (
