@@ -1,6 +1,17 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { ArrowPathIcon, QuestionMarkCircleIcon } from '@heroicons/react/16/solid';
-import { SCENE_HEIGHT, SCENE_WIDTH, STEP_MS, type NoteScene } from './noteScenes';
+import { SCENE_HEIGHT, SCENE_WIDTH, STEP_MS } from './PanelNote.constants';
+import type { NoteScene, NoteStep, PanelNoteProps } from './PanelNote.types';
 
 const GAP = 6;
 const EDGE = 12;
@@ -21,9 +32,29 @@ export function OutLink({ href, children }: { href: string; children: ReactNode 
   );
 }
 
-export interface NoteStep {
-  key: string;
-  text: ReactNode;
+/** The steps, numbered. Under a scene, each number has a lit copy that shows once the scene gets to it */
+function Steps({ steps, ref }: { steps: NoteStep[]; ref?: Ref<HTMLOListElement> }): JSX.Element {
+  return (
+    <ol ref={ref} className="flex flex-col gap-1.5">
+      {steps.map(({ key, text }, i) => (
+        <li key={key} className="flex gap-2">
+          <span
+            aria-hidden
+            className="relative mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground-15 text-2xs font-semibold text-foreground"
+          >
+            {i + 1}
+            <span
+              data-part="number"
+              className="absolute inset-0 flex items-center justify-center rounded-full bg-foreground text-surface"
+            >
+              {i + 1}
+            </span>
+          </span>
+          <span>{text}</span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 /** The scene over its numbered steps, each of which lights up as the scene gets to it. It plays once, and on request */
@@ -67,42 +98,13 @@ function Method({ scene, steps }: { scene: NoteScene; steps: NoteStep[] }): JSX.
       <svg ref={svgRef} viewBox={`0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`} aria-hidden className="w-full overflow-visible">
         {scene.still}
       </svg>
-      <ol ref={listRef} className="flex flex-col gap-1.5">
-        {steps.map(({ key, text }, i) => (
-          <li key={key} className="flex gap-2">
-            <span
-              aria-hidden
-              className="relative mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground-15 text-2xs font-semibold text-foreground"
-            >
-              {i + 1}
-              <span
-                data-part="number"
-                className="absolute inset-0 flex items-center justify-center rounded-full bg-foreground text-surface"
-              >
-                {i + 1}
-              </span>
-            </span>
-            <span>{text}</span>
-          </li>
-        ))}
-      </ol>
+      <Steps ref={listRef} steps={steps} />
     </>
   );
 }
 
 /** How a panel's numbers come about, behind a question mark that opens on hover, click, tap or by keyboard */
-export function PanelNote({
-  about,
-  scene,
-  steps,
-  doubts,
-}: {
-  about: string;
-  scene: NoteScene;
-  steps: NoteStep[];
-  /** What a reader may wonder about the numbers, answered in a line each */
-  doubts: ReadonlyArray<{ question: string; answer: string }>;
-}): JSX.Element {
+export function PanelNote({ about, scene, steps, doubts }: PanelNoteProps): JSX.Element {
   const id = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -190,7 +192,14 @@ export function PanelNote({
           className="absolute inset-auto m-0 w-78 animate-row-new rounded-sm bg-surface p-3 text-left text-xs/5 font-normal whitespace-normal text-foreground-70 shadow-sm outline -outline-offset-1 outline-foreground-15"
         >
           <div className="flex flex-col gap-2.5">
-            <Method scene={scene} steps={steps} />
+            {scene ? (
+              <Method scene={scene} steps={steps} />
+            ) : (
+              <>
+                <h3 className="font-semibold text-foreground">How it&apos;s worked out</h3>
+                <Steps steps={steps} />
+              </>
+            )}
             <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
               {doubts.map(({ question, answer }) => (
                 <p key={question}>

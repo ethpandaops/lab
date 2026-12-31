@@ -454,6 +454,8 @@ import {
   fctExecutionRequestOutcomeDailyServiceList,
   fctExecutionRequestOutcomeServiceGet,
   fctExecutionRequestOutcomeServiceList,
+  fctExecutionRequestQueueHeadServiceGet,
+  fctExecutionRequestQueueHeadServiceList,
   fctExecutionStateSizeDailyServiceGet,
   fctExecutionStateSizeDailyServiceList,
   fctExecutionStateSizeHourlyServiceGet,
@@ -618,6 +620,8 @@ import {
   fctPreparedBlockByNodeDailyServiceList,
   fctPreparedBlockServiceGet,
   fctPreparedBlockServiceList,
+  fctPrivacyPoolTokenBalanceDailyServiceGet,
+  fctPrivacyPoolTokenBalanceDailyServiceList,
   fctProposerRewardDailyServiceGet,
   fctProposerRewardDailyServiceList,
   fctProposerRewardHourlyServiceGet,
@@ -928,6 +932,8 @@ import {
   intExecutionBlockByDateServiceList,
   intExecutionBlockSlotServiceGet,
   intExecutionBlockSlotServiceList,
+  intExecutionRequestByBlockServiceGet,
+  intExecutionRequestByBlockServiceList,
   intExecutionStateSizeByBlockServiceGet,
   intExecutionStateSizeByBlockServiceList,
   intFinalizedCheckpointByNodeServiceGet,
@@ -988,6 +994,8 @@ import {
   intPeerDailyServiceList,
   intPeerSubnetDailyServiceGet,
   intPeerSubnetDailyServiceList,
+  intPrivacyPoolTokenFlowServiceGet,
+  intPrivacyPoolTokenFlowServiceList,
   intRocketpoolMegapoolServiceGet,
   intRocketpoolMegapoolServiceList,
   intRocketpoolMinipoolServiceGet,
@@ -996,6 +1004,8 @@ import {
   intRocketpoolNetworkBalanceServiceList,
   intRocketpoolRethEventServiceGet,
   intRocketpoolRethEventServiceList,
+  intScrollMessageRelayServiceGet,
+  intScrollMessageRelayServiceList,
   intSlotProposerClientServiceGet,
   intSlotProposerClientServiceList,
   intStorageSelfdestructDiffsServiceGet,
@@ -2429,6 +2439,12 @@ import type {
   FctExecutionRequestOutcomeServiceListData,
   FctExecutionRequestOutcomeServiceListError,
   FctExecutionRequestOutcomeServiceListResponse,
+  FctExecutionRequestQueueHeadServiceGetData,
+  FctExecutionRequestQueueHeadServiceGetError,
+  FctExecutionRequestQueueHeadServiceGetResponse,
+  FctExecutionRequestQueueHeadServiceListData,
+  FctExecutionRequestQueueHeadServiceListError,
+  FctExecutionRequestQueueHeadServiceListResponse,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetError,
   FctExecutionStateSizeDailyServiceGetResponse,
@@ -2921,6 +2937,12 @@ import type {
   FctPreparedBlockServiceListData,
   FctPreparedBlockServiceListError,
   FctPreparedBlockServiceListResponse,
+  FctPrivacyPoolTokenBalanceDailyServiceGetData,
+  FctPrivacyPoolTokenBalanceDailyServiceGetError,
+  FctPrivacyPoolTokenBalanceDailyServiceGetResponse,
+  FctPrivacyPoolTokenBalanceDailyServiceListData,
+  FctPrivacyPoolTokenBalanceDailyServiceListError,
+  FctPrivacyPoolTokenBalanceDailyServiceListResponse,
   FctProposerRewardDailyServiceGetData,
   FctProposerRewardDailyServiceGetError,
   FctProposerRewardDailyServiceGetResponse,
@@ -3851,6 +3873,12 @@ import type {
   IntExecutionBlockSlotServiceListData,
   IntExecutionBlockSlotServiceListError,
   IntExecutionBlockSlotServiceListResponse,
+  IntExecutionRequestByBlockServiceGetData,
+  IntExecutionRequestByBlockServiceGetError,
+  IntExecutionRequestByBlockServiceGetResponse,
+  IntExecutionRequestByBlockServiceListData,
+  IntExecutionRequestByBlockServiceListError,
+  IntExecutionRequestByBlockServiceListResponse,
   IntExecutionStateSizeByBlockServiceGetData,
   IntExecutionStateSizeByBlockServiceGetError,
   IntExecutionStateSizeByBlockServiceGetResponse,
@@ -4031,6 +4059,12 @@ import type {
   IntPeerSubnetDailyServiceListData,
   IntPeerSubnetDailyServiceListError,
   IntPeerSubnetDailyServiceListResponse,
+  IntPrivacyPoolTokenFlowServiceGetData,
+  IntPrivacyPoolTokenFlowServiceGetError,
+  IntPrivacyPoolTokenFlowServiceGetResponse,
+  IntPrivacyPoolTokenFlowServiceListData,
+  IntPrivacyPoolTokenFlowServiceListError,
+  IntPrivacyPoolTokenFlowServiceListResponse,
   IntRocketpoolMegapoolServiceGetData,
   IntRocketpoolMegapoolServiceGetError,
   IntRocketpoolMegapoolServiceGetResponse,
@@ -4055,6 +4089,12 @@ import type {
   IntRocketpoolRethEventServiceListData,
   IntRocketpoolRethEventServiceListError,
   IntRocketpoolRethEventServiceListResponse,
+  IntScrollMessageRelayServiceGetData,
+  IntScrollMessageRelayServiceGetError,
+  IntScrollMessageRelayServiceGetResponse,
+  IntScrollMessageRelayServiceListData,
+  IntScrollMessageRelayServiceListError,
+  IntScrollMessageRelayServiceListResponse,
   IntSlotProposerClientServiceGetData,
   IntSlotProposerClientServiceGetError,
   IntSlotProposerClientServiceGetResponse,
@@ -17436,6 +17476,66 @@ export const fctExecutionRequestOutcomeDailyServiceGetOptions = (
     queryKey: fctExecutionRequestOutcomeDailyServiceGetQueryKey(options),
   });
 
+export const fctExecutionRequestQueueHeadServiceListQueryKey = (
+  options?: Options<FctExecutionRequestQueueHeadServiceListData>
+) => createQueryKey('fctExecutionRequestQueueHeadServiceList', options);
+
+/**
+ * List records
+ *
+ * What the withdrawal and consolidation request contracts hold after the newest block seen at head, one row per contract
+ */
+export const fctExecutionRequestQueueHeadServiceListOptions = (
+  options?: Options<FctExecutionRequestQueueHeadServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueHeadServiceListResponse,
+    FctExecutionRequestQueueHeadServiceListError,
+    FctExecutionRequestQueueHeadServiceListResponse,
+    ReturnType<typeof fctExecutionRequestQueueHeadServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueHeadServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueHeadServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueHeadServiceGetQueryKey = (
+  options: Options<FctExecutionRequestQueueHeadServiceGetData>
+) => createQueryKey('fctExecutionRequestQueueHeadServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueHeadServiceGetOptions = (
+  options: Options<FctExecutionRequestQueueHeadServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueHeadServiceGetResponse,
+    FctExecutionRequestQueueHeadServiceGetError,
+    FctExecutionRequestQueueHeadServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestQueueHeadServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueHeadServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueHeadServiceGetQueryKey(options),
+  });
+
 export const fctExecutionStateSizeDailyServiceListQueryKey = (
   options?: Options<FctExecutionStateSizeDailyServiceListData>
 ) => createQueryKey('fctExecutionStateSizeDailyServiceList', options);
@@ -22205,6 +22305,66 @@ export const fctPreparedBlockByNodeDailyServiceGetOptions = (
       return data;
     },
     queryKey: fctPreparedBlockByNodeDailyServiceGetQueryKey(options),
+  });
+
+export const fctPrivacyPoolTokenBalanceDailyServiceListQueryKey = (
+  options?: Options<FctPrivacyPoolTokenBalanceDailyServiceListData>
+) => createQueryKey('fctPrivacyPoolTokenBalanceDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Token balance of Railgun, Tornado Cash's token pools and Privacy Pools per day, with what left without a matching event
+ */
+export const fctPrivacyPoolTokenBalanceDailyServiceListOptions = (
+  options?: Options<FctPrivacyPoolTokenBalanceDailyServiceListData>
+) =>
+  queryOptions<
+    FctPrivacyPoolTokenBalanceDailyServiceListResponse,
+    FctPrivacyPoolTokenBalanceDailyServiceListError,
+    FctPrivacyPoolTokenBalanceDailyServiceListResponse,
+    ReturnType<typeof fctPrivacyPoolTokenBalanceDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctPrivacyPoolTokenBalanceDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctPrivacyPoolTokenBalanceDailyServiceListQueryKey(options),
+  });
+
+export const fctPrivacyPoolTokenBalanceDailyServiceGetQueryKey = (
+  options: Options<FctPrivacyPoolTokenBalanceDailyServiceGetData>
+) => createQueryKey('fctPrivacyPoolTokenBalanceDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctPrivacyPoolTokenBalanceDailyServiceGetOptions = (
+  options: Options<FctPrivacyPoolTokenBalanceDailyServiceGetData>
+) =>
+  queryOptions<
+    FctPrivacyPoolTokenBalanceDailyServiceGetResponse,
+    FctPrivacyPoolTokenBalanceDailyServiceGetError,
+    FctPrivacyPoolTokenBalanceDailyServiceGetResponse,
+    ReturnType<typeof fctPrivacyPoolTokenBalanceDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctPrivacyPoolTokenBalanceDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctPrivacyPoolTokenBalanceDailyServiceGetQueryKey(options),
   });
 
 export const fctProposerRewardDailyServiceListQueryKey = (options?: Options<FctProposerRewardDailyServiceListData>) =>
@@ -31190,6 +31350,66 @@ export const intExecutionBlockSlotServiceGetOptions = (options: Options<IntExecu
     queryKey: intExecutionBlockSlotServiceGetQueryKey(options),
   });
 
+export const intExecutionRequestByBlockServiceListQueryKey = (
+  options?: Options<IntExecutionRequestByBlockServiceListData>
+) => createQueryKey('intExecutionRequestByBlockServiceList', options);
+
+/**
+ * List records
+ *
+ * Requests the withdrawal and consolidation request contracts accepted in each finalized block, with a row for every block
+ */
+export const intExecutionRequestByBlockServiceListOptions = (
+  options?: Options<IntExecutionRequestByBlockServiceListData>
+) =>
+  queryOptions<
+    IntExecutionRequestByBlockServiceListResponse,
+    IntExecutionRequestByBlockServiceListError,
+    IntExecutionRequestByBlockServiceListResponse,
+    ReturnType<typeof intExecutionRequestByBlockServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intExecutionRequestByBlockServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intExecutionRequestByBlockServiceListQueryKey(options),
+  });
+
+export const intExecutionRequestByBlockServiceGetQueryKey = (
+  options: Options<IntExecutionRequestByBlockServiceGetData>
+) => createQueryKey('intExecutionRequestByBlockServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intExecutionRequestByBlockServiceGetOptions = (
+  options: Options<IntExecutionRequestByBlockServiceGetData>
+) =>
+  queryOptions<
+    IntExecutionRequestByBlockServiceGetResponse,
+    IntExecutionRequestByBlockServiceGetError,
+    IntExecutionRequestByBlockServiceGetResponse,
+    ReturnType<typeof intExecutionRequestByBlockServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intExecutionRequestByBlockServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intExecutionRequestByBlockServiceGetQueryKey(options),
+  });
+
 export const intExecutionStateSizeByBlockServiceListQueryKey = (
   options?: Options<IntExecutionStateSizeByBlockServiceListData>
 ) => createQueryKey('intExecutionStateSizeByBlockServiceList', options);
@@ -32551,7 +32771,7 @@ export const intOpWithdrawalCheckServiceListQueryKey = (options?: Options<IntOpW
 /**
  * List records
  *
- * One row per read of OP Stack L2ToL1MessagePasser.sentMessages for a withdrawal proven on L1. A true answer is final, false and NULL answers are read again on later runs.
+ * One row per read of whether an L2 sent a withdrawal proven, or on Scroll paid, on L1. A true answer is final, false and NULL answers are read again on later runs.
  */
 export const intOpWithdrawalCheckServiceListOptions = (options?: Options<IntOpWithdrawalCheckServiceListData>) =>
   queryOptions<
@@ -32879,6 +33099,60 @@ export const intPeerSubnetDailyServiceGetOptions = (options: Options<IntPeerSubn
     queryKey: intPeerSubnetDailyServiceGetQueryKey(options),
   });
 
+export const intPrivacyPoolTokenFlowServiceListQueryKey = (options?: Options<IntPrivacyPoolTokenFlowServiceListData>) =>
+  createQueryKey('intPrivacyPoolTokenFlowServiceList', options);
+
+/**
+ * List records
+ *
+ * ERC-20 tokens moved into and out of Railgun, Tornado Cash's token pools and Privacy Pools per transaction, next to the amounts the contract's own events record
+ */
+export const intPrivacyPoolTokenFlowServiceListOptions = (options?: Options<IntPrivacyPoolTokenFlowServiceListData>) =>
+  queryOptions<
+    IntPrivacyPoolTokenFlowServiceListResponse,
+    IntPrivacyPoolTokenFlowServiceListError,
+    IntPrivacyPoolTokenFlowServiceListResponse,
+    ReturnType<typeof intPrivacyPoolTokenFlowServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intPrivacyPoolTokenFlowServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intPrivacyPoolTokenFlowServiceListQueryKey(options),
+  });
+
+export const intPrivacyPoolTokenFlowServiceGetQueryKey = (options: Options<IntPrivacyPoolTokenFlowServiceGetData>) =>
+  createQueryKey('intPrivacyPoolTokenFlowServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intPrivacyPoolTokenFlowServiceGetOptions = (options: Options<IntPrivacyPoolTokenFlowServiceGetData>) =>
+  queryOptions<
+    IntPrivacyPoolTokenFlowServiceGetResponse,
+    IntPrivacyPoolTokenFlowServiceGetError,
+    IntPrivacyPoolTokenFlowServiceGetResponse,
+    ReturnType<typeof intPrivacyPoolTokenFlowServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intPrivacyPoolTokenFlowServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intPrivacyPoolTokenFlowServiceGetQueryKey(options),
+  });
+
 export const intRocketpoolMegapoolServiceListQueryKey = (options?: Options<IntRocketpoolMegapoolServiceListData>) =>
   createQueryKey('intRocketpoolMegapoolServiceList', options);
 
@@ -33099,6 +33373,60 @@ export const intRocketpoolRethEventServiceGetOptions = (options: Options<IntRock
       return data;
     },
     queryKey: intRocketpoolRethEventServiceGetQueryKey(options),
+  });
+
+export const intScrollMessageRelayServiceListQueryKey = (options?: Options<IntScrollMessageRelayServiceListData>) =>
+  createQueryKey('intScrollMessageRelayServiceList', options);
+
+/**
+ * List records
+ *
+ * One row per message from Scroll that Scroll's L1ScrollMessenger relayed on L1, with the ETH it moved
+ */
+export const intScrollMessageRelayServiceListOptions = (options?: Options<IntScrollMessageRelayServiceListData>) =>
+  queryOptions<
+    IntScrollMessageRelayServiceListResponse,
+    IntScrollMessageRelayServiceListError,
+    IntScrollMessageRelayServiceListResponse,
+    ReturnType<typeof intScrollMessageRelayServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intScrollMessageRelayServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intScrollMessageRelayServiceListQueryKey(options),
+  });
+
+export const intScrollMessageRelayServiceGetQueryKey = (options: Options<IntScrollMessageRelayServiceGetData>) =>
+  createQueryKey('intScrollMessageRelayServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intScrollMessageRelayServiceGetOptions = (options: Options<IntScrollMessageRelayServiceGetData>) =>
+  queryOptions<
+    IntScrollMessageRelayServiceGetResponse,
+    IntScrollMessageRelayServiceGetError,
+    IntScrollMessageRelayServiceGetResponse,
+    ReturnType<typeof intScrollMessageRelayServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await intScrollMessageRelayServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: intScrollMessageRelayServiceGetQueryKey(options),
   });
 
 export const intSlotProposerClientServiceListQueryKey = (options?: Options<IntSlotProposerClientServiceListData>) =>

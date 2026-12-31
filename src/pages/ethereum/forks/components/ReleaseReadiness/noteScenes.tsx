@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { SCENE_WIDTH, STEP_MS, type NoteScene } from '@/components/Overlays/PanelNote';
 import type { ForecastPoint } from '@/pages/ethereum/forks/utils/release-projection';
 import {
   totalCount,
@@ -7,16 +7,6 @@ import {
   type TrendPoint,
 } from '@/pages/ethereum/forks/utils/required-releases';
 
-/** A picture of a panel's method, drawn at rest as its last step leaves it, and how it plays through the steps */
-export interface NoteScene {
-  still: JSX.Element;
-  play: (svg: SVGSVGElement) => Animation[];
-}
-
-/** How long each step of a scene lasts */
-export const STEP_MS = 1300;
-export const SCENE_WIDTH = 288;
-export const SCENE_HEIGHT = 64;
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
 const parts = (svg: SVGSVGElement, name: string): SVGElement[] => [
