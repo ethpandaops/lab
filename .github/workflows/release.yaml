@@ -2,8 +2,8 @@ name: Release
 
 # Builds the frontend and Go backend in parallel, publishes a multi-arch
 # distroless container image to ghcr.io/ethpandaops/lab, attaches frontend
-# archives to the GitHub release, triggers a platform deploy, and mirrors the
-# image to Docker Hub asynchronously.
+# archives to the GitHub release, and mirrors the image to Docker Hub
+# asynchronously.
 #
 # Every master push cuts the next patch release automatically (put
 # '[skip release]' in the commit message to opt out). workflow_dispatch
@@ -226,30 +226,6 @@ jobs:
             --clobber \
             "lab-${TAG_NAME}.tar.gz" \
             "lab-${TAG_NAME}.zip"
-
-      # Trigger automated staging + production rollout in ethpandaops/platform.
-      # Non-fatal so a missing App installation on platform never breaks a release.
-      - name: Get platform token
-        id: platform-token
-        if: env.IS_STABLE == 'true'
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.CI_APP_ID }}
-          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
-          owner: ethpandaops
-          repositories: platform
-          permission-contents: write
-
-      - name: Trigger platform deploy
-        if: env.IS_STABLE == 'true' && steps.platform-token.outcome == 'success'
-        continue-on-error: true
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
-        with:
-          token: ${{ steps.platform-token.outputs.token }}
-          repository: ethpandaops/platform
-          event-type: deploy-app
-          client-payload: '{"app": "lab", "repository": "ghcr.io/ethpandaops/lab", "tag": "${{ env.IMAGE_VERSION }}", "promote": true, "reason": "ethpandaops/lab ${{ env.TAG_NAME }}"}'
 
   # Separate job so GHCR images are attested and deployable immediately
   # without waiting ~70s for Docker Hub mirroring, and mirror retries never rebuild.
