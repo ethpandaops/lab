@@ -1353,6 +1353,12 @@ import type {
   FctExecutionRequestOutcomeServiceListData,
   FctExecutionRequestOutcomeServiceListErrors,
   FctExecutionRequestOutcomeServiceListResponses,
+  FctExecutionRequestQueueHeadServiceGetData,
+  FctExecutionRequestQueueHeadServiceGetErrors,
+  FctExecutionRequestQueueHeadServiceGetResponses,
+  FctExecutionRequestQueueHeadServiceListData,
+  FctExecutionRequestQueueHeadServiceListErrors,
+  FctExecutionRequestQueueHeadServiceListResponses,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetErrors,
   FctExecutionStateSizeDailyServiceGetResponses,
@@ -1845,6 +1851,12 @@ import type {
   FctPreparedBlockServiceListData,
   FctPreparedBlockServiceListErrors,
   FctPreparedBlockServiceListResponses,
+  FctPrivacyPoolTokenBalanceDailyServiceGetData,
+  FctPrivacyPoolTokenBalanceDailyServiceGetErrors,
+  FctPrivacyPoolTokenBalanceDailyServiceGetResponses,
+  FctPrivacyPoolTokenBalanceDailyServiceListData,
+  FctPrivacyPoolTokenBalanceDailyServiceListErrors,
+  FctPrivacyPoolTokenBalanceDailyServiceListResponses,
   FctProposerRewardDailyServiceGetData,
   FctProposerRewardDailyServiceGetErrors,
   FctProposerRewardDailyServiceGetResponses,
@@ -2775,6 +2787,12 @@ import type {
   IntExecutionBlockSlotServiceListData,
   IntExecutionBlockSlotServiceListErrors,
   IntExecutionBlockSlotServiceListResponses,
+  IntExecutionRequestByBlockServiceGetData,
+  IntExecutionRequestByBlockServiceGetErrors,
+  IntExecutionRequestByBlockServiceGetResponses,
+  IntExecutionRequestByBlockServiceListData,
+  IntExecutionRequestByBlockServiceListErrors,
+  IntExecutionRequestByBlockServiceListResponses,
   IntExecutionStateSizeByBlockServiceGetData,
   IntExecutionStateSizeByBlockServiceGetErrors,
   IntExecutionStateSizeByBlockServiceGetResponses,
@@ -2955,6 +2973,12 @@ import type {
   IntPeerSubnetDailyServiceListData,
   IntPeerSubnetDailyServiceListErrors,
   IntPeerSubnetDailyServiceListResponses,
+  IntPrivacyPoolTokenFlowServiceGetData,
+  IntPrivacyPoolTokenFlowServiceGetErrors,
+  IntPrivacyPoolTokenFlowServiceGetResponses,
+  IntPrivacyPoolTokenFlowServiceListData,
+  IntPrivacyPoolTokenFlowServiceListErrors,
+  IntPrivacyPoolTokenFlowServiceListResponses,
   IntRocketpoolMegapoolServiceGetData,
   IntRocketpoolMegapoolServiceGetErrors,
   IntRocketpoolMegapoolServiceGetResponses,
@@ -2979,6 +3003,12 @@ import type {
   IntRocketpoolRethEventServiceListData,
   IntRocketpoolRethEventServiceListErrors,
   IntRocketpoolRethEventServiceListResponses,
+  IntScrollMessageRelayServiceGetData,
+  IntScrollMessageRelayServiceGetErrors,
+  IntScrollMessageRelayServiceGetResponses,
+  IntScrollMessageRelayServiceListData,
+  IntScrollMessageRelayServiceListErrors,
+  IntScrollMessageRelayServiceListResponses,
   IntSlotProposerClientServiceGetData,
   IntSlotProposerClientServiceGetErrors,
   IntSlotProposerClientServiceGetResponses,
@@ -4121,6 +4151,10 @@ import {
   zFctExecutionRequestOutcomeServiceGetResponse,
   zFctExecutionRequestOutcomeServiceListData,
   zFctExecutionRequestOutcomeServiceListResponse,
+  zFctExecutionRequestQueueHeadServiceGetData,
+  zFctExecutionRequestQueueHeadServiceGetResponse,
+  zFctExecutionRequestQueueHeadServiceListData,
+  zFctExecutionRequestQueueHeadServiceListResponse,
   zFctExecutionStateSizeDailyServiceGetData,
   zFctExecutionStateSizeDailyServiceGetResponse,
   zFctExecutionStateSizeDailyServiceListData,
@@ -4449,6 +4483,10 @@ import {
   zFctPreparedBlockServiceGetResponse,
   zFctPreparedBlockServiceListData,
   zFctPreparedBlockServiceListResponse,
+  zFctPrivacyPoolTokenBalanceDailyServiceGetData,
+  zFctPrivacyPoolTokenBalanceDailyServiceGetResponse,
+  zFctPrivacyPoolTokenBalanceDailyServiceListData,
+  zFctPrivacyPoolTokenBalanceDailyServiceListResponse,
   zFctProposerRewardDailyServiceGetData,
   zFctProposerRewardDailyServiceGetResponse,
   zFctProposerRewardDailyServiceListData,
@@ -5069,6 +5107,10 @@ import {
   zIntExecutionBlockSlotServiceGetResponse,
   zIntExecutionBlockSlotServiceListData,
   zIntExecutionBlockSlotServiceListResponse,
+  zIntExecutionRequestByBlockServiceGetData,
+  zIntExecutionRequestByBlockServiceGetResponse,
+  zIntExecutionRequestByBlockServiceListData,
+  zIntExecutionRequestByBlockServiceListResponse,
   zIntExecutionStateSizeByBlockServiceGetData,
   zIntExecutionStateSizeByBlockServiceGetResponse,
   zIntExecutionStateSizeByBlockServiceListData,
@@ -5189,6 +5231,10 @@ import {
   zIntPeerSubnetDailyServiceGetResponse,
   zIntPeerSubnetDailyServiceListData,
   zIntPeerSubnetDailyServiceListResponse,
+  zIntPrivacyPoolTokenFlowServiceGetData,
+  zIntPrivacyPoolTokenFlowServiceGetResponse,
+  zIntPrivacyPoolTokenFlowServiceListData,
+  zIntPrivacyPoolTokenFlowServiceListResponse,
   zIntRocketpoolMegapoolServiceGetData,
   zIntRocketpoolMegapoolServiceGetResponse,
   zIntRocketpoolMegapoolServiceListData,
@@ -5205,6 +5251,10 @@ import {
   zIntRocketpoolRethEventServiceGetResponse,
   zIntRocketpoolRethEventServiceListData,
   zIntRocketpoolRethEventServiceListResponse,
+  zIntScrollMessageRelayServiceGetData,
+  zIntScrollMessageRelayServiceGetResponse,
+  zIntScrollMessageRelayServiceListData,
+  zIntScrollMessageRelayServiceListResponse,
   zIntSlotProposerClientServiceGetData,
   zIntSlotProposerClientServiceGetResponse,
   zIntSlotProposerClientServiceListData,
@@ -13885,6 +13935,44 @@ export const fctExecutionRequestOutcomeDailyServiceGet = <ThrowOnError extends b
 /**
  * List records
  *
+ * What the withdrawal and consolidation request contracts hold after the newest block seen at head, one row per contract
+ */
+export const fctExecutionRequestQueueHeadServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestQueueHeadServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestQueueHeadServiceListResponses,
+    FctExecutionRequestQueueHeadServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueHeadServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueHeadServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_head',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueHeadServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestQueueHeadServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestQueueHeadServiceGetResponses,
+    FctExecutionRequestQueueHeadServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueHeadServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueHeadServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_head/{contract}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Execution layer state size at the last canonical block of each UTC day. Starts at the day of block 1, the genesis block is not given a row of its own
  */
 export const fctExecutionStateSizeDailyServiceList = <ThrowOnError extends boolean = false>(
@@ -16978,6 +17066,44 @@ export const fctPreparedBlockByNodeDailyServiceGet = <ThrowOnError extends boole
     requestValidator: async data => await zFctPreparedBlockByNodeDailyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctPreparedBlockByNodeDailyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_prepared_block_by_node_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Token balance of Railgun, Tornado Cash's token pools and Privacy Pools per day, with what left without a matching event
+ */
+export const fctPrivacyPoolTokenBalanceDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctPrivacyPoolTokenBalanceDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctPrivacyPoolTokenBalanceDailyServiceListResponses,
+    FctPrivacyPoolTokenBalanceDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctPrivacyPoolTokenBalanceDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctPrivacyPoolTokenBalanceDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_privacy_pool_token_balance_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctPrivacyPoolTokenBalanceDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctPrivacyPoolTokenBalanceDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctPrivacyPoolTokenBalanceDailyServiceGetResponses,
+    FctPrivacyPoolTokenBalanceDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctPrivacyPoolTokenBalanceDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctPrivacyPoolTokenBalanceDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_privacy_pool_token_balance_daily/{day_start_date}',
     ...options,
   });
 
@@ -22863,6 +22989,44 @@ export const intExecutionBlockSlotServiceGet = <ThrowOnError extends boolean = f
 /**
  * List records
  *
+ * Requests the withdrawal and consolidation request contracts accepted in each finalized block, with a row for every block
+ */
+export const intExecutionRequestByBlockServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntExecutionRequestByBlockServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntExecutionRequestByBlockServiceListResponses,
+    IntExecutionRequestByBlockServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntExecutionRequestByBlockServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntExecutionRequestByBlockServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_execution_request_by_block',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intExecutionRequestByBlockServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntExecutionRequestByBlockServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntExecutionRequestByBlockServiceGetResponses,
+    IntExecutionRequestByBlockServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntExecutionRequestByBlockServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntExecutionRequestByBlockServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_execution_request_by_block/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Cumulative execution layer state size per block, reconstructed from execution_state_size_delta. Drop-in replacement for the deprecated execution_state_size snapshot table.
  */
 export const intExecutionStateSizeByBlockServiceList = <ThrowOnError extends boolean = false>(
@@ -23741,7 +23905,7 @@ export const intOpStandardBridgeTransferServiceGet = <ThrowOnError extends boole
 /**
  * List records
  *
- * One row per read of OP Stack L2ToL1MessagePasser.sentMessages for a withdrawal proven on L1. A true answer is final, false and NULL answers are read again on later runs.
+ * One row per read of whether an L2 sent a withdrawal proven, or on Scroll paid, on L1. A true answer is final, false and NULL answers are read again on later runs.
  */
 export const intOpWithdrawalCheckServiceList = <ThrowOnError extends boolean = false>(
   options?: Options<IntOpWithdrawalCheckServiceListData, ThrowOnError>
@@ -23961,6 +24125,44 @@ export const intPeerSubnetDailyServiceGet = <ThrowOnError extends boolean = fals
 /**
  * List records
  *
+ * ERC-20 tokens moved into and out of Railgun, Tornado Cash's token pools and Privacy Pools per transaction, next to the amounts the contract's own events record
+ */
+export const intPrivacyPoolTokenFlowServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntPrivacyPoolTokenFlowServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntPrivacyPoolTokenFlowServiceListResponses,
+    IntPrivacyPoolTokenFlowServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntPrivacyPoolTokenFlowServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntPrivacyPoolTokenFlowServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_privacy_pool_token_flow',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intPrivacyPoolTokenFlowServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntPrivacyPoolTokenFlowServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntPrivacyPoolTokenFlowServiceGetResponses,
+    IntPrivacyPoolTokenFlowServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntPrivacyPoolTokenFlowServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntPrivacyPoolTokenFlowServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_privacy_pool_token_flow/{block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * Rocket Pool Saturn megapool contracts mapped to their node operator
  */
 export const intRocketpoolMegapoolServiceList = <ThrowOnError extends boolean = false>(
@@ -24107,6 +24309,44 @@ export const intRocketpoolRethEventServiceGet = <ThrowOnError extends boolean = 
     requestValidator: async data => await zIntRocketpoolRethEventServiceGetData.parseAsync(data),
     responseValidator: async data => await zIntRocketpoolRethEventServiceGetResponse.parseAsync(data),
     url: '/api/v1/int_rocketpool_reth_event/{event_block_number}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * One row per message from Scroll that Scroll's L1ScrollMessenger relayed on L1, with the ETH it moved
+ */
+export const intScrollMessageRelayServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<IntScrollMessageRelayServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    IntScrollMessageRelayServiceListResponses,
+    IntScrollMessageRelayServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntScrollMessageRelayServiceListData.parseAsync(data),
+    responseValidator: async data => await zIntScrollMessageRelayServiceListResponse.parseAsync(data),
+    url: '/api/v1/int_scroll_message_relay',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by block_number
+ */
+export const intScrollMessageRelayServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<IntScrollMessageRelayServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    IntScrollMessageRelayServiceGetResponses,
+    IntScrollMessageRelayServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zIntScrollMessageRelayServiceGetData.parseAsync(data),
+    responseValidator: async data => await zIntScrollMessageRelayServiceGetResponse.parseAsync(data),
+    url: '/api/v1/int_scroll_message_relay/{block_number}',
     ...options,
   });
 

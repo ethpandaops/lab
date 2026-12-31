@@ -7512,7 +7512,7 @@ export type FctBridgeContractChange = {
    */
   chain?: string;
   /**
-   * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config
+   * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config
    */
   change_type?: string;
   /**
@@ -7556,7 +7556,7 @@ export type FctBridgeContractChange = {
    */
   source?: string;
   /**
-   * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise
+   * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise
    */
   subject?: string;
   /**
@@ -12728,6 +12728,36 @@ export type FctExecutionRequestOutcomeDaily = {
 };
 
 /**
+ * What the withdrawal and consolidation request contracts hold after the newest block seen at head, one row per contract
+ */
+export type FctExecutionRequestQueueHead = {
+  /**
+   * Timestamp of the newest block counted
+   */
+  block_date_time?: number;
+  /**
+   * The newest block counted. The other columns are the contract's state after it
+   */
+  block_number?: number;
+  /**
+   * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+   */
+  contract?: string;
+  /**
+   * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17)
+   */
+  excess?: number;
+  /**
+   * Requests in the contract the beacon chain has not taken yet
+   */
+  queue_length?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Execution layer state size at the last canonical block of each UTC day. Starts at the day of block 1, the genesis block is not given a row of its own
  */
 export type FctExecutionStateSizeDaily = {
@@ -17363,6 +17393,56 @@ export type FctPreparedBlockByNodeDaily = {
    * Consensus client version of the node
    */
   meta_consensus_version?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * Token balance of Railgun, Tornado Cash's token pools and Privacy Pools per day, with what left without a matching event
+ */
+export type FctPrivacyPoolTokenBalanceDaily = {
+  /**
+   * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens
+   */
+  balance?: string;
+  /**
+   * The day (UTC). A day without a transaction for the pool and token has no row
+   */
+  day_start_date?: string;
+  /**
+   * Amount that came in during the day
+   */
+  inflow?: string;
+  /**
+   * Amount that went out during the day
+   */
+  outflow?: string;
+  /**
+   * Contract that holds the token, lowercase 0x-prefixed
+   */
+  pool_address?: string;
+  /**
+   * railgun, tornado_cash or privacy_pools (0xbow)
+   */
+  protocol?: string;
+  /**
+   * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed
+   */
+  token_address?: string;
+  /**
+   * Transactions that moved or recorded the token
+   */
+  transaction_count?: number;
+  /**
+   * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared
+   */
+  unexplained_outflow?: string;
+  /**
+   * Transactions with an unexplained outflow
+   */
+  unexplained_transaction_count?: number;
   /**
    * Timestamp when the record was last updated
    */
@@ -22753,6 +22833,13 @@ export type GetFctExecutionRequestOutcomeResponse = {
 };
 
 /**
+ * Response for getting a single fct_execution_request_queue_head record
+ */
+export type GetFctExecutionRequestQueueHeadResponse = {
+  item?: FctExecutionRequestQueueHead;
+};
+
+/**
  * Response for getting a single fct_execution_state_size_daily record
  */
 export type GetFctExecutionStateSizeDailyResponse = {
@@ -23324,6 +23411,13 @@ export type GetFctPreparedBlockByNodeDailyResponse = {
  */
 export type GetFctPreparedBlockResponse = {
   item?: FctPreparedBlock;
+};
+
+/**
+ * Response for getting a single fct_privacy_pool_token_balance_daily record
+ */
+export type GetFctPrivacyPoolTokenBalanceDailyResponse = {
+  item?: FctPrivacyPoolTokenBalanceDaily;
 };
 
 /**
@@ -24412,6 +24506,13 @@ export type GetIntExecutionBlockSlotResponse = {
 };
 
 /**
+ * Response for getting a single int_execution_request_by_block record
+ */
+export type GetIntExecutionRequestByBlockResponse = {
+  item?: IntExecutionRequestByBlock;
+};
+
+/**
  * Response for getting a single int_execution_state_size_by_block record
  */
 export type GetIntExecutionStateSizeByBlockResponse = {
@@ -24622,6 +24723,13 @@ export type GetIntPeerSubnetDailyResponse = {
 };
 
 /**
+ * Response for getting a single int_privacy_pool_token_flow record
+ */
+export type GetIntPrivacyPoolTokenFlowResponse = {
+  item?: IntPrivacyPoolTokenFlow;
+};
+
+/**
  * Response for getting a single int_rocketpool_megapool record
  */
 export type GetIntRocketpoolMegapoolResponse = {
@@ -24647,6 +24755,13 @@ export type GetIntRocketpoolNetworkBalanceResponse = {
  */
 export type GetIntRocketpoolRethEventResponse = {
   item?: IntRocketpoolRethEvent;
+};
+
+/**
+ * Response for getting a single int_scroll_message_relay record
+ */
+export type GetIntScrollMessageRelayResponse = {
+  item?: IntScrollMessageRelay;
 };
 
 /**
@@ -27085,7 +27200,7 @@ export type IntBridgeContractChange = {
    */
   chain?: string;
   /**
-   * upgrade, admin, role, pause, initialize, config or custody
+   * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard
    */
   change_type?: string;
   /**
@@ -29235,6 +29350,32 @@ export type IntExecutionBlockSlot = {
 };
 
 /**
+ * Requests the withdrawal and consolidation request contracts accepted in each finalized block, with a row for every block
+ */
+export type IntExecutionRequestByBlock = {
+  /**
+   * The block timestamp
+   */
+  block_date_time?: number;
+  /**
+   * The block number
+   */
+  block_number?: number;
+  /**
+   * Consolidation requests the EIP-7251 contract accepted in the block
+   */
+  consolidation_request_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block
+   */
+  withdrawal_request_count?: number;
+};
+
+/**
  * Cumulative execution layer state size per block, reconstructed from execution_state_size_delta. Drop-in replacement for the deprecated execution_state_size snapshot table.
  */
 export type IntExecutionStateSizeByBlock = {
@@ -30695,11 +30836,11 @@ export type IntOpStandardBridgeTransfer = {
 };
 
 /**
- * One row per read of OP Stack L2ToL1MessagePasser.sentMessages for a withdrawal proven on L1. A true answer is final, false and NULL answers are read again on later runs.
+ * One row per read of whether an L2 sent a withdrawal proven, or on Scroll paid, on L1. A true answer is final, false and NULL answers are read again on later runs.
  */
 export type IntOpWithdrawalCheck = {
   /**
-   * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet
+   * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll
    */
   chain?: string;
   /**
@@ -30711,7 +30852,7 @@ export type IntOpWithdrawalCheck = {
    */
   error?: string;
   /**
-   * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number
+   * L2 finalized block that answered, the lower of the two when two agreed on false
    */
   l2_block_number?: number | null;
   /**
@@ -30719,7 +30860,7 @@ export type IntOpWithdrawalCheck = {
    */
   rpc_endpoint?: string;
   /**
-   * L2ToL1MessagePasser.sentMessages(withdrawal_hash) at the L2 finalized block: true when sent, false when two endpoints on different hosts both returned false, NULL when no answer was confirmed
+   * Whether the L2 sent it, at the L2 finalized block: L2ToL1MessagePasser.sentMessages, or on Scroll a non-zero L2ScrollMessenger.messageSendTimestamp. True when sent, false when two endpoints on different hosts both said no, NULL when no answer was confirmed
    */
   sent?: boolean | null;
   /**
@@ -30727,7 +30868,7 @@ export type IntOpWithdrawalCheck = {
    */
   updated_date_time?: number;
   /**
-   * Withdrawal hash proven on L1, lowercase 0x-prefixed
+   * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed
    */
   withdrawal_hash?: string;
 };
@@ -31175,6 +31316,60 @@ export type IntPeerSubnetDaily = {
 };
 
 /**
+ * ERC-20 tokens moved into and out of Railgun, Tornado Cash's token pools and Privacy Pools per transaction, next to the amounts the contract's own events record
+ */
+export type IntPrivacyPoolTokenFlow = {
+  /**
+   * Timestamp of the block
+   */
+  block_date_time?: number;
+  /**
+   * Block of the transaction
+   */
+  block_number?: number;
+  /**
+   * Amount the token's Transfer events moved into the pool, in its smallest unit
+   */
+  inflow?: string;
+  /**
+   * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit
+   */
+  outflow?: string;
+  /**
+   * Contract that holds the token, lowercase 0x-prefixed
+   */
+  pool_address?: string;
+  /**
+   * railgun, tornado_cash or privacy_pools (0xbow)
+   */
+  protocol?: string;
+  /**
+   * Amount the pool's own events say was deposited, in the token's smallest unit
+   */
+  recorded_inflow?: string | null;
+  /**
+   * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it
+   */
+  recorded_outflow?: string | null;
+  /**
+   * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it
+   */
+  token_address?: string;
+  /**
+   * Transaction that moved the token, or whose events record it
+   */
+  transaction_hash?: string;
+  /**
+   * Position of the transaction in the block
+   */
+  transaction_index?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Rocket Pool Saturn megapool contracts mapped to their node operator
  */
 export type IntRocketpoolMegapool = {
@@ -31324,6 +31519,60 @@ export type IntRocketpoolRethEvent = {
    * Execution transaction hash that emitted the event
    */
   transaction_hash?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * One row per message from Scroll that Scroll's L1ScrollMessenger relayed on L1, with the ETH it moved
+ */
+export type IntScrollMessageRelay = {
+  /**
+   * Timestamp of the block
+   */
+  block_date_time?: number;
+  /**
+   * Block of the RelayedMessage event
+   */
+  block_number?: number;
+  /**
+   * Account that called relayMessageWithProof
+   */
+  caller?: string | null;
+  /**
+   * Position of the event in the block
+   */
+  log_index?: number;
+  /**
+   * Bytes of calldata the message called its target with
+   */
+  message_data_size?: number | null;
+  /**
+   * Hash of the message, as L2ScrollMessenger records it when the message is sent
+   */
+  message_hash?: string;
+  /**
+   * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash
+   */
+  message_sender?: string | null;
+  /**
+   * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient
+   */
+  message_target?: string | null;
+  /**
+   * ETH the message moved, in wei
+   */
+  message_value?: string | null;
+  /**
+   * Transaction that emitted the event
+   */
+  transaction_hash?: string;
+  /**
+   * Position of its transaction in the block
+   */
+  transaction_index?: number;
   /**
    * Timestamp when the record was last updated
    */
@@ -36317,6 +36566,20 @@ export type ListFctExecutionRequestOutcomeResponse = {
 };
 
 /**
+ * Response for listing fct_execution_request_queue_head records
+ */
+export type ListFctExecutionRequestQueueHeadResponse = {
+  /**
+   * The list of fct_execution_request_queue_head.
+   */
+  fct_execution_request_queue_head?: Array<FctExecutionRequestQueueHead>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_execution_state_size_daily records
  */
 export type ListFctExecutionStateSizeDailyResponse = {
@@ -37458,6 +37721,20 @@ export type ListFctPreparedBlockResponse = {
    * The list of fct_prepared_block.
    */
   fct_prepared_block?: Array<FctPreparedBlock>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_privacy_pool_token_balance_daily records
+ */
+export type ListFctPrivacyPoolTokenBalanceDailyResponse = {
+  /**
+   * The list of fct_privacy_pool_token_balance_daily.
+   */
+  fct_privacy_pool_token_balance_daily?: Array<FctPrivacyPoolTokenBalanceDaily>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -39635,6 +39912,20 @@ export type ListIntExecutionBlockSlotResponse = {
 };
 
 /**
+ * Response for listing int_execution_request_by_block records
+ */
+export type ListIntExecutionRequestByBlockResponse = {
+  /**
+   * The list of int_execution_request_by_block.
+   */
+  int_execution_request_by_block?: Array<IntExecutionRequestByBlock>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing int_execution_state_size_by_block records
  */
 export type ListIntExecutionStateSizeByBlockResponse = {
@@ -40055,6 +40346,20 @@ export type ListIntPeerSubnetDailyResponse = {
 };
 
 /**
+ * Response for listing int_privacy_pool_token_flow records
+ */
+export type ListIntPrivacyPoolTokenFlowResponse = {
+  /**
+   * The list of int_privacy_pool_token_flow.
+   */
+  int_privacy_pool_token_flow?: Array<IntPrivacyPoolTokenFlow>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing int_rocketpool_megapool records
  */
 export type ListIntRocketpoolMegapoolResponse = {
@@ -40104,6 +40409,20 @@ export type ListIntRocketpoolRethEventResponse = {
    * The list of int_rocketpool_reth_event.
    */
   int_rocketpool_reth_event?: Array<IntRocketpoolRethEvent>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing int_scroll_message_relay records
+ */
+export type ListIntScrollMessageRelayResponse = {
+  /**
+   * The list of int_scroll_message_relay.
+   */
+  int_scroll_message_relay?: Array<IntScrollMessageRelay>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -109877,75 +110196,75 @@ export type FctBridgeContractChangeServiceListData = {
      */
     role_not_in_values?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: eq)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: eq)
      */
     change_type_eq?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: ne)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: ne)
      */
     change_type_ne?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: contains)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: contains)
      */
     change_type_contains?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: starts_with)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: starts_with)
      */
     change_type_starts_with?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: ends_with)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: ends_with)
      */
     change_type_ends_with?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: like)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: like)
      */
     change_type_like?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: not_like)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: not_like)
      */
     change_type_not_like?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: in_values) (comma-separated list)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: in_values) (comma-separated list)
      */
     change_type_in_values?: string;
     /**
-     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: not_in_values) (comma-separated list)
+     * upgrade (new code), admin (proxy admin, Safe signers, guards and modules, governance), owner, pause, unpause, permission (roles, allowlists, validators, provers, sequencers, delegates), initialize, custody (moving bridged funds, or authorising the contracts that can move them), verifier, safeguard (a proof check, delay or limit that stands between a claim and its payout), game_type, dvn_config (LayerZero DVNs and confirmations) or config (filter: not_in_values) (comma-separated list)
      */
     change_type_not_in_values?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: eq)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: eq)
      */
     subject_eq?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: ne)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: ne)
      */
     subject_ne?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: contains)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: contains)
      */
     subject_contains?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: starts_with)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: starts_with)
      */
     subject_starts_with?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: ends_with)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: ends_with)
      */
     subject_ends_with?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: like)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: like)
      */
     subject_like?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: not_like)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: not_like)
      */
     subject_not_like?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: in_values) (comma-separated list)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: in_values) (comma-separated list)
      */
     subject_in_values?: string;
     /**
-     * What the change applies to when it is not the contract itself: the role hash, validator, game type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: not_in_values) (comma-separated list)
+     * What the change applies to when it is not the contract itself: the role hash, validator, prover, game type, proof type or pause type, or LayerZero app and remote endpoint as app@eid. Empty otherwise (filter: not_in_values) (comma-separated list)
      */
     subject_not_in_values?: string;
     /**
@@ -157962,6 +158281,314 @@ export type FctExecutionRequestOutcomeDailyServiceGetResponses = {
 export type FctExecutionRequestOutcomeDailyServiceGetResponse =
   FctExecutionRequestOutcomeDailyServiceGetResponses[keyof FctExecutionRequestOutcomeDailyServiceGetResponses];
 
+export type FctExecutionRequestQueueHeadServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: eq)
+     */
+    contract_eq?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ne)
+     */
+    contract_ne?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: contains)
+     */
+    contract_contains?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: starts_with)
+     */
+    contract_starts_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ends_with)
+     */
+    contract_ends_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: like)
+     */
+    contract_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_like)
+     */
+    contract_not_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: in_values) (comma-separated list)
+     */
+    contract_in_values?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_in_values) (comma-separated list)
+     */
+    contract_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The newest block counted. The other columns are the contract's state after it (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp of the newest block counted (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of the newest block counted (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of the newest block counted (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of the newest block counted (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of the newest block counted (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of the newest block counted (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of the newest block counted (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of the newest block counted (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the newest block counted (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of the newest block counted (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: eq)
+     */
+    excess_eq?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: ne)
+     */
+    excess_ne?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: lt)
+     */
+    excess_lt?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: lte)
+     */
+    excess_lte?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: gt)
+     */
+    excess_gt?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: gte)
+     */
+    excess_gte?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: between_min)
+     */
+    excess_between_min?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: between_max_value)
+     */
+    excess_between_max_value?: number;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: in_values) (comma-separated list)
+     */
+    excess_in_values?: string;
+    /**
+     * The contract's excess, which sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: not_in_values) (comma-separated list)
+     */
+    excess_not_in_values?: string;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: eq)
+     */
+    queue_length_eq?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: ne)
+     */
+    queue_length_ne?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: lt)
+     */
+    queue_length_lt?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: lte)
+     */
+    queue_length_lte?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: gt)
+     */
+    queue_length_gt?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: gte)
+     */
+    queue_length_gte?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: between_min)
+     */
+    queue_length_between_min?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: between_max_value)
+     */
+    queue_length_between_max_value?: number;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: in_values) (comma-separated list)
+     */
+    queue_length_in_values?: string;
+    /**
+     * Requests in the contract the beacon chain has not taken yet (filter: not_in_values) (comma-separated list)
+     */
+    queue_length_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_queue_head to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestQueueHead` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_queue_head';
+};
+
+export type FctExecutionRequestQueueHeadServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueHeadServiceListError =
+  FctExecutionRequestQueueHeadServiceListErrors[keyof FctExecutionRequestQueueHeadServiceListErrors];
+
+export type FctExecutionRequestQueueHeadServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestQueueHeadResponse;
+};
+
+export type FctExecutionRequestQueueHeadServiceListResponse =
+  FctExecutionRequestQueueHeadServiceListResponses[keyof FctExecutionRequestQueueHeadServiceListResponses];
+
+export type FctExecutionRequestQueueHeadServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+     */
+    contract: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_queue_head/{contract}';
+};
+
+export type FctExecutionRequestQueueHeadServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueHeadServiceGetError =
+  FctExecutionRequestQueueHeadServiceGetErrors[keyof FctExecutionRequestQueueHeadServiceGetErrors];
+
+export type FctExecutionRequestQueueHeadServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestQueueHeadResponse;
+};
+
+export type FctExecutionRequestQueueHeadServiceGetResponse =
+  FctExecutionRequestQueueHeadServiceGetResponses[keyof FctExecutionRequestQueueHeadServiceGetResponses];
+
 export type FctExecutionStateSizeDailyServiceListData = {
   body?: never;
   path?: never;
@@ -198615,6 +199242,486 @@ export type FctPreparedBlockByNodeDailyServiceGetResponses = {
 
 export type FctPreparedBlockByNodeDailyServiceGetResponse =
   FctPreparedBlockByNodeDailyServiceGetResponses[keyof FctPreparedBlockByNodeDailyServiceGetResponses];
+
+export type FctPrivacyPoolTokenBalanceDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: eq)
+     */
+    pool_address_eq?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: ne)
+     */
+    pool_address_ne?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: contains)
+     */
+    pool_address_contains?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: starts_with)
+     */
+    pool_address_starts_with?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: ends_with)
+     */
+    pool_address_ends_with?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: like)
+     */
+    pool_address_like?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: not_like)
+     */
+    pool_address_not_like?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    pool_address_in_values?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    pool_address_not_in_values?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: eq)
+     */
+    token_address_eq?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: ne)
+     */
+    token_address_ne?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: contains)
+     */
+    token_address_contains?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: starts_with)
+     */
+    token_address_starts_with?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: ends_with)
+     */
+    token_address_ends_with?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: like)
+     */
+    token_address_like?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: not_like)
+     */
+    token_address_not_like?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    token_address_in_values?: string;
+    /**
+     * ERC-20 token the pool has recorded at least once, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    token_address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: eq)
+     */
+    protocol_eq?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: ne)
+     */
+    protocol_ne?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: contains)
+     */
+    protocol_contains?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: starts_with)
+     */
+    protocol_starts_with?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: ends_with)
+     */
+    protocol_ends_with?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: like)
+     */
+    protocol_like?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: not_like)
+     */
+    protocol_not_like?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: in_values) (comma-separated list)
+     */
+    protocol_in_values?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: not_in_values) (comma-separated list)
+     */
+    protocol_not_in_values?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: eq)
+     */
+    balance_eq?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: ne)
+     */
+    balance_ne?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: contains)
+     */
+    balance_contains?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: starts_with)
+     */
+    balance_starts_with?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: ends_with)
+     */
+    balance_ends_with?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: like)
+     */
+    balance_like?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: not_like)
+     */
+    balance_not_like?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Balance at the end of the day in the token's smallest unit: the sum of its Transfer events, so it drifts from balanceOf for tokens that move balances without one, such as rebasing tokens (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * Amount that came in during the day (filter: eq)
+     */
+    inflow_eq?: string;
+    /**
+     * Amount that came in during the day (filter: ne)
+     */
+    inflow_ne?: string;
+    /**
+     * Amount that came in during the day (filter: contains)
+     */
+    inflow_contains?: string;
+    /**
+     * Amount that came in during the day (filter: starts_with)
+     */
+    inflow_starts_with?: string;
+    /**
+     * Amount that came in during the day (filter: ends_with)
+     */
+    inflow_ends_with?: string;
+    /**
+     * Amount that came in during the day (filter: like)
+     */
+    inflow_like?: string;
+    /**
+     * Amount that came in during the day (filter: not_like)
+     */
+    inflow_not_like?: string;
+    /**
+     * Amount that came in during the day (filter: in_values) (comma-separated list)
+     */
+    inflow_in_values?: string;
+    /**
+     * Amount that came in during the day (filter: not_in_values) (comma-separated list)
+     */
+    inflow_not_in_values?: string;
+    /**
+     * Amount that went out during the day (filter: eq)
+     */
+    outflow_eq?: string;
+    /**
+     * Amount that went out during the day (filter: ne)
+     */
+    outflow_ne?: string;
+    /**
+     * Amount that went out during the day (filter: contains)
+     */
+    outflow_contains?: string;
+    /**
+     * Amount that went out during the day (filter: starts_with)
+     */
+    outflow_starts_with?: string;
+    /**
+     * Amount that went out during the day (filter: ends_with)
+     */
+    outflow_ends_with?: string;
+    /**
+     * Amount that went out during the day (filter: like)
+     */
+    outflow_like?: string;
+    /**
+     * Amount that went out during the day (filter: not_like)
+     */
+    outflow_not_like?: string;
+    /**
+     * Amount that went out during the day (filter: in_values) (comma-separated list)
+     */
+    outflow_in_values?: string;
+    /**
+     * Amount that went out during the day (filter: not_in_values) (comma-separated list)
+     */
+    outflow_not_in_values?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: eq)
+     */
+    unexplained_outflow_eq?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: ne)
+     */
+    unexplained_outflow_ne?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: contains)
+     */
+    unexplained_outflow_contains?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: starts_with)
+     */
+    unexplained_outflow_starts_with?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: ends_with)
+     */
+    unexplained_outflow_ends_with?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: like)
+     */
+    unexplained_outflow_like?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: not_like)
+     */
+    unexplained_outflow_not_like?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: in_values) (comma-separated list)
+     */
+    unexplained_outflow_in_values?: string;
+    /**
+     * Amount that left beyond what the pool's own events record, summed over transactions, each compared net of what came in. Always 0 for Railgun before block 16,076,984, which can't be compared (filter: not_in_values) (comma-separated list)
+     */
+    unexplained_outflow_not_in_values?: string;
+    /**
+     * Transactions with an unexplained outflow (filter: eq)
+     */
+    unexplained_transaction_count_eq?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: ne)
+     */
+    unexplained_transaction_count_ne?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: lt)
+     */
+    unexplained_transaction_count_lt?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: lte)
+     */
+    unexplained_transaction_count_lte?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: gt)
+     */
+    unexplained_transaction_count_gt?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: gte)
+     */
+    unexplained_transaction_count_gte?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: between_min)
+     */
+    unexplained_transaction_count_between_min?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: between_max_value)
+     */
+    unexplained_transaction_count_between_max_value?: number;
+    /**
+     * Transactions with an unexplained outflow (filter: in_values) (comma-separated list)
+     */
+    unexplained_transaction_count_in_values?: string;
+    /**
+     * Transactions with an unexplained outflow (filter: not_in_values) (comma-separated list)
+     */
+    unexplained_transaction_count_not_in_values?: string;
+    /**
+     * Transactions that moved or recorded the token (filter: eq)
+     */
+    transaction_count_eq?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: ne)
+     */
+    transaction_count_ne?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: lt)
+     */
+    transaction_count_lt?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: lte)
+     */
+    transaction_count_lte?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: gt)
+     */
+    transaction_count_gt?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: gte)
+     */
+    transaction_count_gte?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: between_min)
+     */
+    transaction_count_between_min?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: between_max_value)
+     */
+    transaction_count_between_max_value?: number;
+    /**
+     * Transactions that moved or recorded the token (filter: in_values) (comma-separated list)
+     */
+    transaction_count_in_values?: string;
+    /**
+     * Transactions that moved or recorded the token (filter: not_in_values) (comma-separated list)
+     */
+    transaction_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_privacy_pool_token_balance_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctPrivacyPoolTokenBalanceDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_privacy_pool_token_balance_daily';
+};
+
+export type FctPrivacyPoolTokenBalanceDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctPrivacyPoolTokenBalanceDailyServiceListError =
+  FctPrivacyPoolTokenBalanceDailyServiceListErrors[keyof FctPrivacyPoolTokenBalanceDailyServiceListErrors];
+
+export type FctPrivacyPoolTokenBalanceDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctPrivacyPoolTokenBalanceDailyResponse;
+};
+
+export type FctPrivacyPoolTokenBalanceDailyServiceListResponse =
+  FctPrivacyPoolTokenBalanceDailyServiceListResponses[keyof FctPrivacyPoolTokenBalanceDailyServiceListResponses];
+
+export type FctPrivacyPoolTokenBalanceDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC). A day without a transaction for the pool and token has no row
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_privacy_pool_token_balance_daily/{day_start_date}';
+};
+
+export type FctPrivacyPoolTokenBalanceDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctPrivacyPoolTokenBalanceDailyServiceGetError =
+  FctPrivacyPoolTokenBalanceDailyServiceGetErrors[keyof FctPrivacyPoolTokenBalanceDailyServiceGetErrors];
+
+export type FctPrivacyPoolTokenBalanceDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctPrivacyPoolTokenBalanceDailyResponse;
+};
+
+export type FctPrivacyPoolTokenBalanceDailyServiceGetResponse =
+  FctPrivacyPoolTokenBalanceDailyServiceGetResponses[keyof FctPrivacyPoolTokenBalanceDailyServiceGetResponses];
 
 export type FctProposerRewardDailyServiceListData = {
   body?: never;
@@ -255226,39 +256333,39 @@ export type IntBridgeContractChangeServiceListData = {
      */
     event_name_not_in_values?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: eq)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: eq)
      */
     change_type_eq?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: ne)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: ne)
      */
     change_type_ne?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: contains)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: contains)
      */
     change_type_contains?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: starts_with)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: starts_with)
      */
     change_type_starts_with?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: ends_with)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: ends_with)
      */
     change_type_ends_with?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: like)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: like)
      */
     change_type_like?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: not_like)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: not_like)
      */
     change_type_not_like?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: in_values) (comma-separated list)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: in_values) (comma-separated list)
      */
     change_type_in_values?: string;
     /**
-     * upgrade, admin, role, pause, initialize, config or custody (filter: not_in_values) (comma-separated list)
+     * upgrade, admin, role, pause, initialize, config, custody, verifier or safeguard (filter: not_in_values) (comma-separated list)
      */
     change_type_not_in_values?: string;
     /**
@@ -275468,6 +276575,278 @@ export type IntExecutionBlockSlotServiceGetResponses = {
 export type IntExecutionBlockSlotServiceGetResponse =
   IntExecutionBlockSlotServiceGetResponses[keyof IntExecutionBlockSlotServiceGetResponses];
 
+export type IntExecutionRequestByBlockServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The block number (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The block number (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The block number (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The block number (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The block number (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The block number (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The block number (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The block number (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The block number (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The block number (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The block timestamp (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * The block timestamp (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * The block timestamp (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * The block timestamp (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * The block timestamp (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * The block timestamp (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * The block timestamp (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * The block timestamp (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * The block timestamp (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * The block timestamp (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: eq)
+     */
+    withdrawal_request_count_eq?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: ne)
+     */
+    withdrawal_request_count_ne?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: lt)
+     */
+    withdrawal_request_count_lt?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: lte)
+     */
+    withdrawal_request_count_lte?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: gt)
+     */
+    withdrawal_request_count_gt?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: gte)
+     */
+    withdrawal_request_count_gte?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: between_min)
+     */
+    withdrawal_request_count_between_min?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: between_max_value)
+     */
+    withdrawal_request_count_between_max_value?: number;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: in_values) (comma-separated list)
+     */
+    withdrawal_request_count_in_values?: string;
+    /**
+     * Exit and partial withdrawal requests the EIP-7002 contract accepted in the block (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_request_count_not_in_values?: string;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: eq)
+     */
+    consolidation_request_count_eq?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: ne)
+     */
+    consolidation_request_count_ne?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: lt)
+     */
+    consolidation_request_count_lt?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: lte)
+     */
+    consolidation_request_count_lte?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: gt)
+     */
+    consolidation_request_count_gt?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: gte)
+     */
+    consolidation_request_count_gte?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: between_min)
+     */
+    consolidation_request_count_between_min?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: between_max_value)
+     */
+    consolidation_request_count_between_max_value?: number;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: in_values) (comma-separated list)
+     */
+    consolidation_request_count_in_values?: string;
+    /**
+     * Consolidation requests the EIP-7251 contract accepted in the block (filter: not_in_values) (comma-separated list)
+     */
+    consolidation_request_count_not_in_values?: string;
+    /**
+     * The maximum number of int_execution_request_by_block to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntExecutionRequestByBlock` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_execution_request_by_block';
+};
+
+export type IntExecutionRequestByBlockServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntExecutionRequestByBlockServiceListError =
+  IntExecutionRequestByBlockServiceListErrors[keyof IntExecutionRequestByBlockServiceListErrors];
+
+export type IntExecutionRequestByBlockServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntExecutionRequestByBlockResponse;
+};
+
+export type IntExecutionRequestByBlockServiceListResponse =
+  IntExecutionRequestByBlockServiceListResponses[keyof IntExecutionRequestByBlockServiceListResponses];
+
+export type IntExecutionRequestByBlockServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The block number
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/int_execution_request_by_block/{block_number}';
+};
+
+export type IntExecutionRequestByBlockServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntExecutionRequestByBlockServiceGetError =
+  IntExecutionRequestByBlockServiceGetErrors[keyof IntExecutionRequestByBlockServiceGetErrors];
+
+export type IntExecutionRequestByBlockServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntExecutionRequestByBlockResponse;
+};
+
+export type IntExecutionRequestByBlockServiceGetResponse =
+  IntExecutionRequestByBlockServiceGetResponses[keyof IntExecutionRequestByBlockServiceGetResponses];
+
 export type IntExecutionStateSizeByBlockServiceListData = {
   body?: never;
   path?: never;
@@ -289571,75 +290950,75 @@ export type IntOpWithdrawalCheckServiceListData = {
   path?: never;
   query?: {
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: eq)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: eq)
      */
     chain_eq?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: ne)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: ne)
      */
     chain_ne?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: contains)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: contains)
      */
     chain_contains?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: starts_with)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: starts_with)
      */
     chain_starts_with?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: ends_with)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: ends_with)
      */
     chain_ends_with?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: like)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: like)
      */
     chain_like?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: not_like)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: not_like)
      */
     chain_not_like?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: in_values) (comma-separated list)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: in_values) (comma-separated list)
      */
     chain_in_values?: string;
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet (filter: not_in_values) (comma-separated list)
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll (filter: not_in_values) (comma-separated list)
      */
     chain_not_in_values?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: eq)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: eq)
      */
     withdrawal_hash_eq?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: ne)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: ne)
      */
     withdrawal_hash_ne?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: contains)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: contains)
      */
     withdrawal_hash_contains?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: starts_with)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: starts_with)
      */
     withdrawal_hash_starts_with?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: ends_with)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: ends_with)
      */
     withdrawal_hash_ends_with?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: like)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: like)
      */
     withdrawal_hash_like?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: not_like)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: not_like)
      */
     withdrawal_hash_not_like?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
      */
     withdrawal_hash_in_values?: string;
     /**
-     * Withdrawal hash proven on L1, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     * Withdrawal hash proven on L1, or the hash of a Scroll message relayed on L1, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
      */
     withdrawal_hash_not_in_values?: string;
     /**
@@ -289723,11 +291102,11 @@ export type IntOpWithdrawalCheckServiceListData = {
      */
     updated_date_time_not_in_values?: string;
     /**
-     * L2ToL1MessagePasser.sentMessages(withdrawal_hash) at the L2 finalized block: true when sent, false when two endpoints on different hosts both returned false, NULL when no answer was confirmed (filter: eq)
+     * Whether the L2 sent it, at the L2 finalized block: L2ToL1MessagePasser.sentMessages, or on Scroll a non-zero L2ScrollMessenger.messageSendTimestamp. True when sent, false when two endpoints on different hosts both said no, NULL when no answer was confirmed (filter: eq)
      */
     sent_eq?: boolean;
     /**
-     * L2ToL1MessagePasser.sentMessages(withdrawal_hash) at the L2 finalized block: true when sent, false when two endpoints on different hosts both returned false, NULL when no answer was confirmed (filter: ne)
+     * Whether the L2 sent it, at the L2 finalized block: L2ToL1MessagePasser.sentMessages, or on Scroll a non-zero L2ScrollMessenger.messageSendTimestamp. True when sent, false when two endpoints on different hosts both said no, NULL when no answer was confirmed (filter: ne)
      */
     sent_ne?: boolean;
     /**
@@ -289767,43 +291146,43 @@ export type IntOpWithdrawalCheckServiceListData = {
      */
     rpc_endpoint_not_in_values?: string;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: eq)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: eq)
      */
     l2_block_number_eq?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: ne)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: ne)
      */
     l2_block_number_ne?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: lt)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: lt)
      */
     l2_block_number_lt?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: lte)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: lte)
      */
     l2_block_number_lte?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: gt)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: gt)
      */
     l2_block_number_gt?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: gte)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: gte)
      */
     l2_block_number_gte?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: between_min)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: between_min)
      */
     l2_block_number_between_min?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: between_max_value)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: between_max_value)
      */
     l2_block_number_between_max_value?: number;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: in_values) (comma-separated list)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: in_values) (comma-separated list)
      */
     l2_block_number_in_values?: string;
     /**
-     * L2 finalized block the answering endpoint reported before its reads, the lower of the two when two agreed on false. Reads use the finalized tag, not this number (filter: not_in_values) (comma-separated list)
+     * L2 finalized block that answered, the lower of the two when two agreed on false (filter: not_in_values) (comma-separated list)
      */
     l2_block_number_not_in_values?: string;
     /**
@@ -289882,7 +291261,7 @@ export type IntOpWithdrawalCheckServiceGetData = {
   body?: never;
   path: {
     /**
-     * OP Stack chain whose L2ToL1MessagePasser was read, such as op_mainnet
+     * Chain that was asked: an OP Stack chain such as op_mainnet, or scroll
      */
     chain: string;
   };
@@ -293594,6 +294973,526 @@ export type IntPeerSubnetDailyServiceGetResponses = {
 export type IntPeerSubnetDailyServiceGetResponse =
   IntPeerSubnetDailyServiceGetResponses[keyof IntPeerSubnetDailyServiceGetResponses];
 
+export type IntPrivacyPoolTokenFlowServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Block of the transaction (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block of the transaction (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block of the transaction (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block of the transaction (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block of the transaction (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block of the transaction (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block of the transaction (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block of the transaction (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block of the transaction (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block of the transaction (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * Transaction that moved the token, or whose events record it (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: eq)
+     */
+    pool_address_eq?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: ne)
+     */
+    pool_address_ne?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: contains)
+     */
+    pool_address_contains?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: starts_with)
+     */
+    pool_address_starts_with?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: ends_with)
+     */
+    pool_address_ends_with?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: like)
+     */
+    pool_address_like?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: not_like)
+     */
+    pool_address_not_like?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: in_values) (comma-separated list)
+     */
+    pool_address_in_values?: string;
+    /**
+     * Contract that holds the token, lowercase 0x-prefixed (filter: not_in_values) (comma-separated list)
+     */
+    pool_address_not_in_values?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: eq)
+     */
+    token_address_eq?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: ne)
+     */
+    token_address_ne?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: contains)
+     */
+    token_address_contains?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: starts_with)
+     */
+    token_address_starts_with?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: ends_with)
+     */
+    token_address_ends_with?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: like)
+     */
+    token_address_like?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: not_like)
+     */
+    token_address_not_like?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: in_values) (comma-separated list)
+     */
+    token_address_in_values?: string;
+    /**
+     * ERC-20 token, lowercase 0x-prefixed. Any token can emit a Transfer that names a pool, so one the pool never recorded says nothing about it (filter: not_in_values) (comma-separated list)
+     */
+    token_address_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Timestamp of the block (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of the block (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of the block (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of the block (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of the block (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of the block (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of the block (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of the block (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the block (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of the block (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Position of the transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * Position of the transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * Position of the transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * Position of the transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * Position of the transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * Position of the transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * Position of the transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * Position of the transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * Position of the transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * Position of the transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: eq)
+     */
+    protocol_eq?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: ne)
+     */
+    protocol_ne?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: contains)
+     */
+    protocol_contains?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: starts_with)
+     */
+    protocol_starts_with?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: ends_with)
+     */
+    protocol_ends_with?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: like)
+     */
+    protocol_like?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: not_like)
+     */
+    protocol_not_like?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: in_values) (comma-separated list)
+     */
+    protocol_in_values?: string;
+    /**
+     * railgun, tornado_cash or privacy_pools (0xbow) (filter: not_in_values) (comma-separated list)
+     */
+    protocol_not_in_values?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: eq)
+     */
+    inflow_eq?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: ne)
+     */
+    inflow_ne?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: contains)
+     */
+    inflow_contains?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: starts_with)
+     */
+    inflow_starts_with?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: ends_with)
+     */
+    inflow_ends_with?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: like)
+     */
+    inflow_like?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: not_like)
+     */
+    inflow_not_like?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: in_values) (comma-separated list)
+     */
+    inflow_in_values?: string;
+    /**
+     * Amount the token's Transfer events moved into the pool, in its smallest unit (filter: not_in_values) (comma-separated list)
+     */
+    inflow_not_in_values?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: eq)
+     */
+    outflow_eq?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: ne)
+     */
+    outflow_ne?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: contains)
+     */
+    outflow_contains?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: starts_with)
+     */
+    outflow_starts_with?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: ends_with)
+     */
+    outflow_ends_with?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: like)
+     */
+    outflow_like?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: not_like)
+     */
+    outflow_not_like?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: in_values) (comma-separated list)
+     */
+    outflow_in_values?: string;
+    /**
+     * Amount the token's Transfer events moved out of the pool, relayer and protocol fees included, in its smallest unit (filter: not_in_values) (comma-separated list)
+     */
+    outflow_not_in_values?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: eq)
+     */
+    recorded_inflow_eq?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: ne)
+     */
+    recorded_inflow_ne?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: contains)
+     */
+    recorded_inflow_contains?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: starts_with)
+     */
+    recorded_inflow_starts_with?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: ends_with)
+     */
+    recorded_inflow_ends_with?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: like)
+     */
+    recorded_inflow_like?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: not_like)
+     */
+    recorded_inflow_not_like?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: in_values) (comma-separated list)
+     */
+    recorded_inflow_in_values?: string;
+    /**
+     * Amount the pool's own events say was deposited, in the token's smallest unit (filter: not_in_values) (comma-separated list)
+     */
+    recorded_inflow_not_in_values?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: eq)
+     */
+    recorded_outflow_eq?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: ne)
+     */
+    recorded_outflow_ne?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: contains)
+     */
+    recorded_outflow_contains?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: starts_with)
+     */
+    recorded_outflow_starts_with?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: ends_with)
+     */
+    recorded_outflow_ends_with?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: like)
+     */
+    recorded_outflow_like?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: not_like)
+     */
+    recorded_outflow_not_like?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: in_values) (comma-separated list)
+     */
+    recorded_outflow_in_values?: string;
+    /**
+     * Amount the pool's own events say was withdrawn, fees included, in the token's smallest unit. NULL for Railgun before block 16,076,984, which has no event for it (filter: not_in_values) (comma-separated list)
+     */
+    recorded_outflow_not_in_values?: string;
+    /**
+     * The maximum number of int_privacy_pool_token_flow to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntPrivacyPoolTokenFlow` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_privacy_pool_token_flow';
+};
+
+export type IntPrivacyPoolTokenFlowServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntPrivacyPoolTokenFlowServiceListError =
+  IntPrivacyPoolTokenFlowServiceListErrors[keyof IntPrivacyPoolTokenFlowServiceListErrors];
+
+export type IntPrivacyPoolTokenFlowServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntPrivacyPoolTokenFlowResponse;
+};
+
+export type IntPrivacyPoolTokenFlowServiceListResponse =
+  IntPrivacyPoolTokenFlowServiceListResponses[keyof IntPrivacyPoolTokenFlowServiceListResponses];
+
+export type IntPrivacyPoolTokenFlowServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Block of the transaction
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/int_privacy_pool_token_flow/{block_number}';
+};
+
+export type IntPrivacyPoolTokenFlowServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntPrivacyPoolTokenFlowServiceGetError =
+  IntPrivacyPoolTokenFlowServiceGetErrors[keyof IntPrivacyPoolTokenFlowServiceGetErrors];
+
+export type IntPrivacyPoolTokenFlowServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntPrivacyPoolTokenFlowResponse;
+};
+
+export type IntPrivacyPoolTokenFlowServiceGetResponse =
+  IntPrivacyPoolTokenFlowServiceGetResponses[keyof IntPrivacyPoolTokenFlowServiceGetResponses];
+
 export type IntRocketpoolMegapoolServiceListData = {
   body?: never;
   path?: never;
@@ -295101,6 +297000,534 @@ export type IntRocketpoolRethEventServiceGetResponses = {
 
 export type IntRocketpoolRethEventServiceGetResponse =
   IntRocketpoolRethEventServiceGetResponses[keyof IntRocketpoolRethEventServiceGetResponses];
+
+export type IntScrollMessageRelayServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Block of the RelayedMessage event (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Block of the RelayedMessage event (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Block of the RelayedMessage event (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Block of the RelayedMessage event (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Block of the RelayedMessage event (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Block of the RelayedMessage event (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Block of the RelayedMessage event (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Block of the RelayedMessage event (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Block of the RelayedMessage event (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Block of the RelayedMessage event (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Transaction that emitted the event (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * Transaction that emitted the event (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * Transaction that emitted the event (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * Transaction that emitted the event (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * Transaction that emitted the event (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * Transaction that emitted the event (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * Transaction that emitted the event (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * Transaction that emitted the event (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * Transaction that emitted the event (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * Position of the event in the block (filter: eq)
+     */
+    log_index_eq?: number;
+    /**
+     * Position of the event in the block (filter: ne)
+     */
+    log_index_ne?: number;
+    /**
+     * Position of the event in the block (filter: lt)
+     */
+    log_index_lt?: number;
+    /**
+     * Position of the event in the block (filter: lte)
+     */
+    log_index_lte?: number;
+    /**
+     * Position of the event in the block (filter: gt)
+     */
+    log_index_gt?: number;
+    /**
+     * Position of the event in the block (filter: gte)
+     */
+    log_index_gte?: number;
+    /**
+     * Position of the event in the block (filter: between_min)
+     */
+    log_index_between_min?: number;
+    /**
+     * Position of the event in the block (filter: between_max_value)
+     */
+    log_index_between_max_value?: number;
+    /**
+     * Position of the event in the block (filter: in_values) (comma-separated list)
+     */
+    log_index_in_values?: string;
+    /**
+     * Position of the event in the block (filter: not_in_values) (comma-separated list)
+     */
+    log_index_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Timestamp of the block (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * Timestamp of the block (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * Timestamp of the block (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * Timestamp of the block (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * Timestamp of the block (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * Timestamp of the block (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * Timestamp of the block (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * Timestamp of the block (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * Timestamp of the block (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * Timestamp of the block (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Position of its transaction in the block (filter: eq)
+     */
+    transaction_index_eq?: number;
+    /**
+     * Position of its transaction in the block (filter: ne)
+     */
+    transaction_index_ne?: number;
+    /**
+     * Position of its transaction in the block (filter: lt)
+     */
+    transaction_index_lt?: number;
+    /**
+     * Position of its transaction in the block (filter: lte)
+     */
+    transaction_index_lte?: number;
+    /**
+     * Position of its transaction in the block (filter: gt)
+     */
+    transaction_index_gt?: number;
+    /**
+     * Position of its transaction in the block (filter: gte)
+     */
+    transaction_index_gte?: number;
+    /**
+     * Position of its transaction in the block (filter: between_min)
+     */
+    transaction_index_between_min?: number;
+    /**
+     * Position of its transaction in the block (filter: between_max_value)
+     */
+    transaction_index_between_max_value?: number;
+    /**
+     * Position of its transaction in the block (filter: in_values) (comma-separated list)
+     */
+    transaction_index_in_values?: string;
+    /**
+     * Position of its transaction in the block (filter: not_in_values) (comma-separated list)
+     */
+    transaction_index_not_in_values?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: eq)
+     */
+    message_hash_eq?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: ne)
+     */
+    message_hash_ne?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: contains)
+     */
+    message_hash_contains?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: starts_with)
+     */
+    message_hash_starts_with?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: ends_with)
+     */
+    message_hash_ends_with?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: like)
+     */
+    message_hash_like?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: not_like)
+     */
+    message_hash_not_like?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: in_values) (comma-separated list)
+     */
+    message_hash_in_values?: string;
+    /**
+     * Hash of the message, as L2ScrollMessenger records it when the message is sent (filter: not_in_values) (comma-separated list)
+     */
+    message_hash_not_in_values?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: eq)
+     */
+    message_sender_eq?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: ne)
+     */
+    message_sender_ne?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: contains)
+     */
+    message_sender_contains?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: starts_with)
+     */
+    message_sender_starts_with?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: ends_with)
+     */
+    message_sender_ends_with?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: like)
+     */
+    message_sender_like?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: not_like)
+     */
+    message_sender_not_like?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: in_values) (comma-separated list)
+     */
+    message_sender_in_values?: string;
+    /**
+     * Account on Scroll that sent the message, lowercase 0x-prefixed. NULL when no call in the transaction re-hashes to message_hash (filter: not_in_values) (comma-separated list)
+     */
+    message_sender_not_in_values?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: eq)
+     */
+    message_target_eq?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: ne)
+     */
+    message_target_ne?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: contains)
+     */
+    message_target_contains?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: starts_with)
+     */
+    message_target_starts_with?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: ends_with)
+     */
+    message_target_ends_with?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: like)
+     */
+    message_target_like?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: not_like)
+     */
+    message_target_not_like?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: in_values) (comma-separated list)
+     */
+    message_target_in_values?: string;
+    /**
+     * Account on L1 the message paid or called, lowercase 0x-prefixed. For ETH and token withdrawals through the Scroll bridge it is the gateway, which pays the recipient (filter: not_in_values) (comma-separated list)
+     */
+    message_target_not_in_values?: string;
+    /**
+     * ETH the message moved, in wei (filter: eq)
+     */
+    message_value_eq?: string;
+    /**
+     * ETH the message moved, in wei (filter: ne)
+     */
+    message_value_ne?: string;
+    /**
+     * ETH the message moved, in wei (filter: contains)
+     */
+    message_value_contains?: string;
+    /**
+     * ETH the message moved, in wei (filter: starts_with)
+     */
+    message_value_starts_with?: string;
+    /**
+     * ETH the message moved, in wei (filter: ends_with)
+     */
+    message_value_ends_with?: string;
+    /**
+     * ETH the message moved, in wei (filter: like)
+     */
+    message_value_like?: string;
+    /**
+     * ETH the message moved, in wei (filter: not_like)
+     */
+    message_value_not_like?: string;
+    /**
+     * ETH the message moved, in wei (filter: in_values) (comma-separated list)
+     */
+    message_value_in_values?: string;
+    /**
+     * ETH the message moved, in wei (filter: not_in_values) (comma-separated list)
+     */
+    message_value_not_in_values?: string;
+    /**
+     * Bytes of calldata the message called its target with (filter: eq)
+     */
+    message_data_size_eq?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: ne)
+     */
+    message_data_size_ne?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: lt)
+     */
+    message_data_size_lt?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: lte)
+     */
+    message_data_size_lte?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: gt)
+     */
+    message_data_size_gt?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: gte)
+     */
+    message_data_size_gte?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: between_min)
+     */
+    message_data_size_between_min?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: between_max_value)
+     */
+    message_data_size_between_max_value?: number;
+    /**
+     * Bytes of calldata the message called its target with (filter: in_values) (comma-separated list)
+     */
+    message_data_size_in_values?: string;
+    /**
+     * Bytes of calldata the message called its target with (filter: not_in_values) (comma-separated list)
+     */
+    message_data_size_not_in_values?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: eq)
+     */
+    caller_eq?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: ne)
+     */
+    caller_ne?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: contains)
+     */
+    caller_contains?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: starts_with)
+     */
+    caller_starts_with?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: ends_with)
+     */
+    caller_ends_with?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: like)
+     */
+    caller_like?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: not_like)
+     */
+    caller_not_like?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: in_values) (comma-separated list)
+     */
+    caller_in_values?: string;
+    /**
+     * Account that called relayMessageWithProof (filter: not_in_values) (comma-separated list)
+     */
+    caller_not_in_values?: string;
+    /**
+     * The maximum number of int_scroll_message_relay to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListIntScrollMessageRelay` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/int_scroll_message_relay';
+};
+
+export type IntScrollMessageRelayServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntScrollMessageRelayServiceListError =
+  IntScrollMessageRelayServiceListErrors[keyof IntScrollMessageRelayServiceListErrors];
+
+export type IntScrollMessageRelayServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListIntScrollMessageRelayResponse;
+};
+
+export type IntScrollMessageRelayServiceListResponse =
+  IntScrollMessageRelayServiceListResponses[keyof IntScrollMessageRelayServiceListResponses];
+
+export type IntScrollMessageRelayServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Block of the RelayedMessage event
+     */
+    block_number: number;
+  };
+  query?: never;
+  url: '/api/v1/int_scroll_message_relay/{block_number}';
+};
+
+export type IntScrollMessageRelayServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type IntScrollMessageRelayServiceGetError =
+  IntScrollMessageRelayServiceGetErrors[keyof IntScrollMessageRelayServiceGetErrors];
+
+export type IntScrollMessageRelayServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetIntScrollMessageRelayResponse;
+};
+
+export type IntScrollMessageRelayServiceGetResponse =
+  IntScrollMessageRelayServiceGetResponses[keyof IntScrollMessageRelayServiceGetResponses];
 
 export type IntSlotProposerClientServiceListData = {
   body?: never;
