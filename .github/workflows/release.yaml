@@ -1,7 +1,9 @@
 name: Release
 
-# Builds the frontend, attaches it to a GitHub release, and dispatches a
-# lab-backend release embedding this version.
+# Builds the frontend and Go backend in parallel, publishes a multi-arch
+# distroless container image to ghcr.io/ethpandaops/lab, attaches frontend
+# archives to the GitHub release, triggers a platform deploy, and mirrors the
+# image to Docker Hub asynchronously.
 #
 # Every master push cuts the next patch release automatically (put
 # '[skip release]' in the commit message to opt out). workflow_dispatch
@@ -32,10 +34,16 @@ on:
 
 permissions:
   contents: write
+  packages: write
+  id-token: write
+  attestations: write
 
 # Serialized so concurrent runs cannot compute the same next tag.
 concurrency:
   group: release
+
+env:
+  DOCKER_REPO: ghcr.io/ethpandaops/lab
 
 jobs:
   release:
@@ -43,6 +51,9 @@ jobs:
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      image: ${{ steps.attest.outputs.image }}
+      digests: ${{ steps.attest.outputs.digests }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,9 +64,11 @@ jobs:
       # A release created here with GITHUB_TOKEN emits no workflow events,
       # so this run does not re-trigger itself via the release trigger.
       - name: Resolve release tag
+        id: tags
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           if [ "${{ github.event_name }}" = "release" ]; then
             TAG_NAME="$RELEASE_TAG"
@@ -85,59 +98,172 @@ jobs:
               --generate-notes
           fi
 
-          echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
+          IS_STABLE="false"
+          RELEASE_SUFFIX=""
+          if [[ "$TAG_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            IMAGE_VERSION="${BASH_REMATCH[1]}"
+            if [ "$IS_PRERELEASE" != "true" ]; then
+              IS_STABLE="true"
+            fi
+          elif [[ "$TAG_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+)$ ]]; then
+            IMAGE_VERSION="${BASH_REMATCH[1]}"
+          elif [[ "$TAG_NAME" =~ ^([0-9A-Za-z.-]+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            RELEASE_SUFFIX="${BASH_REMATCH[1]}"
+            IMAGE_VERSION="${BASH_REMATCH[2]}-${RELEASE_SUFFIX}"
+          else
+            IMAGE_VERSION="${TAG_NAME#v}"
+          fi
+
+          BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          {
+            echo "TAG_NAME=$TAG_NAME"
+            echo "IMAGE_VERSION=$IMAGE_VERSION"
+            echo "IS_STABLE=$IS_STABLE"
+            echo "BUILD_DATE=$BUILD_DATE"
+          } >> "$GITHUB_ENV"
+
+          {
+            echo "docker_tags<<EOF"
+            echo "${DOCKER_REPO}:${IMAGE_VERSION}"
+            if [ "$IS_STABLE" = "true" ]; then
+              echo "${DOCKER_REPO}:latest"
+            elif [ -n "$RELEASE_SUFFIX" ]; then
+              echo "${DOCKER_REPO}:${RELEASE_SUFFIX}-latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      # No dependency cache: the release archives are built from a clean
-      # install, so a poisoned cache cannot reach them.
+      # No dependency cache: release artifacts are built from clean installs
+      # so a poisoned cache cannot reach them.
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up Go
+        uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b # v5.4.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
 
-      - name: Build project
-        run: pnpm build
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - name: Create build archives
+      - name: Build frontend and backend in parallel
         run: |
-          tar -czf lab-${TAG_NAME}.tar.gz -C dist .
-          cd dist && zip -r ../lab-${TAG_NAME}.zip . && cd ..
+          set -euo pipefail
+          LDFLAGS="-s -w \
+            -X github.com/ethpandaops/lab/backend/internal/version.Version=${TAG_NAME} \
+            -X github.com/ethpandaops/lab/backend/internal/version.GitCommit=${GITHUB_SHA} \
+            -X github.com/ethpandaops/lab/backend/internal/version.BuildDate=${BUILD_DATE} \
+            -X github.com/ethpandaops/lab/backend/internal/version.FrontendVersion=${TAG_NAME}"
 
-      - name: Upload release assets
+          mkdir -p backend/bin
+
+          (
+            cd backend
+            go mod download
+            CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o bin/lab-backend-amd64 ./cmd/server &
+            pid_amd64=$!
+            CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "$LDFLAGS" -o bin/lab-backend-arm64 ./cmd/server &
+            pid_arm64=$!
+            wait "$pid_amd64"
+            wait "$pid_arm64"
+          ) &
+          pid_backend=$!
+
+          pnpm install --frozen-lockfile
+          pnpm build
+
+          wait "$pid_backend"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push Docker image
+        id: docker
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.tags.outputs.docker_tags }}
+          labels: |
+            io.ethpandaops.frontend.version=${{ env.TAG_NAME }}
+            org.opencontainers.image.created=${{ env.BUILD_DATE }}
+            org.opencontainers.image.title=lab
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ env.IMAGE_VERSION }}
+
+      - name: Attest images
+        id: attest
+        uses: ethpandaops/actions/mirror-image@62e1509a4fcb59de57d51c05f1e2843f2439fa99
+        with:
+          tags: ${{ steps.tags.outputs.docker_tags }}
+          digest: ${{ steps.docker.outputs.digest }}
+          mirror: 'false'
+
+      - name: Create and upload frontend archives
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          tar -czf "lab-${TAG_NAME}.tar.gz" -C dist .
+          (cd dist && zip -qr "../lab-${TAG_NAME}.zip" .)
           gh release upload "$TAG_NAME" \
             --repo "${{ github.repository }}" \
             --clobber \
             "lab-${TAG_NAME}.tar.gz" \
             "lab-${TAG_NAME}.zip"
 
-      # Assets are uploaded, so lab-backend can now cut a release that
-      # embeds this frontend version. The dispatch uses an ethpandaops-ci
-      # App token limited to lab-backend that expires with the run.
-      - name: Get lab-backend token
-        id: lab-backend-token
-        if: github.event_name != 'release' || !github.event.release.prerelease
+      # Trigger automated staging + production rollout in ethpandaops/platform.
+      # Non-fatal so a missing App installation on platform never breaks a release.
+      - name: Get platform token
+        id: platform-token
+        if: env.IS_STABLE == 'true'
+        continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           owner: ethpandaops
-          repositories: lab-backend
+          repositories: platform
           permission-contents: write
 
-      - name: Trigger lab-backend release
-        if: github.event_name != 'release' || !github.event.release.prerelease
+      - name: Trigger platform deploy
+        if: env.IS_STABLE == 'true' && steps.platform-token.outcome == 'success'
+        continue-on-error: true
         uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
         with:
-          token: ${{ steps.lab-backend-token.outputs.token }}
-          repository: ethpandaops/lab-backend
-          event-type: frontend-release
-          client-payload: '{"frontend_tag": "${{ env.TAG_NAME }}"}'
+          token: ${{ steps.platform-token.outputs.token }}
+          repository: ethpandaops/platform
+          event-type: deploy-app
+          client-payload: '{"app": "lab", "repository": "ghcr.io/ethpandaops/lab", "tag": "${{ env.IMAGE_VERSION }}", "promote": true, "reason": "ethpandaops/lab ${{ env.TAG_NAME }}"}'
+
+  # Separate job so GHCR images are attested and deployable immediately
+  # without waiting ~70s for Docker Hub mirroring, and mirror retries never rebuild.
+  mirror:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - name: Mirror to Docker Hub
+        uses: ethpandaops/actions/mirror-image@62e1509a4fcb59de57d51c05f1e2843f2439fa99
+        with:
+          image: ${{ needs.release.outputs.image }}
+          tags: ${{ needs.release.outputs.digests }}
+          attest: 'false'
+          mirror-url: ${{ secrets.IMAGE_MIRROR_URL }}

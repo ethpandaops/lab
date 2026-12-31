@@ -1,0 +1,209 @@
+# Lab Backend Configuration
+# This config uses external URLs that work for local development
+# In Kubernetes, these can be overridden via ConfigMap to use internal DNS
+
+server:
+  # HTTP server settings
+  port: 8080
+  host: "0.0.0.0"
+
+  # Timeouts
+  read_timeout: 30s
+  write_timeout: 30s
+  shutdown_timeout: 10s
+
+  # Logging
+  log_level: "info"  # trace, debug, info, warn, error, fatal, panic
+
+# Redis config
+redis:
+  address: "localhost:6379"
+  password: ""
+  db: 0
+  dial_timeout: 5s
+  read_timeout: 3s
+  write_timeout: 3s
+  pool_size: 10
+  # With master_name set, lab-backend finds the primary through these Sentinels
+  # and follows it when they fail over, instead of connecting to address.
+  # password then authenticates to the Sentinels too.
+  # master_name: "mymaster"
+  # sentinel_addresses:
+  #   - "localhost:26379"
+
+# Leader election config
+leader:
+  lock_key: "lab:leader:lock"
+  lock_ttl: 30s        # Leader lock expires after 30s
+  renew_interval: 10s  # Leader renews lock every 10s
+  retry_interval: 5s   # Followers retry acquiring leadership every 5s
+
+# Cartographoor integration
+# Dynamically discover and manage networks from ethPandaOps cartographoor
+cartographoor:
+  source_url: "https://ethpandaops-platform-production-cartographoor.ams3.cdn.digitaloceanspaces.com/networks.json"
+  refresh_interval: 5m   # How often the leader refreshes network data from upstream
+  request_timeout: 30s   # HTTP request timeout for fetching data
+  networks_ttl: 0s       # Redis TTL for networks data (0s = no expiration)
+
+# Bounds service configuration
+# Fetches and caches min/max position bounds for incremental CBT tables
+bounds:
+  refresh_interval: 10s       # How often the leader refreshes bounds data from upstream (minimum 5s)
+  request_timeout: 30s        # HTTP request timeout for fetching bounds (minimum 5s)
+  bounds_ttl: 0s              # Redis TTL for bounds data (0s = no expiration)
+
+# Rate limiting configuration
+# IP-based rate limiting using Redis for distributed state across multiple instances
+rate_limiting:
+  enabled: true
+
+  # Behavior when Redis is unavailable
+  # Options: "fail_open" (allow requests, prioritize availability) or "fail_closed" (deny requests, prioritize security)
+  failure_mode: "fail_open"
+
+  # IPs/CIDR ranges that bypass rate limiting (e.g., monitoring, internal services)
+  exempt_ips:
+    - "127.0.0.1"    # Localhost IPv4
+    - "::1"          # Localhost IPv6
+    # Add your internal network ranges here, e.g.:
+    # - "10.0.0.0/8"      # Internal network
+    # - "172.16.0.0/12"   # Docker default
+    # - "192.168.0.0/16"  # Private network
+
+  # Rate limit rules (evaluated in order, first match wins)
+  rules:
+    # Expensive bounds queries - stricter limit
+    - name: "bounds_endpoint"
+      path_pattern: "^/api/v1/.*/bounds$"
+      limit: 60        # 60 requests per minute per IP
+      window: "1m"
+
+    # API proxy passthrough - moderate limit
+    - name: "api_proxy"
+      path_pattern: "^/api/v1/.*"
+      limit: 300       # 300 requests per minute per IP
+      window: "1m"
+
+    # Default catch-all for other endpoints
+    - name: "default"
+      path_pattern: ".*"
+      limit: 100       # 100 requests per minute per IP
+      window: "1m"
+
+# Beacon block & blob download proxy
+# Streams beacon blocks (from the block archive) and blob sidecars (from the
+# per-network blob archive) back to clients as attachments, so downloads work
+# without the archives' inline disposition / missing CORS headers.
+download:
+  enabled: true
+  # Block archive base URL (serves blocks by slot + block root).
+  block_archive_url: "https://block-archiver.analytics.production.platform.ethpandaops.io"
+  # Blob archive URL template; {network} is replaced with the network name.
+  blob_archive_pattern: "https://blob-archive.{network}.ethpandaops.io"
+  request_timeout: 30s
+
+# Network configuration (optional overrides and additions)
+# Cartographoor provides base networks - use this section to:
+# 1. Disable specific cartographoor networks
+# 2. Override metadata/URLs for cartographoor networks
+# 3. Add custom/local networks not in cartographoor
+#
+# All fields except 'name' are optional. Cartographoor is the source of truth,
+# and config.yaml values override cartographoor when explicitly set.
+networks:
+  # Example: Disable a cartographoor network
+  # - name: sepolia
+  #   enabled: false
+
+  # Example: Override URL and metadata for a cartographoor network
+  # - name: mainnet
+  #   enabled: true
+  #   target_url: "https://my-custom-cbt.example.com/api/v1"
+  #   display_name: "Ethereum Mainnet"
+  #   chain_id: 1
+  #   genesis_time: 1606824023
+  #   genesis_delay: 0
+
+  # Example: Add a custom network not in cartographoor
+  # - name: my-local-devnet
+  #   enabled: true
+  #   target_url: "http://localhost:8080/api/v1"
+  #   display_name: "My Local Devnet"
+  #   chain_id: 32382
+  #   genesis_time: 1234567890
+  #   genesis_delay: 10
+
+  # Note: Networks from cartographoor are automatically added with all metadata.
+  # Only add entries here to disable, override, or add custom networks.
+
+# Feature flags
+# Controls which features are available per network
+# By default, features are enabled for all networks unless explicitly disabled
+features:
+  # Example: Live slots feature - disable for specific networks
+  - path: "/ethereum/live-slots"
+    disabled_networks: ["sepolia", "holesky"]
+
+  # Example: Block production - enabled for all networks (empty array)
+  - path: "/ethereum/block-production"
+    disabled_networks: []
+
+  # Example: Attestation performance - enabled for all networks (disabled_networks omitted)
+  - path: "/ethereum/attestation-performance"
+
+# HTTP Headers Configuration
+# Allows setting arbitrary HTTP headers per endpoint based on path patterns
+# Policies are evaluated in order - first match wins
+# Use this for Cache-Control, Vary, security headers, custom headers, etc.
+headers:
+  policies:
+    # Static assets (JS, CSS, images, fonts) - aggressive caching
+    # Pattern matches file extensions for immutable assets with content hashing
+    - name: "static_assets"
+      path_pattern: "\\.(js|css|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot|ico)$"
+      headers:
+        Cache-Control: "public, max-age=31536000, immutable"
+        # Vary: "Accept-Encoding"  # Example: vary cache on encoding
+
+    # HTML pages (index.html) - minimal caching with stale-while-revalidate
+    # Pattern ensures dynamic content gets refreshed quickly
+    - name: "html_pages"
+      path_pattern: "\\.html$"
+      headers:
+        Cache-Control: "public, max-age=1, s-maxage=5, stale-while-revalidate=1"
+
+    # API config endpoint - moderate CDN caching with long stale window
+    # Config changes infrequently so longer stale serving is acceptable
+    - name: "api_config"
+      path_pattern: "^/api/v1/config$"
+      headers:
+        Cache-Control: "public, max-age=1, s-maxage=60, stale-while-revalidate=300"
+
+    # API proxy responses - short caching with stale-while-revalidate
+    # Proxied API responses should be relatively fresh
+    - name: "api_proxy"
+      path_pattern: "^/api/v1/.+/.+"
+      headers:
+        Cache-Control: "public, max-age=1, s-maxage=5, stale-while-revalidate=1"
+
+    # Health and metrics - no caching
+    # Monitoring endpoints must always be fresh
+    - name: "health_metrics"
+      path_pattern: "^/(health|metrics)$"
+      headers:
+        Cache-Control: "no-cache, no-store, must-revalidate"
+
+    # Example: Custom headers for specific endpoint
+    # - name: "custom_endpoint"
+    #   path_pattern: "^/api/v1/special$"
+    #   headers:
+    #     Cache-Control: "public, max-age=300"
+    #     X-Custom-Header: "my-value"
+    #     Vary: "Accept-Encoding, Accept-Language"
+
+    # Default fallback - minimal caching for everything else
+    - name: "default"
+      path_pattern: ".*"
+      headers:
+        Cache-Control: "public, max-age=1"

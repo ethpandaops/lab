@@ -1,0 +1,35 @@
+# Local configuration (copy from config.example.yaml)
+config.yaml
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+bin/
+dist/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test coverage
+*.out
+coverage.txt
+coverage.out
+coverage.html
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Development
+tmp/
+.tmp/
+
+# Frontend assets (build artifact)
+web/frontend/

@@ -1,3 +1,4 @@
+backend/
 pnpm-lock.yaml
 src/api/
 src/routeTree.gen.ts

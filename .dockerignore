@@ -1,0 +1,5 @@
+*
+!backend/bin/
+!backend/bin/**
+!dist/
+!dist/**
