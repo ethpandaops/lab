@@ -27,6 +27,7 @@ export default defineConfig(
   {
     // src/api and src/lab-api are generated from the CBT and lab-backend OpenAPI specs (pnpm generate:api).
     ignores: [
+      'backend',
       'dist',
       'node_modules',
       'coverage',

@@ -1,3 +1,10 @@
+# Backend build & runtime artifacts
+backend/bin/
+backend/.tmp/
+backend/web/frontend/
+backend/.env
+backend/coverage.out
+
 # Logs
 logs
 *.log
