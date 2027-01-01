@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
 import clsx from 'clsx';
 
-/** One of two choices, where the chosen side slides across */
+/** One of a few choices, where the chosen side slides across */
 export function ChoiceSwitch<T extends string>({
   label,
   options,
@@ -11,7 +11,7 @@ export function ChoiceSwitch<T extends string>({
 }: {
   /** What is being chosen, for screen readers */
   label: string;
-  options: readonly [{ value: T; label: string; icon?: ReactNode }, { value: T; label: string; icon?: ReactNode }];
+  options: ReadonlyArray<{ value: T; label: string; icon?: ReactNode }>;
   value: T;
   onChange: (value: T) => void;
   /** The height of a card header's controls */
@@ -36,17 +36,18 @@ export function ChoiceSwitch<T extends string>({
         if (!leftWindowRef.current) setRinged(false);
       }}
       className={clsx(
-        'relative grid shrink-0 grid-cols-2 rounded-sm bg-foreground-5 font-medium ring-1 ring-border ring-inset',
+        'relative grid shrink-0 auto-cols-fr grid-flow-col rounded-sm bg-foreground-5 font-medium ring-1 ring-border ring-inset',
         compact ? 'h-8 text-xs' : 'h-10 text-sm',
         ringed && 'outline-2 outline-offset-2 outline-foreground'
       )}
     >
       <div aria-hidden className="absolute inset-0.75">
         <div
-          className={clsx(
-            'h-full w-1/2 rounded-xs bg-surface shadow-sm ring-1 ring-foreground-15 transition-transform duration-250 ease-in-out motion-reduce:transition-none',
-            value === options[1].value && 'translate-x-full'
-          )}
+          className="h-full rounded-xs bg-surface shadow-sm ring-1 ring-foreground-15 transition-transform duration-250 ease-in-out motion-reduce:transition-none"
+          style={{
+            width: `${100 / options.length}%`,
+            transform: `translateX(${100 * options.findIndex(option => option.value === value)}%)`,
+          }}
         />
       </div>
       {options.map(option => (

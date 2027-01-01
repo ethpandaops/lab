@@ -194,6 +194,33 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BlobScheduleItem'
+        planned_forks:
+          type: array
+          description: >-
+            Consensus forks with a date in lab-backend's own config, for forks
+            the network's fork schedule does not have yet.
+          items:
+            $ref: '#/components/schemas/PlannedFork'
+    PlannedFork:
+      type: object
+      required: [name, timestamp, confirmed]
+      properties:
+        name:
+          type: string
+          examples: [heze]
+        timestamp:
+          type: integer
+          description: Unix seconds.
+        confirmed:
+          type: boolean
+          description: Whether the date is agreed. Otherwise it is a target.
+        alternatives:
+          type: array
+          description: >-
+            Other dates discussed, in Unix seconds. Dates of several forks at
+            the same position belong together.
+          items:
+            type: integer
     ServiceUrls:
       type: object
       description: Cartographoor names more services than these; the UI links to these.
@@ -244,6 +271,10 @@ components:
         fulu:
           $ref: '#/components/schemas/ConsensusFork'
         gloas:
+          $ref: '#/components/schemas/ConsensusFork'
+        heze:
+          $ref: '#/components/schemas/ConsensusFork'
+        izar:
           $ref: '#/components/schemas/ConsensusFork'
         fusaka:
           $ref: '#/components/schemas/ConsensusFork'

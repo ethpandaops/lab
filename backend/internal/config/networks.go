@@ -5,9 +5,11 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/ethpandaops/lab/backend/internal/cartographoor"
 	"github.com/sirupsen/logrus"
+	"gopkg.in/yaml.v3"
 )
 
 // LocalOverridesConfig defines per-table routing overrides for hybrid mode.
@@ -16,6 +18,33 @@ import (
 type LocalOverridesConfig struct {
 	TargetURL string   `yaml:"target_url"` // Local cbt-api URL
 	Tables    []string `yaml:"tables"`     // Tables to route locally
+}
+
+// Date is a day (YYYY-MM-DD, its start in UTC) or an RFC 3339 time. Helm quotes dates, and yaml.v3 only reads a quoted
+// one as a time when it is a full RFC 3339 time.
+type Date struct {
+	time.Time
+}
+
+// UnmarshalYAML reads the date from its text, quoted or not.
+func (d *Date) UnmarshalYAML(value *yaml.Node) error {
+	for _, layout := range []string{time.RFC3339, time.DateOnly} {
+		if parsed, err := time.Parse(layout, value.Value); err == nil {
+			d.Time = parsed
+
+			return nil
+		}
+	}
+
+	return fmt.Errorf("line %d: %q is not a date such as 2027-01-27 or 2027-01-26T14:40:23Z", value.Line, value.Value)
+}
+
+// PlannedFork dates a consensus fork the network's fork schedule does not have yet.
+type PlannedFork struct {
+	Name         string `yaml:"name"`                   // Consensus name, such as "heze"
+	Date         Date   `yaml:"date"`                   // A day, or a time once the epoch is known
+	Confirmed    bool   `yaml:"confirmed,omitempty"`    // Whether the date is agreed. Otherwise it is a target
+	Alternatives []Date `yaml:"alternatives,omitempty"` // Other dates discussed. Those at one position in several forks belong together
 }
 
 // NetworkConfig defines a single network's configuration.
@@ -30,6 +59,7 @@ type NetworkConfig struct {
 	GenesisTime    *int64                `yaml:"genesis_time,omitempty"`    // Optional: Unix timestamp
 	GenesisDelay   *int64                `yaml:"genesis_delay,omitempty"`   // Optional: Genesis delay in seconds
 	LocalOverrides *LocalOverridesConfig `yaml:"local_overrides,omitempty"` // Optional: Hybrid-mode per-table routing
+	PlannedForks   []PlannedFork         `yaml:"planned_forks,omitempty"`   // Optional: Dates of forks not in the fork schedule
 }
 
 // FeatureSettings defines settings for a single feature.
@@ -43,6 +73,12 @@ type FeatureSettings struct {
 func (n *NetworkConfig) Validate() error {
 	if n.Name == "" {
 		return fmt.Errorf("network name cannot be empty")
+	}
+
+	for _, fork := range n.PlannedForks {
+		if fork.Name == "" || fork.Date.IsZero() {
+			return fmt.Errorf("network %s: planned_forks need a name and a date", n.Name)
+		}
 	}
 
 	// Skip target_url validation for disabled networks
@@ -196,6 +232,10 @@ func BuildMergedNetworkList(
 
 			if configNet.LocalOverrides != nil {
 				existing.LocalOverrides = configNet.LocalOverrides
+			}
+
+			if configNet.PlannedForks != nil {
+				existing.PlannedForks = configNet.PlannedForks
 			}
 
 			networks[configNet.Name] = existing

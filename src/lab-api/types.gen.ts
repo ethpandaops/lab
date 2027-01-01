@@ -47,6 +47,26 @@ export type Network = {
    */
   service_urls?: ServiceUrls | null;
   blob_schedule?: Array<BlobScheduleItem>;
+  /**
+   * Consensus forks with a date in lab-backend's own config, for forks the network's fork schedule does not have yet.
+   */
+  planned_forks?: Array<PlannedFork>;
+};
+
+export type PlannedFork = {
+  name: string;
+  /**
+   * Unix seconds.
+   */
+  timestamp: number;
+  /**
+   * Whether the date is agreed. Otherwise it is a target.
+   */
+  confirmed: boolean;
+  /**
+   * Other dates discussed, in Unix seconds. Dates of several forks at the same position belong together.
+   */
+  alternatives?: Array<number>;
 };
 
 /**
@@ -88,6 +108,8 @@ export type ConsensusForks = {
   electra?: ConsensusFork;
   fulu?: ConsensusFork;
   gloas?: ConsensusFork;
+  heze?: ConsensusFork;
+  izar?: ConsensusFork;
   fusaka?: ConsensusFork;
 };
 

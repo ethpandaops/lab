@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+	"gopkg.in/yaml.v3"
 
 	"github.com/ethpandaops/lab/backend/internal/cartographoor"
 	cartomocks "github.com/ethpandaops/lab/backend/internal/cartographoor/mocks"
@@ -684,4 +685,47 @@ func TestConfigHandler_ForksAndBlobScheduleInResponse(t *testing.T) {
 	assert.Equal(t, int64(412672), network.BlobSchedule[1].Epoch)
 	assert.Equal(t, int64(1750000000), network.BlobSchedule[1].Timestamp)
 	assert.Equal(t, int64(15), network.BlobSchedule[1].MaxBlobsPerBlock)
+}
+
+func TestConfigHandler_PlannedForksInResponse(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mainnet := &cartographoor.Network{Name: "mainnet", DisplayName: "Mainnet", Status: cartographoor.NetworkStatusActive}
+	mock := cartomocks.NewMockProvider(ctrl)
+	mock.EXPECT().
+		GetActiveNetworks(gomock.Any()).
+		Return(map[string]*cartographoor.Network{"mainnet": mainnet}).
+		AnyTimes()
+	mock.EXPECT().GetNetwork(gomock.Any(), "mainnet").Return(mainnet, true).AnyTimes()
+
+	var cfg config.Config
+
+	require.NoError(t, yaml.Unmarshal([]byte(`
+networks:
+  - name: mainnet
+    planned_forks:
+      - name: gloas
+        date: 2027-01-26T14:40:23Z
+        confirmed: true
+      - name: heze
+        date: 2027-01-27
+        alternatives: [2027-04-06]
+`), &cfg))
+
+	logger := logrus.New()
+	logger.SetOutput(io.Discard)
+
+	rec := httptest.NewRecorder()
+	NewConfigHandler(logger, &cfg, mock).
+		ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/config", http.NoBody))
+
+	var resp ConfigResponse
+
+	require.NoError(t, json.NewDecoder(rec.Body).Decode(&resp))
+	require.Len(t, resp.Networks, 1)
+	assert.Equal(t, []PlannedFork{
+		{Name: "gloas", Timestamp: 1800974423, Confirmed: true},
+		{Name: "heze", Timestamp: 1801008000, Alternatives: []int64{1806969600}},
+	}, resp.Networks[0].PlannedForks)
 }
