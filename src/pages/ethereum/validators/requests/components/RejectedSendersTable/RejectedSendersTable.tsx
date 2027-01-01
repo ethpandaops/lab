@@ -113,10 +113,15 @@ export function RejectedSendersTable({
       header: 'Sender',
       accessorKey: 'sender',
       cell: ({ row }) => {
-        const { sender, sources, requestType } = row.original;
+        const { sender, sources, requestType, rejectionReason } = row.original;
         return (
           <>
             <Address address={sender} explorer={requestType === 'deposit' ? undefined : explorer} />
+            {/* A phone has no room for columns of these next to the count */}
+            <p className="whitespace-normal text-muted sm:hidden">
+              <span className="text-foreground">{REQUEST_TYPE_LABELS[requestType]}</span> ·{' '}
+              {rejectionReasonLabel(rejectionReason)}
+            </p>
             <Via sender={sender} sources={sources} explorer={explorer} />
           </>
         );
@@ -127,13 +132,13 @@ export function RejectedSendersTable({
       id: 'type',
       header: 'Request',
       accessorFn: row => REQUEST_TYPE_LABELS[row.requestType],
-      meta: { cellClassName: 'text-foreground' },
+      meta: { cellClassName: 'text-foreground', columnClassName: 'hidden sm:table-cell' },
     },
     {
       id: 'reason',
       header: 'Reason',
       accessorFn: row => rejectionReasonLabel(row.rejectionReason),
-      meta: { cellClassName: 'text-foreground whitespace-normal!' },
+      meta: { cellClassName: 'text-foreground whitespace-normal!', columnClassName: 'hidden sm:table-cell' },
     },
     {
       id: 'requests',
