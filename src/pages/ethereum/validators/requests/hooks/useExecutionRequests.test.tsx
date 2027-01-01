@@ -21,9 +21,17 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
 
 const DEC_9 = Date.UTC(2026, 11, 9) / 1000;
 
+const noRejected = [
+  http.get('*/fct_execution_request_outcome', () => HttpResponse.json({ fct_execution_request_outcome: [] })),
+  http.get('*/fct_execution_request_rejected_transaction', () =>
+    HttpResponse.json({ fct_execution_request_rejected_transaction: [] })
+  ),
+];
+
 describe('useExecutionRequests', () => {
   it('reads every page of rejected requests across the days, from the first day to the end of the last', async () => {
     const rejectedQueries: URLSearchParams[] = [];
+    let transactionQuery: URLSearchParams | undefined;
     server.use(
       http.get('*/fct_execution_request_outcome_daily', () =>
         HttpResponse.json({
@@ -40,6 +48,12 @@ describe('useExecutionRequests', () => {
             ? { fct_execution_request_outcome: [{ position_in_block: 1, status: 'rejected' }] }
             : { fct_execution_request_outcome: [{ position_in_block: 0, status: 'rejected' }], next_page_token: 'p2' }
         );
+      }),
+      http.get('*/fct_execution_request_rejected_transaction', ({ request }) => {
+        transactionQuery = new URL(request.url).searchParams;
+        return HttpResponse.json({
+          fct_execution_request_rejected_transaction: [{ position_in_block: 1, from_address: '0xaa' }],
+        });
       })
     );
 
@@ -54,6 +68,10 @@ describe('useExecutionRequests', () => {
     expect(rejectedQueries[0]?.get('outcome_epoch_start_date_time_gte')).toBe(String(DEC_9));
     expect(rejectedQueries[0]?.get('outcome_epoch_start_date_time_lt')).toBe(String(DEC_9 + 2 * 86_400));
     expect(rejectedQueries[0]?.get('status_eq')).toBe('rejected');
+    expect(result.current.transactions.map(t => t.from_address)).toEqual(['0xaa']);
+    // A request decided at the start of the first day can be from two epochs before it
+    expect(transactionQuery?.get('slot_start_date_time_gte')).toBe(String(DEC_9 - 768));
+    expect(transactionQuery?.get('slot_start_date_time_lt')).toBe(String(DEC_9 + 2 * 86_400));
   });
 
   it('reads the hourly counts from the first hour for a range of hours', async () => {
@@ -67,7 +85,7 @@ describe('useExecutionRequests', () => {
           ],
         });
       }),
-      http.get('*/fct_execution_request_outcome', () => HttpResponse.json({ fct_execution_request_outcome: [] }))
+      ...noRejected
     );
 
     const { result } = renderHook(() => useExecutionRequests('hour', [DEC_9, DEC_9 + 3600]), { wrapper });
@@ -80,7 +98,7 @@ describe('useExecutionRequests', () => {
   it('reports a failed read', async () => {
     server.use(
       http.get('*/fct_execution_request_outcome_daily', () => HttpResponse.json({ message: 'down' }, { status: 500 })),
-      http.get('*/fct_execution_request_outcome', () => HttpResponse.json({ fct_execution_request_outcome: [] }))
+      ...noRejected
     );
 
     const { result } = renderHook(() => useExecutionRequests('day', [DEC_9]), {
@@ -88,6 +106,30 @@ describe('useExecutionRequests', () => {
       client: createQueryClient({ retry: false, retryDelay: 0 }),
     });
     await waitFor(() => expect(result.current.error).not.toBeNull());
+  });
+
+  it('keeps the rejected requests when their transactions fail to load', async () => {
+    server.use(
+      http.get('*/fct_execution_request_outcome_daily', () =>
+        HttpResponse.json({ fct_execution_request_outcome_daily: [] })
+      ),
+      http.get('*/fct_execution_request_outcome', () =>
+        HttpResponse.json({ fct_execution_request_outcome: [{ source_address: '0xcc', status: 'rejected' }] })
+      ),
+      http.get('*/fct_execution_request_rejected_transaction', () =>
+        HttpResponse.json({ message: 'not found' }, { status: 404 })
+      )
+    );
+
+    const { result } = renderHook(() => useExecutionRequests('day', [DEC_9]), {
+      wrapper,
+      client: createQueryClient({ retry: false, retryDelay: 0 }),
+    });
+    await waitFor(() => expect(result.current.isLoadingRejected).toBe(false));
+
+    expect(result.current.rejected.map(r => r.source_address)).toEqual(['0xcc']);
+    expect(result.current.transactions).toEqual([]);
+    expect(result.current.rejectedError).toBeNull();
   });
 
   it('reads nothing without days', () => {

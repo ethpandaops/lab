@@ -464,6 +464,8 @@ import {
   fctExecutionRequestQueueHeadServiceList,
   fctExecutionRequestQueueHourlyServiceGet,
   fctExecutionRequestQueueHourlyServiceList,
+  fctExecutionRequestRejectedTransactionServiceGet,
+  fctExecutionRequestRejectedTransactionServiceList,
   fctExecutionStateSizeDailyServiceGet,
   fctExecutionStateSizeDailyServiceList,
   fctExecutionStateSizeHourlyServiceGet,
@@ -2481,6 +2483,12 @@ import type {
   FctExecutionRequestQueueHourlyServiceListData,
   FctExecutionRequestQueueHourlyServiceListError,
   FctExecutionRequestQueueHourlyServiceListResponse,
+  FctExecutionRequestRejectedTransactionServiceGetData,
+  FctExecutionRequestRejectedTransactionServiceGetError,
+  FctExecutionRequestRejectedTransactionServiceGetResponse,
+  FctExecutionRequestRejectedTransactionServiceListData,
+  FctExecutionRequestRejectedTransactionServiceListError,
+  FctExecutionRequestRejectedTransactionServiceListResponse,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetError,
   FctExecutionStateSizeDailyServiceGetResponse,
@@ -17822,6 +17830,66 @@ export const fctExecutionRequestQueueHourlyServiceGetOptions = (
       return data;
     },
     queryKey: fctExecutionRequestQueueHourlyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestRejectedTransactionServiceListQueryKey = (
+  options?: Options<FctExecutionRequestRejectedTransactionServiceListData>
+) => createQueryKey('fctExecutionRequestRejectedTransactionServiceList', options);
+
+/**
+ * List records
+ *
+ * The transaction behind each withdrawal (EIP-7002) and consolidation (EIP-7251) request the beacon chain rejected
+ */
+export const fctExecutionRequestRejectedTransactionServiceListOptions = (
+  options?: Options<FctExecutionRequestRejectedTransactionServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestRejectedTransactionServiceListResponse,
+    FctExecutionRequestRejectedTransactionServiceListError,
+    FctExecutionRequestRejectedTransactionServiceListResponse,
+    ReturnType<typeof fctExecutionRequestRejectedTransactionServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestRejectedTransactionServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestRejectedTransactionServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestRejectedTransactionServiceGetQueryKey = (
+  options: Options<FctExecutionRequestRejectedTransactionServiceGetData>
+) => createQueryKey('fctExecutionRequestRejectedTransactionServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctExecutionRequestRejectedTransactionServiceGetOptions = (
+  options: Options<FctExecutionRequestRejectedTransactionServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestRejectedTransactionServiceGetResponse,
+    FctExecutionRequestRejectedTransactionServiceGetError,
+    FctExecutionRequestRejectedTransactionServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestRejectedTransactionServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestRejectedTransactionServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestRejectedTransactionServiceGetQueryKey(options),
   });
 
 export const fctExecutionStateSizeDailyServiceListQueryKey = (

@@ -12874,6 +12874,40 @@ export type FctExecutionRequestQueueHourly = {
 };
 
 /**
+ * The transaction behind each withdrawal (EIP-7002) and consolidation (EIP-7251) request the beacon chain rejected
+ */
+export type FctExecutionRequestRejectedTransaction = {
+  /**
+   * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later
+   */
+  block_number?: number;
+  /**
+   * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called
+   */
+  from_address?: string;
+  /**
+   * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome
+   */
+  position_in_block?: number;
+  /**
+   * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome
+   */
+  request_type?: string;
+  /**
+   * Wall clock time when the slot of the beacon block with the request started
+   */
+  slot_start_date_time?: number;
+  /**
+   * The transaction that sent the request
+   */
+  transaction_hash?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * Execution layer state size at the last canonical block of each UTC day. Starts at the day of block 1, the genesis block is not given a row of its own
  */
 export type FctExecutionStateSizeDaily = {
@@ -23077,6 +23111,13 @@ export type GetFctExecutionRequestQueueHeadResponse = {
  */
 export type GetFctExecutionRequestQueueHourlyResponse = {
   item?: FctExecutionRequestQueueHourly;
+};
+
+/**
+ * Response for getting a single fct_execution_request_rejected_transaction record
+ */
+export type GetFctExecutionRequestRejectedTransactionResponse = {
+  item?: FctExecutionRequestRejectedTransaction;
 };
 
 /**
@@ -36883,6 +36924,20 @@ export type ListFctExecutionRequestQueueHourlyResponse = {
    * The list of fct_execution_request_queue_hourly.
    */
   fct_execution_request_queue_hourly?: Array<FctExecutionRequestQueueHourly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_request_rejected_transaction records
+ */
+export type ListFctExecutionRequestRejectedTransactionResponse = {
+  /**
+   * The list of fct_execution_request_rejected_transaction.
+   */
+  fct_execution_request_rejected_transaction?: Array<FctExecutionRequestRejectedTransaction>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -160106,6 +160161,346 @@ export type FctExecutionRequestQueueHourlyServiceGetResponses = {
 
 export type FctExecutionRequestQueueHourlyServiceGetResponse =
   FctExecutionRequestQueueHourlyServiceGetResponses[keyof FctExecutionRequestQueueHourlyServiceGetResponses];
+
+export type FctExecutionRequestRejectedTransactionServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: eq)
+     */
+    slot_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: ne)
+     */
+    slot_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: lt)
+     */
+    slot_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: lte)
+     */
+    slot_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: gt)
+     */
+    slot_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: gte)
+     */
+    slot_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: between_min)
+     */
+    slot_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: between_max_value)
+     */
+    slot_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: in_values) (comma-separated list)
+     */
+    slot_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the slot of the beacon block with the request started (filter: not_in_values) (comma-separated list)
+     */
+    slot_start_date_time_not_in_values?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: eq)
+     */
+    request_type_eq?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: ne)
+     */
+    request_type_ne?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: contains)
+     */
+    request_type_contains?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: starts_with)
+     */
+    request_type_starts_with?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: ends_with)
+     */
+    request_type_ends_with?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: like)
+     */
+    request_type_like?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: not_like)
+     */
+    request_type_not_like?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: in_values) (comma-separated list)
+     */
+    request_type_in_values?: string;
+    /**
+     * exit_request, withdrawal_request, switch_to_compounding or consolidation, as in fct_execution_request_outcome (filter: not_in_values) (comma-separated list)
+     */
+    request_type_not_in_values?: string;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: eq)
+     */
+    position_in_block_eq?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: ne)
+     */
+    position_in_block_ne?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: lt)
+     */
+    position_in_block_lt?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: lte)
+     */
+    position_in_block_lte?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: gt)
+     */
+    position_in_block_gt?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: gte)
+     */
+    position_in_block_gte?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: between_min)
+     */
+    position_in_block_between_min?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: between_max_value)
+     */
+    position_in_block_between_max_value?: number;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: in_values) (comma-separated list)
+     */
+    position_in_block_in_values?: string;
+    /**
+     * Position of the request among the block's requests of its kind, as in fct_execution_request_outcome (filter: not_in_values) (comma-separated list)
+     */
+    position_in_block_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * Execution block of the transaction. The request waits in the contract's queue, so the block that passes it to the beacon chain can come later (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * The transaction that sent the request (filter: eq)
+     */
+    transaction_hash_eq?: string;
+    /**
+     * The transaction that sent the request (filter: ne)
+     */
+    transaction_hash_ne?: string;
+    /**
+     * The transaction that sent the request (filter: contains)
+     */
+    transaction_hash_contains?: string;
+    /**
+     * The transaction that sent the request (filter: starts_with)
+     */
+    transaction_hash_starts_with?: string;
+    /**
+     * The transaction that sent the request (filter: ends_with)
+     */
+    transaction_hash_ends_with?: string;
+    /**
+     * The transaction that sent the request (filter: like)
+     */
+    transaction_hash_like?: string;
+    /**
+     * The transaction that sent the request (filter: not_like)
+     */
+    transaction_hash_not_like?: string;
+    /**
+     * The transaction that sent the request (filter: in_values) (comma-separated list)
+     */
+    transaction_hash_in_values?: string;
+    /**
+     * The transaction that sent the request (filter: not_in_values) (comma-separated list)
+     */
+    transaction_hash_not_in_values?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: eq)
+     */
+    from_address_eq?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: ne)
+     */
+    from_address_ne?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: contains)
+     */
+    from_address_contains?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: starts_with)
+     */
+    from_address_starts_with?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: ends_with)
+     */
+    from_address_ends_with?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: like)
+     */
+    from_address_like?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: not_like)
+     */
+    from_address_not_like?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: in_values) (comma-separated list)
+     */
+    from_address_in_values?: string;
+    /**
+     * The account that signed the transaction, lowercase. It differs from the request's source address when that is a contract the account called (filter: not_in_values) (comma-separated list)
+     */
+    from_address_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_rejected_transaction to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestRejectedTransaction` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_rejected_transaction';
+};
+
+export type FctExecutionRequestRejectedTransactionServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestRejectedTransactionServiceListError =
+  FctExecutionRequestRejectedTransactionServiceListErrors[keyof FctExecutionRequestRejectedTransactionServiceListErrors];
+
+export type FctExecutionRequestRejectedTransactionServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestRejectedTransactionResponse;
+};
+
+export type FctExecutionRequestRejectedTransactionServiceListResponse =
+  FctExecutionRequestRejectedTransactionServiceListResponses[keyof FctExecutionRequestRejectedTransactionServiceListResponses];
+
+export type FctExecutionRequestRejectedTransactionServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Wall clock time when the slot of the beacon block with the request started
+     */
+    slot_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_rejected_transaction/{slot_start_date_time}';
+};
+
+export type FctExecutionRequestRejectedTransactionServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestRejectedTransactionServiceGetError =
+  FctExecutionRequestRejectedTransactionServiceGetErrors[keyof FctExecutionRequestRejectedTransactionServiceGetErrors];
+
+export type FctExecutionRequestRejectedTransactionServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestRejectedTransactionResponse;
+};
+
+export type FctExecutionRequestRejectedTransactionServiceGetResponse =
+  FctExecutionRequestRejectedTransactionServiceGetResponses[keyof FctExecutionRequestRejectedTransactionServiceGetResponses];
 
 export type FctExecutionStateSizeDailyServiceListData = {
   body?: never;
