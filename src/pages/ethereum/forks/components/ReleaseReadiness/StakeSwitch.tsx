@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { StakeCounted } from '@/pages/ethereum/forks/utils/required-releases';
-import { ChoiceSwitch } from './ChoiceSwitch';
+import { ChoiceSwitch } from '@/pages/ethereum/forks/components/ChoiceSwitch';
 
 /** The page's bar in small: updated, not updated, and what can't be told, which Known leaves out */
 function BarIcon({ updated, old, unknown = false }: { updated: number; old: number; unknown?: boolean }): JSX.Element {

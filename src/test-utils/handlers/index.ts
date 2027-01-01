@@ -1,3 +1,4 @@
+export { blsValidatorsHandlers, blsValidatorsNetwork } from './blsValidators';
 export { boundsFixture, boundsHandlers } from './bounds';
 export { configFixture, configHandlers } from './config';
 export { entitiesHandlers, entitiesNetwork } from './entities';

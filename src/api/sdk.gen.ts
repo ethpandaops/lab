@@ -2193,6 +2193,18 @@ import type {
   FctValidatorBalanceWeeklyServiceListData,
   FctValidatorBalanceWeeklyServiceListErrors,
   FctValidatorBalanceWeeklyServiceListResponses,
+  FctValidatorBlsCredentialByEntityDailyServiceGetData,
+  FctValidatorBlsCredentialByEntityDailyServiceGetErrors,
+  FctValidatorBlsCredentialByEntityDailyServiceGetResponses,
+  FctValidatorBlsCredentialByEntityDailyServiceListData,
+  FctValidatorBlsCredentialByEntityDailyServiceListErrors,
+  FctValidatorBlsCredentialByEntityDailyServiceListResponses,
+  FctValidatorBlsCredentialDepositServiceGetData,
+  FctValidatorBlsCredentialDepositServiceGetErrors,
+  FctValidatorBlsCredentialDepositServiceGetResponses,
+  FctValidatorBlsCredentialDepositServiceListData,
+  FctValidatorBlsCredentialDepositServiceListErrors,
+  FctValidatorBlsCredentialDepositServiceListResponses,
   FctValidatorConsolidationByEntityDailyServiceGetData,
   FctValidatorConsolidationByEntityDailyServiceGetErrors,
   FctValidatorConsolidationByEntityDailyServiceGetResponses,
@@ -4735,6 +4747,14 @@ import {
   zFctValidatorBalanceWeeklyServiceGetResponse,
   zFctValidatorBalanceWeeklyServiceListData,
   zFctValidatorBalanceWeeklyServiceListResponse,
+  zFctValidatorBlsCredentialByEntityDailyServiceGetData,
+  zFctValidatorBlsCredentialByEntityDailyServiceGetResponse,
+  zFctValidatorBlsCredentialByEntityDailyServiceListData,
+  zFctValidatorBlsCredentialByEntityDailyServiceListResponse,
+  zFctValidatorBlsCredentialDepositServiceGetData,
+  zFctValidatorBlsCredentialDepositServiceGetResponse,
+  zFctValidatorBlsCredentialDepositServiceListData,
+  zFctValidatorBlsCredentialDepositServiceListResponse,
   zFctValidatorConsolidationByEntityDailyServiceGetData,
   zFctValidatorConsolidationByEntityDailyServiceGetResponse,
   zFctValidatorConsolidationByEntityDailyServiceListData,
@@ -19274,6 +19294,82 @@ export const fctValidatorBalanceWeeklyServiceGet = <ThrowOnError extends boolean
     requestValidator: async data => await zFctValidatorBalanceWeeklyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctValidatorBalanceWeeklyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_validator_balance_weekly/{validator_index}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Validators that still have 0x00 (BLS) withdrawal credentials and their balance, by organisation, operator organisation and whether they still attest. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that empties later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorBlsCredentialByEntityDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorBlsCredentialByEntityDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorBlsCredentialByEntityDailyServiceListResponses,
+    FctValidatorBlsCredentialByEntityDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorBlsCredentialByEntityDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorBlsCredentialByEntityDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_bls_credential_by_entity_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorBlsCredentialByEntityDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorBlsCredentialByEntityDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorBlsCredentialByEntityDailyServiceGetResponses,
+    FctValidatorBlsCredentialByEntityDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorBlsCredentialByEntityDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorBlsCredentialByEntityDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_bls_credential_by_entity_daily/{day_start_date}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * Deposit requests with 0x00 (BLS) withdrawal credentials for public keys without a validator, and what became of each. Top-ups of existing validators are left out, whatever credentials they carry. Starts with Electra, when deposits became execution requests
+ */
+export const fctValidatorBlsCredentialDepositServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctValidatorBlsCredentialDepositServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctValidatorBlsCredentialDepositServiceListResponses,
+    FctValidatorBlsCredentialDepositServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorBlsCredentialDepositServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorBlsCredentialDepositServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_bls_credential_deposit',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctValidatorBlsCredentialDepositServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctValidatorBlsCredentialDepositServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctValidatorBlsCredentialDepositServiceGetResponses,
+    FctValidatorBlsCredentialDepositServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctValidatorBlsCredentialDepositServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctValidatorBlsCredentialDepositServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_validator_bls_credential_deposit/{slot_start_date_time}',
     ...options,
   });
 

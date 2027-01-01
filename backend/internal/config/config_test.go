@@ -410,6 +410,43 @@ bounds:
 	}
 }
 
+func TestConfig_Load_PlannedForkDates(t *testing.T) {
+	cfg, err := Load(writeConfig(t, `
+networks:
+  - name: mainnet
+    planned_forks:
+      - name: gloas
+        date: "2027-01-26T14:40:23Z"
+        confirmed: true
+      - name: heze
+        date: "2027-01-27"
+        alternatives: ["2027-02-10", 2027-04-06]
+      - name: izar
+        date: 2027-02-01
+`))
+	require.NoError(t, err)
+	require.Len(t, cfg.Networks, 1)
+
+	day := func(month time.Month, day int) Date {
+		return Date{time.Date(2027, month, day, 0, 0, 0, 0, time.UTC)}
+	}
+
+	assert.Equal(t, []PlannedFork{
+		{Name: "gloas", Date: Date{time.Date(2027, time.January, 26, 14, 40, 23, 0, time.UTC)}, Confirmed: true},
+		{Name: "heze", Date: day(time.January, 27), Alternatives: []Date{day(time.February, 10), day(time.April, 6)}},
+		{Name: "izar", Date: day(time.February, 1)},
+	}, cfg.Networks[0].PlannedForks)
+
+	_, err = Load(writeConfig(t, `
+networks:
+  - name: mainnet
+    planned_forks:
+      - name: heze
+        date: "27 January"
+`))
+	require.ErrorContains(t, err, `"27 January" is not a date`)
+}
+
 func TestConfig_Load_NonExistentFile(t *testing.T) {
 	_, err := Load("/nonexistent/path/config.yaml")
 	require.Error(t, err)

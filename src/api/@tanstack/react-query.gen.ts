@@ -734,6 +734,10 @@ import {
   fctValidatorBalanceServiceList,
   fctValidatorBalanceWeeklyServiceGet,
   fctValidatorBalanceWeeklyServiceList,
+  fctValidatorBlsCredentialByEntityDailyServiceGet,
+  fctValidatorBlsCredentialByEntityDailyServiceList,
+  fctValidatorBlsCredentialDepositServiceGet,
+  fctValidatorBlsCredentialDepositServiceList,
   fctValidatorConsolidationByEntityDailyServiceGet,
   fctValidatorConsolidationByEntityDailyServiceList,
   fctValidatorConsolidationDailyServiceGet,
@@ -3287,6 +3291,18 @@ import type {
   FctValidatorBalanceWeeklyServiceListData,
   FctValidatorBalanceWeeklyServiceListError,
   FctValidatorBalanceWeeklyServiceListResponse,
+  FctValidatorBlsCredentialByEntityDailyServiceGetData,
+  FctValidatorBlsCredentialByEntityDailyServiceGetError,
+  FctValidatorBlsCredentialByEntityDailyServiceGetResponse,
+  FctValidatorBlsCredentialByEntityDailyServiceListData,
+  FctValidatorBlsCredentialByEntityDailyServiceListError,
+  FctValidatorBlsCredentialByEntityDailyServiceListResponse,
+  FctValidatorBlsCredentialDepositServiceGetData,
+  FctValidatorBlsCredentialDepositServiceGetError,
+  FctValidatorBlsCredentialDepositServiceGetResponse,
+  FctValidatorBlsCredentialDepositServiceListData,
+  FctValidatorBlsCredentialDepositServiceListError,
+  FctValidatorBlsCredentialDepositServiceListResponse,
   FctValidatorConsolidationByEntityDailyServiceGetData,
   FctValidatorConsolidationByEntityDailyServiceGetError,
   FctValidatorConsolidationByEntityDailyServiceGetResponse,
@@ -25694,6 +25710,126 @@ export const fctValidatorBalanceWeeklyServiceGetOptions = (options: Options<FctV
       return data;
     },
     queryKey: fctValidatorBalanceWeeklyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorBlsCredentialByEntityDailyServiceListQueryKey = (
+  options?: Options<FctValidatorBlsCredentialByEntityDailyServiceListData>
+) => createQueryKey('fctValidatorBlsCredentialByEntityDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * Validators that still have 0x00 (BLS) withdrawal credentials and their balance, by organisation, operator organisation and whether they still attest. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that empties later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export const fctValidatorBlsCredentialByEntityDailyServiceListOptions = (
+  options?: Options<FctValidatorBlsCredentialByEntityDailyServiceListData>
+) =>
+  queryOptions<
+    FctValidatorBlsCredentialByEntityDailyServiceListResponse,
+    FctValidatorBlsCredentialByEntityDailyServiceListError,
+    FctValidatorBlsCredentialByEntityDailyServiceListResponse,
+    ReturnType<typeof fctValidatorBlsCredentialByEntityDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorBlsCredentialByEntityDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorBlsCredentialByEntityDailyServiceListQueryKey(options),
+  });
+
+export const fctValidatorBlsCredentialByEntityDailyServiceGetQueryKey = (
+  options: Options<FctValidatorBlsCredentialByEntityDailyServiceGetData>
+) => createQueryKey('fctValidatorBlsCredentialByEntityDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by day_start_date
+ */
+export const fctValidatorBlsCredentialByEntityDailyServiceGetOptions = (
+  options: Options<FctValidatorBlsCredentialByEntityDailyServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorBlsCredentialByEntityDailyServiceGetResponse,
+    FctValidatorBlsCredentialByEntityDailyServiceGetError,
+    FctValidatorBlsCredentialByEntityDailyServiceGetResponse,
+    ReturnType<typeof fctValidatorBlsCredentialByEntityDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorBlsCredentialByEntityDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorBlsCredentialByEntityDailyServiceGetQueryKey(options),
+  });
+
+export const fctValidatorBlsCredentialDepositServiceListQueryKey = (
+  options?: Options<FctValidatorBlsCredentialDepositServiceListData>
+) => createQueryKey('fctValidatorBlsCredentialDepositServiceList', options);
+
+/**
+ * List records
+ *
+ * Deposit requests with 0x00 (BLS) withdrawal credentials for public keys without a validator, and what became of each. Top-ups of existing validators are left out, whatever credentials they carry. Starts with Electra, when deposits became execution requests
+ */
+export const fctValidatorBlsCredentialDepositServiceListOptions = (
+  options?: Options<FctValidatorBlsCredentialDepositServiceListData>
+) =>
+  queryOptions<
+    FctValidatorBlsCredentialDepositServiceListResponse,
+    FctValidatorBlsCredentialDepositServiceListError,
+    FctValidatorBlsCredentialDepositServiceListResponse,
+    ReturnType<typeof fctValidatorBlsCredentialDepositServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorBlsCredentialDepositServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorBlsCredentialDepositServiceListQueryKey(options),
+  });
+
+export const fctValidatorBlsCredentialDepositServiceGetQueryKey = (
+  options: Options<FctValidatorBlsCredentialDepositServiceGetData>
+) => createQueryKey('fctValidatorBlsCredentialDepositServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctValidatorBlsCredentialDepositServiceGetOptions = (
+  options: Options<FctValidatorBlsCredentialDepositServiceGetData>
+) =>
+  queryOptions<
+    FctValidatorBlsCredentialDepositServiceGetResponse,
+    FctValidatorBlsCredentialDepositServiceGetError,
+    FctValidatorBlsCredentialDepositServiceGetResponse,
+    ReturnType<typeof fctValidatorBlsCredentialDepositServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctValidatorBlsCredentialDepositServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctValidatorBlsCredentialDepositServiceGetQueryKey(options),
   });
 
 export const fctValidatorConsolidationByEntityDailyServiceListQueryKey = (

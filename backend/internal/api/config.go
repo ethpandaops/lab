@@ -32,6 +32,15 @@ type NetworkInfo struct {
 	Forks        Forks               `json:"forks"`
 	ServiceUrls  map[string]string   `json:"service_urls"`            // Map of service name to URL
 	BlobSchedule []BlobScheduleEntry `json:"blob_schedule,omitempty"` // Optional blob schedule
+	PlannedForks []PlannedFork       `json:"planned_forks,omitempty"` // Dates of forks not in the fork schedule yet
+}
+
+// PlannedFork is a consensus fork with a date from config.yaml. Times are Unix seconds.
+type PlannedFork struct {
+	Name         string  `json:"name"`
+	Timestamp    int64   `json:"timestamp"`
+	Confirmed    bool    `json:"confirmed"`
+	Alternatives []int64 `json:"alternatives,omitempty"`
 }
 
 // Forks contains fork information for a network (API response format with snake_case).
@@ -188,6 +197,7 @@ func (h *ConfigHandler) buildNetworks(ctx context.Context) []NetworkInfo {
 			Forks:        forks,
 			ServiceUrls:  serviceUrls,
 			BlobSchedule: blobSchedule,
+			PlannedForks: transformPlannedForks(net.PlannedForks),
 		})
 	}
 
@@ -267,4 +277,25 @@ func transformBlobSchedule(cartSchedule []cartographoor.BlobScheduleEntry) []Blo
 	}
 
 	return schedule
+}
+
+// transformPlannedForks converts the planned forks of config.yaml to API format.
+func transformPlannedForks(planned []config.PlannedFork) []PlannedFork {
+	forks := make([]PlannedFork, 0, len(planned))
+
+	for _, fork := range planned {
+		alternatives := make([]int64, 0, len(fork.Alternatives))
+		for _, date := range fork.Alternatives {
+			alternatives = append(alternatives, date.Unix())
+		}
+
+		forks = append(forks, PlannedFork{
+			Name:         fork.Name,
+			Timestamp:    fork.Date.Unix(),
+			Confirmed:    fork.Confirmed,
+			Alternatives: alternatives,
+		})
+	}
+
+	return forks
 }

@@ -24,7 +24,7 @@ import {
 } from '@/pages/ethereum/forks/utils/stake-groups';
 import { formatClientName } from '@/utils/graffiti';
 import { BuildUpChart } from './BuildUpChart';
-import { ChoiceSwitch } from './ChoiceSwitch';
+import { ChoiceSwitch } from '@/pages/ethereum/forks/components/ChoiceSwitch';
 import { blocksScene } from './noteScenes';
 import { chancePoints, wholeShare } from './shares';
 import { SquareKey, StakeSquares } from './StakeSquares';

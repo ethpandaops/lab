@@ -134,6 +134,22 @@ networks:
   #   genesis_time: 1234567890
   #   genesis_delay: 10
 
+  # Example: Date forks the network's fork schedule does not have yet. A date
+  # without "confirmed: true" is shown as a target, and the fork schedule wins
+  # once it has the fork. "alternatives" are other dates discussed; those at one
+  # position in several forks belong together.
+  # - name: mainnet
+  #   planned_forks:
+  #     - name: gloas
+  #       date: 2027-01-26T14:40:23Z
+  #       confirmed: true
+  #     - name: heze
+  #       date: 2027-01-27
+  #       alternatives: [2027-01-27, 2027-04-06]
+  #     - name: izar
+  #       date: 2027-02-01
+  #       alternatives: [2027-02-15, 2027-05-25]
+
   # Note: Networks from cartographoor are automatically added with all metadata.
   # Only add entries here to disable, override, or add custom networks.
 

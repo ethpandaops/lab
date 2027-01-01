@@ -13,6 +13,13 @@ export const zHash32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
 
 export const zBlockDownloadFormat = z.enum(['json', 'ssz']);
 
+export const zPlannedFork = z.object({
+  name: z.string(),
+  timestamp: z.int(),
+  confirmed: z.boolean(),
+  alternatives: z.optional(z.array(z.int())),
+});
+
 /**
  * Cartographoor names more services than these; the UI links to these.
  */
@@ -57,6 +64,8 @@ export const zConsensusForks = z.object({
   electra: z.optional(zConsensusFork),
   fulu: z.optional(zConsensusFork),
   gloas: z.optional(zConsensusFork),
+  heze: z.optional(zConsensusFork),
+  izar: z.optional(zConsensusFork),
   fusaka: z.optional(zConsensusFork),
 });
 
@@ -123,6 +132,7 @@ export const zNetwork = z.object({
   forks: zForks,
   service_urls: z.optional(z.union([zServiceUrls, z.null()])),
   blob_schedule: z.optional(z.array(zBlobScheduleItem)),
+  planned_forks: z.optional(z.array(zPlannedFork)),
 });
 
 /**

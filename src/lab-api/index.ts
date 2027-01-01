@@ -39,6 +39,7 @@ export type {
   MinClientVersions,
   Network,
   NetworkName,
+  PlannedFork,
   ServiceUrls,
   TableBounds,
 } from './types.gen';

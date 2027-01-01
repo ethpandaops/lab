@@ -20170,6 +20170,102 @@ export type FctValidatorBalanceWeekly = {
 };
 
 /**
+ * Validators that still have 0x00 (BLS) withdrawal credentials and their balance, by organisation, operator organisation and whether they still attest. Rebuilt hourly from the current validator state, so a day holds the state of its last hourly run, there is no history before the table was created, and a missed day is not filled in later. A group that empties later in the day keeps a row of zeros. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
+ */
+export type FctValidatorBlsCredentialByEntityDaily = {
+  /**
+   * Their balance in Gwei
+   */
+  balance?: number;
+  /**
+   * The day (UTC) of the snapshot
+   */
+  day_start_date?: string;
+  /**
+   * Epoch of the latest validator snapshot of the day
+   */
+  epoch?: number;
+  /**
+   * Wall clock time when the snapshot epoch started
+   */
+  epoch_start_date_time?: number;
+  /**
+   * Organisation that runs the validator keys, as organisation
+   */
+  operator_organisation?: string;
+  /**
+   * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none
+   */
+  organisation?: string;
+  /**
+   * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change
+   */
+  state?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Validators with 0x00 withdrawal credentials
+   */
+  validator_count?: number;
+};
+
+/**
+ * Deposit requests with 0x00 (BLS) withdrawal credentials for public keys without a validator, and what became of each. Top-ups of existing validators are left out, whatever credentials they carry. Starts with Electra, when deposits became execution requests
+ */
+export type FctValidatorBlsCredentialDeposit = {
+  /**
+   * Amount in Gwei
+   */
+  amount?: number;
+  /**
+   * Root of the block
+   */
+  block_root?: string;
+  /**
+   * Position of the deposit request in the block
+   */
+  position_in_block?: number;
+  /**
+   * Validator public key the deposit is for
+   */
+  pubkey?: string;
+  /**
+   * Slot of the block with the deposit request
+   */
+  slot?: number;
+  /**
+   * Wall clock time when the slot started
+   */
+  slot_start_date_time?: number;
+  /**
+   * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one
+   */
+  status?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+  /**
+   * Start of the first epoch that validator was seen in, NULL otherwise
+   */
+  validator_created_date_time?: number | null;
+  /**
+   * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise
+   */
+  validator_credential_type?: string;
+  /**
+   * Index of the validator it created, NULL otherwise
+   */
+  validator_index?: number | null;
+  /**
+   * 0x00 withdrawal credentials of the deposit
+   */
+  withdrawal_credentials?: string;
+};
+
+/**
  * Stake each organisation moved onto 0x02 credentials each day, by the organisation and operator organisation of the validator it left: consolidations from 0x01 sources, merges of 0x02 sources, and switches. Attribution includes Stakalytics data (pintail.xyz/staking, CC BY 4.0)
  */
 export type FctValidatorConsolidationByEntityDaily = {
@@ -23926,6 +24022,20 @@ export type GetFctValidatorBalanceResponse = {
  */
 export type GetFctValidatorBalanceWeeklyResponse = {
   item?: FctValidatorBalanceWeekly;
+};
+
+/**
+ * Response for getting a single fct_validator_bls_credential_by_entity_daily record
+ */
+export type GetFctValidatorBlsCredentialByEntityDailyResponse = {
+  item?: FctValidatorBlsCredentialByEntityDaily;
+};
+
+/**
+ * Response for getting a single fct_validator_bls_credential_deposit record
+ */
+export type GetFctValidatorBlsCredentialDepositResponse = {
+  item?: FctValidatorBlsCredentialDeposit;
 };
 
 /**
@@ -38663,6 +38773,34 @@ export type ListFctValidatorBalanceWeeklyResponse = {
    * The list of fct_validator_balance_weekly.
    */
   fct_validator_balance_weekly?: Array<FctValidatorBalanceWeekly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_validator_bls_credential_by_entity_daily records
+ */
+export type ListFctValidatorBlsCredentialByEntityDailyResponse = {
+  /**
+   * The list of fct_validator_bls_credential_by_entity_daily.
+   */
+  fct_validator_bls_credential_by_entity_daily?: Array<FctValidatorBlsCredentialByEntityDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_validator_bls_credential_deposit records
+ */
+export type ListFctValidatorBlsCredentialDepositResponse = {
+  /**
+   * The list of fct_validator_bls_credential_deposit.
+   */
+  fct_validator_bls_credential_deposit?: Array<FctValidatorBlsCredentialDeposit>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -225003,6 +225141,954 @@ export type FctValidatorBalanceWeeklyServiceGetResponses = {
 
 export type FctValidatorBalanceWeeklyServiceGetResponse =
   FctValidatorBalanceWeeklyServiceGetResponses[keyof FctValidatorBalanceWeeklyServiceGetResponses];
+
+export type FctValidatorBlsCredentialByEntityDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The day (UTC) of the snapshot (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) of the snapshot (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: eq)
+     */
+    organisation_eq?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: ne)
+     */
+    organisation_ne?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: contains)
+     */
+    organisation_contains?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: starts_with)
+     */
+    organisation_starts_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: ends_with)
+     */
+    organisation_ends_with?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: like)
+     */
+    organisation_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: not_like)
+     */
+    organisation_not_like?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: in_values) (comma-separated list)
+     */
+    organisation_in_values?: string;
+    /**
+     * Organisation whose staking product holds the stake, from the current row of dim_validator_attribution, unknown when the validator has none (filter: not_in_values) (comma-separated list)
+     */
+    organisation_not_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: eq)
+     */
+    operator_organisation_eq?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: ne)
+     */
+    operator_organisation_ne?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: contains)
+     */
+    operator_organisation_contains?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: starts_with)
+     */
+    operator_organisation_starts_with?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: ends_with)
+     */
+    operator_organisation_ends_with?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: like)
+     */
+    operator_organisation_like?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: not_like)
+     */
+    operator_organisation_not_like?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: in_values) (comma-separated list)
+     */
+    operator_organisation_in_values?: string;
+    /**
+     * Organisation that runs the validator keys, as organisation (filter: not_in_values) (comma-separated list)
+     */
+    operator_organisation_not_in_values?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: eq)
+     */
+    state_eq?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: ne)
+     */
+    state_ne?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: contains)
+     */
+    state_contains?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: starts_with)
+     */
+    state_starts_with?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: ends_with)
+     */
+    state_ends_with?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: like)
+     */
+    state_like?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: not_like)
+     */
+    state_not_like?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: in_values) (comma-separated list)
+     */
+    state_in_values?: string;
+    /**
+     * pending: not active yet. active: active, and attested since the Monday 26 weeks before the week of the snapshot, or activated since then. silent: active since before then, without an attestation. exited: exited, so its balance stays until the credentials change (filter: not_in_values) (comma-separated list)
+     */
+    state_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: eq)
+     */
+    epoch_eq?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: ne)
+     */
+    epoch_ne?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: lt)
+     */
+    epoch_lt?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: lte)
+     */
+    epoch_lte?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: gt)
+     */
+    epoch_gt?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: gte)
+     */
+    epoch_gte?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: between_min)
+     */
+    epoch_between_min?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: between_max_value)
+     */
+    epoch_between_max_value?: number;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: in_values) (comma-separated list)
+     */
+    epoch_in_values?: string;
+    /**
+     * Epoch of the latest validator snapshot of the day (filter: not_in_values) (comma-separated list)
+     */
+    epoch_not_in_values?: string;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: eq)
+     */
+    epoch_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: ne)
+     */
+    epoch_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: lt)
+     */
+    epoch_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: lte)
+     */
+    epoch_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: gt)
+     */
+    epoch_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: gte)
+     */
+    epoch_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: between_min)
+     */
+    epoch_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: between_max_value)
+     */
+    epoch_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: in_values) (comma-separated list)
+     */
+    epoch_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the snapshot epoch started (filter: not_in_values) (comma-separated list)
+     */
+    epoch_start_date_time_not_in_values?: string;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: eq)
+     */
+    validator_count_eq?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: ne)
+     */
+    validator_count_ne?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: lt)
+     */
+    validator_count_lt?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: lte)
+     */
+    validator_count_lte?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: gt)
+     */
+    validator_count_gt?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: gte)
+     */
+    validator_count_gte?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: between_min)
+     */
+    validator_count_between_min?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: between_max_value)
+     */
+    validator_count_between_max_value?: number;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: in_values) (comma-separated list)
+     */
+    validator_count_in_values?: string;
+    /**
+     * Validators with 0x00 withdrawal credentials (filter: not_in_values) (comma-separated list)
+     */
+    validator_count_not_in_values?: string;
+    /**
+     * Their balance in Gwei (filter: eq)
+     */
+    balance_eq?: number;
+    /**
+     * Their balance in Gwei (filter: ne)
+     */
+    balance_ne?: number;
+    /**
+     * Their balance in Gwei (filter: lt)
+     */
+    balance_lt?: number;
+    /**
+     * Their balance in Gwei (filter: lte)
+     */
+    balance_lte?: number;
+    /**
+     * Their balance in Gwei (filter: gt)
+     */
+    balance_gt?: number;
+    /**
+     * Their balance in Gwei (filter: gte)
+     */
+    balance_gte?: number;
+    /**
+     * Their balance in Gwei (filter: between_min)
+     */
+    balance_between_min?: number;
+    /**
+     * Their balance in Gwei (filter: between_max_value)
+     */
+    balance_between_max_value?: number;
+    /**
+     * Their balance in Gwei (filter: in_values) (comma-separated list)
+     */
+    balance_in_values?: string;
+    /**
+     * Their balance in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    balance_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_bls_credential_by_entity_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorBlsCredentialByEntityDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_bls_credential_by_entity_daily';
+};
+
+export type FctValidatorBlsCredentialByEntityDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorBlsCredentialByEntityDailyServiceListError =
+  FctValidatorBlsCredentialByEntityDailyServiceListErrors[keyof FctValidatorBlsCredentialByEntityDailyServiceListErrors];
+
+export type FctValidatorBlsCredentialByEntityDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorBlsCredentialByEntityDailyResponse;
+};
+
+export type FctValidatorBlsCredentialByEntityDailyServiceListResponse =
+  FctValidatorBlsCredentialByEntityDailyServiceListResponses[keyof FctValidatorBlsCredentialByEntityDailyServiceListResponses];
+
+export type FctValidatorBlsCredentialByEntityDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The day (UTC) of the snapshot
+     */
+    day_start_date: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_bls_credential_by_entity_daily/{day_start_date}';
+};
+
+export type FctValidatorBlsCredentialByEntityDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorBlsCredentialByEntityDailyServiceGetError =
+  FctValidatorBlsCredentialByEntityDailyServiceGetErrors[keyof FctValidatorBlsCredentialByEntityDailyServiceGetErrors];
+
+export type FctValidatorBlsCredentialByEntityDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorBlsCredentialByEntityDailyResponse;
+};
+
+export type FctValidatorBlsCredentialByEntityDailyServiceGetResponse =
+  FctValidatorBlsCredentialByEntityDailyServiceGetResponses[keyof FctValidatorBlsCredentialByEntityDailyServiceGetResponses];
+
+export type FctValidatorBlsCredentialDepositServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Wall clock time when the slot started (filter: eq)
+     */
+    slot_start_date_time_eq?: number;
+    /**
+     * Wall clock time when the slot started (filter: ne)
+     */
+    slot_start_date_time_ne?: number;
+    /**
+     * Wall clock time when the slot started (filter: lt)
+     */
+    slot_start_date_time_lt?: number;
+    /**
+     * Wall clock time when the slot started (filter: lte)
+     */
+    slot_start_date_time_lte?: number;
+    /**
+     * Wall clock time when the slot started (filter: gt)
+     */
+    slot_start_date_time_gt?: number;
+    /**
+     * Wall clock time when the slot started (filter: gte)
+     */
+    slot_start_date_time_gte?: number;
+    /**
+     * Wall clock time when the slot started (filter: between_min)
+     */
+    slot_start_date_time_between_min?: number;
+    /**
+     * Wall clock time when the slot started (filter: between_max_value)
+     */
+    slot_start_date_time_between_max_value?: number;
+    /**
+     * Wall clock time when the slot started (filter: in_values) (comma-separated list)
+     */
+    slot_start_date_time_in_values?: string;
+    /**
+     * Wall clock time when the slot started (filter: not_in_values) (comma-separated list)
+     */
+    slot_start_date_time_not_in_values?: string;
+    /**
+     * Root of the block (filter: eq)
+     */
+    block_root_eq?: string;
+    /**
+     * Root of the block (filter: ne)
+     */
+    block_root_ne?: string;
+    /**
+     * Root of the block (filter: contains)
+     */
+    block_root_contains?: string;
+    /**
+     * Root of the block (filter: starts_with)
+     */
+    block_root_starts_with?: string;
+    /**
+     * Root of the block (filter: ends_with)
+     */
+    block_root_ends_with?: string;
+    /**
+     * Root of the block (filter: like)
+     */
+    block_root_like?: string;
+    /**
+     * Root of the block (filter: not_like)
+     */
+    block_root_not_like?: string;
+    /**
+     * Root of the block (filter: in_values) (comma-separated list)
+     */
+    block_root_in_values?: string;
+    /**
+     * Root of the block (filter: not_in_values) (comma-separated list)
+     */
+    block_root_not_in_values?: string;
+    /**
+     * Position of the deposit request in the block (filter: eq)
+     */
+    position_in_block_eq?: number;
+    /**
+     * Position of the deposit request in the block (filter: ne)
+     */
+    position_in_block_ne?: number;
+    /**
+     * Position of the deposit request in the block (filter: lt)
+     */
+    position_in_block_lt?: number;
+    /**
+     * Position of the deposit request in the block (filter: lte)
+     */
+    position_in_block_lte?: number;
+    /**
+     * Position of the deposit request in the block (filter: gt)
+     */
+    position_in_block_gt?: number;
+    /**
+     * Position of the deposit request in the block (filter: gte)
+     */
+    position_in_block_gte?: number;
+    /**
+     * Position of the deposit request in the block (filter: between_min)
+     */
+    position_in_block_between_min?: number;
+    /**
+     * Position of the deposit request in the block (filter: between_max_value)
+     */
+    position_in_block_between_max_value?: number;
+    /**
+     * Position of the deposit request in the block (filter: in_values) (comma-separated list)
+     */
+    position_in_block_in_values?: string;
+    /**
+     * Position of the deposit request in the block (filter: not_in_values) (comma-separated list)
+     */
+    position_in_block_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Slot of the block with the deposit request (filter: eq)
+     */
+    slot_eq?: number;
+    /**
+     * Slot of the block with the deposit request (filter: ne)
+     */
+    slot_ne?: number;
+    /**
+     * Slot of the block with the deposit request (filter: lt)
+     */
+    slot_lt?: number;
+    /**
+     * Slot of the block with the deposit request (filter: lte)
+     */
+    slot_lte?: number;
+    /**
+     * Slot of the block with the deposit request (filter: gt)
+     */
+    slot_gt?: number;
+    /**
+     * Slot of the block with the deposit request (filter: gte)
+     */
+    slot_gte?: number;
+    /**
+     * Slot of the block with the deposit request (filter: between_min)
+     */
+    slot_between_min?: number;
+    /**
+     * Slot of the block with the deposit request (filter: between_max_value)
+     */
+    slot_between_max_value?: number;
+    /**
+     * Slot of the block with the deposit request (filter: in_values) (comma-separated list)
+     */
+    slot_in_values?: string;
+    /**
+     * Slot of the block with the deposit request (filter: not_in_values) (comma-separated list)
+     */
+    slot_not_in_values?: string;
+    /**
+     * Validator public key the deposit is for (filter: eq)
+     */
+    pubkey_eq?: string;
+    /**
+     * Validator public key the deposit is for (filter: ne)
+     */
+    pubkey_ne?: string;
+    /**
+     * Validator public key the deposit is for (filter: contains)
+     */
+    pubkey_contains?: string;
+    /**
+     * Validator public key the deposit is for (filter: starts_with)
+     */
+    pubkey_starts_with?: string;
+    /**
+     * Validator public key the deposit is for (filter: ends_with)
+     */
+    pubkey_ends_with?: string;
+    /**
+     * Validator public key the deposit is for (filter: like)
+     */
+    pubkey_like?: string;
+    /**
+     * Validator public key the deposit is for (filter: not_like)
+     */
+    pubkey_not_like?: string;
+    /**
+     * Validator public key the deposit is for (filter: in_values) (comma-separated list)
+     */
+    pubkey_in_values?: string;
+    /**
+     * Validator public key the deposit is for (filter: not_in_values) (comma-separated list)
+     */
+    pubkey_not_in_values?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: eq)
+     */
+    withdrawal_credentials_eq?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: ne)
+     */
+    withdrawal_credentials_ne?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: contains)
+     */
+    withdrawal_credentials_contains?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: starts_with)
+     */
+    withdrawal_credentials_starts_with?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: ends_with)
+     */
+    withdrawal_credentials_ends_with?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: like)
+     */
+    withdrawal_credentials_like?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: not_like)
+     */
+    withdrawal_credentials_not_like?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: in_values) (comma-separated list)
+     */
+    withdrawal_credentials_in_values?: string;
+    /**
+     * 0x00 withdrawal credentials of the deposit (filter: not_in_values) (comma-separated list)
+     */
+    withdrawal_credentials_not_in_values?: string;
+    /**
+     * Amount in Gwei (filter: eq)
+     */
+    amount_eq?: number;
+    /**
+     * Amount in Gwei (filter: ne)
+     */
+    amount_ne?: number;
+    /**
+     * Amount in Gwei (filter: lt)
+     */
+    amount_lt?: number;
+    /**
+     * Amount in Gwei (filter: lte)
+     */
+    amount_lte?: number;
+    /**
+     * Amount in Gwei (filter: gt)
+     */
+    amount_gt?: number;
+    /**
+     * Amount in Gwei (filter: gte)
+     */
+    amount_gte?: number;
+    /**
+     * Amount in Gwei (filter: between_min)
+     */
+    amount_between_min?: number;
+    /**
+     * Amount in Gwei (filter: between_max_value)
+     */
+    amount_between_max_value?: number;
+    /**
+     * Amount in Gwei (filter: in_values) (comma-separated list)
+     */
+    amount_in_values?: string;
+    /**
+     * Amount in Gwei (filter: not_in_values) (comma-separated list)
+     */
+    amount_not_in_values?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: like)
+     */
+    status_like?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * pending: not processed yet. created: it created the validator. skipped: it was processed and created no validator, so its ETH is lost. top_up: a row stored earlier whose public key turned out to have a validator, or an earlier deposit that creates one (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: eq)
+     */
+    validator_index_eq?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: ne)
+     */
+    validator_index_ne?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: lt)
+     */
+    validator_index_lt?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: lte)
+     */
+    validator_index_lte?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: gt)
+     */
+    validator_index_gt?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: gte)
+     */
+    validator_index_gte?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: between_min)
+     */
+    validator_index_between_min?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: between_max_value)
+     */
+    validator_index_between_max_value?: number;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: in_values) (comma-separated list)
+     */
+    validator_index_in_values?: string;
+    /**
+     * Index of the validator it created, NULL otherwise (filter: not_in_values) (comma-separated list)
+     */
+    validator_index_not_in_values?: string;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: eq)
+     */
+    validator_created_date_time_eq?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: ne)
+     */
+    validator_created_date_time_ne?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: lt)
+     */
+    validator_created_date_time_lt?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: lte)
+     */
+    validator_created_date_time_lte?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: gt)
+     */
+    validator_created_date_time_gt?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: gte)
+     */
+    validator_created_date_time_gte?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: between_min)
+     */
+    validator_created_date_time_between_min?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: between_max_value)
+     */
+    validator_created_date_time_between_max_value?: number;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: in_values) (comma-separated list)
+     */
+    validator_created_date_time_in_values?: string;
+    /**
+     * Start of the first epoch that validator was seen in, NULL otherwise (filter: not_in_values) (comma-separated list)
+     */
+    validator_created_date_time_not_in_values?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: eq)
+     */
+    validator_credential_type_eq?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: ne)
+     */
+    validator_credential_type_ne?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: contains)
+     */
+    validator_credential_type_contains?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: starts_with)
+     */
+    validator_credential_type_starts_with?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: ends_with)
+     */
+    validator_credential_type_ends_with?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: like)
+     */
+    validator_credential_type_like?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: not_like)
+     */
+    validator_credential_type_not_like?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: in_values) (comma-separated list)
+     */
+    validator_credential_type_in_values?: string;
+    /**
+     * Type of that validator's withdrawal credentials now: 0x00, 0x01 or 0x02. Empty otherwise (filter: not_in_values) (comma-separated list)
+     */
+    validator_credential_type_not_in_values?: string;
+    /**
+     * The maximum number of fct_validator_bls_credential_deposit to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctValidatorBlsCredentialDeposit` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_validator_bls_credential_deposit';
+};
+
+export type FctValidatorBlsCredentialDepositServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorBlsCredentialDepositServiceListError =
+  FctValidatorBlsCredentialDepositServiceListErrors[keyof FctValidatorBlsCredentialDepositServiceListErrors];
+
+export type FctValidatorBlsCredentialDepositServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctValidatorBlsCredentialDepositResponse;
+};
+
+export type FctValidatorBlsCredentialDepositServiceListResponse =
+  FctValidatorBlsCredentialDepositServiceListResponses[keyof FctValidatorBlsCredentialDepositServiceListResponses];
+
+export type FctValidatorBlsCredentialDepositServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * Wall clock time when the slot started
+     */
+    slot_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_validator_bls_credential_deposit/{slot_start_date_time}';
+};
+
+export type FctValidatorBlsCredentialDepositServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctValidatorBlsCredentialDepositServiceGetError =
+  FctValidatorBlsCredentialDepositServiceGetErrors[keyof FctValidatorBlsCredentialDepositServiceGetErrors];
+
+export type FctValidatorBlsCredentialDepositServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctValidatorBlsCredentialDepositResponse;
+};
+
+export type FctValidatorBlsCredentialDepositServiceGetResponse =
+  FctValidatorBlsCredentialDepositServiceGetResponses[keyof FctValidatorBlsCredentialDepositServiceGetResponses];
 
 export type FctValidatorConsolidationByEntityDailyServiceListData = {
   body?: never;
