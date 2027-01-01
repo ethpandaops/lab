@@ -64,7 +64,7 @@ jobs:
       # No dependency cache: the release archives are built from a clean
       # install, so a poisoned cache cannot reach them.
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           package-manager-cache: false
@@ -81,7 +81,7 @@ jobs:
           cd dist && zip -r ../lab-${{ steps.version.outputs.new_tag }}.zip . && cd ..
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ steps.version.outputs.new_tag }}
           name: ${{ steps.extract.outputs.release_name }} ${{ steps.version.outputs.new_version }} (Alpha)
