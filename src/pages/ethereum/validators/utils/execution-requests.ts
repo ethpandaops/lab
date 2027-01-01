@@ -1,13 +1,13 @@
-import type { FctExecutionRequestOutcome, FctExecutionRequestOutcomeDaily } from '@/api/types.gen';
-import { completeBucketEnd, toUtcDate } from '@/utils/time';
+import type { FctExecutionRequestOutcome } from '@/api/types.gen';
+import { completeBucketEnd } from '@/utils/time';
 
-const DAY = 86_400;
+const GRAIN_SECONDS = { hour: 3600, day: 86_400 } as const;
 
 /** Request types the page covers, in the order it shows them */
 export const REQUEST_TYPES = [
   'exit_request',
-  'withdrawal_request',
   'consolidation',
+  'withdrawal_request',
   'switch_to_compounding',
   'deposit',
 ] as const;
@@ -41,99 +41,98 @@ const REJECTION_REASON_LABELS: Record<string, string> = {
   invalid_deposit: 'Invalid signature',
 };
 
-/**
- * Each reason's slot in the chart palette, so it keeps its colour whichever type or range is shown. Reasons that can
- * appear for the same request type get different hues, and none is green, which marks requests that took effect.
- */
-const REASON_COLOR_INDEX: Record<string, number> = {
-  unknown_validator: 0,
-  unknown_target: 14,
-  source_address_mismatch: 2,
-  not_active: 3,
-  target_not_active: 12,
-  already_exiting: 4,
-  target_exiting: 11,
-  not_active_long_enough: 7,
-  pending_withdrawals: 9,
-  not_compounding: 8,
-  insufficient_effective_balance: 9,
-  no_excess_balance: 13,
-  already_compounding: 11,
-  target_not_compounding: 8,
-  consolidation_churn_too_low: 13,
-  invalid_deposit: 2,
-};
-
-export const rejectionReasonColor = (reason: string, palette: readonly string[]): string | undefined =>
-  palette[REASON_COLOR_INDEX[reason] ?? 0];
-
 export const rejectionReasonLabel = (reason: string): string => REJECTION_REASON_LABELS[reason] ?? reason;
 
-export interface RequestTypeSummary {
-  /** Requests whose outcome was decided in the range: applied, rejected or unknown */
-  sent: number;
+/** How many requests of a type had one outcome in the hour or day that starts at `start`, in unix seconds */
+export interface OutcomeCount {
+  start: number;
+  request_type?: string;
+  status?: string;
+  rejection_reason?: string;
+  request_count?: number;
+}
+
+/** What became of some requests of one type */
+export interface Outcomes {
   applied: number;
-  /** Requests the chain may have applied: its state snapshots can't tell */
+  /** Named a validator, but failed a check */
+  failed: number;
+  /** Named a validator that doesn't exist */
+  junk: number;
+  /** The chain may have applied them: its state snapshots can't tell */
   unknown: number;
-  /** Rejection reasons, most frequent first */
-  reasons: string[];
-  /** One entry per day in `days`, zero where the table has no row */
-  byDay: { day: string; applied: number; unknown: number; rejected: Record<string, number> }[];
+  /** The failed ones by the check they failed */
+  reasons: Record<string, number>;
+}
+
+/** Outcomes decided between two times, in unix seconds */
+export interface OutcomeBucket extends Outcomes {
+  from: number;
+  to: number;
+}
+
+const JUNK_REASON = 'unknown_validator';
+
+/**
+ * The type a request counts as. A consolidation with one key as source and target asks to switch to compounding, and
+ * the table files it as one. When no validator has that key it is a junk consolidation: it could not switch anything.
+ */
+const requestTypeOf = (row: { request_type?: string; rejection_reason?: string }): string | undefined =>
+  row.request_type === 'switch_to_compounding' && row.rejection_reason === JUNK_REASON
+    ? 'consolidation'
+    : row.request_type;
+
+/** Several outcomes as one */
+export function sumOutcomes(list: readonly Outcomes[]): Outcomes {
+  const sum: Outcomes = { applied: 0, failed: 0, junk: 0, unknown: 0, reasons: {} };
+  for (const { applied, failed, junk, unknown, reasons } of list) {
+    sum.applied += applied;
+    sum.failed += failed;
+    sum.junk += junk;
+    sum.unknown += unknown;
+    for (const [reason, count] of Object.entries(reasons)) sum.reasons[reason] = (sum.reasons[reason] ?? 0) + count;
+  }
+  return sum;
 }
 
 /**
- * Totals and per-day outcomes for each request type over `days`, from the daily outcome rows. Rows outside `days` are
- * ignored.
+ * Each request type's outcomes in the hours or days that start at `starts`, zero where the table has no row. Rows
+ * outside them are ignored.
  */
-export function summarizeOutcomes(
-  rows: FctExecutionRequestOutcomeDaily[],
-  days: string[]
-): Record<RequestType, RequestTypeSummary> {
-  const dayIndex = new Map(days.map((day, i) => [day, i]));
-  const empty = (): RequestTypeSummary => ({
-    sent: 0,
-    applied: 0,
-    unknown: 0,
-    reasons: [],
-    byDay: days.map(day => ({ day, applied: 0, unknown: 0, rejected: {} })),
-  });
-  const summary: Record<RequestType, RequestTypeSummary> = {
+export function bucketOutcomes(
+  rows: OutcomeCount[],
+  grain: 'hour' | 'day',
+  starts: number[]
+): Record<RequestType, OutcomeBucket[]> {
+  const index = new Map(starts.map((start, i) => [start, i]));
+  const empty = (): OutcomeBucket[] =>
+    starts.map(from => ({ from, to: from + GRAIN_SECONDS[grain], ...sumOutcomes([]) }));
+  const byType: Record<RequestType, OutcomeBucket[]> = {
     exit_request: empty(),
-    withdrawal_request: empty(),
     consolidation: empty(),
+    withdrawal_request: empty(),
     switch_to_compounding: empty(),
     deposit: empty(),
   };
-  const reasonTotals = new Map<RequestType, Map<string, number>>(REQUEST_TYPES.map(type => [type, new Map()]));
-
   for (const row of rows) {
-    const type = row.request_type as RequestType;
-    const i = dayIndex.get(row.day_start_date ?? '');
-    const s = summary[type];
+    const bucket = byType[requestTypeOf(row) as RequestType]?.[index.get(row.start) ?? -1];
     const count = row.request_count ?? 0;
-    if (!s || i === undefined || count === 0) continue;
-    const day = s.byDay[i];
-    if (!day) continue;
-    s.sent += count;
-    if (row.status === 'applied') {
-      s.applied += count;
-      day.applied += count;
-    } else if (row.status === 'rejected') {
-      const reason = row.rejection_reason ?? '';
-      day.rejected[reason] = (day.rejected[reason] ?? 0) + count;
-      const totals = reasonTotals.get(type);
-      totals?.set(reason, (totals.get(reason) ?? 0) + count);
-    } else {
-      s.unknown += count;
-      day.unknown += count;
+    if (!bucket || count === 0) continue;
+    const reason = row.rejection_reason ?? '';
+    if (row.status === 'applied') bucket.applied += count;
+    else if (row.status !== 'rejected') bucket.unknown += count;
+    else if (reason === JUNK_REASON) bucket.junk += count;
+    else {
+      bucket.failed += count;
+      bucket.reasons[reason] = (bucket.reasons[reason] ?? 0) + count;
     }
   }
-
-  for (const type of REQUEST_TYPES) {
-    summary[type].reasons = [...(reasonTotals.get(type) ?? [])].sort((a, b) => b[1] - a[1]).map(([reason]) => reason);
-  }
-  return summary;
+  return byType;
 }
+
+/** Failed requests by reason, most first */
+export const reasonsByCount = (reasons: Record<string, number>): [reason: string, count: number][] =>
+  Object.entries(reasons).sort((a, b) => b[1] - a[1]);
 
 export interface RejectedSender {
   /** The address that sent the requests, or a deposit's withdrawal credentials, since a deposit doesn't name its sender */
@@ -155,7 +154,7 @@ export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): Reject
   for (const row of requests.values()) {
     const sender = row.request_type === 'deposit' ? row.withdrawal_credentials : row.source_address;
     if (row.status !== 'rejected' || !sender) continue;
-    const requestType = row.request_type as RequestType;
+    const requestType = requestTypeOf(row) as RequestType;
     if (!REQUEST_TYPES.includes(requestType)) continue;
     const rejectionReason = row.rejection_reason ?? '';
     const key = `${sender}:${requestType}:${rejectionReason}`;
@@ -178,19 +177,23 @@ export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): Reject
 }
 
 /**
- * The complete UTC days of the last `windowDays` (all of them for null) that a table's bounds cover in full, oldest
- * first. A day the table has only partly processed, at either end, is left out.
+ * When each hour or UTC day of the last `count` starts (all of them for null), oldest first, with the one in progress.
+ * Leaves out what the table's bounds don't reach: the ones it had not started by `max`, and a partly covered first one
+ * of a limited range. All of them start with the one the data starts in.
  */
-export function coveredDays(
-  windowDays: number | null,
+export function coveredStarts(
+  grain: 'hour' | 'day',
+  count: number | null,
   bounds: { min: number; max: number },
   nowMs: number = Date.now()
-): string[] {
-  const end = Math.min(completeBucketEnd('day', nowMs), Math.floor(bounds.max / DAY) * DAY);
-  const firstCovered = Math.ceil(bounds.min / DAY) * DAY;
-  const start =
-    windowDays === null ? firstCovered : Math.max(firstCovered, completeBucketEnd('day', nowMs) - windowDays * DAY);
-  const days: string[] = [];
-  for (let day = start; day < end; day += DAY) days.push(toUtcDate(day));
-  return days;
+): number[] {
+  const size = GRAIN_SECONDS[grain];
+  const current = completeBucketEnd(grain, nowMs);
+  const first =
+    count === null
+      ? Math.floor(bounds.min / size) * size
+      : Math.max(Math.ceil(bounds.min / size) * size, current - (count - 1) * size);
+  const starts: number[] = [];
+  for (let start = first; start <= current && start < bounds.max; start += size) starts.push(start);
+  return starts;
 }

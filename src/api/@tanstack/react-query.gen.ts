@@ -452,10 +452,18 @@ import {
   fctExecutionReorgHourlyServiceList,
   fctExecutionRequestOutcomeDailyServiceGet,
   fctExecutionRequestOutcomeDailyServiceList,
+  fctExecutionRequestOutcomeHourlyServiceGet,
+  fctExecutionRequestOutcomeHourlyServiceList,
   fctExecutionRequestOutcomeServiceGet,
   fctExecutionRequestOutcomeServiceList,
+  fctExecutionRequestQueueByBlockServiceGet,
+  fctExecutionRequestQueueByBlockServiceList,
+  fctExecutionRequestQueueDailyServiceGet,
+  fctExecutionRequestQueueDailyServiceList,
   fctExecutionRequestQueueHeadServiceGet,
   fctExecutionRequestQueueHeadServiceList,
+  fctExecutionRequestQueueHourlyServiceGet,
+  fctExecutionRequestQueueHourlyServiceList,
   fctExecutionStateSizeDailyServiceGet,
   fctExecutionStateSizeDailyServiceList,
   fctExecutionStateSizeHourlyServiceGet,
@@ -2433,18 +2441,42 @@ import type {
   FctExecutionRequestOutcomeDailyServiceListData,
   FctExecutionRequestOutcomeDailyServiceListError,
   FctExecutionRequestOutcomeDailyServiceListResponse,
+  FctExecutionRequestOutcomeHourlyServiceGetData,
+  FctExecutionRequestOutcomeHourlyServiceGetError,
+  FctExecutionRequestOutcomeHourlyServiceGetResponse,
+  FctExecutionRequestOutcomeHourlyServiceListData,
+  FctExecutionRequestOutcomeHourlyServiceListError,
+  FctExecutionRequestOutcomeHourlyServiceListResponse,
   FctExecutionRequestOutcomeServiceGetData,
   FctExecutionRequestOutcomeServiceGetError,
   FctExecutionRequestOutcomeServiceGetResponse,
   FctExecutionRequestOutcomeServiceListData,
   FctExecutionRequestOutcomeServiceListError,
   FctExecutionRequestOutcomeServiceListResponse,
+  FctExecutionRequestQueueByBlockServiceGetData,
+  FctExecutionRequestQueueByBlockServiceGetError,
+  FctExecutionRequestQueueByBlockServiceGetResponse,
+  FctExecutionRequestQueueByBlockServiceListData,
+  FctExecutionRequestQueueByBlockServiceListError,
+  FctExecutionRequestQueueByBlockServiceListResponse,
+  FctExecutionRequestQueueDailyServiceGetData,
+  FctExecutionRequestQueueDailyServiceGetError,
+  FctExecutionRequestQueueDailyServiceGetResponse,
+  FctExecutionRequestQueueDailyServiceListData,
+  FctExecutionRequestQueueDailyServiceListError,
+  FctExecutionRequestQueueDailyServiceListResponse,
   FctExecutionRequestQueueHeadServiceGetData,
   FctExecutionRequestQueueHeadServiceGetError,
   FctExecutionRequestQueueHeadServiceGetResponse,
   FctExecutionRequestQueueHeadServiceListData,
   FctExecutionRequestQueueHeadServiceListError,
   FctExecutionRequestQueueHeadServiceListResponse,
+  FctExecutionRequestQueueHourlyServiceGetData,
+  FctExecutionRequestQueueHourlyServiceGetError,
+  FctExecutionRequestQueueHourlyServiceGetResponse,
+  FctExecutionRequestQueueHourlyServiceListData,
+  FctExecutionRequestQueueHourlyServiceListError,
+  FctExecutionRequestQueueHourlyServiceListResponse,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetError,
   FctExecutionStateSizeDailyServiceGetResponse,
@@ -17476,6 +17508,186 @@ export const fctExecutionRequestOutcomeDailyServiceGetOptions = (
     queryKey: fctExecutionRequestOutcomeDailyServiceGetQueryKey(options),
   });
 
+export const fctExecutionRequestOutcomeHourlyServiceListQueryKey = (
+  options?: Options<FctExecutionRequestOutcomeHourlyServiceListData>
+) => createQueryKey('fctExecutionRequestOutcomeHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * Hourly execution layer requests by type, outcome and rejection reason, by the hour the outcome was decided (for deposits, the hour they left the pending deposit queue)
+ */
+export const fctExecutionRequestOutcomeHourlyServiceListOptions = (
+  options?: Options<FctExecutionRequestOutcomeHourlyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeHourlyServiceListResponse,
+    FctExecutionRequestOutcomeHourlyServiceListError,
+    FctExecutionRequestOutcomeHourlyServiceListResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeHourlyServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestOutcomeHourlyServiceGetQueryKey = (
+  options: Options<FctExecutionRequestOutcomeHourlyServiceGetData>
+) => createQueryKey('fctExecutionRequestOutcomeHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctExecutionRequestOutcomeHourlyServiceGetOptions = (
+  options: Options<FctExecutionRequestOutcomeHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestOutcomeHourlyServiceGetResponse,
+    FctExecutionRequestOutcomeHourlyServiceGetError,
+    FctExecutionRequestOutcomeHourlyServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestOutcomeHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestOutcomeHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestOutcomeHourlyServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueByBlockServiceListQueryKey = (
+  options?: Options<FctExecutionRequestQueueByBlockServiceListData>
+) => createQueryKey('fctExecutionRequestQueueByBlockServiceList', options);
+
+/**
+ * List records
+ *
+ * What the withdrawal and consolidation request contracts held after each block, up to the newest one seen at head
+ */
+export const fctExecutionRequestQueueByBlockServiceListOptions = (
+  options?: Options<FctExecutionRequestQueueByBlockServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueByBlockServiceListResponse,
+    FctExecutionRequestQueueByBlockServiceListError,
+    FctExecutionRequestQueueByBlockServiceListResponse,
+    ReturnType<typeof fctExecutionRequestQueueByBlockServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueByBlockServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueByBlockServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueByBlockServiceGetQueryKey = (
+  options: Options<FctExecutionRequestQueueByBlockServiceGetData>
+) => createQueryKey('fctExecutionRequestQueueByBlockServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueByBlockServiceGetOptions = (
+  options: Options<FctExecutionRequestQueueByBlockServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueByBlockServiceGetResponse,
+    FctExecutionRequestQueueByBlockServiceGetError,
+    FctExecutionRequestQueueByBlockServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestQueueByBlockServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueByBlockServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueByBlockServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueDailyServiceListQueryKey = (
+  options?: Options<FctExecutionRequestQueueDailyServiceListData>
+) => createQueryKey('fctExecutionRequestQueueDailyServiceList', options);
+
+/**
+ * List records
+ *
+ * The highest excess of the withdrawal and consolidation request contracts on each day, and how long it kept their fee over 0.001 ETH
+ */
+export const fctExecutionRequestQueueDailyServiceListOptions = (
+  options?: Options<FctExecutionRequestQueueDailyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueDailyServiceListResponse,
+    FctExecutionRequestQueueDailyServiceListError,
+    FctExecutionRequestQueueDailyServiceListResponse,
+    ReturnType<typeof fctExecutionRequestQueueDailyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueDailyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueDailyServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueDailyServiceGetQueryKey = (
+  options: Options<FctExecutionRequestQueueDailyServiceGetData>
+) => createQueryKey('fctExecutionRequestQueueDailyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueDailyServiceGetOptions = (
+  options: Options<FctExecutionRequestQueueDailyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueDailyServiceGetResponse,
+    FctExecutionRequestQueueDailyServiceGetError,
+    FctExecutionRequestQueueDailyServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestQueueDailyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueDailyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueDailyServiceGetQueryKey(options),
+  });
+
 export const fctExecutionRequestQueueHeadServiceListQueryKey = (
   options?: Options<FctExecutionRequestQueueHeadServiceListData>
 ) => createQueryKey('fctExecutionRequestQueueHeadServiceList', options);
@@ -17534,6 +17746,66 @@ export const fctExecutionRequestQueueHeadServiceGetOptions = (
       return data;
     },
     queryKey: fctExecutionRequestQueueHeadServiceGetQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueHourlyServiceListQueryKey = (
+  options?: Options<FctExecutionRequestQueueHourlyServiceListData>
+) => createQueryKey('fctExecutionRequestQueueHourlyServiceList', options);
+
+/**
+ * List records
+ *
+ * The highest excess of the withdrawal and consolidation request contracts in each hour, and how long it kept their fee over 0.001 ETH
+ */
+export const fctExecutionRequestQueueHourlyServiceListOptions = (
+  options?: Options<FctExecutionRequestQueueHourlyServiceListData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueHourlyServiceListResponse,
+    FctExecutionRequestQueueHourlyServiceListError,
+    FctExecutionRequestQueueHourlyServiceListResponse,
+    ReturnType<typeof fctExecutionRequestQueueHourlyServiceListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueHourlyServiceList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueHourlyServiceListQueryKey(options),
+  });
+
+export const fctExecutionRequestQueueHourlyServiceGetQueryKey = (
+  options: Options<FctExecutionRequestQueueHourlyServiceGetData>
+) => createQueryKey('fctExecutionRequestQueueHourlyServiceGet', options);
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueHourlyServiceGetOptions = (
+  options: Options<FctExecutionRequestQueueHourlyServiceGetData>
+) =>
+  queryOptions<
+    FctExecutionRequestQueueHourlyServiceGetResponse,
+    FctExecutionRequestQueueHourlyServiceGetError,
+    FctExecutionRequestQueueHourlyServiceGetResponse,
+    ReturnType<typeof fctExecutionRequestQueueHourlyServiceGetQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await fctExecutionRequestQueueHourlyServiceGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: fctExecutionRequestQueueHourlyServiceGetQueryKey(options),
   });
 
 export const fctExecutionStateSizeDailyServiceListQueryKey = (

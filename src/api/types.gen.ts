@@ -12728,6 +12728,96 @@ export type FctExecutionRequestOutcomeDaily = {
 };
 
 /**
+ * Hourly execution layer requests by type, outcome and rejection reason, by the hour the outcome was decided (for deposits, the hour they left the pending deposit queue)
+ */
+export type FctExecutionRequestOutcomeHourly = {
+  /**
+   * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue
+   */
+  hour_start_date_time?: number;
+  /**
+   * Rejection reason as in fct_execution_request_outcome, empty unless rejected
+   */
+  rejection_reason?: string;
+  /**
+   * Requests with this outcome
+   */
+  request_count?: number;
+  /**
+   * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation
+   */
+  request_type?: string;
+  /**
+   * applied, rejected or unknown
+   */
+  status?: string;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * What the withdrawal and consolidation request contracts held after each block, up to the newest one seen at head
+ */
+export type FctExecutionRequestQueueByBlock = {
+  /**
+   * The block timestamp
+   */
+  block_date_time?: number;
+  /**
+   * The block number
+   */
+  block_number?: number;
+  /**
+   * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+   */
+  contract?: string;
+  /**
+   * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17)
+   */
+  excess?: number;
+  /**
+   * Requests in the contract the beacon chain had not taken after the block
+   */
+  queue_length?: number;
+  /**
+   * Requests the contract accepted in the block
+   */
+  request_count?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * The highest excess of the withdrawal and consolidation request contracts on each day, and how long it kept their fee over 0.001 ETH
+ */
+export type FctExecutionRequestQueueDaily = {
+  /**
+   * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+   */
+  contract?: string;
+  /**
+   * The day (UTC)
+   */
+  day_start_date?: string;
+  /**
+   * Seconds of the day the fee was over 0.001 ETH
+   */
+  expensive_seconds?: number;
+  /**
+   * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17)
+   */
+  max_excess?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
  * What the withdrawal and consolidation request contracts hold after the newest block seen at head, one row per contract
  */
 export type FctExecutionRequestQueueHead = {
@@ -12751,6 +12841,32 @@ export type FctExecutionRequestQueueHead = {
    * Requests in the contract the beacon chain has not taken yet
    */
   queue_length?: number;
+  /**
+   * Timestamp when the record was last updated
+   */
+  updated_date_time?: number;
+};
+
+/**
+ * The highest excess of the withdrawal and consolidation request contracts in each hour, and how long it kept their fee over 0.001 ETH
+ */
+export type FctExecutionRequestQueueHourly = {
+  /**
+   * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+   */
+  contract?: string;
+  /**
+   * Seconds of the hour the fee was over 0.001 ETH
+   */
+  expensive_seconds?: number;
+  /**
+   * Start of the hour (UTC)
+   */
+  hour_start_date_time?: number;
+  /**
+   * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17)
+   */
+  max_excess?: number;
   /**
    * Timestamp when the record was last updated
    */
@@ -22826,6 +22942,13 @@ export type GetFctExecutionRequestOutcomeDailyResponse = {
 };
 
 /**
+ * Response for getting a single fct_execution_request_outcome_hourly record
+ */
+export type GetFctExecutionRequestOutcomeHourlyResponse = {
+  item?: FctExecutionRequestOutcomeHourly;
+};
+
+/**
  * Response for getting a single fct_execution_request_outcome record
  */
 export type GetFctExecutionRequestOutcomeResponse = {
@@ -22833,10 +22956,31 @@ export type GetFctExecutionRequestOutcomeResponse = {
 };
 
 /**
+ * Response for getting a single fct_execution_request_queue_by_block record
+ */
+export type GetFctExecutionRequestQueueByBlockResponse = {
+  item?: FctExecutionRequestQueueByBlock;
+};
+
+/**
+ * Response for getting a single fct_execution_request_queue_daily record
+ */
+export type GetFctExecutionRequestQueueDailyResponse = {
+  item?: FctExecutionRequestQueueDaily;
+};
+
+/**
  * Response for getting a single fct_execution_request_queue_head record
  */
 export type GetFctExecutionRequestQueueHeadResponse = {
   item?: FctExecutionRequestQueueHead;
+};
+
+/**
+ * Response for getting a single fct_execution_request_queue_hourly record
+ */
+export type GetFctExecutionRequestQueueHourlyResponse = {
+  item?: FctExecutionRequestQueueHourly;
 };
 
 /**
@@ -36552,6 +36696,20 @@ export type ListFctExecutionRequestOutcomeDailyResponse = {
 };
 
 /**
+ * Response for listing fct_execution_request_outcome_hourly records
+ */
+export type ListFctExecutionRequestOutcomeHourlyResponse = {
+  /**
+   * The list of fct_execution_request_outcome_hourly.
+   */
+  fct_execution_request_outcome_hourly?: Array<FctExecutionRequestOutcomeHourly>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_execution_request_outcome records
  */
 export type ListFctExecutionRequestOutcomeResponse = {
@@ -36566,6 +36724,34 @@ export type ListFctExecutionRequestOutcomeResponse = {
 };
 
 /**
+ * Response for listing fct_execution_request_queue_by_block records
+ */
+export type ListFctExecutionRequestQueueByBlockResponse = {
+  /**
+   * The list of fct_execution_request_queue_by_block.
+   */
+  fct_execution_request_queue_by_block?: Array<FctExecutionRequestQueueByBlock>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_request_queue_daily records
+ */
+export type ListFctExecutionRequestQueueDailyResponse = {
+  /**
+   * The list of fct_execution_request_queue_daily.
+   */
+  fct_execution_request_queue_daily?: Array<FctExecutionRequestQueueDaily>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
  * Response for listing fct_execution_request_queue_head records
  */
 export type ListFctExecutionRequestQueueHeadResponse = {
@@ -36573,6 +36759,20 @@ export type ListFctExecutionRequestQueueHeadResponse = {
    * The list of fct_execution_request_queue_head.
    */
   fct_execution_request_queue_head?: Array<FctExecutionRequestQueueHead>;
+  /**
+   * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
+   */
+  next_page_token?: string;
+};
+
+/**
+ * Response for listing fct_execution_request_queue_hourly records
+ */
+export type ListFctExecutionRequestQueueHourlyResponse = {
+  /**
+   * The list of fct_execution_request_queue_hourly.
+   */
+  fct_execution_request_queue_hourly?: Array<FctExecutionRequestQueueHourly>;
   /**
    * A token, which can be sent as `page_token` to retrieve the next page. If this field is omitted, there are no subsequent pages.
    */
@@ -158281,6 +158481,918 @@ export type FctExecutionRequestOutcomeDailyServiceGetResponses = {
 export type FctExecutionRequestOutcomeDailyServiceGetResponse =
   FctExecutionRequestOutcomeDailyServiceGetResponses[keyof FctExecutionRequestOutcomeDailyServiceGetResponses];
 
+export type FctExecutionRequestOutcomeHourlyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: eq)
+     */
+    hour_start_date_time_eq?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: ne)
+     */
+    hour_start_date_time_ne?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: lt)
+     */
+    hour_start_date_time_lt?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: lte)
+     */
+    hour_start_date_time_lte?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: gt)
+     */
+    hour_start_date_time_gt?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: gte)
+     */
+    hour_start_date_time_gte?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: between_min)
+     */
+    hour_start_date_time_between_min?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: between_max_value)
+     */
+    hour_start_date_time_between_max_value?: number;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: in_values) (comma-separated list)
+     */
+    hour_start_date_time_in_values?: string;
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue (filter: not_in_values) (comma-separated list)
+     */
+    hour_start_date_time_not_in_values?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: eq)
+     */
+    request_type_eq?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: ne)
+     */
+    request_type_ne?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: contains)
+     */
+    request_type_contains?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: starts_with)
+     */
+    request_type_starts_with?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: ends_with)
+     */
+    request_type_ends_with?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: like)
+     */
+    request_type_like?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: not_like)
+     */
+    request_type_not_like?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: in_values) (comma-separated list)
+     */
+    request_type_in_values?: string;
+    /**
+     * deposit, exit_request, withdrawal_request, switch_to_compounding or consolidation (filter: not_in_values) (comma-separated list)
+     */
+    request_type_not_in_values?: string;
+    /**
+     * applied, rejected or unknown (filter: eq)
+     */
+    status_eq?: string;
+    /**
+     * applied, rejected or unknown (filter: ne)
+     */
+    status_ne?: string;
+    /**
+     * applied, rejected or unknown (filter: contains)
+     */
+    status_contains?: string;
+    /**
+     * applied, rejected or unknown (filter: starts_with)
+     */
+    status_starts_with?: string;
+    /**
+     * applied, rejected or unknown (filter: ends_with)
+     */
+    status_ends_with?: string;
+    /**
+     * applied, rejected or unknown (filter: like)
+     */
+    status_like?: string;
+    /**
+     * applied, rejected or unknown (filter: not_like)
+     */
+    status_not_like?: string;
+    /**
+     * applied, rejected or unknown (filter: in_values) (comma-separated list)
+     */
+    status_in_values?: string;
+    /**
+     * applied, rejected or unknown (filter: not_in_values) (comma-separated list)
+     */
+    status_not_in_values?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: eq)
+     */
+    rejection_reason_eq?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: ne)
+     */
+    rejection_reason_ne?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: contains)
+     */
+    rejection_reason_contains?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: starts_with)
+     */
+    rejection_reason_starts_with?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: ends_with)
+     */
+    rejection_reason_ends_with?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: like)
+     */
+    rejection_reason_like?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: not_like)
+     */
+    rejection_reason_not_like?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: in_values) (comma-separated list)
+     */
+    rejection_reason_in_values?: string;
+    /**
+     * Rejection reason as in fct_execution_request_outcome, empty unless rejected (filter: not_in_values) (comma-separated list)
+     */
+    rejection_reason_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * Requests with this outcome (filter: eq)
+     */
+    request_count_eq?: number;
+    /**
+     * Requests with this outcome (filter: ne)
+     */
+    request_count_ne?: number;
+    /**
+     * Requests with this outcome (filter: lt)
+     */
+    request_count_lt?: number;
+    /**
+     * Requests with this outcome (filter: lte)
+     */
+    request_count_lte?: number;
+    /**
+     * Requests with this outcome (filter: gt)
+     */
+    request_count_gt?: number;
+    /**
+     * Requests with this outcome (filter: gte)
+     */
+    request_count_gte?: number;
+    /**
+     * Requests with this outcome (filter: between_min)
+     */
+    request_count_between_min?: number;
+    /**
+     * Requests with this outcome (filter: between_max_value)
+     */
+    request_count_between_max_value?: number;
+    /**
+     * Requests with this outcome (filter: in_values) (comma-separated list)
+     */
+    request_count_in_values?: string;
+    /**
+     * Requests with this outcome (filter: not_in_values) (comma-separated list)
+     */
+    request_count_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_outcome_hourly to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestOutcomeHourly` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_outcome_hourly';
+};
+
+export type FctExecutionRequestOutcomeHourlyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestOutcomeHourlyServiceListError =
+  FctExecutionRequestOutcomeHourlyServiceListErrors[keyof FctExecutionRequestOutcomeHourlyServiceListErrors];
+
+export type FctExecutionRequestOutcomeHourlyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestOutcomeHourlyResponse;
+};
+
+export type FctExecutionRequestOutcomeHourlyServiceListResponse =
+  FctExecutionRequestOutcomeHourlyServiceListResponses[keyof FctExecutionRequestOutcomeHourlyServiceListResponses];
+
+export type FctExecutionRequestOutcomeHourlyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * The hour (UTC) the outcome was decided: the hour of the first snapshot after the block for withdrawal and consolidation requests, the hour a deposit left the pending deposit queue
+     */
+    hour_start_date_time: number;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_outcome_hourly/{hour_start_date_time}';
+};
+
+export type FctExecutionRequestOutcomeHourlyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestOutcomeHourlyServiceGetError =
+  FctExecutionRequestOutcomeHourlyServiceGetErrors[keyof FctExecutionRequestOutcomeHourlyServiceGetErrors];
+
+export type FctExecutionRequestOutcomeHourlyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestOutcomeHourlyResponse;
+};
+
+export type FctExecutionRequestOutcomeHourlyServiceGetResponse =
+  FctExecutionRequestOutcomeHourlyServiceGetResponses[keyof FctExecutionRequestOutcomeHourlyServiceGetResponses];
+
+export type FctExecutionRequestQueueByBlockServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: eq)
+     */
+    contract_eq?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ne)
+     */
+    contract_ne?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: contains)
+     */
+    contract_contains?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: starts_with)
+     */
+    contract_starts_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ends_with)
+     */
+    contract_ends_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: like)
+     */
+    contract_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_like)
+     */
+    contract_not_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: in_values) (comma-separated list)
+     */
+    contract_in_values?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_in_values) (comma-separated list)
+     */
+    contract_not_in_values?: string;
+    /**
+     * The block number (filter: eq)
+     */
+    block_number_eq?: number;
+    /**
+     * The block number (filter: ne)
+     */
+    block_number_ne?: number;
+    /**
+     * The block number (filter: lt)
+     */
+    block_number_lt?: number;
+    /**
+     * The block number (filter: lte)
+     */
+    block_number_lte?: number;
+    /**
+     * The block number (filter: gt)
+     */
+    block_number_gt?: number;
+    /**
+     * The block number (filter: gte)
+     */
+    block_number_gte?: number;
+    /**
+     * The block number (filter: between_min)
+     */
+    block_number_between_min?: number;
+    /**
+     * The block number (filter: between_max_value)
+     */
+    block_number_between_max_value?: number;
+    /**
+     * The block number (filter: in_values) (comma-separated list)
+     */
+    block_number_in_values?: string;
+    /**
+     * The block number (filter: not_in_values) (comma-separated list)
+     */
+    block_number_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The block timestamp (filter: eq)
+     */
+    block_date_time_eq?: number;
+    /**
+     * The block timestamp (filter: ne)
+     */
+    block_date_time_ne?: number;
+    /**
+     * The block timestamp (filter: lt)
+     */
+    block_date_time_lt?: number;
+    /**
+     * The block timestamp (filter: lte)
+     */
+    block_date_time_lte?: number;
+    /**
+     * The block timestamp (filter: gt)
+     */
+    block_date_time_gt?: number;
+    /**
+     * The block timestamp (filter: gte)
+     */
+    block_date_time_gte?: number;
+    /**
+     * The block timestamp (filter: between_min)
+     */
+    block_date_time_between_min?: number;
+    /**
+     * The block timestamp (filter: between_max_value)
+     */
+    block_date_time_between_max_value?: number;
+    /**
+     * The block timestamp (filter: in_values) (comma-separated list)
+     */
+    block_date_time_in_values?: string;
+    /**
+     * The block timestamp (filter: not_in_values) (comma-separated list)
+     */
+    block_date_time_not_in_values?: string;
+    /**
+     * Requests the contract accepted in the block (filter: eq)
+     */
+    request_count_eq?: number;
+    /**
+     * Requests the contract accepted in the block (filter: ne)
+     */
+    request_count_ne?: number;
+    /**
+     * Requests the contract accepted in the block (filter: lt)
+     */
+    request_count_lt?: number;
+    /**
+     * Requests the contract accepted in the block (filter: lte)
+     */
+    request_count_lte?: number;
+    /**
+     * Requests the contract accepted in the block (filter: gt)
+     */
+    request_count_gt?: number;
+    /**
+     * Requests the contract accepted in the block (filter: gte)
+     */
+    request_count_gte?: number;
+    /**
+     * Requests the contract accepted in the block (filter: between_min)
+     */
+    request_count_between_min?: number;
+    /**
+     * Requests the contract accepted in the block (filter: between_max_value)
+     */
+    request_count_between_max_value?: number;
+    /**
+     * Requests the contract accepted in the block (filter: in_values) (comma-separated list)
+     */
+    request_count_in_values?: string;
+    /**
+     * Requests the contract accepted in the block (filter: not_in_values) (comma-separated list)
+     */
+    request_count_not_in_values?: string;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: eq)
+     */
+    excess_eq?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: ne)
+     */
+    excess_ne?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: lt)
+     */
+    excess_lt?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: lte)
+     */
+    excess_lte?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: gt)
+     */
+    excess_gt?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: gte)
+     */
+    excess_gte?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: between_min)
+     */
+    excess_between_min?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: between_max_value)
+     */
+    excess_between_max_value?: number;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: in_values) (comma-separated list)
+     */
+    excess_in_values?: string;
+    /**
+     * The contract's excess after the block, which sets the fee in wei for each request in the next one: fake_exponential(1, excess, 17) (filter: not_in_values) (comma-separated list)
+     */
+    excess_not_in_values?: string;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: eq)
+     */
+    queue_length_eq?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: ne)
+     */
+    queue_length_ne?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: lt)
+     */
+    queue_length_lt?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: lte)
+     */
+    queue_length_lte?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: gt)
+     */
+    queue_length_gt?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: gte)
+     */
+    queue_length_gte?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: between_min)
+     */
+    queue_length_between_min?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: between_max_value)
+     */
+    queue_length_between_max_value?: number;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: in_values) (comma-separated list)
+     */
+    queue_length_in_values?: string;
+    /**
+     * Requests in the contract the beacon chain had not taken after the block (filter: not_in_values) (comma-separated list)
+     */
+    queue_length_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_queue_by_block to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestQueueByBlock` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_queue_by_block';
+};
+
+export type FctExecutionRequestQueueByBlockServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueByBlockServiceListError =
+  FctExecutionRequestQueueByBlockServiceListErrors[keyof FctExecutionRequestQueueByBlockServiceListErrors];
+
+export type FctExecutionRequestQueueByBlockServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestQueueByBlockResponse;
+};
+
+export type FctExecutionRequestQueueByBlockServiceListResponse =
+  FctExecutionRequestQueueByBlockServiceListResponses[keyof FctExecutionRequestQueueByBlockServiceListResponses];
+
+export type FctExecutionRequestQueueByBlockServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+     */
+    contract: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_queue_by_block/{contract}';
+};
+
+export type FctExecutionRequestQueueByBlockServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueByBlockServiceGetError =
+  FctExecutionRequestQueueByBlockServiceGetErrors[keyof FctExecutionRequestQueueByBlockServiceGetErrors];
+
+export type FctExecutionRequestQueueByBlockServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestQueueByBlockResponse;
+};
+
+export type FctExecutionRequestQueueByBlockServiceGetResponse =
+  FctExecutionRequestQueueByBlockServiceGetResponses[keyof FctExecutionRequestQueueByBlockServiceGetResponses];
+
+export type FctExecutionRequestQueueDailyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: eq)
+     */
+    contract_eq?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ne)
+     */
+    contract_ne?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: contains)
+     */
+    contract_contains?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: starts_with)
+     */
+    contract_starts_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ends_with)
+     */
+    contract_ends_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: like)
+     */
+    contract_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_like)
+     */
+    contract_not_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: in_values) (comma-separated list)
+     */
+    contract_in_values?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_in_values) (comma-separated list)
+     */
+    contract_not_in_values?: string;
+    /**
+     * The day (UTC) (filter: eq)
+     */
+    day_start_date_eq?: string;
+    /**
+     * The day (UTC) (filter: ne)
+     */
+    day_start_date_ne?: string;
+    /**
+     * The day (UTC) (filter: contains)
+     */
+    day_start_date_contains?: string;
+    /**
+     * The day (UTC) (filter: starts_with)
+     */
+    day_start_date_starts_with?: string;
+    /**
+     * The day (UTC) (filter: ends_with)
+     */
+    day_start_date_ends_with?: string;
+    /**
+     * The day (UTC) (filter: like)
+     */
+    day_start_date_like?: string;
+    /**
+     * The day (UTC) (filter: not_like)
+     */
+    day_start_date_not_like?: string;
+    /**
+     * The day (UTC) (filter: in_values) (comma-separated list)
+     */
+    day_start_date_in_values?: string;
+    /**
+     * The day (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    day_start_date_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: eq)
+     */
+    max_excess_eq?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: ne)
+     */
+    max_excess_ne?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: lt)
+     */
+    max_excess_lt?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: lte)
+     */
+    max_excess_lte?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: gt)
+     */
+    max_excess_gt?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: gte)
+     */
+    max_excess_gte?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: between_min)
+     */
+    max_excess_between_min?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: between_max_value)
+     */
+    max_excess_between_max_value?: number;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: in_values) (comma-separated list)
+     */
+    max_excess_in_values?: string;
+    /**
+     * The contract's highest excess after a block of the day. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: not_in_values) (comma-separated list)
+     */
+    max_excess_not_in_values?: string;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: eq)
+     */
+    expensive_seconds_eq?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: ne)
+     */
+    expensive_seconds_ne?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: lt)
+     */
+    expensive_seconds_lt?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: lte)
+     */
+    expensive_seconds_lte?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: gt)
+     */
+    expensive_seconds_gt?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: gte)
+     */
+    expensive_seconds_gte?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: between_min)
+     */
+    expensive_seconds_between_min?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: between_max_value)
+     */
+    expensive_seconds_between_max_value?: number;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: in_values) (comma-separated list)
+     */
+    expensive_seconds_in_values?: string;
+    /**
+     * Seconds of the day the fee was over 0.001 ETH (filter: not_in_values) (comma-separated list)
+     */
+    expensive_seconds_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_queue_daily to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestQueueDaily` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_queue_daily';
+};
+
+export type FctExecutionRequestQueueDailyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueDailyServiceListError =
+  FctExecutionRequestQueueDailyServiceListErrors[keyof FctExecutionRequestQueueDailyServiceListErrors];
+
+export type FctExecutionRequestQueueDailyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestQueueDailyResponse;
+};
+
+export type FctExecutionRequestQueueDailyServiceListResponse =
+  FctExecutionRequestQueueDailyServiceListResponses[keyof FctExecutionRequestQueueDailyServiceListResponses];
+
+export type FctExecutionRequestQueueDailyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+     */
+    contract: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_queue_daily/{contract}';
+};
+
+export type FctExecutionRequestQueueDailyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueDailyServiceGetError =
+  FctExecutionRequestQueueDailyServiceGetErrors[keyof FctExecutionRequestQueueDailyServiceGetErrors];
+
+export type FctExecutionRequestQueueDailyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestQueueDailyResponse;
+};
+
+export type FctExecutionRequestQueueDailyServiceGetResponse =
+  FctExecutionRequestQueueDailyServiceGetResponses[keyof FctExecutionRequestQueueDailyServiceGetResponses];
+
 export type FctExecutionRequestQueueHeadServiceListData = {
   body?: never;
   path?: never;
@@ -158588,6 +159700,274 @@ export type FctExecutionRequestQueueHeadServiceGetResponses = {
 
 export type FctExecutionRequestQueueHeadServiceGetResponse =
   FctExecutionRequestQueueHeadServiceGetResponses[keyof FctExecutionRequestQueueHeadServiceGetResponses];
+
+export type FctExecutionRequestQueueHourlyServiceListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: eq)
+     */
+    contract_eq?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ne)
+     */
+    contract_ne?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: contains)
+     */
+    contract_contains?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: starts_with)
+     */
+    contract_starts_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: ends_with)
+     */
+    contract_ends_with?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: like)
+     */
+    contract_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_like)
+     */
+    contract_not_like?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: in_values) (comma-separated list)
+     */
+    contract_in_values?: string;
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one (filter: not_in_values) (comma-separated list)
+     */
+    contract_not_in_values?: string;
+    /**
+     * Start of the hour (UTC) (filter: eq)
+     */
+    hour_start_date_time_eq?: number;
+    /**
+     * Start of the hour (UTC) (filter: ne)
+     */
+    hour_start_date_time_ne?: number;
+    /**
+     * Start of the hour (UTC) (filter: lt)
+     */
+    hour_start_date_time_lt?: number;
+    /**
+     * Start of the hour (UTC) (filter: lte)
+     */
+    hour_start_date_time_lte?: number;
+    /**
+     * Start of the hour (UTC) (filter: gt)
+     */
+    hour_start_date_time_gt?: number;
+    /**
+     * Start of the hour (UTC) (filter: gte)
+     */
+    hour_start_date_time_gte?: number;
+    /**
+     * Start of the hour (UTC) (filter: between_min)
+     */
+    hour_start_date_time_between_min?: number;
+    /**
+     * Start of the hour (UTC) (filter: between_max_value)
+     */
+    hour_start_date_time_between_max_value?: number;
+    /**
+     * Start of the hour (UTC) (filter: in_values) (comma-separated list)
+     */
+    hour_start_date_time_in_values?: string;
+    /**
+     * Start of the hour (UTC) (filter: not_in_values) (comma-separated list)
+     */
+    hour_start_date_time_not_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: eq)
+     */
+    updated_date_time_eq?: number;
+    /**
+     * Timestamp when the record was last updated (filter: ne)
+     */
+    updated_date_time_ne?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lt)
+     */
+    updated_date_time_lt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: lte)
+     */
+    updated_date_time_lte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gt)
+     */
+    updated_date_time_gt?: number;
+    /**
+     * Timestamp when the record was last updated (filter: gte)
+     */
+    updated_date_time_gte?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_min)
+     */
+    updated_date_time_between_min?: number;
+    /**
+     * Timestamp when the record was last updated (filter: between_max_value)
+     */
+    updated_date_time_between_max_value?: number;
+    /**
+     * Timestamp when the record was last updated (filter: in_values) (comma-separated list)
+     */
+    updated_date_time_in_values?: string;
+    /**
+     * Timestamp when the record was last updated (filter: not_in_values) (comma-separated list)
+     */
+    updated_date_time_not_in_values?: string;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: eq)
+     */
+    max_excess_eq?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: ne)
+     */
+    max_excess_ne?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: lt)
+     */
+    max_excess_lt?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: lte)
+     */
+    max_excess_lte?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: gt)
+     */
+    max_excess_gt?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: gte)
+     */
+    max_excess_gte?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: between_min)
+     */
+    max_excess_between_min?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: between_max_value)
+     */
+    max_excess_between_max_value?: number;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: in_values) (comma-separated list)
+     */
+    max_excess_in_values?: string;
+    /**
+     * The contract's highest excess after a block of the hour. It sets the fee in wei for each request in the next block: fake_exponential(1, excess, 17) (filter: not_in_values) (comma-separated list)
+     */
+    max_excess_not_in_values?: string;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: eq)
+     */
+    expensive_seconds_eq?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: ne)
+     */
+    expensive_seconds_ne?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: lt)
+     */
+    expensive_seconds_lt?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: lte)
+     */
+    expensive_seconds_lte?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: gt)
+     */
+    expensive_seconds_gt?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: gte)
+     */
+    expensive_seconds_gte?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: between_min)
+     */
+    expensive_seconds_between_min?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: between_max_value)
+     */
+    expensive_seconds_between_max_value?: number;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: in_values) (comma-separated list)
+     */
+    expensive_seconds_in_values?: string;
+    /**
+     * Seconds of the hour the fee was over 0.001 ETH (filter: not_in_values) (comma-separated list)
+     */
+    expensive_seconds_not_in_values?: string;
+    /**
+     * The maximum number of fct_execution_request_queue_hourly to return. If unspecified, at most 100 items will be returned. The maximum value is 10000; values above 10000 will be coerced to 10000.
+     */
+    page_size?: number;
+    /**
+     * A page token, received from a previous `ListFctExecutionRequestQueueHourly` call. Provide this to retrieve the subsequent page.
+     */
+    page_token?: string;
+    /**
+     * The order of results. Format: comma-separated list of fields. Example: "foo,bar" or "foo desc,bar" for descending order on foo. If unspecified, results will be returned in the default order.
+     */
+    order_by?: string;
+  };
+  url: '/api/v1/fct_execution_request_queue_hourly';
+};
+
+export type FctExecutionRequestQueueHourlyServiceListErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueHourlyServiceListError =
+  FctExecutionRequestQueueHourlyServiceListErrors[keyof FctExecutionRequestQueueHourlyServiceListErrors];
+
+export type FctExecutionRequestQueueHourlyServiceListResponses = {
+  /**
+   * OK
+   */
+  200: ListFctExecutionRequestQueueHourlyResponse;
+};
+
+export type FctExecutionRequestQueueHourlyServiceListResponse =
+  FctExecutionRequestQueueHourlyServiceListResponses[keyof FctExecutionRequestQueueHourlyServiceListResponses];
+
+export type FctExecutionRequestQueueHourlyServiceGetData = {
+  body?: never;
+  path: {
+    /**
+     * withdrawal for the EIP-7002 contract, which takes exits and partial withdrawals, or consolidation for the EIP-7251 one
+     */
+    contract: string;
+  };
+  query?: never;
+  url: '/api/v1/fct_execution_request_queue_hourly/{contract}';
+};
+
+export type FctExecutionRequestQueueHourlyServiceGetErrors = {
+  /**
+   * Default error response
+   */
+  default: Status;
+};
+
+export type FctExecutionRequestQueueHourlyServiceGetError =
+  FctExecutionRequestQueueHourlyServiceGetErrors[keyof FctExecutionRequestQueueHourlyServiceGetErrors];
+
+export type FctExecutionRequestQueueHourlyServiceGetResponses = {
+  /**
+   * OK
+   */
+  200: GetFctExecutionRequestQueueHourlyResponse;
+};
+
+export type FctExecutionRequestQueueHourlyServiceGetResponse =
+  FctExecutionRequestQueueHourlyServiceGetResponses[keyof FctExecutionRequestQueueHourlyServiceGetResponses];
 
 export type FctExecutionStateSizeDailyServiceListData = {
   body?: never;

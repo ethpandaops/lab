@@ -1,169 +1,111 @@
-import { type JSX } from 'react';
-import { TabGroup, TabPanel, TabPanels } from '@headlessui/react';
+import type { JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { MultiLineChart } from '@/components/Charts/MultiLine';
 import { Alert } from '@/components/Feedback/Alert';
 import { SegmentedControl } from '@/components/Forms/SegmentedControl';
-import { PopoutCard } from '@/components/Layout/PopoutCard';
 import { useTableBounds } from '@/hooks/useBounds';
-import { useThemeColors } from '@/hooks/useThemeColors';
-import { getDataVizColors } from '@/utils';
-import { formatDayLabel } from '@/utils/time';
-
-import { RequestsSkeleton } from './components/RequestsSkeleton';
-import { PendingConsolidationsCard } from './components/PendingConsolidationsCard';
-import { RejectedSendersTable } from './components/RejectedSendersTable';
-import { RequestTypeTabs } from './components/RequestTypeTabs';
-import {
-  REQUEST_TYPE_TABS,
-  REQUESTS_WINDOW_DAYS,
-  REQUESTS_WINDOW_OPTIONS,
-  requestsWindowOf,
-  requestTypeOf,
-  type RequestsWindow,
-  type RequestTypeSlug,
-} from './constants';
-import { useExecutionRequests } from './hooks/useExecutionRequests';
+import { useNow } from '@/hooks/useNow';
 import { RequestFees } from '@/pages/ethereum/validators/components/RequestFees';
 import {
-  REQUEST_TYPES,
-  coveredDays,
+  bucketOutcomes,
+  coveredStarts,
   groupRejectedSenders,
-  rejectionReasonColor,
-  rejectionReasonLabel,
-  summarizeOutcomes,
-  type RequestType,
 } from '@/pages/ethereum/validators/utils/execution-requests';
+import { DAY } from '@/pages/ethereum/validators/utils/time-axis';
+import { completeUtcDays, toUtcDate } from '@/utils/time';
+
+import { PendingConsolidationsCard } from './components/PendingConsolidationsCard';
+import { RejectedSendersTable } from './components/RejectedSendersTable';
+import { RequestOutcomes } from './components/RequestOutcomes';
+import { RequestsSkeleton } from './components/RequestsSkeleton';
+import { REQUESTS_WINDOW_DAYS, REQUESTS_WINDOW_OPTIONS, requestsWindowOf } from './constants';
+import { useExecutionRequests } from './hooks/useExecutionRequests';
 
 /**
- * Exits, partial withdrawals, consolidations, switches to compounding and deposits sent from the execution layer: how
- * many of each took effect, and for the type picked, why the rest didn't per day and who sent them. Consolidations also
- * show the queue they wait in.
+ * Exits, consolidations, partial withdrawals, switches to compounding and deposits sent from the execution layer: what
+ * sending the first two costs, what became of every type, the queue consolidations wait in, and who sent the requests
+ * that didn't take effect.
  */
 export function RequestsTab(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/validators/' });
   const search = useSearch({ from: '/ethereum/validators/' });
-  const window = requestsWindowOf(search.t);
-  const type: RequestType = requestTypeOf(search.type);
-  const setSearch = (next: { t?: RequestsWindow; type?: RequestTypeSlug }): void => {
-    navigate({ search: prev => ({ ...prev, ...next }), replace: true, resetScroll: false });
-  };
 
-  const themeColors = useThemeColors();
-  const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
+  // Each table has rows once CBT has processed an interval of it. A devnet can have the daily one and no hourly one
+  const hourly = useTableBounds('fct_execution_request_outcome_hourly');
+  const daily = useTableBounds('fct_execution_request_outcome_daily');
+  const hasHours = !!hourly.data || !daily.data;
+  const window = requestsWindowOf(search.t, hasHours);
+  const days = REQUESTS_WINDOW_DAYS[window];
+  const nowMs = useNow(60_000);
+  const now = Math.floor(nowMs / 1000);
+  const today = Math.floor(now / DAY) * DAY;
 
-  // The table has rows once CBT has processed an interval of it; until then the network has no data to show
-  const bounds = useTableBounds('fct_execution_request_outcome_daily');
-  const days = bounds.data ? coveredDays(REQUESTS_WINDOW_DAYS[window], bounds.data) : [];
-  const requests = useExecutionRequests(days, type);
-
-  const summary = summarizeOutcomes(requests.daily, days);
-  const senders = groupRejectedSenders(requests.rejected);
-  const labels = days.map(formatDayLabel);
+  const grain = days === 1 ? 'hour' : 'day';
+  const bounds = days === 1 ? hourly : daily;
+  // 24 hours back from now reach into a 25th one
+  const starts = bounds.data ? coveredStarts(grain, days === 1 ? 25 : days, bounds.data, nowMs) : [];
+  const requests = useExecutionRequests(grain, starts);
 
   const error = bounds.error ? new Error('Could not load data coverage') : requests.error;
-  const noData = !bounds.isPending && !error && days.length === 0;
+  const noData = !bounds.isPending && !error && !bounds.data;
+  const isLate = !!bounds.data && (starts.length === 0 || (days === 1 && bounds.data.max <= now - DAY));
   const isLoading = bounds.isPending || requests.isLoading;
+  const queueDays = days === 1 ? completeUtcDays(7, nowMs) : starts.filter(start => start < today).map(toUtcDate);
 
   return (
     <div>
       <p className="mb-4 max-w-3xl text-sm/6 text-muted">
         Deposits, withdrawals, exits and consolidations sent from the execution layer, and whether each took effect
       </p>
-      <div className="mb-6 empty:hidden">
-        <RequestFees />
-      </div>
       <SegmentedControl
-        options={REQUESTS_WINDOW_OPTIONS}
+        options={REQUESTS_WINDOW_OPTIONS.filter(({ value }) => value !== '24h' || hasHours)}
         value={window}
-        onChange={t => setSearch({ t })}
+        onChange={t => navigate({ search: prev => ({ ...prev, t }), replace: true, resetScroll: false })}
         ariaLabel="Time range"
-        className="mb-6"
+        className="mb-4"
       />
+      <div className="flex flex-col gap-4">
+        <RequestFees days={days} />
 
-      {error && <Alert variant="error" title="Could not load validator requests" description={error.message} />}
-      {!error && noData && <Alert variant="info" title="No validator requests on this network yet" />}
-      {!error && !noData && isLoading && <RequestsSkeleton />}
+        {error && <Alert variant="error" title="Could not load validator requests" description={error.message} />}
+        {!error && noData && <Alert variant="info" title="No validator requests on this network yet" />}
+        {!error && isLate && (
+          <Alert
+            variant="info"
+            title={`No decided requests in ${days === 1 ? 'the last 24 hours' : 'this range'} yet`}
+          />
+        )}
+        {!error && !noData && !isLate && isLoading && <RequestsSkeleton />}
 
-      {!error && !noData && !isLoading && (
-        <TabGroup
-          selectedIndex={REQUEST_TYPES.indexOf(type)}
-          onChange={index => setSearch({ type: REQUEST_TYPE_TABS[REQUEST_TYPES[index] ?? 'exit_request'].slug })}
-        >
-          <RequestTypeTabs counts={summary} />
-          <TabPanels className="mt-6">
-            {REQUEST_TYPES.map(panelType => {
-              const selected = summary[panelType];
-              return (
-                <TabPanel key={panelType} className="flex flex-col gap-6">
-                  {selected.sent === 0 ? (
-                    <Alert
-                      variant="info"
-                      title={`No ${REQUEST_TYPE_TABS[panelType].label.toLowerCase()} in this range`}
-                    />
-                  ) : (
-                    <PopoutCard
-                      title={`${REQUEST_TYPE_TABS[panelType].label} per day`}
-                      subtitle="By the day the beacon chain decided each one"
-                      anchorId="per-day"
-                      modalSize="full"
-                    >
-                      {({ inModal }) => (
-                        <MultiLineChart
-                          series={[
-                            {
-                              name: 'Took effect',
-                              data: selected.byDay.map(d => d.applied),
-                              color: themeColors.success,
-                              seriesType: 'bar',
-                              stack: 'requests',
-                            },
-                            ...selected.reasons.map(reason => ({
-                              name: rejectionReasonLabel(reason),
-                              data: selected.byDay.map(d => d.rejected[reason] ?? 0),
-                              color: rejectionReasonColor(reason, palette),
-                              seriesType: 'bar' as const,
-                              stack: 'requests',
-                            })),
-                            ...(selected.unknown
-                              ? [
-                                  {
-                                    name: 'Outcome unclear',
-                                    data: selected.byDay.map(d => d.unknown),
-                                    color: themeColors.muted,
-                                    seriesType: 'bar' as const,
-                                    stack: 'requests',
-                                  },
-                                ]
-                              : []),
-                          ]}
-                          xAxis={{ type: 'category', labels }}
-                          yAxis={{ name: 'Requests', min: 0 }}
-                          height={inModal ? 600 : 300}
-                          showLegend
-                          legendPosition="top"
-                          enableDataZoom
-                        />
-                      )}
-                    </PopoutCard>
-                  )}
-
-                  {panelType === 'consolidation' && <PendingConsolidationsCard days={days} />}
-
-                  {selected.reasons.length > 0 && (
-                    <RejectedSendersTable
-                      type={panelType}
-                      senders={senders.filter(sender => sender.requestType === panelType)}
-                      isLoading={requests.isLoadingRejected}
-                    />
-                  )}
-                </TabPanel>
-              );
-            })}
-          </TabPanels>
-        </TabGroup>
-      )}
+        {!error && !isLate && !isLoading && bounds.data && (
+          <>
+            <RequestOutcomes
+              key={window}
+              buckets={bucketOutcomes(requests.counts, grain, starts)}
+              decidedUntil={bounds.data.max}
+              from={days === 1 ? now - DAY : starts[0]!}
+              to={days === 1 ? now : today + DAY}
+              now={now}
+            />
+            <PendingConsolidationsCard
+              title={days === 1 ? 'Pending consolidations, last 7 days' : 'Pending consolidations'}
+              days={queueDays}
+            />
+            {requests.rejectedError ? (
+              <Alert
+                variant="error"
+                title="Could not load the senders of requests that didn't take effect"
+                description={requests.rejectedError.message}
+              />
+            ) : (
+              <RejectedSendersTable
+                senders={groupRejectedSenders(requests.rejected)}
+                isLoading={requests.isLoadingRejected}
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

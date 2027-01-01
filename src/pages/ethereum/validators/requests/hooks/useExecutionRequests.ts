@@ -1,44 +1,76 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { fctExecutionRequestOutcomeDailyServiceList, fctExecutionRequestOutcomeServiceList } from '@/api/sdk.gen';
-import type { FctExecutionRequestOutcome, FctExecutionRequestOutcomeDaily } from '@/api/types.gen';
+import {
+  fctExecutionRequestOutcomeDailyServiceList,
+  fctExecutionRequestOutcomeHourlyServiceList,
+  fctExecutionRequestOutcomeServiceList,
+} from '@/api/sdk.gen';
+import type {
+  FctExecutionRequestOutcome,
+  FctExecutionRequestOutcomeDaily,
+  FctExecutionRequestOutcomeHourly,
+} from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
 import { GLAMSTERDAM_RETRY } from '@/utils/glamsterdam';
-import { currentUtcDate } from '@/utils/time';
-import type { RequestType } from '@/pages/ethereum/validators/utils/execution-requests';
+import type { OutcomeCount } from '@/pages/ethereum/validators/utils/execution-requests';
 
-const DAY = 86_400;
+/** The tables grow every 15 minutes to an hour */
+const REFRESH_MS = 300_000;
+const GRAIN_SECONDS = { hour: 3600, day: 86_400 } as const;
 
 /**
- * Execution layer requests over `days`, consecutive UTC dates oldest first: every type's daily outcome rows, and the
- * requests of `type` rejected on those days for the sender table, each read across all pages. The daily table is
- * small, so it is read whole and the caller keeps the days it shows. Both count a request on the day its outcome was
- * decided, which for a deposit is when it left the queue.
+ * Execution layer requests over consecutive hours or UTC days that start at `starts`, oldest first: every type's
+ * outcome counts, and the rejected requests for the sender table, each read across all pages. The
+ * daily table is small, so it is read whole and the caller keeps the days it shows. Both count a request when its
+ * outcome was decided, which for a deposit is when it left the queue.
  */
 export function useExecutionRequests(
-  days: string[],
-  type: RequestType
+  grain: 'hour' | 'day',
+  starts: number[]
 ): {
-  daily: FctExecutionRequestOutcomeDaily[];
+  counts: OutcomeCount[];
   rejected: FctExecutionRequestOutcome[];
   isLoading: boolean;
   isLoadingRejected: boolean;
   error: Error | null;
+  rejectedError: Error | null;
 } {
   const { currentNetwork } = useNetwork();
-  const first = days[0];
-  const last = days.at(-1);
-  const enabled = !!currentNetwork && !!first && !!last;
-  const today = currentUtcDate();
+  const from = starts[0] ?? 0;
+  const to = starts.length ? starts.at(-1)! + GRAIN_SECONDS[grain] : 0;
+  const enabled = !!currentNetwork && starts.length > 0;
+  const hourly = useQuery({
+    queryKey: ['execution-requests', 'hourly', currentNetwork?.name, from],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctExecutionRequestOutcomeHourly>(
+        fctExecutionRequestOutcomeHourlyServiceList,
+        {
+          query: {
+            hour_start_date_time_gte: from,
+            order_by: 'hour_start_date_time, request_type, status, rejection_reason',
+            page_size: 10_000,
+          },
+        },
+        'fct_execution_request_outcome_hourly',
+        signal
+      ),
+    enabled: enabled && grain === 'hour',
+    // The first hour moves on every hour
+    placeholderData: keepPreviousData,
+    retry: GLAMSTERDAM_RETRY,
+    refetchInterval: REFRESH_MS,
+    select: (rows): OutcomeCount[] => rows.map(row => ({ ...row, start: row.hour_start_date_time ?? 0 })),
+  });
   const daily = useQuery({
-    queryKey: ['execution-requests', 'daily', currentNetwork?.name, today],
+    queryKey: ['execution-requests', 'daily', currentNetwork?.name],
     queryFn: ({ signal }) =>
       fetchAllPages<FctExecutionRequestOutcomeDaily>(
         fctExecutionRequestOutcomeDailyServiceList,
         {
           query: {
-            day_start_date_ne: today,
+            // Every day: the API only takes queries with a condition on the key
+            day_start_date_ne: '1970-01-01',
             order_by: 'day_start_date, request_type, status, rejection_reason',
             page_size: 10_000,
           },
@@ -46,13 +78,14 @@ export function useExecutionRequests(
         'fct_execution_request_outcome_daily',
         signal
       ),
-    enabled,
+    enabled: enabled && grain === 'day',
     retry: GLAMSTERDAM_RETRY,
+    refetchInterval: REFRESH_MS,
+    select: (rows): OutcomeCount[] =>
+      rows.map(row => ({ ...row, start: Date.parse(`${row.day_start_date}T00:00:00Z`) / 1000 })),
   });
-  const from = first ? Date.parse(`${first}T00:00:00Z`) / 1000 : 0;
-  const to = last ? Date.parse(`${last}T00:00:00Z`) / 1000 + DAY : 0;
   const rejected = useQuery({
-    queryKey: ['execution-requests', 'rejected', currentNetwork?.name, type, from, to],
+    queryKey: ['execution-requests', 'rejected', currentNetwork?.name, from, to],
     queryFn: ({ signal }) =>
       fetchAllPages<FctExecutionRequestOutcome>(
         fctExecutionRequestOutcomeServiceList,
@@ -62,7 +95,6 @@ export function useExecutionRequests(
             outcome_epoch_start_date_time_gte: from,
             outcome_epoch_start_date_time_lt: to,
             status_eq: 'rejected',
-            request_type_eq: type,
             order_by: 'slot_start_date_time, request_type, position_in_block',
             page_size: 10_000,
           },
@@ -72,13 +104,16 @@ export function useExecutionRequests(
       ),
     enabled,
     retry: GLAMSTERDAM_RETRY,
+    refetchInterval: REFRESH_MS,
   });
 
+  const counts = grain === 'hour' ? hourly : daily;
   return {
-    daily: daily.data ?? [],
+    counts: counts.data ?? [],
     rejected: rejected.data ?? [],
-    isLoading: daily.isLoading,
+    isLoading: counts.isLoading,
     isLoadingRejected: rejected.isLoading,
-    error: (daily.error ?? rejected.error ?? null) as Error | null,
+    error: counts.error as Error | null,
+    rejectedError: rejected.error as Error | null,
   };
 }

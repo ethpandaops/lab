@@ -11,7 +11,7 @@ export const Route = createFileRoute('/ethereum/validators/consolidations')({
   beforeLoad: ({ search, location }) => {
     throw redirect({
       to: '/ethereum/validators',
-      search: { ...search, tab: 'requests', type: 'consolidation', t: search.t ?? 'all' },
+      search: { ...search, tab: 'requests', t: search.t ?? 'all' },
       hash: location.hash === 'queue' ? 'queue' : undefined,
       replace: true,
     });

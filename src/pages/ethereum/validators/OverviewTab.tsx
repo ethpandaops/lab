@@ -16,7 +16,7 @@ import { epochToTimestamp, getDataVizColors } from '@/utils';
 import { fctProposerRewardDailyServiceListOptions } from '@/api/@tanstack/react-query.gen';
 import { buildProposerRewardChartConfig } from '@/pages/ethereum/consensus/overview/overview.utils';
 import { Alert } from '@/components/Feedback/Alert';
-import { InspectSection, RequestFees, ValidatorsSkeleton } from './components';
+import { InspectSection, ValidatorsSkeleton } from './components';
 import { useOverviewData } from './hooks/useOverviewData';
 import type { OverviewPeriod } from './hooks/useOverviewData';
 import {
@@ -26,6 +26,7 @@ import {
   formatDayLabel,
   lowestSince,
   OVERVIEW_WINDOW_OPTIONS,
+  overviewWindowOf,
   type CredentialType,
   type OverviewWindow,
 } from './utils/overview';
@@ -83,7 +84,7 @@ const flow = (d: OverviewPeriod, ins: string[], outs: string[]): number | null =
 export function OverviewTab(): JSX.Element {
   const navigate = useNavigate({ from: '/ethereum/validators/' });
   const search = useSearch({ from: '/ethereum/validators/' });
-  const window: OverviewWindow = search.t ?? 'all';
+  const window: OverviewWindow = overviewWindowOf(search.t);
   const [showForks, setShowForks] = useState(true);
   const [ebMode, setEbMode] = useState<'stake' | 'validators'>('stake');
   const [mixMode, setMixMode] = useState<'stake' | 'validators'>('stake');
@@ -213,7 +214,6 @@ export function OverviewTab(): JSX.Element {
 
   return (
     <div className="flex flex-col gap-6">
-      <RequestFees isLinked />
       {error && <Alert variant="error" title="Could not load validator data" description={error.message} />}
       {!error && isLoading && <ValidatorsSkeleton />}
       {!error && !isLoading && !snapshot && (

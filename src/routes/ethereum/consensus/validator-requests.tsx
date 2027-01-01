@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
-/** Validator Requests is now Validators' Requests tab; its range and request type carry over. */
+/** Validator Requests is now Validators' Requests tab; its range carries over. */
 export const Route = createFileRoute('/ethereum/consensus/validator-requests')({
   beforeLoad: ({ search, location }) => {
     throw redirect({
