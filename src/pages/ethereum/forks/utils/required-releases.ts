@@ -111,11 +111,12 @@ const EIP_8560_VERSIONS = {
   teku: '26.12.1',
   nimbus: 'v26.12.1',
   lodestar: 'v2.1.1',
+  grandine: '3.0.0',
   silver: 'v0.1.0-alpha.33',
   ethlambda: 'v3.0.0',
 };
 const EIP_8560_TESTNET = {
-  minVersions: { ...EIP_8560_VERSIONS, grandine: '3.0.0' },
+  minVersions: EIP_8560_VERSIONS,
   exceptions: { lodestar: { 'v2.1.0': 'updated', 'v2.1.0-rc.2': 'updated', 'v2.1.0-rc.1': 'updated' } },
 } satisfies Partial<NetworkRelease>;
 
@@ -131,7 +132,6 @@ const REQUIRED_RELEASES: readonly ReleaseConfig[] = [
         minVersions: EIP_8560_VERSIONS,
         // v2.1.0 applies the change on mainnet only when started with `--network mainnet`
         exceptions: { lodestar: { 'v2.1.0': 'unknown' } },
-        pendingClients: ['grandine'],
         projection: {
           first: {
             on: '2026-12-30',

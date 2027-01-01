@@ -177,8 +177,9 @@ export function BuildUpChart({
                 className={clsx(
                   'flex w-0 flex-1 justify-center whitespace-nowrap',
                   at === index && 'font-semibold text-foreground',
-                  (newest - at) % Math.ceil(days.length / 12) !== 0 && 'sm:invisible',
-                  (newest - at) % Math.ceil(days.length / 6) !== 0 && 'max-sm:invisible'
+                  (newest - at) % Math.ceil(days.length / 4) !== 0 && 'max-md:invisible',
+                  (newest - at) % Math.ceil(days.length / 8) !== 0 && 'md:max-xl:invisible',
+                  (newest - at) % Math.ceil(days.length / 12) !== 0 && 'xl:invisible'
                 )}
               >
                 {dayOf(at)}
