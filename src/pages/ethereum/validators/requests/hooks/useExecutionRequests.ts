@@ -4,11 +4,13 @@ import {
   fctExecutionRequestOutcomeDailyServiceList,
   fctExecutionRequestOutcomeHourlyServiceList,
   fctExecutionRequestOutcomeServiceList,
+  fctExecutionRequestRejectedTransactionServiceList,
 } from '@/api/sdk.gen';
 import type {
   FctExecutionRequestOutcome,
   FctExecutionRequestOutcomeDaily,
   FctExecutionRequestOutcomeHourly,
+  FctExecutionRequestRejectedTransaction,
 } from '@/api/types.gen';
 import { useNetwork } from '@/hooks/useNetwork';
 import { fetchAllPages } from '@/utils/api-pagination';
@@ -17,13 +19,16 @@ import type { OutcomeCount } from '@/pages/ethereum/validators/utils/execution-r
 
 /** The tables grow every 15 minutes to an hour */
 const REFRESH_MS = 300_000;
+/** The outcome of an exit, withdrawal or consolidation is decided within two epochs of its block */
+const OUTCOME_SECONDS = 2 * 384;
 const GRAIN_SECONDS = { hour: 3600, day: 86_400 } as const;
 
 /**
  * Execution layer requests over consecutive hours or UTC days that start at `starts`, oldest first: every type's
- * outcome counts, and the rejected requests for the sender table, each read across all pages. The
+ * outcome counts, and the rejected requests and their transactions for the sender table, each read across all pages. The
  * daily table is small, so it is read whole and the caller keeps the days it shows. Both count a request when its
- * outcome was decided, which for a deposit is when it left the queue.
+ * outcome was decided, which for a deposit is when it left the queue. A network without execution layer data has no
+ * transactions, so those failing to load is no error.
  */
 export function useExecutionRequests(
   grain: 'hour' | 'day',
@@ -31,6 +36,7 @@ export function useExecutionRequests(
 ): {
   counts: OutcomeCount[];
   rejected: FctExecutionRequestOutcome[];
+  transactions: FctExecutionRequestRejectedTransaction[];
   isLoading: boolean;
   isLoadingRejected: boolean;
   error: Error | null;
@@ -107,12 +113,35 @@ export function useExecutionRequests(
     refetchInterval: REFRESH_MS,
   });
 
+  const transactions = useQuery({
+    queryKey: ['execution-requests', 'rejected-transactions', currentNetwork?.name, from, to],
+    queryFn: ({ signal }) =>
+      fetchAllPages<FctExecutionRequestRejectedTransaction>(
+        fctExecutionRequestRejectedTransactionServiceList,
+        {
+          query: {
+            slot_start_date_time_gte: from - OUTCOME_SECONDS,
+            slot_start_date_time_lt: to,
+            order_by: 'slot_start_date_time, request_type, position_in_block',
+            page_size: 10_000,
+          },
+        },
+        'fct_execution_request_rejected_transaction',
+        signal
+      ),
+    enabled,
+    // The table waits for these, and a network without them fails every time
+    retry: 1,
+    refetchInterval: REFRESH_MS,
+  });
+
   const counts = grain === 'hour' ? hourly : daily;
   return {
     counts: counts.data ?? [],
     rejected: rejected.data ?? [],
+    transactions: transactions.data ?? [],
     isLoading: counts.isLoading,
-    isLoadingRejected: rejected.isLoading,
+    isLoadingRejected: rejected.isLoading || transactions.isLoading,
     error: counts.error as Error | null,
     rejectedError: rejected.error as Error | null,
   };

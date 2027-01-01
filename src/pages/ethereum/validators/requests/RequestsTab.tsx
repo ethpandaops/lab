@@ -99,7 +99,7 @@ export function RequestsTab(): JSX.Element {
               />
             ) : (
               <RejectedSendersTable
-                senders={groupRejectedSenders(requests.rejected)}
+                senders={groupRejectedSenders(requests.rejected, requests.transactions)}
                 isLoading={requests.isLoadingRejected}
               />
             )}

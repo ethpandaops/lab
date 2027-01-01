@@ -1,4 +1,4 @@
-import type { FctExecutionRequestOutcome } from '@/api/types.gen';
+import type { FctExecutionRequestOutcome, FctExecutionRequestRejectedTransaction } from '@/api/types.gen';
 import { completeBucketEnd } from '@/utils/time';
 
 const GRAIN_SECONDS = { hour: 3600, day: 86_400 } as const;
@@ -135,8 +135,13 @@ export const reasonsByCount = (reasons: Record<string, number>): [reason: string
   Object.entries(reasons).sort((a, b) => b[1] - a[1]);
 
 export interface RejectedSender {
-  /** The address that sent the requests, or a deposit's withdrawal credentials, since a deposit doesn't name its sender */
+  /**
+   * The account that signed the transactions, or the requests' source address while that isn't known. A deposit's
+   * withdrawal credentials, since a deposit doesn't name its sender
+   */
   sender: string;
+  /** The addresses the requests came from, most requests first: the sender itself, or contracts it called */
+  sources: [address: string, requests: number][];
   requestType: RequestType;
   rejectionReason: string;
   requests: number;
@@ -144,16 +149,26 @@ export interface RejectedSender {
   validators: number;
 }
 
-/** Rejected requests grouped by sender, request type and reason, most requests first. A request read twice counts once */
-export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): RejectedSender[] {
-  const requests = new Map(
-    rows.map(row => [`${row.slot_start_date_time}:${row.request_type}:${row.position_in_block}`, row])
-  );
+/** What tells a request apart in both tables */
+const requestKey = (row: FctExecutionRequestOutcome | FctExecutionRequestRejectedTransaction): string =>
+  `${row.slot_start_date_time}:${row.request_type}:${row.position_in_block}`;
 
-  const groups = new Map<string, RejectedSender & { pubkeys: Set<string> }>();
+/** Rejected requests grouped by sender, request type and reason, most requests first. A request read twice counts once */
+export function groupRejectedSenders(
+  rows: FctExecutionRequestOutcome[],
+  transactions: FctExecutionRequestRejectedTransaction[]
+): RejectedSender[] {
+  const requests = new Map(rows.map(row => [requestKey(row), row]));
+  const accounts = new Map(transactions.map(row => [requestKey(row), row.from_address]));
+
+  const groups = new Map<
+    string,
+    Omit<RejectedSender, 'sources'> & { pubkeys: Set<string>; sources: Map<string, number> }
+  >();
   for (const row of requests.values()) {
-    const sender = row.request_type === 'deposit' ? row.withdrawal_credentials : row.source_address;
-    if (row.status !== 'rejected' || !sender) continue;
+    const source = row.request_type === 'deposit' ? row.withdrawal_credentials : row.source_address;
+    const sender = accounts.get(requestKey(row)) || source;
+    if (row.status !== 'rejected' || !source || !sender) continue;
     const requestType = requestTypeOf(row) as RequestType;
     if (!REQUEST_TYPES.includes(requestType)) continue;
     const rejectionReason = row.rejection_reason ?? '';
@@ -164,15 +179,21 @@ export function groupRejectedSenders(rows: FctExecutionRequestOutcome[]): Reject
       rejectionReason,
       requests: 0,
       validators: 0,
+      sources: new Map<string, number>(),
       pubkeys: new Set<string>(),
     };
     group.requests += 1;
+    group.sources.set(source, (group.sources.get(source) ?? 0) + 1);
     group.pubkeys.add(row.validator_pubkey ?? '');
     groups.set(key, group);
   }
 
   return [...groups.values()]
-    .map(({ pubkeys, ...group }) => ({ ...group, validators: pubkeys.size }))
+    .map(({ pubkeys, sources, ...group }) => ({
+      ...group,
+      sources: [...sources].sort((a, b) => b[1] - a[1]),
+      validators: pubkeys.size,
+    }))
     .sort((a, b) => b.requests - a.requests || a.sender.localeCompare(b.sender));
 }
 

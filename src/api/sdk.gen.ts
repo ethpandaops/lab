@@ -1383,6 +1383,12 @@ import type {
   FctExecutionRequestQueueHourlyServiceListData,
   FctExecutionRequestQueueHourlyServiceListErrors,
   FctExecutionRequestQueueHourlyServiceListResponses,
+  FctExecutionRequestRejectedTransactionServiceGetData,
+  FctExecutionRequestRejectedTransactionServiceGetErrors,
+  FctExecutionRequestRejectedTransactionServiceGetResponses,
+  FctExecutionRequestRejectedTransactionServiceListData,
+  FctExecutionRequestRejectedTransactionServiceListErrors,
+  FctExecutionRequestRejectedTransactionServiceListResponses,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetErrors,
   FctExecutionStateSizeDailyServiceGetResponses,
@@ -4195,6 +4201,10 @@ import {
   zFctExecutionRequestQueueHourlyServiceGetResponse,
   zFctExecutionRequestQueueHourlyServiceListData,
   zFctExecutionRequestQueueHourlyServiceListResponse,
+  zFctExecutionRequestRejectedTransactionServiceGetData,
+  zFctExecutionRequestRejectedTransactionServiceGetResponse,
+  zFctExecutionRequestRejectedTransactionServiceListData,
+  zFctExecutionRequestRejectedTransactionServiceListResponse,
   zFctExecutionStateSizeDailyServiceGetData,
   zFctExecutionStateSizeDailyServiceGetResponse,
   zFctExecutionStateSizeDailyServiceListData,
@@ -14159,6 +14169,44 @@ export const fctExecutionRequestQueueHourlyServiceGet = <ThrowOnError extends bo
     requestValidator: async data => await zFctExecutionRequestQueueHourlyServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctExecutionRequestQueueHourlyServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_execution_request_queue_hourly/{contract}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The transaction behind each withdrawal (EIP-7002) and consolidation (EIP-7251) request the beacon chain rejected
+ */
+export const fctExecutionRequestRejectedTransactionServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestRejectedTransactionServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestRejectedTransactionServiceListResponses,
+    FctExecutionRequestRejectedTransactionServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestRejectedTransactionServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestRejectedTransactionServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_rejected_transaction',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by slot_start_date_time
+ */
+export const fctExecutionRequestRejectedTransactionServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestRejectedTransactionServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestRejectedTransactionServiceGetResponses,
+    FctExecutionRequestRejectedTransactionServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestRejectedTransactionServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestRejectedTransactionServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_rejected_transaction/{slot_start_date_time}',
     ...options,
   });
 
