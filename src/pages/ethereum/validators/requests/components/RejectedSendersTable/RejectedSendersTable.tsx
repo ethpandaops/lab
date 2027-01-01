@@ -117,12 +117,12 @@ export function RejectedSendersTable({
         return (
           <>
             <Address address={sender} explorer={requestType === 'deposit' ? undefined : explorer} />
-            <Via sender={sender} sources={sources} explorer={explorer} />
             {/* A phone has no room for columns of these next to the count */}
-            <p className="mt-1 whitespace-normal text-muted sm:hidden">
+            <p className="whitespace-normal text-muted sm:hidden">
               <span className="text-foreground">{REQUEST_TYPE_LABELS[requestType]}</span> ·{' '}
               {rejectionReasonLabel(rejectionReason)}
             </p>
+            <Via sender={sender} sources={sources} explorer={explorer} />
           </>
         );
       },
