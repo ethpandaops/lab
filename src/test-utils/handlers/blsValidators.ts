@@ -126,6 +126,7 @@ export const blsValidatorsHandlers = {
   holdersFailure: failing('fct_validator_bls_credential_by_entity_daily'),
   /** Nothing is known about the holders' active validators 30 days ago */
   stakeFailure: failing('fct_validator_stake_by_entity_daily'),
+  countFailure: failing('fct_validator_count_by_credential_type_daily'),
   /** The count stopped two days ago, on 24 September */
   lateCount: table('fct_validator_count_by_credential_type_daily', () => counts().slice(2)),
 };
