@@ -7,7 +7,7 @@ import { useUpdatedShare } from '@/pages/ethereum/forks/hooks/useUpdatedShare';
 import { BLS_VALIDATORS_NAME, BLS_VALIDATORS_SLUG } from '@/pages/ethereum/forks/utils/bls-validators';
 import type { EipPage, NetworkChange } from '@/pages/ethereum/forks/utils/fork-timeline';
 import { formatDay } from '@/pages/ethereum/forks/utils/format-day';
-import type { RequiredRelease } from '@/pages/ethereum/forks/utils/required-releases';
+import { formatUpdatedShare, type RequiredRelease } from '@/pages/ethereum/forks/utils/required-releases';
 
 const DAY = 86_400;
 const whole = (value: number): string => value.toLocaleString('en-US');
@@ -121,7 +121,7 @@ export function ReleaseCard({ release, now }: { release: RequiredRelease; now: n
       figure={
         share !== undefined && (
           <>
-            <span className="font-semibold text-foreground">{Math.round(share * 100)}%</span> looks updated
+            <span className="font-semibold text-foreground">{formatUpdatedShare(share, 0)}</span> looks updated
           </>
         )
       }

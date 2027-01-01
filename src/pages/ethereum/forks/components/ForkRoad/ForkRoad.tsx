@@ -156,7 +156,8 @@ function Stop({
 }): JSX.Element {
   const { standing, at, epoch, executionName, summary, release } = change;
   const isLive = standing === 'live';
-  const isCounted = isNext && standing === 'scheduled';
+  // A fork confirmed without a time has no second to count to
+  const isCounted = isNext && standing === 'scheduled' && epoch !== undefined;
   const slot = epoch !== undefined && { label: 'Slot', value: <Slot slot={epoch * SLOTS_PER_EPOCH} /> };
   const isAfterAgreed = after?.standing === 'scheduled';
   const passed = isLive && isAfterAgreed && at !== undefined && after.at ? (now - at) / (after.at - at) : 0;
@@ -176,10 +177,10 @@ function Stop({
       </div>
       <div className={clsx(rowClassName, 'flex flex-col items-start gap-2')}>
         {isCounted && at !== undefined && <Activation at={at} className="max-w-full" />}
-        {isLive && slot && (
+        {isLive && (slot || executionName) && (
           <Facts
             facts={[
-              slot,
+              ...(slot ? [slot] : []),
               ...(executionName
                 ? [{ label: 'Execution', value: <span className="capitalize">{executionName}</span> }]
                 : []),

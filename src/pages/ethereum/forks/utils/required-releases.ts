@@ -3,6 +3,7 @@ import { PauseIcon } from '@heroicons/react/24/solid';
 import type { Network } from '@/hooks/useConfig';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import { normalizeClientName } from '@/utils/ethereum';
+import { formatShare } from '@/utils/number';
 import { meetsMinVersion } from '@/utils/version';
 
 const HOUR = 3600;
@@ -301,6 +302,14 @@ function countStates(rows: VersionCount[], release: CheckedRelease): StateCounts
   const counts: StateCounts = { updated: 0, unknown: 0, old: 0 };
   for (const row of rows) counts[releaseState(row, release)] += row.count;
   return counts;
+}
+
+/**
+ * The updated share (0-1) as a percent to `digits` decimals. Just under half it is rounded down, because half decides
+ * whether the change takes effect.
+ */
+export function formatUpdatedShare(share: number, digits = 1): string {
+  return formatShare(share < 0.5 ? Math.min(share, 0.5 - 10 ** -(digits + 2)) : share, digits);
 }
 
 export interface TrendPoint {
