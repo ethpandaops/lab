@@ -104,7 +104,7 @@ const RANGES = [
 function ConversionsPanel({ days, months }: Conversions): JSX.Element {
   const [range, setRange] = useState<'days' | 'months'>('days');
   const recent = days.slice(-90);
-  const total = recent.reduce((sum, { count }) => sum + count, 0);
+  const total = (range === 'days' ? recent : months).reduce((sum, { count }) => sum + count, 0);
   const bars =
     range === 'days'
       ? recent.map(({ day, count }, i) => ({
@@ -148,7 +148,8 @@ function ConversionsPanel({ days, months }: Conversions): JSX.Element {
         fillClassName="fill-success"
         summary={
           <>
-            <span className="font-semibold text-foreground">{whole(total)}</span> in the last 90 days
+            <span className="font-semibold text-foreground">{whole(total)}</span>{' '}
+            {range === 'days' ? 'in the last 90 days' : `since ${monthName(months[0]!.month, true)}`}
           </>
         }
       />
@@ -291,13 +292,14 @@ export function BlsValidators({ network }: { network: Network }): JSX.Element {
   const leftAt = (at: number, perDay = pace?.now ?? 0): number =>
     last ? validatorsLeft(last.count, perDay, last.time, at) : 0;
   const projection: RemainingProjection | undefined =
-    last && pace && izarAt !== undefined && izarAt > last.time
+    last && pace && izarAt !== undefined && izarAt > now
       ? {
           at: izarAt,
           value: leftAt(izarAt),
           low: leftAt(izarAt, pace.fastest),
           high: leftAt(izarAt, pace.slowest),
-          needed: last.count / ((izarAt - last.time) / DAY),
+          needed: leftAt(now) / Math.max(1, (izarAt - now) / DAY),
+          now: { time: now, value: leftAt(now) },
         }
       : undefined;
   const say = (validators: number, isEstimate: boolean): string => quantity(validators, shownUnit, ethEach, isEstimate);
@@ -373,6 +375,11 @@ export function BlsValidators({ network }: { network: Network }): JSX.Element {
       <ForkPlan gloas={gloas} heze={heze} izar={izar} now={now} />
 
       <Card>
+        <h2 className="text-base/6 font-semibold text-foreground">Still on 0x00</h2>
+        <p className="mb-4 text-xs/5 text-foreground-70">
+          No withdrawal address, so their ETH can&apos;t leave until they convert. EIP-8365 doesn&apos;t touch them.
+          What Izar does to them is a separate plan.
+        </p>
         {!measured || !last || !end ? (
           <Pending section={counts} what="0x00 validators" className="h-72" />
         ) : (

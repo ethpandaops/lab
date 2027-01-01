@@ -72,7 +72,6 @@ import { Route as EthereumPqaiBunkerModeRouteImport } from './routes/ethereum/pq
 import { Route as EthereumPostQuantumSplatRouteImport } from './routes/ethereum/post-quantum/$'
 import { Route as EthereumNetworkCountriesRouteImport } from './routes/ethereum/network/countries'
 import { Route as EthereumNetworkAsnRouteImport } from './routes/ethereum/network/asn'
-import { Route as EthereumForks0x00ValidatorsRouteImport } from './routes/ethereum/forks/0x00-validators'
 import { Route as EthereumForksForkRouteImport } from './routes/ethereum/forks/$fork'
 import { Route as EthereumExecutionTimingsRouteImport } from './routes/ethereum/execution/timings'
 import { Route as EthereumExecutionStateGrowthRouteImport } from './routes/ethereum/execution/state-growth'
@@ -449,12 +448,6 @@ const EthereumNetworkAsnRoute = EthereumNetworkAsnRouteImport.update({
   path: '/asn',
   getParentRoute: () => EthereumNetworkRoute,
 } as any)
-const EthereumForks0x00ValidatorsRoute =
-  EthereumForks0x00ValidatorsRouteImport.update({
-    id: '/0x00-validators',
-    path: '/0x00-validators',
-    getParentRoute: () => EthereumForksRoute,
-  } as any)
 const EthereumForksForkRoute = EthereumForksForkRouteImport.update({
   id: '/$fork',
   path: '/$fork',
@@ -803,7 +796,6 @@ export interface FileRoutesByFullPath {
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/execution/timings': typeof EthereumExecutionTimingsRouteWithChildren
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
-  '/ethereum/forks/0x00-validators': typeof EthereumForks0x00ValidatorsRoute
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
   '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
@@ -894,7 +886,6 @@ export interface FileRoutesByTo {
   '/ethereum/execution/state-expiry': typeof EthereumExecutionStateExpiryRoute
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
-  '/ethereum/forks/0x00-validators': typeof EthereumForks0x00ValidatorsRoute
   '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
   '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
   '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
@@ -1007,7 +998,6 @@ export interface FileRoutesById {
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/execution/timings': typeof EthereumExecutionTimingsRouteWithChildren
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
-  '/ethereum/forks/0x00-validators': typeof EthereumForks0x00ValidatorsRoute
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
   '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
@@ -1124,7 +1114,6 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-growth'
     | '/ethereum/execution/timings'
     | '/ethereum/forks/$fork'
-    | '/ethereum/forks/0x00-validators'
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
     | '/ethereum/post-quantum/$'
@@ -1215,7 +1204,6 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-expiry'
     | '/ethereum/execution/state-growth'
     | '/ethereum/forks/$fork'
-    | '/ethereum/forks/0x00-validators'
     | '/ethereum/post-quantum/$'
     | '/ethereum/pqai/bunker-mode'
     | '/ethereum/pqai/orbit'
@@ -1327,7 +1315,6 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-growth'
     | '/ethereum/execution/timings'
     | '/ethereum/forks/$fork'
-    | '/ethereum/forks/0x00-validators'
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
     | '/ethereum/post-quantum/$'
@@ -1835,13 +1822,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/ethereum/network/asn'
       preLoaderRoute: typeof EthereumNetworkAsnRouteImport
       parentRoute: typeof EthereumNetworkRoute
-    }
-    '/ethereum/forks/0x00-validators': {
-      id: '/ethereum/forks/0x00-validators'
-      path: '/0x00-validators'
-      fullPath: '/ethereum/forks/0x00-validators'
-      preLoaderRoute: typeof EthereumForks0x00ValidatorsRouteImport
-      parentRoute: typeof EthereumForksRoute
     }
     '/ethereum/forks/$fork': {
       id: '/ethereum/forks/$fork'
@@ -2448,13 +2428,11 @@ const EthereumExecutionRouteWithChildren =
 
 interface EthereumForksRouteChildren {
   EthereumForksForkRoute: typeof EthereumForksForkRoute
-  EthereumForks0x00ValidatorsRoute: typeof EthereumForks0x00ValidatorsRoute
   EthereumForksIndexRoute: typeof EthereumForksIndexRoute
 }
 
 const EthereumForksRouteChildren: EthereumForksRouteChildren = {
   EthereumForksForkRoute: EthereumForksForkRoute,
-  EthereumForks0x00ValidatorsRoute: EthereumForks0x00ValidatorsRoute,
   EthereumForksIndexRoute: EthereumForksIndexRoute,
 }
 

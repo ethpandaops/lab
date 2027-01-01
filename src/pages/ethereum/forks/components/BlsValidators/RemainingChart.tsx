@@ -21,8 +21,10 @@ export interface RemainingProjection {
   value: number;
   low: number;
   high: number;
-  /** Conversions a day that would leave none by then */
+  /** Conversions a day, from now on, that would leave none by then */
   needed: number;
+  /** What is left now at today's pace, where the line that leaves none starts */
+  now: RemainingPoint;
 }
 
 /** Round steps that hold `max`, with at most five of them */
@@ -194,8 +196,8 @@ export function RemainingChart({
                   className="fill-danger-20"
                 />
                 <line
-                  x1={x(last.time)}
-                  y1={y(last.value)}
+                  x1={x(projection.now.time)}
+                  y1={y(projection.now.value)}
                   x2={x(end)}
                   y2={y(0)}
                   strokeWidth={1.75}

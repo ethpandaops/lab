@@ -20,6 +20,13 @@ const LINK_PREVIEWS: Readonly<Record<string, LinkPreview>> = {
     image: '/images/ethereum/forks/eip-8560.png',
     imageAlt: 'Attester slashing pause, 7 January 2027. Over half of stake must update.',
   },
+  '/ethereum/forks/eip-8365': {
+    title: 'No new 0x00 validators (EIP-8365)',
+    description:
+      'From the Heze upgrade, a deposit that would create a 0x00 validator loses its ETH. See who is still on 0x00, and how fast they convert.',
+    image: '/images/ethereum/forks/eip-8365.png',
+    imageAlt: 'No new 0x00 validators, from Heze. A deposit that would create one loses its ETH.',
+  },
 };
 
 type Meta = { title: string } | { name: string; content: string } | { property: string; content: string };

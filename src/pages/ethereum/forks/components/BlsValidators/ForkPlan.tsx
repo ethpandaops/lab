@@ -1,8 +1,10 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
+import { ArrowTopRightOnSquareIcon } from '@heroicons/react/16/solid';
 import { Card } from '@/components/Layout/Card';
 import { OutLink, PanelNote } from '@/components/Overlays/PanelNote';
 import { Activation } from '@/pages/ethereum/forks/components/ForkShared';
+import { BLS_VALIDATORS_NAME } from '@/pages/ethereum/forks/utils/bls-validators';
 import {
   daysUntil,
   FORK_NAMES,
@@ -96,7 +98,12 @@ function Stop({ fork, text, isLast = false }: { fork: PlannedFork; text: string;
   );
 }
 
-/** What the page is about, when its forks are due, and what each does to 0x00 validators */
+const LINKS = [
+  { label: 'EIP-8365', href: 'https://eips.ethereum.org/EIPS/eip-8365' },
+  { label: 'EF announcement', href: 'https://blog.ethereum.org/en/2026/12/31/disallow-new-0x00-validators' },
+];
+
+/** What EIP-8365 does, when the forks are due, and what each does to 0x00 validators */
 export function ForkPlan({
   gloas,
   heze,
@@ -113,7 +120,7 @@ export function ForkPlan({
       <div className="flex flex-col justify-between gap-x-6 gap-y-3 md:flex-row">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl/8 font-semibold tracking-tight text-foreground">0x00 validators</h1>
+            <h1 className="text-2xl/8 font-semibold tracking-tight text-foreground">{BLS_VALIDATORS_NAME}</h1>
             <PanelNote
               about="the fork dates"
               steps={[
@@ -133,21 +140,41 @@ export function ForkPlan({
                 {
                   question: 'Are the rules final?',
                   answer:
-                    'No. The EF says deposits still queued at Heze are lost, while the newest spec spares them. The Izar draft ends conversions, and an open proposal would keep them.',
+                    'No. EIP-8365 and the EF say deposits still queued at Heze are lost, while the newest spec spares them.',
+                },
+                {
+                  question: 'What about existing ones?',
+                  answer:
+                    'EIP-8365 leaves them alone. EIP-8433 would exit them, but no upgrade has it. Separately, the EF expects Izar to end conversions and exit whoever is left, with their ETH locked. An open proposal would keep conversions.',
                 },
               ]}
             />
           </div>
           <p className="text-xs/5 text-foreground-70">
-            No withdrawal address, so their ETH can&apos;t leave until they convert.
+            From Heze, a deposit that would create one is skipped and its ETH is lost. Existing ones don&apos;t change.
           </p>
+          <ul className="mt-1 flex gap-x-4">
+            {LINKS.map(({ label, href }) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs/5 text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
+                >
+                  {label}
+                  <ArrowTopRightOnSquareIcon aria-hidden className="size-3.5 text-foreground-60" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         <NextFork heze={heze} izar={izar} now={now} />
       </div>
       <ol className="mt-4 grid grid-cols-8 border-t border-border pt-4.5 sm:grid-cols-3">
         <Stop fork={gloas} text="Nothing changes for 0x00" />
-        <Stop fork={heze} text="New 0x00 deposits lose their ETH" />
-        <Stop fork={izar} text="Its draft ends conversions and locks what's left" isLast />
+        <Stop fork={heze} text="Deposits for new 0x00 validators lose their ETH" />
+        <Stop fork={izar} text="Separate plan: end conversions and lock what's left" isLast />
       </ol>
     </Card>
   );

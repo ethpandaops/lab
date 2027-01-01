@@ -6,7 +6,7 @@ import { useNetwork } from '@/hooks/useNetwork';
 import { BlsValidators } from './components/BlsValidators';
 import { tracksBlsValidators } from './utils/bls-validators';
 
-/** The validators that still have 0x00 (BLS) withdrawal credentials, up to the fork that is due to lock them */
+/** EIP-8365, which stops new validators with 0x00 (BLS) withdrawal credentials, and the validators that still have them */
 export function BlsValidatorsPage(): JSX.Element {
   const { currentNetwork } = useNetwork();
   return (
