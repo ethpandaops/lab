@@ -54,7 +54,7 @@ function Via({
         </button>
       )}
       {isOpen && (
-        <ul className="mt-1.5 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
+        <ul className="mt-1.5 flex max-h-38 flex-col gap-0.5 overflow-y-auto">
           {sources.map(([address, requests]) => (
             <li key={address} className="flex gap-2">
               <Address address={address} explorer={explorer} />
