@@ -19,7 +19,15 @@ const formatEth = (eth: number): string => `${Math.round(eth).toLocaleString('en
  * How much of the range's move in the never-signed share comes from addresses whose never-signed ETH changed by
  * `MOVE_ETH` or more, and those addresses.
  */
-export function LargeMoves({ fromDay, toDay, points, moves, isLoading, error }: LargeMovesProps): JSX.Element {
+export function LargeMoves({
+  fromDay,
+  toDay,
+  points,
+  moves,
+  resetKey,
+  isLoading,
+  error,
+}: LargeMovesProps): JSX.Element {
   const { currentNetwork } = useNetwork();
   const explorer = currentNetwork?.service_urls?.explorer;
   const fromMoves = moves.reduce((sum, move) => sum + move.points, 0);
@@ -97,6 +105,7 @@ export function LargeMoves({ fromDay, toDay, points, moves, isLoading, error }: 
       <TableCard>
         <DataTable
           data={moves}
+          resetKey={resetKey}
           columns={columns}
           isLoading={isLoading}
           getRowId={row => row.address}

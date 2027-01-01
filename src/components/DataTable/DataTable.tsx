@@ -1,11 +1,10 @@
-import { Fragment, type JSX, useMemo, useState } from 'react';
+import { Fragment, type JSX, type ReactNode, use, useMemo, useState } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  flexRender,
   type ColumnFiltersState,
   type SortingState,
   type VisibilityState,
@@ -18,11 +17,23 @@ import { ColumnFilter } from './components/ColumnFilter';
 import { TableScroller } from './components/TableScroller';
 import { TableToolbar } from './components/TableToolbar';
 import { LoadingContainer } from '@/components/Layout/LoadingContainer';
+import { NetworkContext } from '@/contexts/NetworkContext';
 import { Input } from '@/components/Forms/Input';
 import { MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 
 /** The loading state's placeholder rows, which carry no data, only their place in the table */
 const LOADING_ROWS = ['loading-1', 'loading-2', 'loading-3', 'loading-4', 'loading-5'];
+
+/**
+ * A header or cell. Called, not mounted as a component, so a column definition made anew on a render doesn't throw away
+ * what is open in its cells.
+ */
+function renderTemplate<TContext extends object>(
+  template: string | ((context: TContext) => ReactNode) | undefined,
+  context: TContext
+): ReactNode {
+  return typeof template === 'function' ? template(context) : template;
+}
 
 export function DataTable<TData>({
   data,
@@ -32,6 +43,7 @@ export function DataTable<TData>({
   pageSize: controlledPageSize,
   pageIndex: controlledPageIndex,
   pageCount: controlledPageCount,
+  resetKey,
   onPaginationChange,
   // Filtering
   columnFilters: controlledColumnFilters,
@@ -162,6 +174,7 @@ export function DataTable<TData>({
     },
     // State handlers
     onPaginationChange: handlePaginationChange,
+    autoResetPageIndex: false,
     onColumnFiltersChange: handleColumnFiltersChange,
     onGlobalFilterChange: handleGlobalFilterChange,
     onSortingChange: handleSortingChange,
@@ -183,6 +196,21 @@ export function DataTable<TData>({
     enableGlobalFilter: true,
     enableSorting: true,
   });
+
+  // A table that pages its own rows keeps its page when they change. It goes back to the first one when the reader
+  // searches, filters, sorts or switches network, and to the last one when its page no longer exists.
+  const network = use(NetworkContext)?.currentNetwork?.name;
+  const view = JSON.stringify([network, resetKey, columnFilters, globalFilter, sorting]);
+  const [pagedView, setPagedView] = useState(view);
+  const lastPage = table.getPageCount() - 1;
+  if (!manualPagination) {
+    if (view !== pagedView) {
+      setPagedView(view);
+      setInternalPagination({ ...internalPagination, pageIndex: 0 });
+    } else if (!isLoading && lastPage >= 0 && internalPagination.pageIndex > lastPage) {
+      setInternalPagination({ ...internalPagination, pageIndex: lastPage });
+    }
+  }
 
   // Check if any column has filters enabled
   const hasFilterableColumns = columns.some(col => col.meta?.filterType);
@@ -285,7 +313,7 @@ export function DataTable<TData>({
                                   isSorted && 'text-foreground'
                                 )}
                               >
-                                {flexRender(header.column.columnDef.header, header.getContext())}
+                                {renderTemplate(header.column.columnDef.header, header.getContext())}
                                 {/* Direction shows once sorted; unsorted columns hint on hover */}
                                 {isSorted === 'asc' ? (
                                   <ChevronUpIcon className="size-3.5" />
@@ -296,7 +324,7 @@ export function DataTable<TData>({
                                 )}
                               </button>
                             ) : (
-                              flexRender(header.column.columnDef.header, header.getContext())
+                              renderTemplate(header.column.columnDef.header, header.getContext())
                             )}
                           </div>
 
@@ -363,7 +391,7 @@ export function DataTable<TData>({
                               (cell.column.columnDef.meta as DataTableColumnMeta | undefined)?.columnClassName
                             )}
                           >
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            {renderTemplate(cell.column.columnDef.cell, cell.getContext())}
                           </td>
                         ))}
                       </tr>

@@ -333,7 +333,7 @@ export function IndexPage(): JSX.Element {
             />
           )}
 
-          <BuilderLedgerTable rows={ledger} byOperator={byOperator} rangeLabel={spanLabel(span)} />
+          <BuilderLedgerTable rows={ledger} resetKey={window} byOperator={byOperator} rangeLabel={spanLabel(span)} />
         </div>
       )}
     </Container>

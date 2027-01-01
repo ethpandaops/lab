@@ -40,7 +40,6 @@ export function StakeSplit({ rows, group, day }: StakeSplitProps): JSX.Element {
     ENTITY_GROUP_COLUMNS[group],
     rows.map(row => row.id)
   );
-  // Memoised: DataTable returns to page 1 whenever its data array changes
   const data = useMemo<SplitRow[]>(() => {
     const total = rows.reduce((sum, row) => sum + row.stakeEth, 0);
     return withUnattributedLast(rows, row => row.id).map(row => ({ ...row, share: total ? row.stakeEth / total : 0 }));

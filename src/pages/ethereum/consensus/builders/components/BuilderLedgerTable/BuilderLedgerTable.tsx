@@ -120,10 +120,13 @@ const columns = (byOperator: boolean): DataTableColumn<BuilderLedgerRow>[] => [
  */
 export function BuilderLedgerTable({
   rows,
+  resetKey,
   byOperator,
   rangeLabel,
 }: {
   rows: BuilderLedgerRow[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
   byOperator: boolean;
   rangeLabel: string;
 }): JSX.Element {
@@ -133,6 +136,7 @@ export function BuilderLedgerTable({
         data={rows}
         columns={columns(byOperator)}
         pageSize={25}
+        resetKey={resetKey}
         hideGlobalFilter
         hideColumnVisibility
         scrollCue

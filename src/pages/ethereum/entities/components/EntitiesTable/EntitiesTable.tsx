@@ -128,7 +128,6 @@ export function EntitiesTable({
   const query = search.trim().toLowerCase();
   const nouns = ENTITY_GROUP_NOUNS[group];
 
-  // Memoised: DataTable returns to page 1 whenever its data array changes
   const rows = useMemo<EntityRow[]>(() => {
     const ids = Object.values(VIEW_METRICS).flat();
     return withUnattributedLast(entities, e => e.entity)
@@ -231,6 +230,7 @@ export function EntitiesTable({
         data={rows}
         columns={columns}
         pageSize={10}
+        resetKey={[group, query, stakeWindow, performanceWindow].join()}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={e => e.entity}

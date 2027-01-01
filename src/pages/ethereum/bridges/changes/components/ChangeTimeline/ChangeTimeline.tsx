@@ -90,13 +90,14 @@ const columnsFor = (picked: ChangeGroup[]): DataTableColumn<ChangeEvent>[] => [
 ];
 
 /** Contract changes, one row per transaction: the day, the chains and kinds of change, a plain sentence and its link */
-export function ChangeTimeline({ events, emptyMessage, picked }: ChangeTimelineProps): JSX.Element {
+export function ChangeTimeline({ events, resetKey, emptyMessage, picked }: ChangeTimelineProps): JSX.Element {
   return (
     <Card title="Contract changes" subtitle={`Last 90 days. Can affect funds: ${AFFECTS_FUNDS}`} allowContentOverflow>
       <DataTable
         data={events}
         columns={columnsFor(picked)}
         pageSize={25}
+        resetKey={resetKey}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={event => `${event.transactionHash}-${event.groups.join(',')}`}

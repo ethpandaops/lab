@@ -14,6 +14,8 @@ import { NodeClientVersion } from '@/pages/ethereum/clients/components/NodeClien
 
 export interface NodesTableProps {
   rows: NodeRow[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
 }
 
 const columns: DataTableColumn<NodeRow>[] = [
@@ -94,7 +96,7 @@ const columns: DataTableColumn<NodeRow>[] = [
 /**
  * Every node ID that reported in the range, searchable and sortable; rows open the node page.
  */
-export function NodesTable({ rows }: NodesTableProps): JSX.Element {
+export function NodesTable({ rows, resetKey }: NodesTableProps): JSX.Element {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
 
@@ -125,6 +127,7 @@ export function NodesTable({ rows }: NodesTableProps): JSX.Element {
         columns={columns}
         density="comfortable"
         pageSize={25}
+        resetKey={resetKey}
         getRowId={row => row.nodeId}
         onRowClick={row => navigate({ to: '/xatu/nodes/$nodeId', params: { nodeId: row.nodeId } })}
         hideColumnVisibility

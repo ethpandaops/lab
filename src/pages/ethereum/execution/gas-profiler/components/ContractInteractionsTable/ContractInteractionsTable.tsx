@@ -38,6 +38,7 @@ function getCallTypeStyles(callType: string): { bg: string; text: string } {
  */
 export function ContractInteractionsTable({
   contracts,
+  resetKey,
   totalGas,
   onContractClick,
   percentLabel = '% of Total',
@@ -138,6 +139,7 @@ export function ContractInteractionsTable({
       data={contracts}
       columns={columns}
       pageSize={pageSize}
+      resetKey={resetKey}
       sorting={sorting}
       onSortingChange={setSorting}
       getRowId={row => row.address}

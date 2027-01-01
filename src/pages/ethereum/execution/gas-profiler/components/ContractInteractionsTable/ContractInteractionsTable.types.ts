@@ -12,6 +12,8 @@ export interface ContractInteractionItem {
 export interface ContractInteractionsTableProps {
   /** Contract data to display */
   contracts: ContractInteractionItem[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
   /** Total gas for percentage calculations */
   totalGas: number;
   /** Callback when a contract row is clicked */

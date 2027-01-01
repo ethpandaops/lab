@@ -99,7 +99,7 @@ const columns: DataTableColumn<ChainProofs>[] = [
  * since the latest. A shared factory's games get their own row, named for every chain they secure; a replaced factory's
  * row says until when it created games.
  */
-export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
+export function ProofsTable({ rows, resetKey }: ProofsTableProps): JSX.Element {
   return (
     <Card
       title="Proofs posted"
@@ -110,6 +110,7 @@ export function ProofsTable({ rows }: ProofsTableProps): JSX.Element {
         data={rows}
         columns={columns}
         pageSize={10}
+        resetKey={resetKey}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => `${proofsChainName(row)}-${row.kind}`}

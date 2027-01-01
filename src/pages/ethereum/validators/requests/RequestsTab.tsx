@@ -100,6 +100,7 @@ export function RequestsTab(): JSX.Element {
             ) : (
               <RejectedSendersTable
                 senders={groupRejectedSenders(requests.rejected, requests.transactions)}
+                resetKey={window}
                 isLoading={requests.isLoadingRejected}
               />
             )}

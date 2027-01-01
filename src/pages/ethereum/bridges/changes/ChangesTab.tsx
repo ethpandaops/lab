@@ -66,6 +66,7 @@ export function ChangesTab(): JSX.Element {
       {!changes.error && ready && !isLoading && (
         <ChangeTimeline
           events={shown}
+          resetKey={[chain, kindsParam].join()}
           picked={kinds}
           emptyMessage={
             kinds.length ? 'No changes of these kinds in the last 90 days' : 'No contract changes in the last 90 days'

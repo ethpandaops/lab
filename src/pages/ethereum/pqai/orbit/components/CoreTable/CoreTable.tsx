@@ -120,6 +120,7 @@ export function CoreTable({
         data={shown}
         columns={columns}
         pageSize={100}
+        resetKey={query}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.entity}

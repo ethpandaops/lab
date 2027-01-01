@@ -84,13 +84,14 @@ const columns: DataTableColumn<Claim>[] = [
 ];
 
 /** Dispute games someone moved against and Arbitrum assertions with a rival or a rejection, newest first */
-export function ContestedTable({ rows }: ContestedTableProps): JSX.Element {
+export function ContestedTable({ rows, resetKey }: ContestedTableProps): JSX.Element {
   return (
     <Card title="Contested" subtitle="Last 30 days" allowContentOverflow>
       <DataTable
         data={rows}
         columns={columns}
         pageSize={10}
+        resetKey={resetKey}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => `${row.chain}-${row.id}`}
