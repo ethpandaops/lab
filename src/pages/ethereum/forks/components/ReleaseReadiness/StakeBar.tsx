@@ -1,6 +1,10 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
-import type { StakeCounted, StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
+import {
+  formatUpdatedShare,
+  type StakeCounted,
+  type StateCounts,
+} from '@/pages/ethereum/forks/utils/required-releases';
 import { formatShare } from '@/utils/number';
 import { STATES } from './states';
 
@@ -60,7 +64,7 @@ export function StakeBar({
               {label}
             </dt>
             <dd className={clsx('font-semibold text-foreground tabular-nums', state === 'updated' && 'sr-only')}>
-              {formatShare(shares[state])}
+              {state === 'updated' ? formatUpdatedShare(shares.updated) : formatShare(shares[state])}
             </dd>
           </div>
         ))}

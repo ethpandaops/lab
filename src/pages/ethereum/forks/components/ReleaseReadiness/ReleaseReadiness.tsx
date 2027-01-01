@@ -12,6 +12,7 @@ import { useReleaseReadiness, type Forecast } from '@/pages/ethereum/forks/hooks
 import {
   BLOCK_WINDOW_HOURS,
   missedSlots,
+  formatUpdatedShare,
   totalCount,
   type RequiredRelease,
   type StakeCounted,
@@ -50,7 +51,7 @@ function BarNote({
   const all = totalCount(counts);
   const known = counts.updated + counts.old;
   const isKnown = stake === 'known';
-  const result = formatShare(counts.updated / (isKnown ? known : all));
+  const result = formatUpdatedShare(counts.updated / (isKnown ? known : all));
   return (
     <PanelNote
       about="updated stake"
@@ -102,7 +103,7 @@ function ChartNote({
 }): JSX.Element {
   const { projection } = release;
   const last = trend.at(-1);
-  const now = last ? formatShare(last.counts.updated / totalCount(last.counts)) : '';
+  const now = last ? formatUpdatedShare(last.counts.updated / totalCount(last.counts)) : '';
   // Of the stake that can be told, the same updates are a larger share
   const times = stake === 'known' ? 1 / (1 - (forecast?.unknownShare ?? 0)) : 1;
   const points = forecast?.points.map(point => ({
@@ -112,7 +113,7 @@ function ChartNote({
     high: Math.min(1, point.high * times),
   }));
   const end = points?.at(-1);
-  const [low, middle, high] = [end?.low, end?.middle, end?.high].map(value => `${Math.round((value ?? 0) * 100)}%`);
+  const [low, middle, high] = [end?.low, end?.middle, end?.high].map(value => formatUpdatedShare(value ?? 0, 0));
   return (
     <PanelNote
       about="the chart"

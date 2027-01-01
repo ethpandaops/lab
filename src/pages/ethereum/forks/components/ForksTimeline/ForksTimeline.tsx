@@ -28,12 +28,12 @@ function ChangeRow({ change }: { change: NetworkChange }): JSX.Element {
           {description && <ChangeText text={description} />}
         </div>
       </div>
-      <dl className="grid grid-cols-3 gap-x-4 pl-14 text-sm/5 text-foreground tabular-nums lg:col-span-5 lg:gap-x-6 lg:pl-0">
-        <div>
+      <dl className="flex flex-wrap gap-x-3 gap-y-2 pl-14 text-sm/5 text-foreground tabular-nums sm:grid sm:grid-cols-3 sm:gap-x-4 lg:col-span-5 lg:gap-x-6 lg:pl-0">
+        <div className="w-22 sm:w-auto">
           <dt className={LABEL_CLASS_NAME}>Date</dt>
           <dd>{at !== undefined && <Timestamp timestamp={at} format="date" />}</dd>
         </div>
-        <div>
+        <div className="w-13 sm:w-auto">
           <dt className={LABEL_CLASS_NAME}>Epoch</dt>
           <dd>{epoch !== undefined && <Epoch epoch={epoch} />}</dd>
         </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Network } from '@/hooks/useConfig';
-import { formatLiveFor, getNetworkChanges, getRoad } from './fork-timeline';
+import { formatLiveFor, getNetworkChanges, getRoad, type NetworkChange } from './fork-timeline';
 
 const DAY = 86400;
 const EPOCH = 384;
@@ -132,6 +132,19 @@ describe('getRoad', () => {
     expect(road(scheduled, '2027-06-01T00:00:00Z')).toEqual([['izar', 'live', ['bls-validators']]]);
     const pause = getNetworkChanges(scheduled, at('2027-06-01T00:00:00Z')).find(({ id }) => id === 'eip-8560');
     expect([pause?.standing, (pause?.liveFor ?? 0) / EPOCH]).toEqual(['past', 5752]);
+  });
+
+  it('shows the right day of a fork confirmed without a time, and no epoch it was never given', () => {
+    const rough: Network = {
+      ...mainnet,
+      planned_forks: [{ name: 'heze', timestamp: at('2027-02-10T00:00:00Z'), confirmed: true }],
+    };
+    const heze = (time: string): NetworkChange | undefined =>
+      getNetworkChanges(rough, at(time)).find(({ id }) => id === 'heze');
+    const before = heze('2027-02-09T23:59:00Z');
+    expect(new Date((before?.at ?? 0) * 1000).toISOString().slice(0, 10)).toBe('2027-02-10');
+    expect([before?.standing, before?.epoch]).toEqual(['scheduled', undefined]);
+    expect(heze('2027-02-10T00:07:00Z')).toMatchObject({ standing: 'live', epoch: undefined });
   });
 
   it('makes a blob limit that comes on its own a stop that says what it allows', () => {

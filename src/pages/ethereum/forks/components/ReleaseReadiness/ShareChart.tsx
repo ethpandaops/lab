@@ -12,6 +12,7 @@ import clsx from 'clsx';
 import { useTween } from '@/pages/ethereum/forks/hooks/useTween';
 import type { Forecast } from '@/pages/ethereum/forks/hooks/useReleaseReadiness';
 import {
+  formatUpdatedShare,
   totalCount,
   type ReleaseReadinessSummary,
   type StakeCounted,
@@ -202,8 +203,9 @@ export function ShareChart({
   const value = day ? day.middle * lift : point ? share(point) : 0;
   const range = day && [day.low * lift, day.high * lift].map(edge => Math.round(Math.min(100, edge)));
   // Read out where a move ends, not each step of it
-  const said = day && [day.middle, day.low, day.high].map(edge => Math.round(Math.min(100, edge * times)));
-  const valueText = said ? `${said[0]}%` : `${value.toFixed(1)}%`;
+  const said =
+    day && [day.middle, day.low, day.high].map(edge => formatUpdatedShare(Math.min(1, (edge * times) / 100), 0));
+  const valueText = said ? said[0] : formatUpdatedShare(value / 100);
   const name =
     stop === last.time && isToday
       ? 'Now'
@@ -229,7 +231,7 @@ export function ShareChart({
             <>
               {name}
               <span className="font-semibold text-foreground">{valueText}</span>
-              {said && `(${said[1]}–${said[2]}%)`}
+              {said && `(${said[1]}–${said[2]})`}
             </>
           ) : (
             forecast && (
@@ -250,7 +252,7 @@ export function ShareChart({
           aria-valuemin={0}
           aria-valuemax={stops.length - 1}
           aria-valuenow={stops.indexOf(stop)}
-          aria-valuetext={`${name}: ${valueText}${said ? ` projected, likely ${said[1]}% to ${said[2]}%` : ' updated'}`}
+          aria-valuetext={`${name}: ${valueText}${said ? ` projected, likely ${said[1]} to ${said[2]}` : ' updated'}`}
           onKeyDown={onKeyDown}
           onPointerMove={pick}
           onPointerDown={pick}
@@ -345,7 +347,7 @@ export function ShareChart({
                   className="absolute -translate-y-1/2 pl-3 text-foreground-70"
                   style={{ top: at }}
                 >
-                  {Math.round(edge)}%
+                  {formatUpdatedShare(edge / 100, 0)}
                 </span>
               ))}
               <div className="absolute" style={{ top: `${y(end.middle)}%` }}>
@@ -354,7 +356,7 @@ export function ShareChart({
                   className="absolute -m-1.5 size-3 rounded-full border-2 border-success bg-surface"
                 />
                 <span data-part="label" className="absolute -translate-y-1/2 pl-3 text-xl/6 font-semibold text-success">
-                  {Math.round(end.middle)}%
+                  {formatUpdatedShare(end.middle / 100, 0)}
                 </span>
               </div>
             </div>

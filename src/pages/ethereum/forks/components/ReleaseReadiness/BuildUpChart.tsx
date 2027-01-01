@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { ClientLogo } from '@/components/Ethereum/ClientLogo';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { formatDay, shortName } from '@/pages/ethereum/forks/utils/format-day';
-import type { TrendPoint } from '@/pages/ethereum/forks/utils/required-releases';
+import { formatUpdatedShare, type TrendPoint } from '@/pages/ethereum/forks/utils/required-releases';
 import type { BuildUpBand, GroupedBy } from '@/pages/ethereum/forks/utils/stake-groups';
 import { getDataVizColors, type DataHue } from '@/utils/dataVizColors';
 import { getConsensusClientColor } from '@/utils/ethereum';
@@ -105,8 +105,8 @@ export function BuildUpChart({
       <h3 className="text-sm/5 font-semibold text-foreground">Who updated</h3>
       <p aria-hidden className="text-xs/5 text-foreground-70 tabular-nums">
         {picked === undefined
-          ? `How ${isToday ? "today's " : 'the '}${formatShare(totals[newest]!)} built up`
-          : `${dayOf(index)}: ${formatShare(totals[index]!)}`}
+          ? `How ${isToday ? "today's " : 'the '}${formatUpdatedShare(totals[newest]!)} built up`
+          : `${dayOf(index)}: ${formatUpdatedShare(totals[index]!)}`}
       </p>
       <div className="mt-4 flex gap-x-3 gap-y-5 text-xs/4 tabular-nums max-sm:flex-col">
         <div className="min-w-0 flex-1 pl-9">
@@ -163,7 +163,7 @@ export function BuildUpChart({
                       className="absolute mb-1 bg-surface px-1 text-sm/5 font-semibold text-foreground"
                       style={{ bottom: `${(totals[at]! / top) * 100}%` }}
                     >
-                      {formatShare(totals[at]!)}
+                      {formatUpdatedShare(totals[at]!)}
                     </span>
                   )}
                 </div>

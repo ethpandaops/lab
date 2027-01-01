@@ -30,7 +30,7 @@ export interface NetworkChange {
   description?: string;
   /** What the road says it does, in fewer words where it can */
   summary?: string;
-  /** Left out while only a day is known */
+  /** Left out while only a day or an hour is known */
   epoch?: number;
   /** Unix seconds, and the middle of the day for a target. Left out without a date */
   at?: number;
@@ -49,14 +49,20 @@ const LATER_FORKS: Readonly<Record<'heze' | 'izar', { picture: Picture; summary:
 };
 const GLAMSTERDAM = { picture: FORK_METADATA.gloas.emoji, summary: 'Block builders join the protocol.' };
 
-/** The forks with an agreed epoch: the network's schedule, and the confirmed dates in lab-backend's config until it has them */
-function agreedForks(network: Network): Record<string, ConsensusFork> {
+const EPOCH = SECONDS_PER_SLOT * SLOTS_PER_EPOCH;
+
+/**
+ * The forks with an agreed date: the network's schedule, and the confirmed dates in lab-backend's config until it has
+ * them. A fork starts with an epoch, so such a date stands for the first one from then on. It is rough when it isn't the
+ * start of one, as a day without a time isn't.
+ */
+function agreedForks(network: Network): Record<string, ConsensusFork & { isRough?: boolean }> {
   const planned = (network.planned_forks ?? [])
     .filter(fork => fork.confirmed)
-    .map(({ name, timestamp }) => [
-      name,
-      { epoch: Math.floor((timestamp - network.genesis_time) / (SECONDS_PER_SLOT * SLOTS_PER_EPOCH)) },
-    ]);
+    .map(({ name, timestamp }) => {
+      const epochs = (timestamp - network.genesis_time) / EPOCH;
+      return [name, { epoch: Math.ceil(epochs), isRough: !Number.isInteger(epochs) }];
+    });
   const scheduled = Object.entries(network.forks.consensus ?? {}).filter(([, fork]) => fork && fork.epoch < FAR_FUTURE);
   return Object.fromEntries([...planned, ...scheduled]);
 }
@@ -115,7 +121,12 @@ export function getNetworkChanges(network: Network, now: number): NetworkChange[
     }));
   const withEpoch = [...known, ...later];
   const forks = withEpoch.map(
-    ({ epoch, text }, i): NetworkChange => ({ kind: 'fork', ...text, ...timing(epoch, withEpoch[i + 1]?.epoch) })
+    ({ epoch, text }, i): NetworkChange => ({
+      kind: 'fork',
+      ...text,
+      ...timing(epoch, withEpoch[i + 1]?.epoch),
+      ...(agreed[text.id]?.isRough && { epoch: undefined }),
+    })
   );
   const targets = (Object.keys(FORK_NAMES) as PlannedForkName[])
     .filter(name => !agreed[name] && isPlanned(name))

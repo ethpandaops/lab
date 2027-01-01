@@ -1,7 +1,10 @@
 import type { JSX } from 'react';
 import { useTween } from '@/pages/ethereum/forks/hooks/useTween';
-import type { StakeCounted, StateCounts } from '@/pages/ethereum/forks/utils/required-releases';
-import { formatShare } from '@/utils/number';
+import {
+  formatUpdatedShare,
+  type StakeCounted,
+  type StateCounts,
+} from '@/pages/ethereum/forks/utils/required-releases';
 import { StakeBar } from './StakeBar';
 
 /** The updated share over the bar that measures it against half */
@@ -23,7 +26,7 @@ export function Headline({
     <>
       <div className="flex min-h-15 items-center gap-x-3 max-sm:min-h-20">
         <span className="text-5xl font-semibold tracking-tight text-success tabular-nums lg:text-6xl">
-          {formatShare(updated)}
+          {formatUpdatedShare(updated)}
         </span>
         <div>
           <p className="text-base/5 text-foreground sm:text-lg/6">

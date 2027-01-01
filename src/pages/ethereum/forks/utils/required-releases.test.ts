@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VersionCount } from '@/pages/ethereum/clients/utils/client-versions';
 import {
+  formatUpdatedShare,
   getRequiredRelease,
   getRequiredReleases,
   missedSlots,
@@ -131,5 +132,22 @@ describe('summariseReadiness', () => {
       TO
     ).hours;
     expect(hours).toEqual([{ time: TO, counts: { updated: 200, unknown: 30, old: 60 } }]);
+  });
+});
+
+describe('formatUpdatedShare', () => {
+  it('never reads as half before it is', () => {
+    expect([0.4949, 0.495, 0.49999].map(share => formatUpdatedShare(share, 0))).toEqual(['49%', '49%', '49%']);
+    expect([0.4994, 0.4996, 0.49999].map(share => formatUpdatedShare(share))).toEqual(['49.9%', '49.9%', '49.9%']);
+  });
+
+  it('rounds as usual elsewhere', () => {
+    expect([0.004, 0.276, 0.5, 0.505].map(share => formatUpdatedShare(share, 0))).toEqual(['<1%', '28%', '50%', '51%']);
+    expect([0.4984, 0.49849, 0.5, 0.5004].map(share => formatUpdatedShare(share))).toEqual([
+      '49.8%',
+      '49.8%',
+      '50.0%',
+      '50.0%',
+    ]);
   });
 });
