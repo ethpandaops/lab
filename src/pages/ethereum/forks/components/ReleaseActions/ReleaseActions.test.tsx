@@ -19,10 +19,10 @@ describe('ReleaseActions', () => {
   });
 
   it('gives the version each client needs, and sends a client without one to the official list', () => {
-    render(<ReleaseActions release={release} activatesAt={ACTIVATES_AT} />);
+    render(<ReleaseActions release={{ ...release, pendingClients: ['caplin'] }} activatesAt={ACTIVATES_AT} />);
     const client = (name: string): HTMLElement => screen.getByText(name).closest('li')!;
     expect(client('Silver').querySelector('a')).toHaveTextContent('v0.1.0-alpha.33');
-    expect(client('Grandine').querySelector('a')).toHaveAttribute('href', release.versionList.href);
+    expect(client('Caplin').querySelector('a')).toHaveAttribute('href', release.versionList.href);
   });
 
   it('gives the day a pause starts in UTC, and leaves the lines out for a change that pauses nothing', () => {
