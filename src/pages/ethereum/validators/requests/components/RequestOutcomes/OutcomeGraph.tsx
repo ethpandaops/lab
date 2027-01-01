@@ -141,6 +141,9 @@ export function OutcomeGraph({
             const burstLeft = clamp(burst?.from ?? to);
             const isScaleRight = burstLeft < inset + SCALE_LABEL_WIDTH;
             const isCountLeft = burstLeft > inset + SCALE_LABEL_WIDTH + COUNT_WIDTH;
+            const burstRight = clamp(burst?.to ?? to);
+            const hasCount =
+              isCountLeft || burstRight + COUNT_WIDTH < (isScaleRight ? right - SCALE_LABEL_WIDTH : width);
             return (
               <>
                 <line x2={width} y1={TOP} y2={TOP} className="stroke-border" />
@@ -211,9 +214,9 @@ export function OutcomeGraph({
                       Junk, own scale
                     </text>
                   )}
-                  {hasJunkLane && mostJunk && mostJunk.junk > 1 && (
+                  {hasJunkLane && hasCount && mostJunk && mostJunk.junk > 1 && (
                     <text
-                      x={isCountLeft ? burstLeft - 5 : clamp(burst?.to ?? to) + 5}
+                      x={isCountLeft ? burstLeft - 5 : burstRight + 5}
                       y={line + 15}
                       textAnchor={isCountLeft ? 'end' : 'start'}
                       className="fill-foreground font-semibold"

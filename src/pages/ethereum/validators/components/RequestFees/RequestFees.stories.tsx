@@ -53,6 +53,19 @@ export const Easing: Story = {
   },
 };
 
+/** The peak is at the left edge: its time stays in the graph, on the line below the label up there */
+export const SpikeAtTheStart: Story = {
+  parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.leaving } } },
+  play: async () => {
+    const ceiling = (await screen.findByText('More ETH than exists')).getBoundingClientRect();
+    const graph = (await screen.findByRole('slider')).getBoundingClientRect();
+    const [time] = screen.getAllByText(/^\d\d:\d\d$/).filter(text => text.closest('g')?.getAttribute('paint-order'));
+    const peak = time!.getBoundingClientRect();
+    await expect(peak.left).toBeGreaterThan(graph.left);
+    await expect(peak.top).toBeGreaterThanOrEqual(ceiling.bottom - 2);
+  },
+};
+
 export const SevenDays: Story = {
   args: { days: 7 },
   parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.easing } } },

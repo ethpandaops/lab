@@ -23,12 +23,12 @@ const CONTRACTS = [
 
 /**
  * Both contracts up to a block `age` seconds old, each with its [excess, requests waiting] there. What they hold came
- * in at once, `blocksAgo` before it.
+ * in at once, `blocksAgo` before it. Once it is worked off again, `bursts` is the excess right after.
  */
 const state = (
   exits: [number, number],
   consolidations: [number, number],
-  { age = 9, blocksAgo = 0 } = {}
+  { age = 9, blocksAgo = 0, bursts }: { age?: number; blocksAgo?: number; bursts?: [number, number] } = {}
 ): HttpHandler =>
   http.get(byBlock, ({ request }) => {
     const query = new URL(request.url).searchParams;
@@ -45,8 +45,8 @@ const state = (
         updated_date_time: NOW,
       });
       if (first) return [row(first, 0, 0)];
-      const burst = excess + blocksAgo * target;
-      if (query.get('request_count_gt')) return excess ? [row(NEWEST - blocksAgo, burst, burst + target)] : [];
+      const burst = bursts?.[contract === 'withdrawal' ? 0 : 1] ?? (excess && excess + blocksAgo * target);
+      if (query.get('request_count_gt')) return burst ? [row(NEWEST - blocksAgo, burst, burst + target)] : [];
       // A block above the newest one that an earlier run wrote, before it was reorged out
       return [{ ...row(NEWEST + 1, 5000, 5000), updated_date_time: NOW - 30 }, row(NEWEST, excess, 0)];
     });
@@ -62,6 +62,8 @@ export const requestFeesHandlers = {
   spike: state([1998, 1984], [1779, 1778]),
   /** Later that day: exits are normal again, consolidations not yet */
   easing: state([400, 0], [627, 3], { blocksAgo: 800 }),
+  /** Nearly 24 hours after the same burst, which is about to leave the graph */
+  leaving: state([0, 0], [0, 0], { blocksAgo: 7000, bursts: [1998, 1779] }),
   /** Out of reach for most, but not more ETH than exists: consolidations peaked at 950 */
   high: state([0, 0], [850, 700], { blocksAgo: 100 }),
   stale: state([700, 40], [0, 0], { age: 1500 }),

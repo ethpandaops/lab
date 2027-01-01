@@ -23,6 +23,9 @@ import { DAY, formatClock, formatDate, formatSpan } from '@/pages/ethereum/valid
 import type { FeeGraphProps } from './RequestFees.types';
 
 const TOP = 20;
+/** Room for "More ETH than exists", and for each character of the peak's time */
+const CEILING_LABEL_WIDTH = 128;
+const CHARACTER_WIDTH = 7;
 /** Columns stop a little above the fees no one can pay, so one burst doesn't flatten a year of the ones they could */
 const COLUMN_TOP = 1150;
 
@@ -35,9 +38,26 @@ const CONTRACT_CLASSES: PerContract<string> = {
 export function FeeGraph({ from, to, end, isDay, width, inset, data, historyEnd, queues }: FeeGraphProps): JSX.Element {
   const isLine = 'lines' in data;
   const peaks = isLine
-    ? CONTRACTS.flatMap(contract => data.lines[contract].map(([time, excess]) => ({ time, left: time, excess })))
-    : data.buckets.map(bucket => ({ time: bucket.highestAt, left: bucket.from, excess: highestExcess(bucket) }));
-  const peak = peaks.reduce((a, b) => (b.excess > a.excess ? b : a), { time: from, left: from, excess: 0 });
+    ? CONTRACTS.flatMap(contract =>
+        data.lines[contract].map(([time, excess]) => ({ time, from: time, to: time, excess }))
+      )
+    : data.buckets.map(bucket => ({
+        time: bucket.highestAt,
+        from: bucket.from,
+        to: bucket.to,
+        excess: highestExcess(bucket),
+      }));
+  const peak = peaks.reduce((a, b) => (b.excess > a.excess ? b : a), {
+    time: from,
+    from,
+    to: from,
+    excess: 0,
+  });
+  const peakLabel = isDay
+    ? formatClock(peak.time)
+    : isLine
+      ? `${formatDate(peak.time, true)}, ${formatClock(peak.time)}`
+      : formatDate(peak.time);
   const isRaised = peak.excess > NORMAL_EXCESS;
   const isImpossible = peak.excess >= IMPOSSIBLE_EXCESS;
   const hasCeiling = isImpossible || !isLine;
@@ -113,6 +133,10 @@ export function FeeGraph({ from, to, end, isDay, width, inset, data, historyEnd,
       )}
     >
       {({ x, bottom, isPhone }) => {
+        const peakLabelWidth = peakLabel.length * CHARACTER_WIDTH;
+        const isPeakLabelLeft = x(peak.from) - peakLabelWidth > inset;
+        const peakLabelStart = isPeakLabelLeft ? x(peak.from) - peakLabelWidth : x(peak.to) + 8;
+        const isUnderCeiling = peakLabelStart < inset + CEILING_LABEL_WIDTH;
         const y = (excess: number): number => bottom - (Math.min(excess, top) / top) * (bottom - TOP);
         return (
           <>
@@ -207,16 +231,12 @@ export function FeeGraph({ from, to, end, isDay, width, inset, data, historyEnd,
               )}
               {isImpossible && (
                 <text
-                  x={x(peak.left) - 6}
-                  y={y(peak.excess) + 5}
-                  textAnchor="end"
+                  x={isPeakLabelLeft ? x(peak.from) - 6 : x(peak.to) + 8}
+                  y={isUnderCeiling ? 31 : y(peak.excess) + 5}
+                  textAnchor={isPeakLabelLeft ? 'end' : 'start'}
                   className="fill-foreground font-semibold"
                 >
-                  {isDay
-                    ? formatClock(peak.time)
-                    : isLine
-                      ? `${formatDate(peak.time, true)}, ${formatClock(peak.time)}`
-                      : formatDate(peak.time)}
+                  {peakLabel}
                 </text>
               )}
               {isDay && <NormalTimes times={normalAt} x={x} top={y(NORMAL_EXCESS)} right={width - inset} />}
