@@ -21,6 +21,8 @@ import type { OutcomeCount } from '@/pages/ethereum/validators/utils/execution-r
 const REFRESH_MS = 300_000;
 /** The outcome of an exit, withdrawal or consolidation is decided within two epochs of its block */
 const OUTCOME_SECONDS = 2 * 384;
+/** The same array on every render, so what is worked out from it stays too */
+const NO_ROWS: never[] = [];
 const GRAIN_SECONDS = { hour: 3600, day: 86_400 } as const;
 
 /**
@@ -137,9 +139,9 @@ export function useExecutionRequests(
 
   const counts = grain === 'hour' ? hourly : daily;
   return {
-    counts: counts.data ?? [],
-    rejected: rejected.data ?? [],
-    transactions: transactions.data ?? [],
+    counts: counts.data ?? NO_ROWS,
+    rejected: rejected.data ?? NO_ROWS,
+    transactions: transactions.data ?? NO_ROWS,
     isLoading: counts.isLoading,
     isLoadingRejected: rejected.isLoading || transactions.isLoading,
     error: counts.error as Error | null,

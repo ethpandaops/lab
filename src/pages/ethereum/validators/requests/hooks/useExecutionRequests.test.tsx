@@ -108,7 +108,7 @@ describe('useExecutionRequests', () => {
     await waitFor(() => expect(result.current.error).not.toBeNull());
   });
 
-  it('keeps the rejected requests when their transactions fail to load', async () => {
+  it('keeps the same rejected requests across renders when their transactions fail to load', async () => {
     server.use(
       http.get('*/fct_execution_request_outcome_daily', () =>
         HttpResponse.json({ fct_execution_request_outcome_daily: [] })
@@ -121,7 +121,7 @@ describe('useExecutionRequests', () => {
       )
     );
 
-    const { result } = renderHook(() => useExecutionRequests('day', [DEC_9]), {
+    const { result, rerender } = renderHook(() => useExecutionRequests('day', [DEC_9]), {
       wrapper,
       client: createQueryClient({ retry: false, retryDelay: 0 }),
     });
@@ -130,6 +130,11 @@ describe('useExecutionRequests', () => {
     expect(result.current.rejected.map(r => r.source_address)).toEqual(['0xcc']);
     expect(result.current.transactions).toEqual([]);
     expect(result.current.rejectedError).toBeNull();
+
+    const { rejected, transactions } = result.current;
+    rerender();
+    expect(result.current.rejected).toBe(rejected);
+    expect(result.current.transactions).toBe(transactions);
   });
 
   it('reads nothing without days', () => {
