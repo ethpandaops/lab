@@ -31,6 +31,7 @@ import {
 import { epochToTimestamp } from '@/utils/beacon';
 import { currentUtcDate } from '@/utils/time';
 import { firstForkDay, glamsterdamActivation } from '@/utils/glamsterdam';
+import { BlsValidatorsPage } from './BlsValidatorsPage';
 import { ExternalResourcesCard, ForkCountdown, ForkQuickLinks, ForkStatusBadge } from './components/ForkShared';
 import { ForkReadiness } from './components/ForkReadiness';
 import { EntityReadiness } from './components/EntityReadiness';
@@ -39,6 +40,7 @@ import { ForkSlotOutcomes } from './components/ForkSlotOutcomes';
 import { FailingRecipients } from './components/FailingRecipients';
 import { GlamsterdamScorecard } from './components/GlamsterdamScorecard';
 import { ReleaseReadiness } from './components/ReleaseReadiness';
+import { BLS_VALIDATORS_SLUG, tracksBlsValidators } from './utils/bls-validators';
 import { getRequiredRelease, type RequiredRelease, type StakeCounted } from './utils/required-releases';
 import type { GroupedBy } from './utils/stake-groups';
 import { Route } from '@/routes/ethereum/forks/$fork';
@@ -54,16 +56,21 @@ import { Route } from '@/routes/ethereum/forks/$fork';
  * - Navigation to adjacent forks
  *
  * Also supports BPO (Blob Parameter-Only) forks via slugs like "bpo1", "bpo2", and client updates required outside the
- * fork schedule via slugs like "eip-8560"
+ * fork schedule via slugs like "eip-8560". "eip-8365" has a page of its own
  */
 export function DetailPage(): React.JSX.Element {
   const params = useParams({ from: '/ethereum/forks/$fork' });
   const context = Route.useRouteContext();
   const navigate = useNavigate();
 
-  // Redirect to forks index when network changes, unless the same required release has a page there
-  const hasRelease = useCallback((name: string) => !!getRequiredRelease({ name }, params.fork), [params.fork]);
-  useNetworkChangeRedirect(context.redirectOnNetworkChange, hasRelease);
+  const isBlsValidators = params.fork.toLowerCase() === BLS_VALIDATORS_SLUG;
+
+  // Redirect to forks index when network changes, unless the same EIP has a page there
+  const hasPage = useCallback(
+    (name: string) => (isBlsValidators ? tracksBlsValidators({ name }) : !!getRequiredRelease({ name }, params.fork)),
+    [isBlsValidators, params.fork]
+  );
+  useNetworkChangeRedirect(context.redirectOnNetworkChange, hasPage);
 
   const { currentNetwork, isLoading: isNetworkLoading } = useNetwork();
   const { epoch: currentEpoch } = useBeaconClock();
@@ -144,6 +151,8 @@ export function DetailPage(): React.JSX.Element {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [fork, bpo, previousFork, nextFork, navigate, isBPO]);
+
+  if (isBlsValidators) return <BlsValidatorsPage />;
 
   const isLoading = isNetworkLoading || isForksLoading;
 

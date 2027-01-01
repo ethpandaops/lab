@@ -8,8 +8,12 @@ export const PACE_DAYS = 30;
 /** Holders with fewer validators than this are shown together */
 const MIN_HOLDER = 50;
 
+/** The page's URL slug and name. EIP-8365 stops new 0x00 validators and leaves the existing ones alone */
+export const BLS_VALIDATORS_SLUG = 'eip-8365';
+export const BLS_VALIDATORS_NAME = 'No new 0x00 validators';
+
 /** Whether the network has the tables this page reads */
-export const tracksBlsValidators = (network: Network): boolean => network.name === 'mainnet';
+export const tracksBlsValidators = (network: Pick<Network, 'name'>): boolean => network.name === 'mainnet';
 
 export type BlsState = 'active' | 'silent' | 'exited';
 

@@ -46,6 +46,16 @@ describe('BlsValidators', () => {
     expect(screen.getByText(/in 12 months, 1 since converted/)).toHaveTextContent('2 in 12 months');
   });
 
+  it('adds up the conversions of the range shown', async () => {
+    show();
+    expect(await screen.findByText('in the last 90 days', { exact: false })).toHaveTextContent(
+      '900 in the last 90 days'
+    );
+    fireEvent.click(screen.getByRole('radio', { name: '2 years' }));
+    // 399 whole days of 10, 30 more on one of them, and 1 so far today
+    expect(screen.getByText(/since Oct 2024/)).toHaveTextContent('4,021 since Oct 2024');
+  });
+
   it('tells more about a holder on request', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: /^Kiln/ }));
@@ -105,5 +115,7 @@ describe('BlsValidators', () => {
     expect(await screen.findByText(/of Sep 24's count$/)).toBeInTheDocument();
     expect(screen.getAllByText('Sep 24')).toHaveLength(2);
     expect(screen.getAllByText('Today')).toHaveLength(1);
+    // 1,020 less 10 a day for a day and a half, over the 20 days from now and not from the count
+    expect(screen.getByText('to clear it')).toHaveTextContent('51 a day to clear it');
   });
 });
