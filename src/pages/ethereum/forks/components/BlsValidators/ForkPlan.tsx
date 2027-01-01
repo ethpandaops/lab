@@ -1,24 +1,10 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
-import { ArrowTopRightOnSquareIcon } from '@heroicons/react/16/solid';
 import { Card } from '@/components/Layout/Card';
 import { OutLink, PanelNote } from '@/components/Overlays/PanelNote';
-import { Activation } from '@/pages/ethereum/forks/components/ForkShared';
+import { Activation, OutsideLink, StandingTag } from '@/pages/ethereum/forks/components/ForkShared';
 import { BLS_VALIDATORS_NAME } from '@/pages/ethereum/forks/utils/bls-validators';
-import {
-  daysUntil,
-  FORK_NAMES,
-  formatForkDay,
-  type ForkStanding,
-  type PlannedFork,
-} from '@/pages/ethereum/forks/utils/planned-forks';
-
-const TAGS: Record<ForkStanding, string> = {
-  live: 'Live',
-  scheduled: 'Scheduled',
-  target: 'Target',
-  undated: 'No date',
-};
+import { daysUntil, FORK_NAMES, formatForkDay, type PlannedFork } from '@/pages/ethereum/forks/utils/planned-forks';
 
 const inDays = (days: number): string => (days === 1 ? '1 day' : `${days} days`);
 
@@ -84,14 +70,7 @@ function Stop({ fork, text, isLast = false }: { fork: PlannedFork; text: string;
       <p className="text-sm/5 font-semibold text-foreground">{FORK_NAMES[name]}</p>
       <p className="flex flex-wrap items-center gap-x-1.5 tabular-nums">
         {formatForkDay(fork)}
-        <span
-          className={clsx(
-            'rounded-xs px-1 text-2xs/4 outline -outline-offset-1',
-            isAgreed ? 'bg-foreground-12 text-foreground outline-transparent' : 'outline-foreground-40 outline-dashed'
-          )}
-        >
-          {TAGS[standing]}
-        </span>
+        <StandingTag standing={standing} />
       </p>
       <p className="mt-0.5">{text}</p>
     </li>
@@ -156,15 +135,7 @@ export function ForkPlan({
           <ul className="mt-1 flex gap-x-4">
             {LINKS.map(({ label, href }) => (
               <li key={href}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs/5 text-foreground underline decoration-foreground-25 underline-offset-4 hover:decoration-foreground"
-                >
-                  {label}
-                  <ArrowTopRightOnSquareIcon aria-hidden className="size-3.5 text-foreground-60" />
-                </a>
+                <OutsideLink href={href}>{label}</OutsideLink>
               </li>
             ))}
           </ul>

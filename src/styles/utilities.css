@@ -302,3 +302,11 @@
 @utility bg-hatch {
   background-image: repeating-linear-gradient(-45deg, var(--color-foreground-40) 0 1.5px, transparent 1.5px 6px);
 }
+
+/* The Forks page's road: a column per stop, as wide as it sets, whose rows line up with every other stop's. */
+@utility road-columns {
+  display: grid;
+  grid-template-columns: var(--road-columns);
+  grid-template-rows: repeat(5, auto);
+  max-width: var(--road-width);
+}

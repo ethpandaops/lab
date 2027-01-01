@@ -23,7 +23,8 @@ export type ReleasePictureName = 'update-both' | 'update-node' | 'goes-on';
 /** A rule the change pauses from its activation until an upgrade */
 interface ReleasePause {
   rule: string;
-  until: { name: string; when: string };
+  /** The upgrade that ends it. `fork` is its consensus name in the fork schedule */
+  until: { fork: string; name: string; when: string };
 }
 
 /** Whether a kind of reader has to update, and what */
@@ -222,7 +223,7 @@ const REQUIRED_RELEASES: readonly ReleaseConfig[] = [
       "EIP-8560 protects honest validators from being slashed over forged votes, if today's signatures ever weaken.",
     pause: {
       rule: 'Automatic slashing for conflicting votes',
-      until: { name: 'Izar upgrade', when: 'expected Q1 2027' },
+      until: { fork: 'izar', name: 'Izar upgrade', when: 'expected Q1 2027' },
     },
     roles: [
       {

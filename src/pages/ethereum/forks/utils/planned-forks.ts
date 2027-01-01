@@ -4,10 +4,10 @@ import { formatDay } from './format-day';
 
 const DAY = 86_400;
 /** Schedules give a fork without a date an epoch near 2^64 */
-const FAR_FUTURE = 2 ** 53;
+export const FAR_FUTURE = 2 ** 53;
 
 export const FORK_NAMES = { gloas: 'Glamsterdam', heze: 'Heze', izar: 'Izar' } as const;
-type PlannedForkName = keyof typeof FORK_NAMES;
+export type PlannedForkName = keyof typeof FORK_NAMES;
 
 /**
  * Where a fork stands: live, scheduled for a time that is agreed, aimed at a day that isn't, or without a date, which a

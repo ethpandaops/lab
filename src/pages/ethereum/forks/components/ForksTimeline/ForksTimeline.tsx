@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { Timestamp } from '@/components/DataDisplay/Timestamp';
 import { Epoch } from '@/components/Ethereum/Epoch';
 import { Card } from '@/components/Layout/Card';
-import { ChangeDescription, ChangeIcon, ChangeName } from '@/pages/ethereum/forks/components/ChangeName';
+import { ChangeIcon, ChangeName, ChangeText } from '@/pages/ethereum/forks/components/ChangeName';
 import { ForkStatusBadge } from '@/pages/ethereum/forks/components/ForkShared';
 import { ForkStrip } from '@/pages/ethereum/forks/components/ForkStrip';
 import { formatLiveFor, type NetworkChange } from '@/pages/ethereum/forks/utils/fork-timeline';
@@ -11,7 +11,7 @@ const LABEL_CLASS_NAME = 'text-xs/5 text-foreground-70 lg:sr-only';
 
 /** One change, with its values in columns beside it, or under it on a narrow screen */
 function ChangeRow({ change }: { change: NetworkChange }): JSX.Element {
-  const { isLive, isUpcoming, liveFor } = change;
+  const { epoch, at, description, standing, liveFor } = change;
   return (
     <li className="group relative grid gap-x-6 gap-y-2 py-3 last:pb-0 lg:grid-cols-12 lg:items-center">
       <div
@@ -23,44 +23,36 @@ function ChangeRow({ change }: { change: NetworkChange }): JSX.Element {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm/6">
             <ChangeName change={change} />
-            {(isLive || isUpcoming) && (
-              <ForkStatusBadge isActive={isLive} isCurrent={false} label={isLive ? 'Live' : 'Upcoming'} />
-            )}
+            {standing === 'live' && <ForkStatusBadge isActive isCurrent={false} label="Live" />}
           </div>
-          <ChangeDescription change={change} />
+          {description && <ChangeText text={description} />}
         </div>
       </div>
       <dl className="grid grid-cols-3 gap-x-4 pl-14 text-sm/5 text-foreground tabular-nums lg:col-span-5 lg:gap-x-6 lg:pl-0">
         <div>
           <dt className={LABEL_CLASS_NAME}>Date</dt>
-          <dd>
-            <Timestamp timestamp={change.at} format="date" />
-          </dd>
+          <dd>{at !== undefined && <Timestamp timestamp={at} format="date" />}</dd>
         </div>
         <div>
           <dt className={LABEL_CLASS_NAME}>Epoch</dt>
-          <dd>
-            <Epoch epoch={change.epoch} />
-          </dd>
+          <dd>{epoch !== undefined && <Epoch epoch={epoch} />}</dd>
         </div>
-        {!isUpcoming && (
-          <div>
-            <dt className={LABEL_CLASS_NAME}>Live for</dt>
-            <dd>{liveFor > 0 ? formatLiveFor(liveFor) : '-'}</dd>
-          </div>
-        )}
+        <div>
+          <dt className={LABEL_CLASS_NAME}>Live for</dt>
+          <dd>{liveFor > 0 ? formatLiveFor(liveFor) : '-'}</dd>
+        </div>
       </dl>
     </li>
   );
 }
 
 /**
- * Every fork, blob limit and required client release, newest first, under a strip of how long each fork was live.
+ * The forks, blob limits and required client releases so far, newest first, under a strip of how long each fork was live.
  */
 export function ForksTimeline({
   changes,
 }: {
-  /** Oldest first */
+  /** Oldest first, without those still to come */
   changes: NetworkChange[];
 }): JSX.Element {
   return (
@@ -81,10 +73,7 @@ export function ForksTimeline({
           </div>
           <ol>
             {[...changes].reverse().map(change => (
-              <ChangeRow
-                key={change.kind === 'fork' ? change.fork.name : `${change.kind}-${change.epoch}`}
-                change={change}
-              />
+              <ChangeRow key={change.id} change={change} />
             ))}
           </ol>
         </div>

@@ -1,1 +1,1 @@
-export { ChangeDescription, ChangeIcon, ChangeName } from './ChangeName';
+export { ChangeIcon, ChangeName, ChangeText } from './ChangeName';
