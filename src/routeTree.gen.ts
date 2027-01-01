@@ -72,6 +72,7 @@ import { Route as EthereumPqaiBunkerModeRouteImport } from './routes/ethereum/pq
 import { Route as EthereumPostQuantumSplatRouteImport } from './routes/ethereum/post-quantum/$'
 import { Route as EthereumNetworkCountriesRouteImport } from './routes/ethereum/network/countries'
 import { Route as EthereumNetworkAsnRouteImport } from './routes/ethereum/network/asn'
+import { Route as EthereumForksOptionsRouteImport } from './routes/ethereum/forks/options'
 import { Route as EthereumForksForkRouteImport } from './routes/ethereum/forks/$fork'
 import { Route as EthereumExecutionTimingsRouteImport } from './routes/ethereum/execution/timings'
 import { Route as EthereumExecutionStateGrowthRouteImport } from './routes/ethereum/execution/state-growth'
@@ -448,6 +449,11 @@ const EthereumNetworkAsnRoute = EthereumNetworkAsnRouteImport.update({
   path: '/asn',
   getParentRoute: () => EthereumNetworkRoute,
 } as any)
+const EthereumForksOptionsRoute = EthereumForksOptionsRouteImport.update({
+  id: '/options',
+  path: '/options',
+  getParentRoute: () => EthereumForksRoute,
+} as any)
 const EthereumForksForkRoute = EthereumForksForkRouteImport.update({
   id: '/$fork',
   path: '/$fork',
@@ -796,6 +802,7 @@ export interface FileRoutesByFullPath {
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/execution/timings': typeof EthereumExecutionTimingsRouteWithChildren
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
+  '/ethereum/forks/options': typeof EthereumForksOptionsRoute
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
   '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
@@ -886,6 +893,7 @@ export interface FileRoutesByTo {
   '/ethereum/execution/state-expiry': typeof EthereumExecutionStateExpiryRoute
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
+  '/ethereum/forks/options': typeof EthereumForksOptionsRoute
   '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
   '/ethereum/pqai/bunker-mode': typeof EthereumPqaiBunkerModeRoute
   '/ethereum/pqai/orbit': typeof EthereumPqaiOrbitRoute
@@ -998,6 +1006,7 @@ export interface FileRoutesById {
   '/ethereum/execution/state-growth': typeof EthereumExecutionStateGrowthRoute
   '/ethereum/execution/timings': typeof EthereumExecutionTimingsRouteWithChildren
   '/ethereum/forks/$fork': typeof EthereumForksForkRoute
+  '/ethereum/forks/options': typeof EthereumForksOptionsRoute
   '/ethereum/network/asn': typeof EthereumNetworkAsnRouteWithChildren
   '/ethereum/network/countries': typeof EthereumNetworkCountriesRouteWithChildren
   '/ethereum/post-quantum/$': typeof EthereumPostQuantumSplatRoute
@@ -1114,6 +1123,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-growth'
     | '/ethereum/execution/timings'
     | '/ethereum/forks/$fork'
+    | '/ethereum/forks/options'
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
     | '/ethereum/post-quantum/$'
@@ -1204,6 +1214,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-expiry'
     | '/ethereum/execution/state-growth'
     | '/ethereum/forks/$fork'
+    | '/ethereum/forks/options'
     | '/ethereum/post-quantum/$'
     | '/ethereum/pqai/bunker-mode'
     | '/ethereum/pqai/orbit'
@@ -1315,6 +1326,7 @@ export interface FileRouteTypes {
     | '/ethereum/execution/state-growth'
     | '/ethereum/execution/timings'
     | '/ethereum/forks/$fork'
+    | '/ethereum/forks/options'
     | '/ethereum/network/asn'
     | '/ethereum/network/countries'
     | '/ethereum/post-quantum/$'
@@ -1822,6 +1834,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ethereum/network/asn'
       preLoaderRoute: typeof EthereumNetworkAsnRouteImport
       parentRoute: typeof EthereumNetworkRoute
+    }
+    '/ethereum/forks/options': {
+      id: '/ethereum/forks/options'
+      path: '/options'
+      fullPath: '/ethereum/forks/options'
+      preLoaderRoute: typeof EthereumForksOptionsRouteImport
+      parentRoute: typeof EthereumForksRoute
     }
     '/ethereum/forks/$fork': {
       id: '/ethereum/forks/$fork'
@@ -2428,11 +2447,13 @@ const EthereumExecutionRouteWithChildren =
 
 interface EthereumForksRouteChildren {
   EthereumForksForkRoute: typeof EthereumForksForkRoute
+  EthereumForksOptionsRoute: typeof EthereumForksOptionsRoute
   EthereumForksIndexRoute: typeof EthereumForksIndexRoute
 }
 
 const EthereumForksRouteChildren: EthereumForksRouteChildren = {
   EthereumForksForkRoute: EthereumForksForkRoute,
+  EthereumForksOptionsRoute: EthereumForksOptionsRoute,
   EthereumForksIndexRoute: EthereumForksIndexRoute,
 }
 
