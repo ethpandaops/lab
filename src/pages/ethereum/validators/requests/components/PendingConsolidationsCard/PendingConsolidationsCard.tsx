@@ -21,7 +21,7 @@ const waitHours = (epochs: number | null | undefined): number | null =>
   epochs === null || epochs === undefined ? null : Number((epochs * HOURS_PER_EPOCH).toFixed(1));
 
 /** The consolidation queue over `days`, consecutive UTC dates oldest first: the ETH in it and how long it takes */
-export function PendingConsolidationsCard({ days }: { days: string[] }): JSX.Element | null {
+export function PendingConsolidationsCard({ title, days }: { title: string; days: string[] }): JSX.Element | null {
   const { CHART_CATEGORICAL_COLORS: palette } = getDataVizColors();
   const themeColors = useThemeColors();
   const { currentNetwork } = useNetwork();
@@ -48,7 +48,7 @@ export function PendingConsolidationsCard({ days }: { days: string[] }): JSX.Ele
   const labels = days.map(formatDayLabel);
 
   return (
-    <PopoutCard title="Pending consolidations" anchorId="queue" modalSize="full">
+    <PopoutCard title={title} anchorId="queue" modalSize="full">
       {({ inModal }) => (
         <MultiLineChart
           series={[

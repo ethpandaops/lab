@@ -19,6 +19,10 @@ export const OVERVIEW_WINDOW_OPTIONS = [
   { value: 'all', label: 'All' },
 ] as const;
 
+/** The range a `t` in the URL picks. The Requests tab shares `t` and has 24h and 7d, which Overview doesn't. */
+export const overviewWindowOf = (t: OverviewWindow | '24h' | '7d' | undefined): OverviewWindow =>
+  t === undefined || t === '24h' || t === '7d' ? 'all' : t;
+
 /** "34.2M", "815,764" style compact numbers */
 export function formatCompact(value: number, digits = 1): string {
   const abs = Math.abs(value);

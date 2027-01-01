@@ -1,50 +1,84 @@
 import { describe, expect, it } from 'vitest';
 
-import { coveredDays, groupRejectedSenders, summarizeOutcomes } from './execution-requests';
+import {
+  bucketOutcomes,
+  coveredStarts,
+  groupRejectedSenders,
+  sumOutcomes,
+  type OutcomeCount,
+} from './execution-requests';
 
-describe('summarizeOutcomes', () => {
-  const days = ['2026-12-09', '2026-12-10'];
+describe('bucketOutcomes', () => {
+  const [before, first, second] = ['2026-12-08', '2026-12-09', '2026-12-10'].map(day => Date.parse(day) / 1000) as [
+    number,
+    number,
+    number,
+  ];
 
-  it('counts every decided request as sent, and splits rejections by reason and day', () => {
-    const summary = summarizeOutcomes(
+  const row = (
+    start: number,
+    request_type: string,
+    status: string,
+    request_count: number,
+    rejection_reason = ''
+  ): OutcomeCount => ({
+    start,
+    request_type,
+    status,
+    request_count,
+    rejection_reason,
+  });
+
+  it('splits each day into applied, failed with the reasons, junk and unknown', () => {
+    const { exit_request, deposit } = bucketOutcomes(
       [
-        { day_start_date: '2026-12-09', request_type: 'exit_request', status: 'applied', request_count: 5 },
-        {
-          day_start_date: '2026-12-09',
-          request_type: 'exit_request',
-          status: 'rejected',
-          rejection_reason: 'not_active',
-          request_count: 1,
-        },
-        {
-          day_start_date: '2026-12-10',
-          request_type: 'exit_request',
-          status: 'rejected',
-          rejection_reason: 'source_address_mismatch',
-          request_count: 369,
-        },
-        { day_start_date: '2026-12-10', request_type: 'exit_request', status: 'unknown', request_count: 2 },
-        // Outside the range and a zeroed row: both ignored
-        { day_start_date: '2026-12-08', request_type: 'exit_request', status: 'applied', request_count: 40 },
-        { day_start_date: '2026-12-10', request_type: 'deposit', status: 'applied', request_count: 7 },
-        { day_start_date: '2026-12-10', request_type: 'consolidation', status: 'applied', request_count: 0 },
+        row(first, 'exit_request', 'applied', 5),
+        row(first, 'exit_request', 'rejected', 1, 'not_active'),
+        row(second, 'exit_request', 'rejected', 369, 'source_address_mismatch'),
+        row(second, 'exit_request', 'rejected', 11, 'not_active'),
+        row(second, 'exit_request', 'rejected', 2000, 'unknown_validator'),
+        row(second, 'exit_request', 'unknown', 2),
+        row(before, 'exit_request', 'applied', 40),
+        row(second, 'deposit', 'applied', 7),
       ],
-      days
+      'day',
+      [first, second]
     );
 
-    expect(summary.exit_request).toEqual({
-      sent: 377,
+    expect(exit_request).toEqual([
+      { from: first, to: second, applied: 5, failed: 1, junk: 0, unknown: 0, reasons: { not_active: 1 } },
+      {
+        from: second,
+        to: second + 86_400,
+        applied: 0,
+        failed: 380,
+        junk: 2000,
+        unknown: 2,
+        reasons: { source_address_mismatch: 369, not_active: 11 },
+      },
+    ]);
+    expect(sumOutcomes(exit_request)).toEqual({
       applied: 5,
+      failed: 381,
+      junk: 2000,
       unknown: 2,
-      reasons: ['source_address_mismatch', 'not_active'],
-      byDay: [
-        { day: '2026-12-09', applied: 5, unknown: 0, rejected: { not_active: 1 } },
-        { day: '2026-12-10', applied: 0, unknown: 2, rejected: { source_address_mismatch: 369 } },
-      ],
+      reasons: { not_active: 12, source_address_mismatch: 369 },
     });
-    expect(summary.deposit).toMatchObject({ sent: 7, applied: 7 });
-    expect(summary.consolidation.sent).toBe(0);
-    expect(summary.consolidation.byDay).toHaveLength(2);
+    expect(deposit.map(bucket => bucket.applied)).toEqual([0, 7]);
+  });
+
+  it('counts a switch that names no validator as a junk consolidation, and other failed switches as switches', () => {
+    const { consolidation, switch_to_compounding } = bucketOutcomes(
+      [
+        row(first, 'switch_to_compounding', 'rejected', 1780, 'unknown_validator'),
+        row(first, 'switch_to_compounding', 'rejected', 4, 'already_compounding'),
+        row(first, 'consolidation', 'rejected', 2, 'unknown_validator'),
+      ],
+      'day',
+      [first]
+    );
+    expect(consolidation[0]).toMatchObject({ junk: 1782, failed: 0 });
+    expect(switch_to_compounding[0]).toMatchObject({ junk: 0, failed: 4 });
   });
 });
 
@@ -109,22 +143,36 @@ describe('groupRejectedSenders', () => {
   });
 });
 
-describe('coveredDays', () => {
+describe('coveredStarts', () => {
   const at = (iso: string): number => Date.parse(iso) / 1000;
-  // 00:30 UTC on Dec 17: Dec 16 is the last complete day
-  const now = Date.parse('2026-12-17T00:30:00Z');
+  const isoOf = (starts: number[]): string[] => starts.map(start => new Date(start * 1000).toISOString().slice(0, 13));
+  const now = Date.parse('2026-12-17T06:30:00Z');
 
-  it('ends at the last complete day the table has processed in full', () => {
-    const days = coveredDays(3, { min: at('2026-01-01T00:00:00Z'), max: at('2026-12-16T22:00:00Z') }, now);
-    expect(days).toEqual(['2026-12-14', '2026-12-15']);
+  it('ends with the day in progress, once the table has some of it', () => {
+    const min = at('2026-01-01T00:00:00Z');
+    expect(isoOf(coveredStarts('day', 3, { min, max: at('2026-12-17T03:00:00Z') }, now))).toEqual([
+      '2026-12-15T00',
+      '2026-12-16T00',
+      '2026-12-17T00',
+    ]);
+    expect(isoOf(coveredStarts('day', 3, { min, max: at('2026-12-17T00:00:00Z') }, now))).toEqual([
+      '2026-12-15T00',
+      '2026-12-16T00',
+    ]);
   });
 
   it('starts at the first day the table covers in full', () => {
-    const days = coveredDays(null, { min: at('2026-12-13T08:00:00Z'), max: at('2026-12-17T00:00:00Z') }, now);
-    expect(days).toEqual(['2026-12-14', '2026-12-15', '2026-12-16']);
+    const bounds = { min: at('2026-12-15T08:00:00Z'), max: at('2026-12-17T03:00:00Z') };
+    expect(isoOf(coveredStarts('day', 3, bounds, now))).toEqual(['2026-12-16T00', '2026-12-17T00']);
   });
 
-  it('is empty before the table has a complete day', () => {
-    expect(coveredDays(14, { min: at('2026-12-17T00:05:00Z'), max: at('2026-12-17T00:25:00Z') }, now)).toEqual([]);
+  it('starts with the day the data starts in, for all of them', () => {
+    const bounds = { min: at('2026-12-15T08:00:00Z'), max: at('2026-12-17T03:00:00Z') };
+    expect(isoOf(coveredStarts('day', null, bounds, now))).toEqual(['2026-12-15T00', '2026-12-16T00', '2026-12-17T00']);
+  });
+
+  it('gives hours, up to the one the table has reached', () => {
+    const bounds = { min: at('2026-01-01T00:00:00Z'), max: at('2026-12-17T04:10:00Z') };
+    expect(isoOf(coveredStarts('hour', 4, bounds, now))).toEqual(['2026-12-17T03', '2026-12-17T04']);
   });
 });

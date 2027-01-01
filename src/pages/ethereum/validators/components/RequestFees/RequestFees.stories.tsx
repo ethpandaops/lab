@@ -9,7 +9,7 @@ import { RequestFees } from './RequestFees';
 const meta = {
   title: 'Pages/Ethereum/Validators/RequestFees',
   component: RequestFees,
-  args: { isLinked: true },
+  args: { days: 1 },
   // The preview's bounds have no request counts, so the stories fetch their own
   parameters: { hydration: false },
   beforeEach: freezeNow,
@@ -28,14 +28,14 @@ type Story = StoryObj<typeof meta>;
 export const Quiet: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.quiet } } },
   play: async () => {
-    await expect(await screen.findAllByText('1 wei')).toHaveLength(2);
+    await expect(await screen.findAllByText('Never expensive')).toHaveLength(2);
   },
 };
 
 export const Spike: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.spike } } },
   play: async () => {
-    await expect(await screen.findAllByText('More ETH than exists')).toHaveLength(2);
+    await expect(await screen.findAllByText(/Expensive since/)).toHaveLength(2);
   },
 };
 
@@ -43,8 +43,37 @@ export const Easing: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.easing } } },
   play: async () => {
     await expect(await screen.findByText('0.0104 ETH')).toBeVisible();
+    const graph = await screen.findByRole('slider');
+    graph.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(screen.getAllByText('Consolidations').length).toBeGreaterThan(0));
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'How the request fee is worked out' }));
     await waitFor(() => expect(screen.getByText(/Normal is below/)).toBeVisible());
+  },
+};
+
+export const SevenDays: Story = {
+  args: { days: 7 },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.easing } } },
+  play: async () => {
+    await expect(await screen.findAllByText(/Expensive on/)).toHaveLength(2);
+  },
+};
+
+export const ThirtyDays: Story = {
+  args: { days: 30 },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.quiet, hours: handlers.hourly } } },
+  play: async () => {
+    await expect(await screen.findByText(/^Highest per/)).toBeVisible();
+  },
+};
+
+export const All: Story = {
+  args: { days: null },
+  parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.spike, days: handlers.daily } } },
+  play: async () => {
+    await expect(await screen.findByText(/^Highest per/)).toBeVisible();
   },
 };
 
@@ -65,6 +94,6 @@ export const Failed: Story = {
 export const Loading: Story = {
   parameters: { msw: { handlers: { bounds: handlers.bounds, fees: handlers.pending } } },
   play: async () => {
-    await expect(await screen.findByText('Request fees now')).toBeVisible();
+    await expect(await screen.findByText('Request fees')).toBeVisible();
   },
 };

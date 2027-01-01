@@ -1347,18 +1347,42 @@ import type {
   FctExecutionRequestOutcomeDailyServiceListData,
   FctExecutionRequestOutcomeDailyServiceListErrors,
   FctExecutionRequestOutcomeDailyServiceListResponses,
+  FctExecutionRequestOutcomeHourlyServiceGetData,
+  FctExecutionRequestOutcomeHourlyServiceGetErrors,
+  FctExecutionRequestOutcomeHourlyServiceGetResponses,
+  FctExecutionRequestOutcomeHourlyServiceListData,
+  FctExecutionRequestOutcomeHourlyServiceListErrors,
+  FctExecutionRequestOutcomeHourlyServiceListResponses,
   FctExecutionRequestOutcomeServiceGetData,
   FctExecutionRequestOutcomeServiceGetErrors,
   FctExecutionRequestOutcomeServiceGetResponses,
   FctExecutionRequestOutcomeServiceListData,
   FctExecutionRequestOutcomeServiceListErrors,
   FctExecutionRequestOutcomeServiceListResponses,
+  FctExecutionRequestQueueByBlockServiceGetData,
+  FctExecutionRequestQueueByBlockServiceGetErrors,
+  FctExecutionRequestQueueByBlockServiceGetResponses,
+  FctExecutionRequestQueueByBlockServiceListData,
+  FctExecutionRequestQueueByBlockServiceListErrors,
+  FctExecutionRequestQueueByBlockServiceListResponses,
+  FctExecutionRequestQueueDailyServiceGetData,
+  FctExecutionRequestQueueDailyServiceGetErrors,
+  FctExecutionRequestQueueDailyServiceGetResponses,
+  FctExecutionRequestQueueDailyServiceListData,
+  FctExecutionRequestQueueDailyServiceListErrors,
+  FctExecutionRequestQueueDailyServiceListResponses,
   FctExecutionRequestQueueHeadServiceGetData,
   FctExecutionRequestQueueHeadServiceGetErrors,
   FctExecutionRequestQueueHeadServiceGetResponses,
   FctExecutionRequestQueueHeadServiceListData,
   FctExecutionRequestQueueHeadServiceListErrors,
   FctExecutionRequestQueueHeadServiceListResponses,
+  FctExecutionRequestQueueHourlyServiceGetData,
+  FctExecutionRequestQueueHourlyServiceGetErrors,
+  FctExecutionRequestQueueHourlyServiceGetResponses,
+  FctExecutionRequestQueueHourlyServiceListData,
+  FctExecutionRequestQueueHourlyServiceListErrors,
+  FctExecutionRequestQueueHourlyServiceListResponses,
   FctExecutionStateSizeDailyServiceGetData,
   FctExecutionStateSizeDailyServiceGetErrors,
   FctExecutionStateSizeDailyServiceGetResponses,
@@ -4147,14 +4171,30 @@ import {
   zFctExecutionRequestOutcomeDailyServiceGetResponse,
   zFctExecutionRequestOutcomeDailyServiceListData,
   zFctExecutionRequestOutcomeDailyServiceListResponse,
+  zFctExecutionRequestOutcomeHourlyServiceGetData,
+  zFctExecutionRequestOutcomeHourlyServiceGetResponse,
+  zFctExecutionRequestOutcomeHourlyServiceListData,
+  zFctExecutionRequestOutcomeHourlyServiceListResponse,
   zFctExecutionRequestOutcomeServiceGetData,
   zFctExecutionRequestOutcomeServiceGetResponse,
   zFctExecutionRequestOutcomeServiceListData,
   zFctExecutionRequestOutcomeServiceListResponse,
+  zFctExecutionRequestQueueByBlockServiceGetData,
+  zFctExecutionRequestQueueByBlockServiceGetResponse,
+  zFctExecutionRequestQueueByBlockServiceListData,
+  zFctExecutionRequestQueueByBlockServiceListResponse,
+  zFctExecutionRequestQueueDailyServiceGetData,
+  zFctExecutionRequestQueueDailyServiceGetResponse,
+  zFctExecutionRequestQueueDailyServiceListData,
+  zFctExecutionRequestQueueDailyServiceListResponse,
   zFctExecutionRequestQueueHeadServiceGetData,
   zFctExecutionRequestQueueHeadServiceGetResponse,
   zFctExecutionRequestQueueHeadServiceListData,
   zFctExecutionRequestQueueHeadServiceListResponse,
+  zFctExecutionRequestQueueHourlyServiceGetData,
+  zFctExecutionRequestQueueHourlyServiceGetResponse,
+  zFctExecutionRequestQueueHourlyServiceListData,
+  zFctExecutionRequestQueueHourlyServiceListResponse,
   zFctExecutionStateSizeDailyServiceGetData,
   zFctExecutionStateSizeDailyServiceGetResponse,
   zFctExecutionStateSizeDailyServiceListData,
@@ -13935,6 +13975,120 @@ export const fctExecutionRequestOutcomeDailyServiceGet = <ThrowOnError extends b
 /**
  * List records
  *
+ * Hourly execution layer requests by type, outcome and rejection reason, by the hour the outcome was decided (for deposits, the hour they left the pending deposit queue)
+ */
+export const fctExecutionRequestOutcomeHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestOutcomeHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestOutcomeHourlyServiceListResponses,
+    FctExecutionRequestOutcomeHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by hour_start_date_time
+ */
+export const fctExecutionRequestOutcomeHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestOutcomeHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestOutcomeHourlyServiceGetResponses,
+    FctExecutionRequestOutcomeHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestOutcomeHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestOutcomeHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_outcome_hourly/{hour_start_date_time}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * What the withdrawal and consolidation request contracts held after each block, up to the newest one seen at head
+ */
+export const fctExecutionRequestQueueByBlockServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestQueueByBlockServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestQueueByBlockServiceListResponses,
+    FctExecutionRequestQueueByBlockServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueByBlockServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueByBlockServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_by_block',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueByBlockServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestQueueByBlockServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestQueueByBlockServiceGetResponses,
+    FctExecutionRequestQueueByBlockServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueByBlockServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueByBlockServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_by_block/{contract}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The highest excess of the withdrawal and consolidation request contracts on each day, and how long it kept their fee over 0.001 ETH
+ */
+export const fctExecutionRequestQueueDailyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestQueueDailyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestQueueDailyServiceListResponses,
+    FctExecutionRequestQueueDailyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueDailyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueDailyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_daily',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueDailyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestQueueDailyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestQueueDailyServiceGetResponses,
+    FctExecutionRequestQueueDailyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueDailyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueDailyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_daily/{contract}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
  * What the withdrawal and consolidation request contracts hold after the newest block seen at head, one row per contract
  */
 export const fctExecutionRequestQueueHeadServiceList = <ThrowOnError extends boolean = false>(
@@ -13967,6 +14121,44 @@ export const fctExecutionRequestQueueHeadServiceGet = <ThrowOnError extends bool
     requestValidator: async data => await zFctExecutionRequestQueueHeadServiceGetData.parseAsync(data),
     responseValidator: async data => await zFctExecutionRequestQueueHeadServiceGetResponse.parseAsync(data),
     url: '/api/v1/fct_execution_request_queue_head/{contract}',
+    ...options,
+  });
+
+/**
+ * List records
+ *
+ * The highest excess of the withdrawal and consolidation request contracts in each hour, and how long it kept their fee over 0.001 ETH
+ */
+export const fctExecutionRequestQueueHourlyServiceList = <ThrowOnError extends boolean = false>(
+  options?: Options<FctExecutionRequestQueueHourlyServiceListData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    FctExecutionRequestQueueHourlyServiceListResponses,
+    FctExecutionRequestQueueHourlyServiceListErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueHourlyServiceListData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueHourlyServiceListResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_hourly',
+    ...options,
+  });
+
+/**
+ * Get record
+ *
+ * Retrieve a single record by contract
+ */
+export const fctExecutionRequestQueueHourlyServiceGet = <ThrowOnError extends boolean = false>(
+  options: Options<FctExecutionRequestQueueHourlyServiceGetData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    FctExecutionRequestQueueHourlyServiceGetResponses,
+    FctExecutionRequestQueueHourlyServiceGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => await zFctExecutionRequestQueueHourlyServiceGetData.parseAsync(data),
+    responseValidator: async data => await zFctExecutionRequestQueueHourlyServiceGetResponse.parseAsync(data),
+    url: '/api/v1/fct_execution_request_queue_hourly/{contract}',
     ...options,
   });
 

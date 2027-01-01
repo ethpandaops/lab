@@ -15,10 +15,10 @@ describe('links to pages that moved', () => {
       '/ethereum/validators/execution-requests?t=1y&type=partial',
       '/ethereum/validators?tab=requests&t=1y&type=partial',
     ],
-    ['/ethereum/validators/consolidations', '/ethereum/validators?tab=requests&type=consolidation&t=all'],
+    ['/ethereum/validators/consolidations', '/ethereum/validators?tab=requests&t=all'],
     [
       '/ethereum/validators/consolidations?network=hoodi&t=30d#queue',
-      '/ethereum/validators?tab=requests&network=hoodi&t=30d&type=consolidation#queue',
+      '/ethereum/validators?tab=requests&network=hoodi&t=30d#queue',
     ],
     [
       '/ethereum/consensus/validator-requests?network=hoodi&t=1y&type=deposit',

@@ -19,6 +19,8 @@ function wrapper({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
+const DEC_9 = Date.UTC(2026, 11, 9) / 1000;
+
 describe('useExecutionRequests', () => {
   it('reads every page of rejected requests across the days, from the first day to the end of the last', async () => {
     const rejectedQueries: URLSearchParams[] = [];
@@ -41,18 +43,38 @@ describe('useExecutionRequests', () => {
       })
     );
 
-    const { result } = renderHook(() => useExecutionRequests(['2026-12-09', '2026-12-10'], 'exit_request'), {
+    const { result } = renderHook(() => useExecutionRequests('day', [DEC_9, DEC_9 + 86_400]), {
       wrapper,
     });
     await waitFor(() => expect(result.current.isLoading || result.current.isLoadingRejected).toBe(false));
 
     expect(result.current.error).toBeNull();
-    expect(result.current.daily.map(r => r.request_count)).toEqual([172]);
+    expect(result.current.counts.map(r => [r.start, r.request_count])).toEqual([[DEC_9 + 86_400, 172]]);
     expect(result.current.rejected.map(r => r.position_in_block)).toEqual([0, 1]);
-    expect(rejectedQueries[0]?.get('outcome_epoch_start_date_time_gte')).toBe(String(Date.UTC(2026, 11, 9) / 1000));
-    expect(rejectedQueries[0]?.get('outcome_epoch_start_date_time_lt')).toBe(String(Date.UTC(2026, 11, 11) / 1000));
+    expect(rejectedQueries[0]?.get('outcome_epoch_start_date_time_gte')).toBe(String(DEC_9));
+    expect(rejectedQueries[0]?.get('outcome_epoch_start_date_time_lt')).toBe(String(DEC_9 + 2 * 86_400));
     expect(rejectedQueries[0]?.get('status_eq')).toBe('rejected');
-    expect(rejectedQueries[0]?.get('request_type_eq')).toBe('exit_request');
+  });
+
+  it('reads the hourly counts from the first hour for a range of hours', async () => {
+    let query: URLSearchParams | undefined;
+    server.use(
+      http.get('*/fct_execution_request_outcome_hourly', ({ request }) => {
+        query = new URL(request.url).searchParams;
+        return HttpResponse.json({
+          fct_execution_request_outcome_hourly: [
+            { hour_start_date_time: DEC_9, request_type: 'deposit', status: 'applied', request_count: 3 },
+          ],
+        });
+      }),
+      http.get('*/fct_execution_request_outcome', () => HttpResponse.json({ fct_execution_request_outcome: [] }))
+    );
+
+    const { result } = renderHook(() => useExecutionRequests('hour', [DEC_9, DEC_9 + 3600]), { wrapper });
+    await waitFor(() => expect(result.current.counts).toHaveLength(1));
+
+    expect(result.current.counts[0]?.start).toBe(DEC_9);
+    expect(query?.get('hour_start_date_time_gte')).toBe(String(DEC_9));
   });
 
   it('reports a failed read', async () => {
@@ -61,7 +83,7 @@ describe('useExecutionRequests', () => {
       http.get('*/fct_execution_request_outcome', () => HttpResponse.json({ fct_execution_request_outcome: [] }))
     );
 
-    const { result } = renderHook(() => useExecutionRequests(['2026-12-10'], 'exit_request'), {
+    const { result } = renderHook(() => useExecutionRequests('day', [DEC_9]), {
       wrapper,
       client: createQueryClient({ retry: false, retryDelay: 0 }),
     });
@@ -69,8 +91,8 @@ describe('useExecutionRequests', () => {
   });
 
   it('reads nothing without days', () => {
-    const { result } = renderHook(() => useExecutionRequests([], 'exit_request'), { wrapper });
+    const { result } = renderHook(() => useExecutionRequests('day', []), { wrapper });
     expect(result.current.isLoading).toBe(false);
-    expect(result.current.daily).toEqual([]);
+    expect(result.current.counts).toEqual([]);
   });
 });
