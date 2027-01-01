@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import { DataTable, type DataTableColumn } from '@/components/DataTable';
 import { PanelNote } from '@/components/Overlays/PanelNote';
@@ -96,63 +96,62 @@ function SendersNote(): JSX.Element {
  */
 export function RejectedSendersTable({
   senders,
+  resetKey,
   isLoading,
 }: {
   senders: RejectedSender[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
   isLoading: boolean;
 }): JSX.Element {
   const { currentNetwork } = useNetwork();
   const explorer = currentNetwork?.service_urls?.explorer;
 
-  // New cell functions would be new components to React, and close an open list of contracts on every refresh
-  const columns = useMemo<DataTableColumn<RejectedSender>[]>(
-    () => [
-      {
-        id: 'sender',
-        header: 'Sender',
-        accessorKey: 'sender',
-        cell: ({ row }) => {
-          const { sender, sources, requestType } = row.original;
-          return (
-            <>
-              <Address address={sender} explorer={requestType === 'deposit' ? undefined : explorer} />
-              <Via sender={sender} sources={sources} explorer={explorer} />
-            </>
-          );
-        },
-        meta: { cellClassName: 'text-foreground' },
+  const columns: DataTableColumn<RejectedSender>[] = [
+    {
+      id: 'sender',
+      header: 'Sender',
+      accessorKey: 'sender',
+      cell: ({ row }) => {
+        const { sender, sources, requestType } = row.original;
+        return (
+          <>
+            <Address address={sender} explorer={requestType === 'deposit' ? undefined : explorer} />
+            <Via sender={sender} sources={sources} explorer={explorer} />
+          </>
+        );
       },
-      {
-        id: 'type',
-        header: 'Request',
-        accessorFn: row => REQUEST_TYPE_LABELS[row.requestType],
-        meta: { cellClassName: 'text-foreground' },
-      },
-      {
-        id: 'reason',
-        header: 'Reason',
-        accessorFn: row => rejectionReasonLabel(row.rejectionReason),
-        meta: { cellClassName: 'text-foreground whitespace-normal!' },
-      },
-      {
-        id: 'requests',
-        header: 'Requests',
-        accessorKey: 'requests',
-        cell: ({ row }) => row.original.requests.toLocaleString(),
-        sortDescFirst: true,
-        meta: { cellClassName: 'text-foreground tabular-nums' },
-      },
-      {
-        id: 'validators',
-        header: 'Validators',
-        accessorKey: 'validators',
-        cell: ({ row }) => row.original.validators.toLocaleString(),
-        sortDescFirst: true,
-        meta: { cellClassName: 'tabular-nums', columnClassName: 'hidden md:table-cell' },
-      },
-    ],
-    [explorer]
-  );
+      meta: { cellClassName: 'text-foreground' },
+    },
+    {
+      id: 'type',
+      header: 'Request',
+      accessorFn: row => REQUEST_TYPE_LABELS[row.requestType],
+      meta: { cellClassName: 'text-foreground' },
+    },
+    {
+      id: 'reason',
+      header: 'Reason',
+      accessorFn: row => rejectionReasonLabel(row.rejectionReason),
+      meta: { cellClassName: 'text-foreground whitespace-normal!' },
+    },
+    {
+      id: 'requests',
+      header: 'Requests',
+      accessorKey: 'requests',
+      cell: ({ row }) => row.original.requests.toLocaleString(),
+      sortDescFirst: true,
+      meta: { cellClassName: 'text-foreground tabular-nums' },
+    },
+    {
+      id: 'validators',
+      header: 'Validators',
+      accessorKey: 'validators',
+      cell: ({ row }) => row.original.validators.toLocaleString(),
+      sortDescFirst: true,
+      meta: { cellClassName: 'tabular-nums', columnClassName: 'hidden md:table-cell' },
+    },
+  ];
 
   return (
     <TableCard
@@ -168,6 +167,7 @@ export function RejectedSendersTable({
         columns={columns}
         isLoading={isLoading}
         pageSize={10}
+        resetKey={resetKey}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={s => `${s.sender}:${s.requestType}:${s.rejectionReason}`}

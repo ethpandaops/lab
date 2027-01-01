@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type Query } from '@tanstack/react-query';
 
 import {
   fctExecutionRequestOutcomeDailyServiceList,
@@ -21,9 +21,21 @@ import type { OutcomeCount } from '@/pages/ethereum/validators/utils/execution-r
 const REFRESH_MS = 300_000;
 /** The outcome of an exit, withdrawal or consolidation is decided within two epochs of its block */
 const OUTCOME_SECONDS = 2 * 384;
-/** The same array on every render, so what is worked out from it stays too */
-const NO_ROWS: never[] = [];
 const GRAIN_SECONDS = { hour: 3600, day: 86_400 } as const;
+
+/** What a query of a range reads: its grain, how many hours or days it has, and its start and end */
+type RangeKey = [string, string, string | undefined, 'hour' | 'day', number, number, number];
+
+/**
+ * The rows a range showed until the ones from its new start or end arrive, as 24 hours move on every hour. None of
+ * another range, which has another length and another start.
+ */
+const keepRange =
+  ([, , , grain, length, from]: RangeKey) =>
+  <T>(rows: T | undefined, query: Query<T, Error, T, RangeKey> | undefined): T | undefined => {
+    const [, , , oldGrain, oldLength, oldFrom] = query?.queryKey ?? [];
+    return grain === oldGrain && (length === oldLength || from === oldFrom) ? rows : undefined;
+  };
 
 /**
  * Execution layer requests over consecutive hours or UTC days that start at `starts`, oldest first: every type's
@@ -48,6 +60,15 @@ export function useExecutionRequests(
   const from = starts[0] ?? 0;
   const to = starts.length ? starts.at(-1)! + GRAIN_SECONDS[grain] : 0;
   const enabled = !!currentNetwork && starts.length > 0;
+  const rangeKey = (name: string): RangeKey => [
+    'execution-requests',
+    name,
+    currentNetwork?.name,
+    grain,
+    starts.length,
+    from,
+    to,
+  ];
   const hourly = useQuery({
     queryKey: ['execution-requests', 'hourly', currentNetwork?.name, from],
     queryFn: ({ signal }) =>
@@ -93,7 +114,8 @@ export function useExecutionRequests(
       rows.map(row => ({ ...row, start: Date.parse(`${row.day_start_date}T00:00:00Z`) / 1000 })),
   });
   const rejected = useQuery({
-    queryKey: ['execution-requests', 'rejected', currentNetwork?.name, from, to],
+    queryKey: rangeKey('rejected'),
+    placeholderData: keepRange(rangeKey('rejected')),
     queryFn: ({ signal }) =>
       fetchAllPages<FctExecutionRequestOutcome>(
         fctExecutionRequestOutcomeServiceList,
@@ -116,7 +138,8 @@ export function useExecutionRequests(
   });
 
   const transactions = useQuery({
-    queryKey: ['execution-requests', 'rejected-transactions', currentNetwork?.name, from, to],
+    queryKey: rangeKey('rejected-transactions'),
+    placeholderData: keepRange(rangeKey('rejected-transactions')),
     queryFn: ({ signal }) =>
       fetchAllPages<FctExecutionRequestRejectedTransaction>(
         fctExecutionRequestRejectedTransactionServiceList,
@@ -139,11 +162,12 @@ export function useExecutionRequests(
 
   const counts = grain === 'hour' ? hourly : daily;
   return {
-    counts: counts.data ?? NO_ROWS,
-    rejected: rejected.data ?? NO_ROWS,
-    transactions: transactions.data ?? NO_ROWS,
+    counts: counts.data ?? [],
+    rejected: rejected.data ?? [],
+    transactions: transactions.data ?? [],
     isLoading: counts.isLoading,
-    isLoadingRejected: rejected.isLoading || transactions.isLoading,
+    // A network without transactions loads them again on every refresh, which is no reason to wait for them again
+    isLoadingRejected: rejected.isLoading || (transactions.isLoading && !transactions.isFetched),
     error: counts.error as Error | null,
     rejectedError: rejected.error as Error | null,
   };

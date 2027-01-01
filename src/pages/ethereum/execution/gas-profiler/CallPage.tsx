@@ -794,7 +794,11 @@ export function CallPage(): JSX.Element {
           <HeadlessTab.Panel>
             <ResourceGasBreakdown entries={frameResourceEntries} loading={frameResourceLoading} className="mb-6" />
 
-            <ResourceGasTable rows={frameOpcodeResourceRows} loading={frameResourceLoading} />
+            <ResourceGasTable
+              rows={frameOpcodeResourceRows}
+              resetKey={[txHash, callId].join()}
+              loading={frameResourceLoading}
+            />
           </HeadlessTab.Panel>
         </HeadlessTab.Panels>
       </HeadlessTab.Group>

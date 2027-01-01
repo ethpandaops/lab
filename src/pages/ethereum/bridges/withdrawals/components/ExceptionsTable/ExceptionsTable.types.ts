@@ -3,6 +3,8 @@ import type { BadgeColor } from '@/components/Elements/Badge';
 
 export interface ExceptionsTableProps {
   rows: FctOpWithdrawal[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
   title: string;
   subtitle: string;
   emptyMessage: string;

@@ -8,6 +8,8 @@ export interface LargeMovesProps {
   points: number;
   /** Addresses whose never-signed ETH changed by the large-move threshold or more, largest first */
   moves: Move[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
   isLoading: boolean;
   error: Error | null;
 }

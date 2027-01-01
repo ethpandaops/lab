@@ -226,7 +226,7 @@ export function IndexPage(): JSX.Element {
           />
         </div>
 
-        <NodesTable rows={rows} />
+        <NodesTable rows={rows} resetKey={[contributor, range].join()} />
         {!contributor && <GossipTopics />}
       </div>
     </Container>

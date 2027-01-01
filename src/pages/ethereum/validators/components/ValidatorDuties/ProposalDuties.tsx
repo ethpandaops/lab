@@ -68,7 +68,6 @@ export function ProposalDuties({
       : null;
   const statuses = [...new Set(proposals.map(p => p.status ?? ''))].filter(Boolean).sort();
 
-  // Memoised: DataTable returns to page 1 whenever its data array changes
   const rows = useMemo(
     () =>
       proposals
@@ -150,6 +149,7 @@ export function ProposalDuties({
         data={rows}
         columns={columns}
         pageSize={25}
+        resetKey={[indices, from, validator, status, slotQuery].join()}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={r => String(r.slot)}

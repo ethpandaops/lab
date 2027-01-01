@@ -1,4 +1,4 @@
-import { useMemo, type JSX } from 'react';
+import type { JSX } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { Alert } from '@/components/Feedback/Alert';
@@ -45,9 +45,6 @@ export function RequestsTab(): JSX.Element {
   // 24 hours back from now reach into a 25th one
   const starts = bounds.data ? coveredStarts(grain, days === 1 ? 25 : days, bounds.data, nowMs) : [];
   const requests = useExecutionRequests(grain, starts);
-  const { rejected, transactions } = requests;
-  // New rows send the table back to its first page, so they only change with the data
-  const senders = useMemo(() => groupRejectedSenders(rejected, transactions), [rejected, transactions]);
 
   const error = bounds.error ? new Error('Could not load data coverage') : requests.error;
   const noData = !bounds.isPending && !error && !bounds.data;
@@ -101,7 +98,11 @@ export function RequestsTab(): JSX.Element {
                 description={requests.rejectedError.message}
               />
             ) : (
-              <RejectedSendersTable senders={senders} isLoading={requests.isLoadingRejected} />
+              <RejectedSendersTable
+                senders={groupRejectedSenders(requests.rejected, requests.transactions)}
+                resetKey={window}
+                isLoading={requests.isLoadingRejected}
+              />
             )}
           </>
         )}

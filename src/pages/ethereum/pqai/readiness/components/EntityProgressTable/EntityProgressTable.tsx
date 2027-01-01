@@ -189,6 +189,7 @@ export function EntityProgressTable({ rows, range, pace, unlistedEth }: EntityPr
         data={shown}
         columns={columns}
         pageSize={100}
+        resetKey={[query, status, range].join()}
         hideGlobalFilter
         hideColumnVisibility
         scrollCue

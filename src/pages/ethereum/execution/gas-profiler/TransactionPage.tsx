@@ -1115,7 +1115,7 @@ export function TransactionPage(): JSX.Element {
                 className="mb-6"
               />
 
-              <ResourceGasTable rows={txOpcodeResourceRows} loading={txResourceOpcodeLoading} />
+              <ResourceGasTable rows={txOpcodeResourceRows} resetKey={txHash} loading={txResourceOpcodeLoading} />
             </HeadlessTab.Panel>
           )}
 

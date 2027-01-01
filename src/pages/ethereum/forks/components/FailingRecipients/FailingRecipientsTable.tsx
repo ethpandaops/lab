@@ -94,6 +94,7 @@ export function FailingRecipientsTable({
         columns={columns}
         isLoading={isLoading}
         pageSize={PAGE_SIZE}
+        resetKey={query}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => row.address || 'creation'}

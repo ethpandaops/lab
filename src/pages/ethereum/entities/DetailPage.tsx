@@ -332,7 +332,12 @@ export function DetailPage({ group = 'entity' }: { group?: EntityGroup }): JSX.E
 
             <TabPanel>
               {stake.day && (
-                <StakeSplit rows={stake.split} group={group === 'entity' ? 'operator' : 'entity'} day={stake.day} />
+                <StakeSplit
+                  key={entityName}
+                  rows={stake.split}
+                  group={group === 'entity' ? 'operator' : 'entity'}
+                  day={stake.day}
+                />
               )}
             </TabPanel>
 

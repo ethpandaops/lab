@@ -132,6 +132,7 @@ export function WithdrawalsTab(): JSX.Element {
           {opStack && (
             <ExceptionsTable
               rows={unsent.filter(row => !isRejected(row))}
+              resetKey={chains?.join()}
               title="Needs a look"
               subtitle={`Open claims with no matching message on the rollup${uncheckedNames.length ? `. Not all checked yet: ${new Intl.ListFormat('en').format(uncheckedNames)}` : ''}`}
               emptyMessage={
@@ -144,6 +145,7 @@ export function WithdrawalsTab(): JSX.Element {
           {opStack && rejected.length > 0 && (
             <ExceptionsTable
               rows={rejected}
+              resetKey={chains?.join()}
               title="Rejected claims"
               subtitle="Claims with no matching message on the rollup, which Ethereum's dispute games turned down"
               emptyMessage="No rejected claims"
@@ -154,6 +156,7 @@ export function WithdrawalsTab(): JSX.Element {
           {opStack && (
             <ExceptionsTable
               rows={ofChain(waiting)}
+              resetKey={chains?.join()}
               title="Waiting on their owner"
               subtitle="Proven in the last 30 days and not yet paid out"
               emptyMessage="No withdrawals waiting on their owner"

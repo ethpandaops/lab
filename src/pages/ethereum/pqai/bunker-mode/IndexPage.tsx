@@ -284,6 +284,7 @@ export function IndexPage(): JSX.Element {
                 toDay={verdict.to}
                 points={(verdict.shareTo - verdict.shareFrom) * 100}
                 moves={moves}
+                resetKey={String(option.value)}
                 isLoading={moveBalances.isLoading}
                 error={moveBalances.error}
               />

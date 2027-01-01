@@ -171,6 +171,7 @@ export function RejectedRequests({ indices, from, end }: RejectedRequestsProps):
           columns={columns.map(c => ({ ...c, enableSorting: false }))}
           isLoading={isLoading}
           pageSize={10}
+          resetKey={[values, from].join()}
           hideGlobalFilter
           hideColumnVisibility
           getRowId={r => `${r.slot_start_date_time}:${r.request_type}:${r.position_in_block}:${r.inspected}`}

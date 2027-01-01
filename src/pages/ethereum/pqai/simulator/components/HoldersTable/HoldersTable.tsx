@@ -121,6 +121,7 @@ export function HoldersTable({ rows, names, title, hasPinned, certain, max }: Ho
       data={rows}
       columns={columns}
       pageSize={10}
+      resetKey={title}
       density="comfortable"
       scrollCue
       hideGlobalFilter

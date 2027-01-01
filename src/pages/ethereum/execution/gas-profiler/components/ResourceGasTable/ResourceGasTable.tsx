@@ -9,6 +9,8 @@ import type { OpcodeResourceRow } from '@/pages/ethereum/execution/gas-profiler/
 export interface ResourceGasTableProps {
   /** Per-opcode resource attribution rows */
   rows: OpcodeResourceRow[];
+  /** Changes with what the rows were picked by, which sends the table back to its first page */
+  resetKey?: string;
   /** Rows a page shows at first */
   pageSize?: number;
   /** Whether data is loading */
@@ -38,7 +40,12 @@ function formatGas(value: number): string {
 /**
  * Per-opcode resource gas attribution, sortable and searchable by opcode, a page at a time.
  */
-export function ResourceGasTable({ rows, pageSize = 25, loading = false }: ResourceGasTableProps): JSX.Element {
+export function ResourceGasTable({
+  rows,
+  resetKey,
+  pageSize = 25,
+  loading = false,
+}: ResourceGasTableProps): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'totalGas', desc: true }]);
   const columns = useMemo<DataTableColumn<OpcodeResourceRow>[]>(
     () => [
@@ -105,6 +112,7 @@ export function ResourceGasTable({ rows, pageSize = 25, loading = false }: Resou
         data={rows}
         columns={columns}
         pageSize={pageSize}
+        resetKey={resetKey}
         sorting={sorting}
         onSortingChange={setSorting}
         getRowId={row => row.opcode}

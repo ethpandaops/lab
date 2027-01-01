@@ -1163,7 +1163,11 @@ export function BlockPage(): JSX.Element {
               className="mb-6"
             />
 
-            <ResourceGasTable rows={blockOpcodeResourceRows} loading={blockResourceOpcodeLoading} />
+            <ResourceGasTable
+              rows={blockOpcodeResourceRows}
+              resetKey={blockNumberParam}
+              loading={blockResourceOpcodeLoading}
+            />
           </HeadlessTab.Panel>
 
           {/* Transactions Tab */}
@@ -1252,6 +1256,7 @@ export function BlockPage(): JSX.Element {
               {/* Contracts Table */}
               {data.allContractsByGas.length > 0 && (
                 <ContractInteractionsTable
+                  resetKey={blockNumberParam}
                   contracts={data.allContractsByGas.map(
                     (c): ContractInteractionItem => ({
                       address: c.address,

@@ -91,6 +91,7 @@ const phoneHidden = (column: DataTableColumn<FctOpWithdrawal>): DataTableColumn<
 /** A list of open OP Stack withdrawals, oldest proof first, with the status of the dispute game behind the claim shown */
 export function ExceptionsTable({
   rows,
+  resetKey,
   title,
   subtitle,
   emptyMessage,
@@ -131,6 +132,7 @@ export function ExceptionsTable({
             : columns
         }
         pageSize={10}
+        resetKey={resetKey}
         hideGlobalFilter
         hideColumnVisibility
         getRowId={row => `${row.chain}-${row.withdrawal_hash}`}

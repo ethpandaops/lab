@@ -107,9 +107,9 @@ export function ProofsTab(): JSX.Element {
             />
           )}
           {proofChains && !(lighterShown && batchesIndexing && proofRows.length === 0) && (
-            <ProofsTable rows={proofRows} />
+            <ProofsTable rows={proofRows} resetKey={chains?.join()} />
           )}
-          {claimChains && <ContestedTable rows={contested} />}
+          {claimChains && <ContestedTable rows={contested} resetKey={chains?.join()} />}
           {packets.length > 0 && <LayerZeroCard rows={packets} />}
           {chains?.includes('layerzero') && packets.length === 0 && (
             <Alert variant="info" title="No LayerZero messages into Ethereum in the last 30 days" />

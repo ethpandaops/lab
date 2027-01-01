@@ -33,6 +33,11 @@ export interface DataTableProps<TData> {
   pageSize?: number;
   pageIndex?: number;
   pageCount?: number;
+  /**
+   * What the rows were picked by outside the table, such as a search, a filter or a range. The table keeps its page when
+   * its data changes, and goes back to the first one when this does.
+   */
+  resetKey?: string;
   onPaginationChange?: (pageIndex: number, pageSize: number) => void;
   // Filtering
   columnFilters?: ColumnFiltersState;
