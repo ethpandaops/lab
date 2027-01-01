@@ -28,13 +28,14 @@ type RangeKey = [string, string, string | undefined, 'hour' | 'day', number, num
 
 /**
  * The rows a range showed until the ones from its new start or end arrive, as 24 hours move on every hour. None of
- * another range, which has another length and another start.
+ * another network or range, which has another length and another start.
  */
 const keepRange =
-  ([, , , grain, length, from]: RangeKey) =>
+  ([, , network, grain, length, from]: RangeKey) =>
   <T>(rows: T | undefined, query: Query<T, Error, T, RangeKey> | undefined): T | undefined => {
-    const [, , , oldGrain, oldLength, oldFrom] = query?.queryKey ?? [];
-    return grain === oldGrain && (length === oldLength || from === oldFrom) ? rows : undefined;
+    const [, , oldNetwork, oldGrain, oldLength, oldFrom] = query?.queryKey ?? [];
+    const isSame = network === oldNetwork && grain === oldGrain && (length === oldLength || from === oldFrom);
+    return isSame ? rows : undefined;
   };
 
 /**

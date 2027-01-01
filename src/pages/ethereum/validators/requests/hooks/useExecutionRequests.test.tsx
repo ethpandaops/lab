@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JSX, ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 
@@ -9,10 +9,15 @@ import { gloasNetwork } from '@/test-utils/handlers';
 
 import { useExecutionRequests } from './useExecutionRequests';
 
+let currentNetwork = gloasNetwork;
+beforeEach(() => {
+  currentNetwork = gloasNetwork;
+});
+
 function wrapper({ children }: { children: ReactNode }): JSX.Element {
   return (
     <NetworkContext
-      value={{ currentNetwork: gloasNetwork, networks: [gloasNetwork], isLoading: false, setCurrentNetwork: vi.fn() }}
+      value={{ currentNetwork, networks: [currentNetwork], isLoading: false, setCurrentNetwork: vi.fn() }}
     >
       {children}
     </NetworkContext>
@@ -143,7 +148,7 @@ describe('useExecutionRequests', () => {
     expect(states.length).toBeGreaterThan(0);
   });
 
-  it('keeps the rejected requests while the same range moves on, and not for another range', async () => {
+  it('keeps the rejected requests while the same range moves on, and not for another range or network', async () => {
     let calls = 0;
     const slow = new Promise<never>(() => {});
     server.use(
@@ -170,6 +175,12 @@ describe('useExecutionRequests', () => {
     rerender({ starts: [DEC_9 + 3600, DEC_9 + 7200, DEC_9 + 10_800, DEC_9 + 14_400].slice(1) });
     expect(result.current.rejected).toEqual([]);
     expect(result.current.isLoadingRejected).toBe(true);
+
+    rerender({ starts: [DEC_9, DEC_9 + 3600] });
+    expect(result.current.rejected.map(r => r.source_address)).toEqual(['0xcc']);
+    currentNetwork = { ...gloasNetwork, name: 'other' };
+    rerender({ starts: [DEC_9, DEC_9 + 3600] });
+    expect(result.current.rejected).toEqual([]);
   });
 
   it('reads nothing without days', () => {
