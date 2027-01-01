@@ -17,6 +17,10 @@ import type { OutcomeGraphProps } from './RequestOutcomes.types';
 const TOP = 16;
 const AXIS_HEIGHT = 22;
 const JUNK_HEIGHT = 30;
+/** Room for "Junk, own scale" */
+const SCALE_LABEL_WIDTH = 96;
+/** Room for the count of the largest junk column */
+const COUNT_WIDTH = 44;
 /** Junk fills its lane from this many in a column on, so a single one stays a speck */
 const JUNK_SCALE_MIN = 100;
 /** Hours or days one column can cover, and the narrowest it can be */
@@ -34,6 +38,15 @@ const compact = (value: number): string =>
 /** "an hour", "a day", "a week" or "per 14 days" */
 const perColumn = (step: number, isDay: boolean): string =>
   isDay ? 'an hour' : step === 1 ? 'a day' : step === 7 ? 'a week' : `per ${step} days`;
+
+/** The stretch of junk a column is in, so its count can go beside the whole of it */
+function junkAround(columns: OutcomeBucket[], column: OutcomeBucket): { from: number; to: number } {
+  const at = columns.indexOf(column);
+  let [first, last] = [at, at];
+  while (columns[first - 1]?.junk) first--;
+  while (columns[last + 1]?.junk) last++;
+  return { from: columns[first]!.from, to: columns[last]!.to };
+}
 
 /**
  * One type's requests over time: the ones that took effect with the failed ones on top, and junk under the line on a
@@ -67,6 +80,7 @@ export function OutcomeGraph({
     (most, column) => (column.junk > (most?.junk ?? 0) ? column : most),
     undefined
   );
+  const burst = mostJunk && junkAround(columns, mostJunk);
   const junkTop = Math.max(JUNK_SCALE_MIN, mostJunk?.junk ?? 0);
 
   const columnAt = (time: number): OutcomeBucket | undefined => columns.find(column => time < column.to);
@@ -124,7 +138,9 @@ export function OutcomeGraph({
             const line = TOP + plotHeight;
             const clamp = (time: number): number => Math.min(right, Math.max(inset, x(time)));
             const lateFrom = clamp(dataEnd);
-            const isLabelLeft = mostJunk !== undefined && clamp(mostJunk.to) > width * 0.55;
+            const burstLeft = clamp(burst?.from ?? to);
+            const isScaleRight = burstLeft < inset + SCALE_LABEL_WIDTH;
+            const isCountLeft = burstLeft > inset + SCALE_LABEL_WIDTH + COUNT_WIDTH;
             return (
               <>
                 <line x2={width} y1={TOP} y2={TOP} className="stroke-border" />
@@ -187,15 +203,19 @@ export function OutcomeGraph({
                     {(isMain || !isPhone || isDay) && ` ${perColumn(step, isDay)}`}
                   </text>
                   {hasJunkLane && (
-                    <text x={inset} y={line + junkHeight - 7}>
+                    <text
+                      x={isScaleRight ? right : inset}
+                      y={line + junkHeight - 7}
+                      textAnchor={isScaleRight ? 'end' : 'start'}
+                    >
                       Junk, own scale
                     </text>
                   )}
                   {hasJunkLane && mostJunk && mostJunk.junk > 1 && (
                     <text
-                      x={isLabelLeft ? clamp(mostJunk.from) - 5 : clamp(mostJunk.to) + 5}
+                      x={isCountLeft ? burstLeft - 5 : clamp(burst?.to ?? to) + 5}
                       y={line + 15}
-                      textAnchor={isLabelLeft ? 'end' : 'start'}
+                      textAnchor={isCountLeft ? 'end' : 'start'}
                       className="fill-foreground font-semibold"
                     >
                       {mostJunk.junk.toLocaleString('en-US')}

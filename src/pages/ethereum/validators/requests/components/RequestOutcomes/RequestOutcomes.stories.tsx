@@ -80,6 +80,39 @@ export const Days: Story = {
   },
 };
 
+/** The burst is about to leave the 24 hours, where the scale's label would be */
+export const JunkAtTheStart: Story = {
+  args: { buckets: bucketOutcomes(counts(hours, 1), 'hour', hours) },
+  play: async () => {
+    const [scale] = await screen.findAllByText('Junk, own scale');
+    const [count] = screen.getAllByText('2,000').filter(element => element.tagName === 'text');
+    await expect(scale!.getBoundingClientRect().left).toBeGreaterThan(count!.getBoundingClientRect().right);
+  },
+};
+
+/** One burst decided over three hours: the count goes beside all of them */
+export const JunkOverHours: Story = {
+  args: {
+    buckets: bucketOutcomes(
+      [1700, 2000, 900].map((request_count, i) => ({
+        start: hours[10 + i]!,
+        request_type: 'exit_request',
+        status: 'rejected',
+        rejection_reason: 'unknown_validator',
+        request_count,
+      })),
+      'hour',
+      hours
+    ),
+  },
+  play: async () => {
+    const [count] = await screen.findAllByText('2,000');
+    const bars = [...document.querySelectorAll('rect.fill-foreground-60')].map(bar => bar.getBoundingClientRect());
+    await expect(bars).toHaveLength(3);
+    await expect(count!.getBoundingClientRect().right).toBeLessThanOrEqual(Math.min(...bars.map(bar => bar.left)));
+  },
+};
+
 export const NoJunk: Story = {
   args: { buckets: bucketOutcomes(counts(hours, -1), 'hour', hours) },
   play: async () => {
